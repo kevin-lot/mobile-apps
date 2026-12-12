@@ -38,12 +38,18 @@ starts 24 hours later: a view does not repeat the hours of another one.
 ### View of a period
 - The headline tells when the rain starts:
 
-  | Rain | Headline |
-  |---|---|
-  | In the hour of now | Rain this hour |
-  | Later | Rain in 5 h |
-  | None in +24 h | No rain for 23 h |
-  | None in +48 h | No rain |
+  | Rain | Icon | Headline |
+  |---|---|---|
+  | In the hour of now | Umbrella | Rain this hour |
+  | Later | Umbrella | Rain in 5 h |
+  | None in +24 h | Sun, or moon at night | No rain for 23 h |
+  | None in +48 h | Sun, or moon at night | No rain |
+  | Some hours are not known | Clock with an arrow | Some hours are missing |
+
+  - The icons are the ones of the [next hour](rain-next-hour.md). These two
+    views are forecasts, so they never show the cloud with its rain.
+  - The sun or the moon is the one of now, not of the period: 24 hours have a
+    day and a night.
 
   - "Rain in" counts from now, also in +48 h. A wait of less than 1 hour
     shows "1 h": the forecast is not precise to the minute.

@@ -21,6 +21,7 @@ void main() {
           now: now,
           period: period,
           place: forecast.place,
+          sunIsUp: false,
           updated: forecast.updated,
         ),
       ),

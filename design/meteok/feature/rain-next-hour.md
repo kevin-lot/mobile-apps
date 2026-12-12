@@ -53,11 +53,24 @@ is. The bar at the bottom shows the other views
 
   | Rain | Icon | Headline | Time beside |
   |---|---|---|---|
-  | None in the hour | Cloud | No rain for 58 min | 15:30 |
+  | None in the hour | Sun, or moon at night | No rain for 58 min | 15:30 |
   | Later | Umbrella | Rain in 8 min | 14:40 |
-  | Now | Drop | Rain stops in 13 min | 14:45 |
-  | Now, to the end | Drop | Rain for 58 min | 15:30 |
+  | Now | Cloud with its rain | Rain stops in 13 min | 14:45 |
+  | Now, to the end | Cloud with its rain | Rain for 58 min | 15:30 |
+  | The forecast ended | Clock with an arrow | Updating | |
 
+  - The icons move:
+    - The drops fall from the cloud. The stronger the rain, the more drops
+      there are, and the faster they fall.
+    - The umbrella opens and closes, its point up.
+    - The rays of the sun come and go. So do the stars behind the moon, each
+      one at its own speed.
+    - The clock does not move. With the animations off, no icon moves.
+  - The drops and the umbrella have the color of the rain: the stronger it
+    is, the darker they are.
+  - The sun shows from the sunrise to the sunset at the place, the moon after
+    it. They tell that it does not rain, not that the sky is clear. The app
+    finds the place of the sun with a formula, with no request.
   - The headline gives the minutes. The time of the same change shows
     beside it, with a clock. A screen reader says "until 15:30" or "at
     14:40".

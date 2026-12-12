@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart'
         AppBar,
         AppLifecycleState,
         BoxDecoration,
+        Builder,
         Color,
         ColorScheme,
         Brightness,
@@ -21,6 +22,7 @@ import 'package:material_ui/material_ui.dart'
         Image,
         Material,
         MaterialApp,
+        MediaQuery,
         NavigationBar,
         Offset,
         Scaffold,
@@ -78,6 +80,14 @@ void main() {
     }
   }
 
+  /// With the animations, the icon of the headline moves with no end:
+  /// pumpAndSettle would wait for it. One second ends all the others.
+  Future<void> pumpMoving(WidgetTester tester) async {
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
   /// The answer of the API for 48 hours with no rain, from the hour of now.
   http.Response dryDays() => http.Response(
     jsonEncode(
@@ -92,8 +102,10 @@ void main() {
     matching: find.byType(AppLogo),
   );
 
-  /// With [keys], the key of the portal comes from them, as in the app.
+  /// With [keys], the key of the portal comes from them, as in the app. With
+  /// [animations], the icon of the rain moves with no end: it never settles.
   Widget app({
+    bool animations = false,
     int available = 1,
     http.Response Function()? hours,
     MeteoFranceKeys? keys,
@@ -127,7 +139,12 @@ void main() {
       ),
     ],
     retry: noRetry,
-    child: const MeteokApp(),
+    child: Builder(
+      builder: (context) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: !animations),
+        child: const MeteokApp(),
+      ),
+    ),
   );
 
   testWidgets('the rain of the next hour: a sentence and a graph', (
@@ -333,6 +350,7 @@ void main() {
     final second = Completer<Place>();
     await tester.pumpWidget(
       app(
+        animations: true,
         place: () {
           calls++;
           return calls == 1
@@ -341,14 +359,14 @@ void main() {
         },
       ),
     );
-    await tester.pumpAndSettle();
+    await pumpMoving(tester);
     expect(loader, findsNothing);
     await tester.pump(refreshPeriod);
     await tester.pump(const Duration(milliseconds: 100));
     expect(loader, findsOneWidget);
     expect(find.text('Rain in 8 min'), findsOneWidget);
     second.complete((latitude: 48.86, longitude: 2.35));
-    await tester.pumpAndSettle();
+    await pumpMoving(tester);
     expect(loader, findsNothing);
   });
 
@@ -357,6 +375,7 @@ void main() {
     final second = Completer<Place>();
     await tester.pumpWidget(
       app(
+        animations: true,
         place: () {
           calls++;
           if (calls == 1) return Future.error(const NoPosition());
@@ -364,7 +383,7 @@ void main() {
         },
       ),
     );
-    await tester.pumpAndSettle();
+    await pumpMoving(tester);
     expect(loader, findsNothing);
     await tester.tap(find.text('Try again'));
     await tester.pump();
@@ -372,14 +391,14 @@ void main() {
     expect(loader, findsOneWidget);
     expect(find.bySemanticsLabel('Updating'), findsOneWidget);
     second.complete((latitude: 48.86, longitude: 2.35));
-    await tester.pumpAndSettle();
+    await pumpMoving(tester);
     expect(find.text('Rain in 8 min'), findsOneWidget);
     expect(loader, findsNothing);
   });
 
   testWidgets('the first wait: the logo comes down in a disc', (tester) async {
     final place = Completer<Place>();
-    await tester.pumpWidget(app(place: () => place.future));
+    await tester.pumpWidget(app(animations: true, place: () => place.future));
     await tester.pump(const Duration(milliseconds: 100));
     final top = tester.getTopLeft(loader).dy;
     await tester.pump(const Duration(milliseconds: 100));
@@ -394,7 +413,7 @@ void main() {
     expect(tester.getCenter(logo).dx, lessThan(56));
     expect(find.bySemanticsLabel('Meteok'), findsWidgets);
     place.complete((latitude: 48.86, longitude: 2.35));
-    await tester.pumpAndSettle();
+    await pumpMoving(tester);
     expect(find.text('Rain in 8 min'), findsOneWidget);
     expect(loader, findsNothing);
   });
@@ -406,6 +425,7 @@ void main() {
     final second = Completer<Place>();
     await tester.pumpWidget(
       app(
+        animations: true,
         place: () {
           calls++;
           return calls == 1
@@ -414,7 +434,7 @@ void main() {
         },
       ),
     );
-    await tester.pumpAndSettle();
+    await pumpMoving(tester);
     await tester.fling(find.text('Rain in 8 min'), const Offset(0, 400), 1000);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
@@ -426,7 +446,7 @@ void main() {
     expect(disc.color, AppLogo.color);
     expect(calls, 2);
     second.complete((latitude: 48.86, longitude: 2.35));
-    await tester.pumpAndSettle();
+    await pumpMoving(tester);
     expect(find.text('Rain in 8 min'), findsOneWidget);
     expect(loader, findsNothing);
   });
@@ -626,6 +646,7 @@ void main() {
     final asked = <http.Request>[];
     await tester.pumpWidget(
       app(
+        animations: true,
         map: (request) {
           asked.add(request);
           return blankRain(request);
@@ -648,9 +669,6 @@ void main() {
   });
 
   testWidgets('no animations: the rain of now only', (tester) async {
-    tester.platformDispatcher.accessibilityFeaturesTestValue =
-        const FakeAccessibilityFeatures(disableAnimations: true);
-    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await tester.pumpWidget(app(portalKey: 'a-key'));
     await tester.pumpAndSettle();
     expect(mapTime(firstStep), findsOneWidget);
@@ -679,7 +697,7 @@ void main() {
   testWidgets('in the background, the rain map does not change', (
     tester,
   ) async {
-    await tester.pumpWidget(app(portalKey: 'a-key'));
+    await tester.pumpWidget(app(animations: true, portalKey: 'a-key'));
     await pumpMap(tester);
     final binding = tester.binding;
     for (final state in [
@@ -703,13 +721,13 @@ void main() {
   testWidgets('under the settings, the rain map does not change', (
     tester,
   ) async {
-    await tester.pumpWidget(app(portalKey: 'a-key'));
+    await tester.pumpWidget(app(animations: true, portalKey: 'a-key'));
     await pumpMap(tester);
     await tester.tap(find.byTooltip('Settings'));
-    await tester.pumpAndSettle();
+    await pumpMoving(tester);
     await tester.pump(RainFrames.stepTime * 3);
     await tester.pageBack();
-    await tester.pumpAndSettle();
+    await pumpMoving(tester);
     expect(mapTime(loopStep(0)), findsOneWidget);
   });
 
@@ -814,6 +832,7 @@ void main() {
     final missing = loopStep(1);
     await tester.pumpWidget(
       app(
+        animations: true,
         map: (request) =>
             request.url.queryParameters['time'] ==
                 '${missing.toIso8601String().substring(0, 19)}Z'
@@ -920,7 +939,7 @@ void main() {
   });
 
   testWidgets('seven lines, full to the step on the screen', (tester) async {
-    await tester.pumpWidget(app(portalKey: 'a-key'));
+    await tester.pumpWidget(app(animations: true, portalKey: 'a-key'));
     await pumpMap(tester);
     final colors = ColorScheme.of(tester.element(find.byType(RainProgress)));
     for (final shown in [0, 1, 2, 3, 4, 5, 6, 0]) {

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meteok/src/rain/rain_forecast.dart';
+import 'package:meteok/src/ui/headline_icon.dart';
 import 'package:meteok/src/ui/rain_icons.dart';
 import 'package:meteok/src/ui/rain_parts.dart';
 
@@ -9,8 +10,8 @@ void main() {
     const chip = InfoChip(icon: Icons.schedule, text: '22:55', words: '');
     Headline headline(InfoChip? chip) => Headline(
       chip: chip,
-      icon: Icons.umbrella,
       level: RainLevel.light,
+      sign: HeadlineSign.rainLater,
       text: 'Rain in 5 h',
     );
     Future<double> height(Widget child, Type part) async {

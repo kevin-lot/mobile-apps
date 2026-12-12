@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../rain/rain_forecast.dart';
+import 'headline_icon.dart';
 import 'rain_icons.dart';
 import 'rain_words.dart';
 
@@ -14,41 +15,34 @@ import 'rain_words.dart';
 class Headline extends StatelessWidget {
   const Headline({
     super.key,
-    required this.icon,
     required this.level,
+    required this.sign,
     required this.text,
     this.chip,
   });
 
-  static const _iconSize = 32.0;
-
   final InfoChip? chip;
-
-  final IconData icon;
 
   /// The level of the rain: it gives the color of the icon.
   final RainLevel level;
+
+  final HeadlineSign sign;
 
   final String text;
 
   @override
   Widget build(BuildContext context) {
-    final colors = ColorScheme.of(context);
     final style = TextTheme.of(context).headlineMedium!;
     return SizedBox(
       // Android makes a small text grow more: the chip can be the highest.
       height: [
-        _iconSize,
+        HeadlineIcon.size,
         lineHeight(context, style),
         InfoChip.heightOf(context),
       ].reduce(math.max),
       child: Row(
         children: [
-          Icon(
-            icon,
-            color: level.isWet ? levelColor(level, colors) : colors.primary,
-            size: _iconSize,
-          ),
+          HeadlineIcon(level: level, sign: sign),
           const SizedBox(width: 12),
           Expanded(
             child: FittedBox(
