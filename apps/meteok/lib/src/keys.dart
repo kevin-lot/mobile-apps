@@ -8,7 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// One key of Météo-France, and its name in the storage.
 enum MeteoFranceKey {
-  /// The key of the API portal of Météo-France: the rain map (AROME-PI).
+  /// The key of the API portal of Météo-France: the rain maps (AROME, AROME-PI).
   portal('meteo_france_portal_key');
 
   const MeteoFranceKey(this.storageName);

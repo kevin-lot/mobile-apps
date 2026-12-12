@@ -63,8 +63,8 @@ The weather app (`apps/meteok`).
 ### Features
 
 - [Rain in the next hour](meteok/feature/rain-next-hour.md)
-- [Rain map](meteok/feature/rain-map.md)
-- [Rain today and tomorrow](meteok/feature/rain-today-and-tomorrow.md)
+- [Rain maps](meteok/feature/rain-map.md)
+- [Rain in the next 48 hours](meteok/feature/rain-next-48-hours.md)
 
 ### Decisions
 
@@ -76,3 +76,4 @@ Meteok has its own numbers.
 - [0004. The rain map shows AROME-PI on OpenStreetMap](meteok/decision/0004-rain-map-from-arome-pi.md)
 - [0005. The base of the rain map is Plan IGN](meteok/decision/0005-plan-ign-for-the-map.md)
 - [0006. The rain of today and tomorrow comes from Météo-France](meteok/decision/0006-days-from-meteo-france.md)
+- [0007. The maps of the next 48 hours come from AROME](meteok/decision/0007-maps-of-the-days-from-arome.md)

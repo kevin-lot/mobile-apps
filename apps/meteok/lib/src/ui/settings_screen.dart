@@ -19,7 +19,8 @@ String keyTitle(MeteoFranceKey key) => switch (key) {
 /// What [key] is, and where to get it.
 String _keyHelp(MeteoFranceKey key) => switch (key) {
   MeteoFranceKey.portal =>
-    'Get a free key at portail-api.meteofrance.fr, with the AROME-PI API. '
+    'Get a free key at portail-api.meteofrance.fr. Subscribe to AROME and '
+        'to AROME-PI first, then make the key: it opens the two. '
         'It stays on this device.',
 };
 
@@ -51,14 +52,16 @@ class SettingsScreen extends ConsumerWidget {
         const SettingsSection('Online'),
         _KeyTile(
           keyName: MeteoFranceKey.portal,
-          subtitle: portal ? 'Set: the rain map' : 'Not set: no rain map',
+          subtitle: portal ? 'Set: the rain maps' : 'Not set: no rain maps',
         ),
-        // The Licence Ouverte of the two asks for the source.
+        // The Licence Ouverte of the two asks for the source. Plan IGN may use
+        // OpenStreetMap out of France: IGN does not tell.
         const ListTile(
           leading: Icon(Icons.info_outline),
           subtitle: Text(
             'Rain: Météo-France, meteofrance.fr\n'
-            'Map: Plan IGN, cartes.gouv.fr',
+            'Map: Plan IGN, cartes.gouv.fr\n'
+            '© OpenStreetMap contributors, openstreetmap.org/copyright',
           ),
           title: Text('Sources'),
         ),

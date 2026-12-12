@@ -3,7 +3,7 @@
     <path id="k" d="M-33 -50 V50 M-33 8 L33 -50 M-8 -10 L33 50" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="25"/>
   </defs>
   <!-- A raindrop made of K. -->
-  <g transform="translate(512 512) scale(0.705) translate(-519 -522)">
+  <g transform="translate(512 512) scale(0.6345) translate(-519 -522)">
   <use href="#k" transform="translate(516 138) rotate(-14) scale(0.44)"/>
   <use href="#k" transform="translate(520 232) rotate(2) scale(1.04)"/>
   <use href="#k" transform="translate(439 281) rotate(-2) scale(0.58)"/>

@@ -17,26 +17,22 @@ RainForecast forecast(List<RainLevel> levels) => RainForecast(
 );
 
 /// The JSON of the forecast of the next days: one hour for each of [rain], in
-/// mm, the first one from [start]. [days] gives the temperatures of a day.
+/// mm, the first one from [start]. [temperatures] are at the ends of the hours.
 Map<String, Object?> hoursJson(
   List<num?> rain, {
   required DateTime start,
-  Map<String, (num, num)> days = const {},
   String hours = 'rain_1h',
+  List<num> temperatures = const [],
 }) => {
   'properties': {
-    'daily_forecast': [
-      for (final MapEntry(:key, value: (lowest, highest)) in days.entries)
-        {'T_max': highest, 'T_min': lowest, 'time': '${key}T00:00:00.000Z'},
-    ],
     'forecast': [
       for (final (i, value) in rain.indexed)
         {
-          'T': 8 + i / 10,
           'rain_1h': null,
           'rain_3h': null,
           'time': start.add(Duration(hours: i + 1)).toUtc().toIso8601String(),
           hours: value,
+          'T': ?temperatures.elementAtOrNull(i),
         },
     ],
     'name': 'Paris',

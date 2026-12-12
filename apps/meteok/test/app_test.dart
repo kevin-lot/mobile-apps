@@ -6,12 +6,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart'
     show
         AppBar,
         AppLifecycleState,
+        BoxDecoration,
+        Color,
+        ColorScheme,
         Brightness,
         ColorFiltered,
+        DecoratedBox,
+        Icons,
         Image,
         Material,
         MaterialApp,
@@ -30,10 +36,9 @@ import 'package:meteok/main.dart';
 import 'package:meteok/src/keys.dart';
 import 'package:meteok/src/place.dart';
 import 'package:meteok/src/providers.dart';
-import 'package:meteok/src/rain/rain_forecast.dart';
+import 'package:meteok/src/rain/hourly_forecast.dart';
 import 'package:meteok/src/ui/app_logo.dart';
 import 'package:meteok/src/ui/day_view.dart';
-import 'package:meteok/src/ui/rain_icons.dart';
 import 'package:meteok/src/ui/rain_map.dart';
 import 'package:meteok/src/ui/rain_screen.dart';
 import 'package:meteok/src/ui/rain_words.dart';
@@ -49,6 +54,10 @@ import 'forecasts.dart';
 
 void main() {
   final now = firstStep.add(const Duration(minutes: 2));
+
+  /// The step [index] of the loop of the map of now: the step of now is 3.
+  DateTime loopStep(int index) =>
+      firstStep.add(Duration(minutes: 15 * (index - 3)));
 
   /// The time of the step that the map shows.
   Finder mapTime(DateTime step) => find.descendant(
@@ -68,6 +77,14 @@ void main() {
       await tester.pump();
     }
   }
+
+  /// The answer of the API for 48 hours with no rain, from the hour of now.
+  http.Response dryDays() => http.Response(
+    jsonEncode(
+      hoursJson(List.filled(48, 0), start: RainPeriod.plus24.start(now)),
+    ),
+    200,
+  );
 
   /// The logo in its disc, at the top of the screen: a reading runs.
   final loader = find.descendant(
@@ -119,12 +136,6 @@ void main() {
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
     expect(find.text('Rain in 8 min'), findsOneWidget);
-    expect(
-      find.text(
-        '${clock(stepStart(2))} to ${clock(stepStart(5))}, moderate rain',
-      ),
-      findsOneWidget,
-    );
     expect(find.text('Paris 4e'), findsOneWidget);
     final timeline = tester.widget<RainTimeline>(find.byType(RainTimeline));
     expect(timeline.steps, hasLength(9));
@@ -146,13 +157,13 @@ void main() {
     expect(tester.getSize(find.byType(NavigationBar)).height, bottomBarHeight);
 
     final view = find
-        .ancestor(matching: find.byType(Tooltip), of: find.text('Today'))
+        .ancestor(matching: find.byType(Tooltip), of: find.text('+24 h'))
         .last;
     final center = tester.getCenter(view);
     await tester.longPress(view);
     await tester.pumpAndSettle();
     // The label, then the tooltip above it.
-    final words = find.text('Today');
+    final words = find.text('+24 h');
     expect(words, findsNWidgets(2));
     final above = center.dy - tooltips.verticalOffset!;
     expect(
@@ -161,26 +172,19 @@ void main() {
     );
   });
 
-  testWidgets('the bar at the bottom: now, today and tomorrow', (tester) async {
-    final local = now.toLocal();
-    DateTime at(int day, int hour) =>
-        DateTime(local.year, local.month, local.day + day, hour);
-    final tomorrow = at(1, 0);
-    // The hours from the midnight of today to the one after tomorrow.
+  testWidgets('the bar at the bottom: now, +24 h and +48 h', (tester) async {
     final rain = List<num>.filled(48, 0);
     rain[24 + 8] = 0.3;
     rain[24 + 9] = 3;
-    rain[24 + 15] = 0.1;
+    final start = RainPeriod.plus24.start(now);
     await tester.pumpWidget(
       app(
         hours: () => http.Response(
           jsonEncode(
             hoursJson(
               rain,
-              days: {
-                '${tomorrow.year}-${tomorrow.month}-${tomorrow.day}': (2.6, 9),
-              },
-              start: at(0, 0),
+              start: start,
+              temperatures: [for (var i = 0; i < 48; i++) i < 24 ? 12 : 2.6],
             ),
           ),
           200,
@@ -190,62 +194,90 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(DayView), findsNothing);
 
-    await tester.tap(find.text('Today'));
+    await tester.tap(find.text('+24 h'));
     await tester.pumpAndSettle();
-    expect(find.text('No rain until midnight'), findsOneWidget);
+    expect(find.text('No rain for 23 h'), findsOneWidget);
+    expect(find.text('12° / 12°'), findsOneWidget);
     expect(find.byType(RainTimeline), findsNothing);
-    expect(find.byType(RainMap), findsNothing);
+    RainMapTime shown() => tester.widget<RainMap>(find.byType(RainMap)).time;
+    expect(shown(), RainMapTime.plus24);
 
-    await tester.tap(find.text('Tomorrow'));
+    await tester.tap(find.text('+48 h'));
     await tester.pumpAndSettle();
-    expect(find.text('Rain tomorrow'), findsOneWidget);
-    expect(find.text('08:00 to 10:00, moderate rain'), findsOneWidget);
-    expect(find.text('15:00 to 16:00, light rain'), findsOneWidget);
-    expect(find.text('3° / 9°'), findsOneWidget);
-    expect(find.text('12:00'), findsOneWidget);
+    // From 14:32 to the hour that starts 32 hours after 14:00.
+    expect(find.text('Rain in 31 h'), findsOneWidget);
+    expect(find.text('3° / 12°'), findsOneWidget);
+    expect(shown(), RainMapTime.plus48);
 
     await tester.tap(find.text('Now'));
     await tester.pumpAndSettle();
     expect(find.text('Rain in 8 min'), findsOneWidget);
-    expect(find.byType(RainMap), findsOneWidget);
+    expect(shown(), RainMapTime.now);
+  });
+
+  testWidgets('the map is at the same place in each view', (tester) async {
+    // The widths of a phone, with the text size of its settings.
+    for (final (width, textScale) in [
+      (412.0, 1.0),
+      (360.0, 1.0),
+      (360.0, 1.5),
+    ]) {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 915);
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      final tops = <double>{};
+      // Rain and no rain, with a note of Météo-France and without it.
+      for (final (levels, available, hours) in [
+        (const [1, 1, 3, 3, 2, 1, 1, 1, 1], 1, 0),
+        (List.filled(9, 1), 0, 2),
+      ]) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          app(
+            available: available,
+            hours: () => http.Response(
+              jsonEncode(
+                hoursJson(
+                  List.filled(60, hours),
+                  start: now.subtract(const Duration(hours: 1)),
+                ),
+              ),
+              200,
+            ),
+            levels: levels,
+          ),
+        );
+        await tester.pumpAndSettle();
+        for (final view in ['Now', '+24 h', '+48 h']) {
+          await tester.tap(find.text(view));
+          await tester.pumpAndSettle();
+          tops.add(tester.getTopLeft(find.byType(RainMap)).dy);
+        }
+      }
+      expect(tops, hasLength(1), reason: '$width, text × $textScale');
+    }
   });
 
   testWidgets('a day that fails: its problem, and the next hour stays', (
     tester,
   ) async {
     var fails = true;
-    final start = DateTime(now.toLocal().year, 12, now.toLocal().day);
     await tester.pumpWidget(
-      app(
-        hours: () => fails
-            ? http.Response('', 500)
-            : http.Response(
-                jsonEncode(hoursJson(List.filled(48, 0), start: start)),
-                200,
-              ),
-      ),
+      app(hours: () => fails ? http.Response('', 500) : dryDays()),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Tomorrow'));
+    await tester.tap(find.text('+48 h'));
     await tester.pumpAndSettle();
     expect(find.textContaining("Can't get the forecast"), findsOneWidget);
     fails = false;
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
-    expect(find.text('No rain tomorrow'), findsOneWidget);
+    expect(find.text('No rain'), findsOneWidget);
     await tester.tap(find.text('Now'));
     await tester.pumpAndSettle();
     expect(find.text('Rain in 8 min'), findsOneWidget);
-  });
-
-  testWidgets('two showers in the hour: a line for each one', (tester) async {
-    await tester.pumpWidget(app(levels: const [4, 2, 1, 1, 1, 1, 2, 1, 1]));
-    await tester.pumpAndSettle();
-    expect(find.text('Rain stops in 8 min'), findsOneWidget);
-    String period(int start, int end) =>
-        '${clock(stepStart(start))} to ${clock(stepStart(end))}';
-    expect(find.text('${period(0, 2)}, heavy rain'), findsOneWidget);
-    expect(find.text('${period(6, 7)}, light rain'), findsOneWidget);
   });
 
   testWidgets('a place flagged by Météo-France: the forecast and a note', (
@@ -254,7 +286,11 @@ void main() {
     await tester.pumpWidget(app(available: 0));
     await tester.pumpAndSettle();
     expect(find.text('Rain in 8 min'), findsOneWidget);
-    expect(find.text(flaggedNote), findsOneWidget);
+    await tester.scrollUntilVisible(find.text(flaggedNote), 100);
+    expect(
+      tester.getTopLeft(find.text(flaggedNote)).dy,
+      greaterThan(tester.getBottomLeft(find.byType(RainMap)).dy),
+    );
   });
 
   testWidgets('the graph has a text for a screen reader', (tester) async {
@@ -456,9 +492,6 @@ void main() {
     await tester.pumpWidget(app(levels: List.filled(9, 1)));
     await tester.pumpAndSettle();
     expect(find.text('No rain for 58 min'), findsOneWidget);
-    // No line under it: the headline tells all.
-    expect(find.textContaining(RegExp(r'\d to \d')), findsNothing);
-    expect(find.byType(LevelIcon), findsNWidgets(RainLevel.values.length));
     expect(
       find.bySemanticsLabel(
         // One node: the headline, then its time.
@@ -509,7 +542,7 @@ void main() {
     expect(find.byType(RainFrames), findsNothing);
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
-    expect(find.text('Not set: no rain map'), findsOneWidget);
+    expect(find.text('Not set: no rain maps'), findsOneWidget);
     await tester.tap(find.text(keyTitle(MeteoFranceKey.portal)));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), ' a-key ');
@@ -518,7 +551,7 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(keys[MeteoFranceKey.portal], 'a-key');
-    expect(find.text('Set: the rain map'), findsOneWidget);
+    expect(find.text('Set: the rain maps'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byType(RainFrames), findsOneWidget);
@@ -569,7 +602,7 @@ void main() {
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
     expect(find.byType(SettingsScreen), findsOneWidget);
-    expect(find.text('Not set: no rain map'), findsOneWidget);
+    expect(find.text('Not set: no rain maps'), findsOneWidget);
   });
 
   testWidgets('no API key: no rain on the map, and a way to the settings', (
@@ -601,9 +634,7 @@ void main() {
       ),
     );
     await pumpMap(tester);
-    final steps = [
-      for (var i = 0; i <= 4; i++) firstStep.add(Duration(minutes: 15 * i)),
-    ];
+    final steps = [for (var i = 0; i < 7; i++) loopStep(i)];
     expect(asked.map((ask) => ask.headers['apikey']).toSet(), {'a-key'});
     expect(asked.map((ask) => ask.url.queryParameters['time']).toSet(), {
       for (final step in steps) '${step.toIso8601String().substring(0, 19)}Z',
@@ -612,7 +643,7 @@ void main() {
     expect(mapTime(steps[0]), findsOneWidget);
     await tester.pump(RainFrames.stepTime);
     expect(mapTime(steps[1]), findsOneWidget);
-    await tester.pump(RainFrames.stepTime * 4);
+    await tester.pump(RainFrames.stepTime * 6);
     expect(mapTime(steps[0]), findsOneWidget);
   });
 
@@ -625,6 +656,7 @@ void main() {
     expect(mapTime(firstStep), findsOneWidget);
     await tester.pump(RainFrames.stepTime * 2);
     expect(mapTime(firstStep), findsOneWidget);
+    expect(find.byType(RainProgress), findsNothing);
   });
 
   testWidgets('a refused API key: a message and a way to the settings', (
@@ -657,7 +689,7 @@ void main() {
       binding.handleAppLifecycleStateChanged(state);
     }
     await tester.pump(RainFrames.stepTime * 3);
-    expect(mapTime(firstStep), findsOneWidget);
+    expect(mapTime(loopStep(0)), findsOneWidget);
     for (final state in [
       AppLifecycleState.inactive,
       AppLifecycleState.resumed,
@@ -665,7 +697,7 @@ void main() {
       binding.handleAppLifecycleStateChanged(state);
     }
     await tester.pump(RainFrames.stepTime);
-    expect(mapTime(firstStep.add(const Duration(minutes: 15))), findsOneWidget);
+    expect(mapTime(loopStep(1)), findsOneWidget);
   });
 
   testWidgets('under the settings, the rain map does not change', (
@@ -678,19 +710,7 @@ void main() {
     await tester.pump(RainFrames.stepTime * 3);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(mapTime(firstStep), findsOneWidget);
-  });
-
-  testWidgets('heavy rain: the three drops fit under the headline', (
-    tester,
-  ) async {
-    await tester.pumpWidget(app(levels: List.filled(9, 4)));
-    await tester.pumpAndSettle();
-    expect(
-      find.text('From ${clock(stepStart(0))}, heavy rain'),
-      findsOneWidget,
-    );
-    expect(tester.takeException(), isNull);
+    expect(mapTime(loopStep(0)), findsOneWidget);
   });
 
   testWidgets('the phone moves: the map follows it', (tester) async {
@@ -722,11 +742,11 @@ void main() {
     );
     await pumpMap(tester);
     await tester.pump(RainFrames.stepTime * 2);
-    expect(images, 5);
+    expect(images, 7);
     works = false;
     await tester.pump(refreshPeriod);
     await pumpMap(tester);
-    expect(images, 10);
+    expect(images, 14);
     expect(find.byType(RainFrames), findsOneWidget);
   });
 
@@ -759,7 +779,7 @@ void main() {
     expect(find.byType(RainFrames), findsNothing);
     await scrollTo(500);
     expect(find.byType(RainFrames), findsOneWidget);
-    expect(images, 5);
+    expect(images, 7);
   });
 
   testWidgets('a map with no width does not fail', (tester) async {
@@ -776,7 +796,10 @@ void main() {
         retry: noRetry,
         child: const MaterialApp(
           home: Scaffold(
-            body: SizedBox(width: 0, child: RainMap(place: bordeaux)),
+            body: SizedBox(
+              width: 0,
+              child: RainMap(place: bordeaux, time: .now),
+            ),
           ),
         ),
       ),
@@ -785,8 +808,10 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a step with no image is not in the loop', (tester) async {
-    final missing = firstStep.add(const Duration(minutes: 15));
+  testWidgets('a step with no image: the loop goes over it, its line stays', (
+    tester,
+  ) async {
+    final missing = loopStep(1);
     await tester.pumpWidget(
       app(
         map: (request) =>
@@ -798,10 +823,12 @@ void main() {
       ),
     );
     await pumpMap(tester);
-    expect(mapTime(firstStep), findsOneWidget);
+    expect(mapTime(loopStep(0)), findsOneWidget);
     await tester.pump(RainFrames.stepTime);
     expect(mapTime(missing), findsNothing);
-    expect(mapTime(firstStep.add(const Duration(minutes: 30))), findsOneWidget);
+    expect(mapTime(loopStep(2)), findsOneWidget);
+    final lines = tester.widget<RainProgress>(find.byType(RainProgress));
+    expect((lines.count, lines.shown), (7, 2));
     expect(find.textContaining('not available'), findsNothing);
   });
 
@@ -841,6 +868,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Plan IGN'), findsOneWidget);
     expect(find.textContaining('Rain: Météo-France'), findsOneWidget);
+    expect(find.textContaining('OpenStreetMap contributors'), findsOneWidget);
   });
 
   testWidgets('a new key with no network: not refused', (tester) async {
@@ -862,7 +890,9 @@ void main() {
         ],
         retry: noRetry,
         child: const MaterialApp(
-          home: Scaffold(body: RainMap(place: bordeaux)),
+          home: Scaffold(
+            body: RainMap(place: bordeaux, time: .now),
+          ),
         ),
       ),
     );
@@ -887,6 +917,223 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(keys[MeteoFranceKey.portal], 'a-key');
+  });
+
+  testWidgets('seven lines, full to the step on the screen', (tester) async {
+    await tester.pumpWidget(app(portalKey: 'a-key'));
+    await pumpMap(tester);
+    final colors = ColorScheme.of(tester.element(find.byType(RainProgress)));
+    for (final shown in [0, 1, 2, 3, 4, 5, 6, 0]) {
+      expect(mapTime(loopStep(shown)), findsOneWidget);
+      final lines = [
+        for (final line in tester.widgetList<DecoratedBox>(
+          find.descendant(
+            matching: find.byType(DecoratedBox),
+            of: find.byType(RainProgress),
+          ),
+        ))
+          (line.decoration as BoxDecoration).color!,
+      ];
+      expect(lines, hasLength(7));
+      final now = lines.removeAt(3);
+      final full = [for (final line in lines) line == colors.inversePrimary];
+      final before = shown < 3 ? shown + 1 : shown;
+      expect(full, [for (var i = 0; i < 6; i++) i < before || shown == 6]);
+      // The line of now has its own color, full or not.
+      expect(now == RainProgress.nowColor, shown >= 3);
+      expect(lines, isNot(contains(now)));
+      await tester.pump(RainFrames.stepTime);
+    }
+  });
+
+  testWidgets('the empty lines show on the light map, in the two themes', (
+    tester,
+  ) async {
+    for (final brightness in Brightness.values) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: const RainProgress(count: 7, shown: 0),
+          theme: appTheme(brightness: brightness, seed: AppLogo.color),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final [full, ..., empty] = [
+        for (final line in tester.widgetList<DecoratedBox>(
+          find.descendant(
+            matching: find.byType(DecoratedBox),
+            of: find.byType(RainProgress),
+          ),
+        ))
+          Color.alphaBlend(
+            (line.decoration as BoxDecoration).color!,
+            const Color(0xFFFFFFFF),
+          ).computeLuminance(),
+      ];
+      expect(empty, lessThan(0.15));
+      expect(full, greaterThan(0.4));
+    }
+  });
+
+  testWidgets('the images come one after the other: always seven lines', (
+    tester,
+  ) async {
+    Widget frames(Set<int> loaded) => MaterialApp(
+      home: RainFrames(
+        map: RainMapTime.now,
+        frames: [
+          for (var i = 0; i < 7; i++)
+            (
+              image: loaded.contains(i)
+                  ? blankRain(http.Request('GET', Uri())).bodyBytes
+                  : null,
+              time: loopStep(i),
+            ),
+        ],
+      ),
+    );
+    (int, int) lines() {
+      final lines = tester.widget<RainProgress>(find.byType(RainProgress));
+      return (lines.count, lines.shown);
+    }
+
+    await tester.pumpWidget(frames({3}));
+    expect(lines(), (7, 3));
+    await tester.pump(RainFrames.stepTime);
+    expect(lines(), (7, 3));
+    await tester.pumpWidget(frames({0, 3}));
+    expect(lines(), (7, 0));
+    await tester.pump(RainFrames.stepTime);
+    expect(lines(), (7, 3));
+    await tester.pump(RainFrames.stepTime);
+    expect(lines(), (7, 0));
+  });
+
+  testWidgets('the time: its icon, at the same place on the three maps', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app(hours: dryDays, portalKey: 'a-key'));
+    final places = <Offset>{};
+    for (final (view, icon) in [
+      ('Now', Icons.schedule),
+      ('+24 h', Icons.today),
+      ('+48 h', Icons.event),
+    ]) {
+      await tester.tap(find.text(view));
+      await tester.pumpAndSettle();
+      final time = find.descendant(
+        of: find.byType(RainFrames),
+        matching: find.byIcon(icon),
+      );
+      // The same icon is on the button of the view.
+      expect(find.byIcon(icon), findsAtLeast(2));
+      places.add(
+        tester.getTopLeft(time) - tester.getTopLeft(find.byType(FlutterMap)),
+      );
+    }
+    expect(places, hasLength(1));
+  });
+
+  for (final (view, zoom, hours) in [('+24 h', 6, 12), ('+48 h', 5, 36)]) {
+    testWidgets('$view: one image of AROME, $hours hours after now', (
+      tester,
+    ) async {
+      final asked = <Uri>[];
+      await tester.pumpWidget(
+        app(
+          hours: dryDays,
+          map: (request) {
+            asked.add(request.url);
+            return blankRain(request);
+          },
+          portalKey: 'a-key',
+        ),
+      );
+      await pumpMap(tester);
+      asked.clear();
+      await tester.tap(find.text(view));
+      await tester.pumpAndSettle();
+      expect(asked.map((ask) => ask.path).toSet(), {
+        '/public/arome/1.0/wms/MF-NWP-HIGHRES-AROME-001-FRANCE-WMS/GetMap',
+      });
+      final image = asked.singleWhere(
+        (ask) => ask.queryParameters['width'] != '1',
+      );
+      // AROME has an image for each full hour: 14:00, and not 14:32.
+      final time = DateTime.utc(2026, 12, 10, 14 + hours);
+      expect(DateTime.parse(image.queryParameters['time']!), time);
+      expect(
+        find.descendant(
+          of: find.byType(RainFrames),
+          matching: find.text(dayClock(time)),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(RainProgress), findsNothing);
+      final map = tester.element(find.byType(TileLayer));
+      expect(MapCamera.of(map).zoom, zoom);
+    });
+  }
+
+  testWidgets('the largest map: the rain is around the place', (tester) async {
+    late Uri image;
+    await tester.pumpWidget(
+      app(
+        hours: dryDays,
+        map: (request) {
+          image = request.url;
+          return blankRain(request);
+        },
+        portalKey: 'a-key',
+      ),
+    );
+    await pumpMap(tester);
+    await tester.tap(find.text('+48 h'));
+    await tester.pumpAndSettle();
+
+    // The middle of the image is the place: the rain is not moved there.
+    final [south, west, north, east] = [
+      for (final side in image.queryParameters['bbox']!.split(','))
+        double.parse(side),
+    ];
+    expect((south + north) / 2, moreOrLessEquals(48.86, epsilon: 1e-6));
+    expect((west + east) / 2, moreOrLessEquals(2.35, epsilon: 1e-6));
+    final camera = MapCamera.of(tester.element(find.byType(TileLayer)));
+    expect(camera.center.latitude, closeTo(48.86, 0.01));
+    // The map rounds its sides to a pixel: 0.044 degree.
+    expect(west, closeTo(camera.visibleBounds.west, 0.044));
+    expect(east, closeTo(camera.visibleBounds.east, 0.044));
+    // At the place, a degree has the same size on the image and on the map.
+    const step = 0.01;
+    final up = camera.projectAtZoom(const LatLng(48.86 + step, 2.35));
+    final middle = camera.projectAtZoom(const LatLng(48.86, 2.35));
+    expect(
+      RainMap.height * step / (north - south),
+      moreOrLessEquals(middle.dy - up.dy, epsilon: 1e-3),
+    );
+  });
+
+  testWidgets('a key that does not open AROME: the map of now works', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      app(
+        hours: dryDays,
+        map: (request) => request.url.path.startsWith('/public/arome/')
+            ? http.Response('', 403)
+            : blankRain(request),
+        portalKey: 'a-key',
+      ),
+    );
+    await pumpMap(tester);
+    expect(find.textContaining('refused the API key'), findsNothing);
+    expect(find.byType(RainFrames), findsOneWidget);
+    await tester.tap(find.text('+48 h'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('refused the API key for AROME.'),
+      findsOneWidget,
+    );
+    expect(find.byType(RainFrames), findsNothing);
   });
 
   testWidgets('the rain covers the map exactly', (tester) async {

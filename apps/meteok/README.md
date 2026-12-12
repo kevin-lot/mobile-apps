@@ -5,8 +5,9 @@ personal app: built for my own devices only, not published in a store.
 
 It shows the rain of the next hour where the phone is: when the rain
 starts or stops, and a graph of the hour. Two other views show the rain
-and the temperatures of today and tomorrow, hour by hour. The forecast
-comes from Météo-France, so it covers mainland France only.
+of the next 24 hours and of the 24 hours after them, with the lowest and the
+highest temperature. The forecast comes from Météo-France, so it covers mainland
+France only.
 
 All the docs: [doc/DOC.md](../../doc/DOC.md) of the root.
 
@@ -23,9 +24,10 @@ cd apps/meteok
 mise run local:deploy-apk
 ```
 
-For the rain map, the app asks for a key of portail-api.meteofrance.fr
-(AROME-PI API) in its settings (the logo at the top left). It stays on
-the device. The rain forecast needs no key.
+For the rain maps, the app asks for a key of portail-api.meteofrance.fr in
+its settings (the logo at the top left). Subscribe to the APIs AROME and
+AROME-PI first, then make the key: it opens the two. It stays on the
+device. The rain forecast needs no key.
 
 The task installs the APK as an update when one phone is ready. Without one
 phone ready, it only builds and tells why.

@@ -1,13 +1,16 @@
 /// The parts that the views of the rain share.
 library;
 
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../rain/rain_forecast.dart';
 import 'rain_icons.dart';
 import 'rain_words.dart';
 
-/// What the user reads first: an icon, a sentence and a fact beside it.
+/// What the user reads first: an icon, a sentence and a fact beside it. Its
+/// height is the same for each sentence.
 class Headline extends StatelessWidget {
   const Headline({
     super.key,
@@ -16,6 +19,8 @@ class Headline extends StatelessWidget {
     required this.text,
     this.chip,
   });
+
+  static const _iconSize = 32.0;
 
   final InfoChip? chip;
 
@@ -29,19 +34,32 @@ class Headline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = ColorScheme.of(context);
-    return Row(
-      children: [
-        Icon(
-          icon,
-          color: level.isWet ? levelColor(level, colors) : colors.primary,
-          size: 32,
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(text, style: TextTheme.of(context).headlineMedium),
-        ),
-        if (chip case final chip?) ...[const SizedBox(width: 8), chip],
-      ],
+    final style = TextTheme.of(context).headlineMedium!;
+    return SizedBox(
+      // Android makes a small text grow more: the chip can be the highest.
+      height: [
+        _iconSize,
+        lineHeight(context, style),
+        InfoChip.heightOf(context),
+      ].reduce(math.max),
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            color: level.isWet ? levelColor(level, colors) : colors.primary,
+            size: _iconSize,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: FittedBox(
+              alignment: .centerLeft,
+              fit: .scaleDown,
+              child: Text(text, style: style),
+            ),
+          ),
+          if (chip case final chip?) ...[const SizedBox(width: 8), chip],
+        ],
+      ),
     );
   }
 }
@@ -71,119 +89,95 @@ class PlaceLine extends StatelessWidget {
   }
 }
 
-/// The bar of one step: its height and its color are the level.
+/// One step: a slot that the rain fills from the bottom. The stronger the
+/// rain, the higher and the darker it is. The slot of a dry step is empty.
 class RainBar extends StatelessWidget {
   const RainBar({super.key, required this.level, required this.past});
 
-  /// The height of a bar of heavy rain.
-  static const maxHeight = 120.0;
+  static const _corners = BorderRadius.all(.circular(4));
 
   final RainLevel level;
 
   final bool past;
 
-  double get _height => switch (level) {
-    // A thin line: a dry step still shows its place in the graph.
-    RainLevel.dry => 4,
-    RainLevel.heavy => maxHeight,
-    RainLevel.light => maxHeight * 0.35,
-    RainLevel.moderate => maxHeight * 0.65,
+  double get _part => switch (level) {
+    RainLevel.dry => 0,
+    RainLevel.heavy => 1,
+    RainLevel.light => 0.35,
+    RainLevel.moderate => 0.65,
   };
 
   @override
   Widget build(BuildContext context) {
-    final color = levelColor(level, ColorScheme.of(context));
+    final colors = ColorScheme.of(context);
+    Color paler(Color color) => past ? color.withValues(alpha: 0.35) : color;
     return Padding(
       padding: const .symmetric(horizontal: 1),
-      child: AnimatedContainer(
+      child: DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: const .vertical(top: .circular(4)),
-          color: past ? color.withValues(alpha: 0.35) : color,
+          borderRadius: _corners,
+          color: paler(colors.surfaceContainerHigh),
         ),
-        duration: const Duration(milliseconds: 300),
-        height: _height,
+        child: AnimatedFractionallySizedBox(
+          alignment: .bottomCenter,
+          duration: const Duration(milliseconds: 300),
+          heightFactor: _part,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: _corners,
+              color: paler(levelColor(level, colors)),
+            ),
+          ),
+        ),
       ),
     );
   }
 }
 
-/// The icon and the name of each level.
-class RainLegend extends StatelessWidget {
-  const RainLegend({super.key});
+/// The graph of each view, always at the same height: the [bars], then the
+/// [times] under them. A screen reader says [words].
+class RainGraph extends StatelessWidget {
+  const RainGraph({
+    super.key,
+    required this.bars,
+    required this.times,
+    required this.words,
+  });
+
+  static const barHeight = 120.0;
+
+  final List<Widget> bars;
+
+  final List<Widget> times;
+
+  final String? words;
 
   @override
   Widget build(BuildContext context) {
-    final style = TextTheme.of(context).labelMedium
-        ?.copyWith(color: ColorScheme.of(context).onSurfaceVariant);
-    return ExcludeSemantics(
-      child: Wrap(
-        runSpacing: 4,
-        spacing: 16,
-        children: [
-          for (final level in RainLevel.values)
-            Row(
-              mainAxisSize: .min,
-              children: [
-                LevelIcon(level: level),
-                const SizedBox(width: 4),
-                Text(levelName(level), style: style),
-              ],
+    final colors = ColorScheme.of(context);
+    final style = TextTheme.of(context).labelMedium!
+        .copyWith(color: colors.onSurfaceVariant);
+    return Semantics(
+      container: true,
+      label: words,
+      child: ExcludeSemantics(
+        child: Column(
+          children: [
+            SizedBox(
+              height: barHeight,
+              child: Row(crossAxisAlignment: .stretch, children: bars),
             ),
-        ],
+            const SizedBox(height: 6),
+            SizedBox(
+              height: lineHeight(context, style),
+              child: DefaultTextStyle(
+                style: style,
+                child: Row(mainAxisAlignment: .spaceBetween, children: times),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
-}
-
-/// One line under the headline for each rain: its level and its hours.
-class RainPeriods extends StatelessWidget {
-  const RainPeriods({super.key, required this.rain, this.until});
-
-  final List<RainStep> rain;
-
-  /// The end of the forecast: see [rainPeriod].
-  final DateTime? until;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      for (final step in rain)
-        _LevelLine(
-          level: step.level,
-          text: rainPeriod(step, until: until),
-        ),
-    ],
-  );
-}
-
-class _LevelLine extends StatelessWidget {
-  const _LevelLine({required this.level, required this.text});
-
-  final RainLevel level;
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const .only(top: 8),
-    child: Row(
-      children: [
-        // Under the icon of the headline. Three drops must fit.
-        SizedBox(
-          width: 44,
-          child: Align(
-            alignment: .centerLeft,
-            child: LevelIcon(level: level),
-          ),
-        ),
-        Expanded(
-          child: Text(
-            text,
-            style: TextTheme.of(context).bodyLarge
-                ?.copyWith(color: ColorScheme.of(context).onSurfaceVariant),
-          ),
-        ),
-      ],
-    ),
-  );
 }

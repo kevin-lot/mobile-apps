@@ -28,7 +28,6 @@ final _rainUrl = Uri.https('webservice.meteofrance.com', '/v3/rain');
 HourlyForecast parseHours(Object? json) {
   if (json case {
     'properties': {
-      'daily_forecast': final List<Object?> days,
       'forecast': final List<Object?> items,
       'name': final String place,
     },
@@ -39,24 +38,12 @@ HourlyForecast parseHours(Object? json) {
     if (steps.isEmpty) throw const NoRainForecastHere();
     return HourlyForecast(
       place: place,
-      ranges: {
-        for (final day in days)
-          if (day case {
-            'T_max': final num highest,
-            'T_min': final num lowest,
-            'time': final String time,
-          })
-            _localDay(time): (
-              highest: highest.toDouble(),
-              lowest: lowest.toDouble(),
-            ),
-      },
       steps: steps,
-      temperatures: {
+      temperatures: [
         for (final item in items)
           if (item case {'T': final num value, 'time': final String time})
-            DateTime.parse(time).toUtc(): value.toDouble(),
-      },
+            (time: DateTime.parse(time), value: value.toDouble()),
+      ],
       updated: DateTime.parse(updated),
     );
   }
@@ -121,13 +108,6 @@ RainLevel _level(Object? item) => switch (item) {
   _ => throw const FormatException('Unknown rain intensity'),
 };
 
-/// The local midnight of the day of [time], that is "2026-12-13T00:00:00Z"
-/// for the 13th in France.
-DateTime _localDay(String time) {
-  final day = DateTime.parse(time);
-  return DateTime(day.year, day.month, day.day);
-}
-
 DateTime _start(Object? item) => switch (item) {
   {'time': final String time} => DateTime.parse(time),
   _ => throw const FormatException('A step without a time'),
@@ -142,7 +122,7 @@ class MeteoFranceClient {
 
   final String _token;
 
-  /// The rain and the temperature of the next days at [place].
+  /// The rain and the temperatures of the next days at [place].
   Future<HourlyForecast> hours(Place place) async =>
       parseHours(await _read(_hoursUrl, place));
 

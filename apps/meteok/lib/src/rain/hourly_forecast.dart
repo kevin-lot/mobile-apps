@@ -1,9 +1,14 @@
-/// The rain and the temperature of the next days at one place, hour by hour.
+/// The rain and the temperatures of the next 48 hours at one place.
 library;
+
+import 'dart:math' as math;
 
 import 'rain_forecast.dart';
 
-/// The lowest and the highest temperature of a day, in °C.
+/// A temperature in °C, at its time.
+typedef Temperature = ({DateTime time, double value});
+
+/// The lowest and the highest temperature of a period, in °C.
 typedef TemperatureRange = ({double highest, double lowest});
 
 /// The level of [rain] mm in one hour: the limits of the American
@@ -15,47 +20,67 @@ RainLevel rainLevelOf(double rain) => switch (rain) {
   _ => RainLevel.heavy,
 };
 
-/// The forecast of one day, from [start] to [end]: midnight to midnight.
+/// The two periods of 24 hours of the app. The first one starts at the hour
+/// of now: a period always has its 24 hours, also in the evening.
+enum RainPeriod {
+  plus24,
+  plus48;
+
+  static const length = Duration(hours: 24);
+
+  /// 12 hours after [start]: the time of the map.
+  DateTime middle(DateTime now) => start(now).add(length ~/ 2);
+
+  DateTime start(DateTime now) {
+    final utc = now.toUtc();
+    return DateTime.utc(
+      utc.year,
+      utc.month,
+      utc.day,
+      utc.hour,
+    ).add(length * index);
+  }
+}
+
+/// The forecast of a [RainPeriod], from [start] to [end].
 class DayForecast {
   const DayForecast({
     required this.end,
     required this.start,
     required this.steps,
-    required this.temperatures,
     this.range,
   });
 
   final DateTime end;
 
-  /// Null when Météo-France does not give it.
+  /// Null when Météo-France does not give the temperatures.
   final TemperatureRange? range;
 
   final DateTime start;
 
-  /// The steps of the day, in the order of time. Today has no step for the
-  /// hours that passed: Météo-France no longer gives them.
+  /// The steps of the period, in the order of time.
   final List<RainStep> steps;
 
-  /// The temperature at a time, in °C.
-  final Map<DateTime, double> temperatures;
-
-  /// Each hour from [now] to the end of the day has its rain: the day can be
-  /// dry. If not, the rain of some hours is not known.
-  bool completeAfter(DateTime now) {
-    var known = now.isAfter(start) ? now : start;
+  /// Each hour has its rain: the period can be dry. If not, the rain of some
+  /// hours is not known.
+  bool get complete {
+    var known = start;
     for (final step in steps) {
       if (step.start.isAfter(known)) return false;
-      if (step.end.isAfter(known)) known = step.end;
+      known = step.end;
     }
     return !known.isBefore(end);
   }
+
+  /// The strongest level of the period.
+  RainLevel get level =>
+      steps.fold(RainLevel.dry, (level, step) => level.stronger(step.level));
 }
 
 /// The forecast of Météo-France for the next days at [place].
 class HourlyForecast {
   const HourlyForecast({
     required this.place,
-    required this.ranges,
     required this.steps,
     required this.temperatures,
     required this.updated,
@@ -63,27 +88,30 @@ class HourlyForecast {
 
   final String place;
 
-  /// The temperatures of a day, by its local midnight.
-  final Map<DateTime, TemperatureRange> ranges;
-
-  /// One step for each hour, then for 3 hours after about 2 days. An hour
+  /// One step for each hour, then for 3 hours after 1 or 2 days. An hour
   /// with no rain value has no step.
   final List<RainStep> steps;
 
-  /// The temperature at a time in UTC, in °C.
-  final Map<DateTime, double> temperatures;
+  final List<Temperature> temperatures;
 
   final DateTime updated;
 
-  /// The local day of [time].
-  DayForecast day(DateTime time) {
-    final local = time.toLocal();
-    final start = DateTime(local.year, local.month, local.day);
-    // Not 24 hours: a day has 23 or 25 hours when the clock changes.
-    final end = DateTime(local.year, local.month, local.day + 1);
+  /// The forecast of [period] at [now].
+  DayForecast day(RainPeriod period, DateTime now) {
+    final start = period.start(now);
+    final end = start.add(RainPeriod.length);
+    final degrees = [
+      for (final (:time, :value) in temperatures)
+        if (!time.isBefore(start) && !time.isAfter(end)) value,
+    ];
     return DayForecast(
       end: end,
-      range: ranges[start],
+      range: degrees.isEmpty
+          ? null
+          : (
+              highest: degrees.reduce(math.max),
+              lowest: degrees.reduce(math.min),
+            ),
       start: start,
       steps: [
         for (final step in steps)
@@ -94,7 +122,6 @@ class HourlyForecast {
               start: step.start.isBefore(start) ? start : step.start,
             ),
       ],
-      temperatures: temperatures,
     );
   }
 }

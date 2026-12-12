@@ -8,6 +8,7 @@
   </defs>
   <rect width="1024" height="1024" rx="224" fill="url(#bg)"/>
   <!-- A raindrop made of K. -->
+  <g transform="translate(519 522) scale(0.9) translate(-519 -522)">
   <use href="#k" transform="translate(516 138) rotate(-14) scale(0.44)"/>
   <use href="#k" transform="translate(520 232) rotate(2) scale(1.04)"/>
   <use href="#k" transform="translate(439 281) rotate(-2) scale(0.58)"/>
@@ -39,4 +40,5 @@
   <use href="#k" transform="translate(452 896) rotate(-8) scale(0.44)"/>
   <use href="#k" transform="translate(512 896) rotate(-5) scale(0.58)"/>
   <use href="#k" transform="translate(568 871) rotate(5) scale(0.56)"/>
+  </g>
 </svg>

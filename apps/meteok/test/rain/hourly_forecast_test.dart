@@ -6,8 +6,8 @@ import 'package:meteok/src/rain/rain_forecast.dart';
 import '../forecasts.dart';
 
 void main() {
-  final today = DateTime(2026, 12, 10);
-  final tomorrow = DateTime(2026, 12, 11);
+  final now = DateTime.utc(2026, 12, 10, 21, 40);
+  final start = DateTime.utc(2026, 12, 10, 21);
 
   test('the levels follow the rain of one hour', () {
     expect([0, 0.1, 2.5, 2.6, 7.6, 7.7].map((mm) => rainLevelOf(mm * 1.0)), [
@@ -20,78 +20,101 @@ void main() {
     ]);
   });
 
-  test('a day goes from midnight to midnight', () {
-    // From 14:00 today: 10 hours today, then 24 tomorrow, then 2 more.
+  test('two periods of 24 hours, from the hour of now', () {
+    // The API still gives 2 hours that passed.
+    final forecast = parseHours(
+      hoursJson([
+        9,
+        9,
+        ...List.filled(24, 0),
+        ...List.filled(24, 1),
+        9,
+      ], start: start.subtract(const Duration(hours: 2))),
+    );
+    final first = forecast.day(RainPeriod.plus24, now);
+    expect((first.start, first.end), (start, DateTime.utc(2026, 12, 11, 21)));
+    expect(first.steps, hasLength(24));
+    expect(first.level, RainLevel.dry);
+    expect(first.complete, isTrue);
+    final second = forecast.day(RainPeriod.plus48, now);
+    expect(
+      (second.start, second.end),
+      (first.end, DateTime.utc(2026, 12, 12, 21)),
+    );
+    expect(second.steps, hasLength(24));
+    expect(second.level, RainLevel.light);
+    expect(RainPeriod.plus24.middle(now), DateTime.utc(2026, 12, 11, 9));
+    expect(RainPeriod.plus48.middle(now), DateTime.utc(2026, 12, 12, 9));
+  });
+
+  test('a period starts at the hour of now, also on the hour', () {
+    expect(RainPeriod.plus24.start(start), start);
+    expect(
+      RainPeriod.plus24.start(now.toLocal()),
+      start,
+      reason: 'The time zone does not count.',
+    );
+  });
+
+  test('the temperatures of a period: its lowest and its highest', () {
     final forecast = parseHours(
       hoursJson(
-        [...List.filled(10, 0), ...List.filled(24, 1), 0, 0],
-        days: {'2026-12-11': (3.4, 9.6)},
-        start: DateTime(2026, 12, 10, 14),
+        List.filled(48, 0),
+        start: start,
+        temperatures: [5, 3.4, ...List.filled(21, 6), 9.6, 20, -2],
       ),
     );
-    final first = forecast.day(DateTime(2026, 12, 10, 15, 30));
-    expect(first.steps, hasLength(10));
-    expect(first.steps.every((step) => !step.level.isWet), isTrue);
-    expect(first.range, isNull);
-    final second = forecast.day(tomorrow);
-    expect(second.start, tomorrow);
-    expect(second.end, DateTime(2026, 12, 12));
-    expect(second.steps, hasLength(24));
-    expect(second.steps.every((step) => step.level.isWet), isTrue);
-    expect(second.range, (highest: 9.6, lowest: 3.4));
+    // 9.6 is at the end of the period: in the two.
+    expect(forecast.day(RainPeriod.plus24, now).range, (
+      highest: 9.6,
+      lowest: 3.4,
+    ));
+    expect(forecast.day(RainPeriod.plus48, now).range, (
+      highest: 20.0,
+      lowest: -2.0,
+    ));
+    final none = parseHours(hoursJson([0], start: start));
+    expect(none.day(RainPeriod.plus24, now).range, isNull);
   });
 
-  test('a step on midnight: each day has its part', () {
+  test('a step of 3 hours on the limit: each period has its part', () {
     final forecast = parseHours(
-      hoursJson([3], hours: 'rain_3h', start: DateTime(2026, 12, 11, 0, 30)),
+      hoursJson(
+        [3],
+        hours: 'rain_3h',
+        start: start.add(const Duration(hours: 22)),
+      ),
     );
-    final before = forecast.day(today).steps.single;
-    final after = forecast.day(tomorrow).steps.single;
-    expect(before.end, tomorrow);
-    expect(before.length, const Duration(minutes: 90));
-    expect(after.start, tomorrow);
-    expect(after.length, const Duration(minutes: 90));
+    final json = forecast.steps.single;
+    expect(json.length, const Duration(hours: 3));
+    final later = forecast.day(
+      RainPeriod.plus24,
+      json.start.add(const Duration(hours: 1)),
+    );
+    expect(later.steps.single.length, const Duration(hours: 2));
+    final before = forecast.day(
+      RainPeriod.plus48,
+      json.start.subtract(const Duration(hours: 47)),
+    );
+    expect(before.steps.single.length, const Duration(hours: 1));
     // 3 mm in 3 hours is 1 mm in one hour.
-    expect(after.level, RainLevel.light);
+    expect(before.level, RainLevel.light);
   });
 
-  test('the rain to come: the hours that touch are one rain', () {
-    final day = parseHours(
-      hoursJson([1, 0, 1, 3, 1, 0, 8], start: DateTime(2026, 12, 10, 10)),
-    ).day(today);
-    final rain = day.steps.rainAfter(DateTime(2026, 12, 10, 11));
-    // The rain of 10:00 is over.
-    expect(rain.map((r) => (r.start.toLocal().hour, r.end.toLocal().hour)), [
-      (12, 15),
-      (16, 17),
-    ]);
-    expect(rain.map((r) => r.level), [RainLevel.moderate, RainLevel.heavy]);
-  });
-
-  test('a rain in progress keeps its start, not its past level', () {
-    final day = parseHours(
-      hoursJson([8, 1, 1, 0], start: DateTime(2026, 12, 10, 10)),
-    ).day(today);
-    final rain = day.steps.rainAfter(DateTime(2026, 12, 10, 11, 10)).single;
-    expect((rain.start.toLocal().hour, rain.end.toLocal().hour), (10, 13));
-    expect(rain.level, RainLevel.light);
-  });
-
-  test('an hour with no rain value: the day is not complete', () {
-    final start = DateTime(2026, 12, 11);
+  test('an hour with no rain value: the period is not complete', () {
     DayForecast day(List<num?> rain) =>
-        parseHours(hoursJson(rain, start: start)).day(tomorrow);
-    expect(day(List.filled(24, 0)).completeAfter(today), isTrue);
-    final gap = day([...List.filled(14, 0), null, ...List.filled(9, 0)]);
-    expect(gap.completeAfter(today), isFalse);
-    // The hours that passed do not count.
-    expect(gap.completeAfter(DateTime(2026, 12, 11, 15)), isTrue);
-    expect(day(List.filled(20, 0)).completeAfter(today), isFalse);
+        parseHours(hoursJson(rain, start: start)).day(RainPeriod.plus24, now);
+    expect(day(List.filled(24, 0)).complete, isTrue);
+    expect(
+      day([...List.filled(14, 0), null, ...List.filled(9, 0)]).complete,
+      isFalse,
+    );
+    expect(day(List.filled(20, 0)).complete, isFalse);
   });
 
   test('outside France, only sums of 6 hours: no forecast here', () {
     expect(
-      () => parseHours(hoursJson([1, 2], hours: 'rain_6h', start: today)),
+      () => parseHours(hoursJson([1, 2], hours: 'rain_6h', start: start)),
       throwsA(isA<NoRainForecastHere>()),
     );
   });
@@ -99,7 +122,7 @@ void main() {
   test('an unknown format is an error, not a dry day', () {
     expect(() => parseHours({'type': 'Feature'}), throwsFormatException);
     expect(
-      () => parseHours(hoursJson([], start: today)),
+      () => parseHours(hoursJson([], start: start)),
       throwsFormatException,
     );
   });

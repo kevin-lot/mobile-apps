@@ -14,7 +14,7 @@ import 'rain/rain_forecast.dart';
 /// The time now. Tests give a fixed time.
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
-/// The forecast of today and tomorrow.
+/// The forecast of the next 48 hours.
 final hourlyProvider = FutureProvider<HourlyForecast>((ref) async {
   final client = ref.watch(meteoFranceProvider);
   return client.hours(await ref.watch(placeProvider.future));
@@ -49,7 +49,7 @@ final placeSourceProvider = Provider<PlaceSource>(
   (ref) => placeSourceFor(defaultTargetPlatform),
 );
 
-/// The key of the API portal of Météo-France, for the rain map. Empty while
+/// The key of the API portal of Météo-France, for the rain maps. Empty while
 /// none is entered.
 final portalKeyProvider = Provider<String>(
   (ref) => _key(ref, MeteoFranceKey.portal),

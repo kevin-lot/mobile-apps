@@ -25,7 +25,12 @@ void main() {
     }
     const uses = '<use (.*)/>';
     expect(found(logo, uses), isNotEmpty);
-    expect(found('assets/icon/meteok_foreground.svg', uses), found(logo, uses));
+    const glyph = 'assets/icon/meteok_foreground.svg';
+    expect(found(glyph, uses), found(logo, uses));
+    // The size of the drop, from the same one: 0.705 for the safe zone.
+    double scale(String path) =>
+        double.parse(found(path, r'<g .*scale\(([0-9.]+)\)').single);
+    expect(scale(glyph) / scale(logo), moreOrLessEquals(0.705));
   });
 
   test('the disc colour is the middle of the icon gradient', () {

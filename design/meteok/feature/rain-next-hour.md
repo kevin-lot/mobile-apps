@@ -10,7 +10,7 @@ minutes". A forecast of the day does not give it.
 ## Feature
 The app opens on the view "Now": the rain of the next hour where the phone
 is. The bar at the bottom shows the other views
-([rain today and tomorrow](rain-today-and-tomorrow.md)).
+([rain in the next 48 hours](rain-next-48-hours.md)).
 
 ### Place
 - The app uses the position of the phone (GPS), at an accuracy of about
@@ -26,8 +26,8 @@ is. The bar at the bottom shows the other views
   10 minutes. Each step has a level: dry, light, moderate or heavy.
 - At some places, Météo-France flags the forecast as not available, but it
   still gives radar data (for example Strasbourg, Grenoble, Biarritz). The
-  app shows this forecast, with a note: "The forecast may be less precise
-  here". The meaning of the flag is not documented.
+  app shows this forecast, with a note under the map: "The forecast may be
+  less precise here". The meaning of the flag is not documented.
 - On Linux (tests only), the place is always the middle of Bordeaux.
 - A position must come in 20 seconds. Android can give at once a position of
   the last 2 minutes: while the phone does not move, it may find no new
@@ -62,24 +62,17 @@ is. The bar at the bottom shows the other views
     beside it, with a clock. A screen reader says "until 15:30" or "at
     14:40".
   - A wait of less than 1 minute shows "1 min".
-- Under the headline: one line for each rain still to come, with its hours
-  and its strongest level, for example "14:40 to 15:00, moderate rain". The
-  views of a day show the same lines.
-  - The steps of rain that touch are one rain. A rain in progress keeps its
-    start, with the strongest level still to come.
-  - A rain that lasts to the end of the forecast has no end: "From 15:10,
-    light rain". It can go on after the hour.
-  - A line starts with the icon of the level: 1, 2 or 3 drops for light,
-    moderate or heavy rain. The legend of the graph uses the same icons,
-    and a cloud when dry.
-  - With no rain in the hour, there is no line: the headline tells all.
-- Under these lines: a graph with one bar for each step.
-  - The width of a bar is the length of its step.
-  - The height and the color of a bar are the level. A dry step is a thin
-    line.
+- The headline is on one line: a long one is smaller. All the parts above
+  the map have the same height in each view, so the map does not move.
+- Under the headline: a graph with one slot for each step. It must be clear
+  at a glance, so it has no legend and no list of the hours.
+  - The width of a slot is the length of its step.
+  - The rain fills its slot from the bottom: the stronger the rain, the
+    higher and the darker it is. The slot of a dry step is empty.
   - A step that ended is paler.
-  - A legend gives the 4 levels. A screen reader reads each change, for
-    example "dry until 14:40, light rain until 14:50".
+  - Under the graph: the start and the end of the forecast.
+  - A screen reader reads each change, for example "dry until 14:40, light
+    rain until 14:50".
 
 ### Problems
 The screen tells what happened, then what to do.
@@ -96,17 +89,19 @@ The screen tells what happened, then what to do.
 
 ## Examples
 - Good: at 14:32, the steps are dry, then moderate from 14:40 to 15:00.
-  The headline is "Rain in 8 min", and the line under it is "14:40 to
-  15:00, moderate rain".
+  The headline is "Rain in 8 min", and the slots from 14:40 to 15:00 are
+  full at about two thirds.
 - Good: at 14:32, all the steps are dry to 15:30. The headline is "No rain
   for 58 min", with 15:30 beside it.
 - Good: the step of 14:30 was heavy, and it is 14:36. The step ended, so
   the headline is "No rain".
 - Bad: the headline says "Rain for the next hour", but the forecast ends
-  in 40 minutes. It says "Rain until 15:30".
+  in 40 minutes. It says "Rain for 40 min".
 - Bad: the headline says "Rain in 0 min". The rain is still to come, so the
   wait is at least 1 minute.
 - Bad: at a flagged place, the app shows "No rain forecast here". The
   steps hold radar data: the app shows them, with the note.
+- Bad: a list under the headline, as "14:40 to 15:00, moderate rain". The
+  user must read it, and its length moves the map.
 - Bad: an unknown level in the answer becomes a dry step. The app shows an
   error: a wrong "No rain" is worse than no forecast.

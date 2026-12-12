@@ -1,0 +1,102 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:meteok/src/rain/rain_forecast.dart';
+import 'package:meteok/src/ui/rain_icons.dart';
+import 'package:meteok/src/ui/rain_parts.dart';
+
+void main() {
+  testWidgets('the largest text: the chip is not cut', (tester) async {
+    const chip = InfoChip(icon: Icons.schedule, text: '22:55', words: '');
+    Headline headline(InfoChip? chip) => Headline(
+      chip: chip,
+      icon: Icons.umbrella,
+      level: RainLevel.light,
+      text: 'Rain in 5 h',
+    );
+    Future<double> height(Widget child, Type part) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(textScaler: _LargestText()),
+            child: Center(child: child),
+          ),
+        ),
+      );
+      return tester.getSize(find.byType(part)).height;
+    }
+
+    final free = await height(chip, InfoChip);
+    expect(await height(headline(chip), InfoChip), free);
+    final full = await height(headline(chip), Headline);
+    // The same height with no chip: the map does not move.
+    expect(await height(headline(null), Headline), full);
+  });
+
+  testWidgets('stronger rain: a higher bar, in a slot of one height', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(
+          child: RainGraph(
+            bars: [
+              for (final level in RainLevel.values)
+                Expanded(child: RainBar(level: level, past: false)),
+            ],
+            times: const [],
+            words: null,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final heights = <double>[];
+    for (var i = 0; i < RainLevel.values.length; i++) {
+      final slot = find.byType(RainBar).at(i);
+      expect(tester.getSize(slot).height, RainGraph.barHeight);
+      final boxes = find.descendant(
+        matching: find.byType(DecoratedBox),
+        of: slot,
+      );
+      // The slot, then its rain: at the bottom.
+      expect(
+        tester.getBottomLeft(boxes.last),
+        tester.getBottomLeft(boxes.first),
+      );
+      heights.add(tester.getSize(boxes.last).height);
+    }
+    expect(heights.first, 0);
+    expect(heights.last, RainGraph.barHeight);
+    for (var i = 1; i < heights.length; i++) {
+      expect(heights[i], greaterThan(heights[i - 1]));
+    }
+  });
+
+  test('stronger rain is darker, in the light and the dark theme', () {
+    for (final brightness in Brightness.values) {
+      final colors = ColorScheme.fromSeed(
+        brightness: brightness,
+        seedColor: const Color(0xFF2A4C7C),
+      );
+      final light = [
+        for (final level in RainLevel.values)
+          if (level.isWet) levelColor(level, colors).computeLuminance(),
+      ];
+      expect(light, hasLength(3));
+      expect(light[0], greaterThan(light[1]));
+      expect(light[1], greaterThan(light[2]));
+    }
+  });
+}
+
+/// About the curve of Android 14 at 200%: a small text grows more.
+class _LargestText extends TextScaler {
+  const _LargestText();
+
+  @override
+  double get textScaleFactor => 2;
+
+  @override
+  double scale(double fontSize) =>
+      fontSize <= 14 ? fontSize * 26 / 14 : 26 + (fontSize - 14) * 0.75;
+}

@@ -13,9 +13,9 @@ README of this folder (install on the phone). Don't copy them here.
   the code must work on both.
 - Three features for now: the rain of the next hour where the phone is
   (`design/meteok/feature/rain-next-hour.md`), the map of the rain around
-  it (`design/meteok/feature/rain-map.md`), and the rain of today and
-  tomorrow (`design/meteok/feature/rain-today-and-tomorrow.md`). Ask
-  before you plan another one (`design/meteok/roadmap.md`).
+  it (`design/meteok/feature/rain-map.md`), and the rain of the next
+  48 hours (`design/meteok/feature/rain-next-48-hours.md`). Ask before
+  you plan another one (`design/meteok/roadmap.md`).
 - The token of the Météo-France app is public, in the code. The user
   enters the key of the API portal in the settings
   ([decision 0003](../../design/meteok/decision/0003-token-in-the-code.md)):

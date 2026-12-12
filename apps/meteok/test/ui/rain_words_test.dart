@@ -69,6 +69,13 @@ void main() {
     expect(clock(DateTime(2026, 1, 1, 7, 5)), '07:05');
   });
 
+  test('the day before the time, in the time zone of the phone', () {
+    expect(dayClock(DateTime(2026, 12, 13, 10)), 'Sun 10:00');
+    expect(dayClock(DateTime(2026, 12, 14, 10)), 'Mon 10:00');
+    final time = DateTime(2026, 12, 14, 0, 30);
+    expect(dayClock(time.toUtc()), 'Mon 00:30');
+  });
+
   test('a screen reader hears each change of the rain', () {
     final steps = forecast([
       RainLevel.dry,
@@ -97,17 +104,6 @@ void main() {
       'not known until ${clock(stepStart(3))}, '
       'dry until ${clock(stepStart(4))}',
     );
-  });
-
-  test('a rain to the end of the forecast can go on: no end', () {
-    final step = RainStep(
-      end: stepStart(9),
-      level: RainLevel.light,
-      start: stepStart(7),
-    );
-    final start = clock(stepStart(7));
-    expect(rainPeriod(step, until: stepStart(9)), 'From $start, light rain');
-    expect(rainPeriod(step), '$start to ${clock(stepStart(9))}, light rain');
   });
 
   test('each problem tells the user what to do', () {
