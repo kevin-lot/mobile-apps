@@ -18,8 +18,6 @@ run its parts one at a time.
    `dart run build_runner build -d --workspace`,
    then `mise run check`. When it passes, commit with the message "build(deps): update the
    packages to their compatible versions".
-   Then run `mise run audit`. Each package with an advisory and a fixed version: update it to
-   that version, as in step 2.
 2. Run `flutter pub outdated`. Each direct dependency or dev dependency whose "Latest" is
    above its "Resolvable" is a major update. Do them one at a time (packages of one family,
    like drift and drift_dev, or riverpod and riverpod_generator, together):
@@ -33,9 +31,14 @@ run its parts one at a time.
      changed in the code.
    - If you cannot make the check pass, undo this package (git checkout) and go on with the
      next one.
-3. If you made no commit, stop.
-4. Write a text that lists each update, each package that you had to leave out, with the
-   reason, and each advisory that `mise run audit` still shows.
+3. Run `mise run audit`. For each advisory that has a fixed version, update the package to that
+   version, as in step 2, and commit with the message "fix(deps): <package> <version>
+   (<advisory ID>)". Do not add an accepted advisory to osv-scanner.toml. Do not change an
+   `ignoreUntil` date.
+4. If you made no commit, stop.
+5. Write a text that lists each update, each package that you had to leave out, with the
+   reason, and each advisory that has no fix. If the `ignoreUntil` date of an accepted advisory
+   is past, start the text with the title "Advisories to review" and list them.
 
 Never change the files under .github/, apps/podkast/drift_schemas/ or mise-tasks/, a mise.toml
 file or podcast_index.json.
