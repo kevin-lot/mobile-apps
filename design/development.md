@@ -74,19 +74,6 @@ reads this file when it runs: a change to the steps needs no compile. The
 workflow adds its sections "Branch" (the branch of the pull request) and
 "Result" (the pull request).
 
-The same agent runs locally, on the current branch:
-
-```bash
-mise run local:dependencies
-```
-
-Run it in a worktree, on a new branch, with no local changes: the task
-refuses main, a detached HEAD and a changed working tree. There is no sandbox: the agent
-works with your rights, but runs only the commands of the task. It commits
-and does not push. Extra arguments go to `claude`, for example
-`mise run local:dependencies --model opus`. The model, the effort and the
-commands are the same as in the workflow: change them in the two files.
-
 The `audit` job of the CI looks for the known advisories of the packages
 in `pubspec.lock` on every push: a new advisory makes the CI red. The
 dependency agent runs it too, when it runs, and updates the packages that
