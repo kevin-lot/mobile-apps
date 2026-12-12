@@ -4,6 +4,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../rain/hourly_forecast.dart';
+import 'headline_icon.dart';
 import 'rain_icons.dart';
 import 'rain_parts.dart';
 import 'rain_words.dart';
@@ -78,6 +79,7 @@ class DayView extends StatelessWidget {
     required this.now,
     required this.period,
     required this.place,
+    required this.sunIsUp,
     required this.updated,
   });
 
@@ -89,11 +91,13 @@ class DayView extends StatelessWidget {
 
   final String place;
 
+  /// Now, not in the period: it gives the sun or the moon.
+  final bool sunIsUp;
+
   final DateTime updated;
 
   @override
   Widget build(BuildContext context) {
-    final level = day.level;
     return Column(
       crossAxisAlignment: .start,
       children: [
@@ -108,8 +112,8 @@ class DayView extends StatelessWidget {
             ),
             null => null,
           },
-          icon: level.isWet ? Icons.umbrella : Icons.wb_cloudy_outlined,
-          level: level,
+          level: day.level,
+          sign: daySign(day, sunIsUp: sunIsUp),
           text: dayHeadline(day, period, now),
         ),
         const SizedBox(height: 32),
