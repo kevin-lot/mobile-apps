@@ -36,7 +36,7 @@ readonly allowed_tools=(
 
 # The sections "Branch" and "Result" that the shared steps ask for.
 readonly prompt_branch=$'## Branch\n\nWork on the current branch: never change the branch and never push.'
-readonly prompt_result=$'## Result\n\nIf you made commits, give the text of step 4 as your last answer.'
+readonly prompt_result=$'## Result\n\nIf you made commits, give the text of step 5 as your last answer.'
 
 # The agent commits: its commits must go on a branch other than main, and
 # must not mix with local changes.
@@ -58,7 +58,7 @@ coding_rules() {
   local rules_path
   rules_path="$(mktemp)"
   # set -e is off in $(...): without this, a failure gives empty rules.
-  mise run prompt apply-guidelines --output "${rules_path}" || return 1
+  mise run hardening:prompt apply-guidelines --save-prompt "${rules_path}" || return 1
   cat "${rules_path}"
   rm --force "${rules_path}"
 }

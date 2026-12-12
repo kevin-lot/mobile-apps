@@ -13,6 +13,11 @@ engine:
   args: ["--effort", "low"]
   id: claude
   model: claude-sonnet-5-5
+env:
+  # A long check stays in the foreground: the agent waits for its result.
+  CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
+  # mise installs the tools from mise.lock: the URLs and the checksums are in it.
+  MISE_LOCKED: "1"
 max-turns: 80
 network:
   allowed:
@@ -59,19 +64,12 @@ safe-outputs:
     target: "*"
     title: false
 steps:
-  - name: System packages
-    run: |
-      sudo apt-get --quiet=2 update
-      sudo apt-get --quiet=2 install --yes libsqlite3-dev
   - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
-    env:
-      # Install only the files of mise.lock, with their checksums.
-      MISE_LOCKED: "1"
     with:
       cache_key_prefix: mise-built
   # The coding rules, in a file that the agent reads.
   - name: Coding rules
-    run: mise run prompt apply-guidelines --output /tmp/gh-aw/agent/apply-guidelines.md
+    run: mise run hardening:prompt apply-guidelines --save-prompt /tmp/gh-aw/agent/apply-guidelines.md
 timeout-minutes: 60
 tools:
   # Claude Code's syntax; gh-aw adds the git commands that a pull request needs.
@@ -83,6 +81,8 @@ tools:
     - "mise run check"
     - "mise run hardening:check-code"
   edit:
+  # The time limit of a command, in seconds. The default is 60: too short for the check.
+  timeout: 1800
 ---
 
 # Update the Dart and Flutter packages
@@ -105,7 +105,7 @@ Your branch is `deps/github-agentic-workflow`.
 
 ## Result
 
-If you made commits, give the text of step 4:
+If you made commits, give the text of step 5:
 
 - If the pull request of the section "Branch" is open, push your commits to it, and add the text
   to the end of its body.

@@ -10,7 +10,7 @@ concurrency:
     github.event_name == 'pull_request' && github.ref || github.run_id }}
 
 env:
-  # Install only the files of mise.lock, with their checksums, in each step of jdx/mise-action.
+  # Install only the files of mise.lock, with their checksums.
   MISE_LOCKED: "1"
 
 name: CI
@@ -29,24 +29,24 @@ jobs:
   # the CI red: update the package, or accept the advisory in osv-scanner.toml with the reason
   # (design/development.md, "Dependencies"). The dependency agent runs it too.
   audit:
-    name: Package advisories
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Only osv-scanner, at the version of mise.toml.
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           install_args: osv-scanner
-      - name: Audit
+      - env:
+          # Without it, `mise run` installs all the other tools of mise.toml.
+          MISE_TASK_RUN_AUTO_INSTALL: false
+        name: Audit
         run: mise run audit
     timeout-minutes: 10
 
   # Workflows, shell, format, analyze, test: the same checks as on this computer
   # (mise-tasks/check).
   check:
-    name: Analyze and test
     runs-on: ubuntu-latest
     steps:
       # No token left in .git: nothing here pushes.
@@ -63,15 +63,9 @@ jobs:
       # Dart packages, kept until pubspec.lock changes.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          key: pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+          key: pub-${{ hashFiles('pubspec.lock') }}
           path: ~/.pub-cache
-          restore-keys: pub-${{ runner.os }}-
-      - name: Install SQLite
-        run: |
-          sudo apt-get --quiet=2 update
-          sudo apt-get --quiet=2 install --yes libsqlite3-dev
-      - name: Get packages
-        run: flutter pub get
+          restore-keys: pub-
       - name: Check
         run: mise run check
     timeout-minutes: 20
