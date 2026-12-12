@@ -75,7 +75,8 @@ class HeadlineIcon extends StatefulWidget {
 
   static const size = 36.0;
 
-  /// The level of the rain: it gives the color of the drops and the umbrella.
+  /// The level of the rain: the color of the drops and the umbrella, then the
+  /// number and the speed of the drops.
   final RainLevel level;
 
   final HeadlineSign sign;

@@ -105,7 +105,7 @@ void main() {
   );
 
   /// With [keys], the key of the portal comes from them, as in the app. With
-  /// [animations], the icon of the rain moves with no end: it never settles.
+  /// [animations], the icon of the headline never settles: use [pumpMoving].
   Widget app({
     bool animations = false,
     int available = 1,

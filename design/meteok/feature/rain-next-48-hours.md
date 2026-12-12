@@ -51,7 +51,6 @@ starts 24 hours later: a view does not repeat the hours of another one.
     views are forecasts, so they never show the cloud with its rain.
   - The sun or the moon is the one of now, not of the period: 24 hours have a
     day and a night.
-
   - "Rain in" counts from now, also in +48 h. A wait of less than 1 hour
     shows "1 h": the forecast is not precise to the minute.
   - "No rain for" counts from now to the end of the period: 24 hours in the

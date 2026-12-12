@@ -23,7 +23,7 @@ class Headline extends StatelessWidget {
 
   final InfoChip? chip;
 
-  /// The level of the rain: it gives the color of the icon.
+  /// The level of the rain: it changes the color and the drops of the icon.
   final RainLevel level;
 
   final HeadlineSign sign;
