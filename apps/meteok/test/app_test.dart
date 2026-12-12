@@ -39,8 +39,10 @@ import 'package:meteok/src/keys.dart';
 import 'package:meteok/src/place.dart';
 import 'package:meteok/src/providers.dart';
 import 'package:meteok/src/rain/hourly_forecast.dart';
+import 'package:meteok/src/sun.dart';
 import 'package:meteok/src/ui/app_logo.dart';
 import 'package:meteok/src/ui/day_view.dart';
+import 'package:meteok/src/ui/headline_icon.dart';
 import 'package:meteok/src/ui/rain_map.dart';
 import 'package:meteok/src/ui/rain_screen.dart';
 import 'package:meteok/src/ui/rain_words.dart';
@@ -157,6 +159,37 @@ void main() {
     final timeline = tester.widget<RainTimeline>(find.byType(RainTimeline));
     expect(timeline.steps, hasLength(9));
     expect(find.text(flaggedNote), findsNothing);
+  });
+
+  testWidgets('no rain: the sun or the moon, from the place and the time', (
+    tester,
+  ) async {
+    final signs = <HeadlineSign>{};
+    // Paris, then the other side of the world.
+    for (final place in [
+      (latitude: 48.86, longitude: 2.35),
+      (latitude: -48.86, longitude: -177.65),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        app(
+          hours: dryDays,
+          levels: List.filled(9, 1),
+          place: () async => place,
+        ),
+      );
+      final expected = sunIsUp(place, now)
+          ? HeadlineSign.dryDay
+          : HeadlineSign.dryNight;
+      for (final view in ['Now', '+24 h', '+48 h']) {
+        await tester.tap(find.text(view));
+        await tester.pumpAndSettle();
+        final icon = tester.widget<HeadlineIcon>(find.byType(HeadlineIcon));
+        expect(icon.sign, expected, reason: view);
+        signs.add(icon.sign);
+      }
+    }
+    expect(signs, {HeadlineSign.dryDay, HeadlineSign.dryNight});
   });
 
   testWidgets('the design of the two apps: the theme, the bars, the tooltips', (

@@ -237,6 +237,7 @@ class _RainPainter extends CustomPainter {
   final int drops;
 
   final Animation<double> loop;
+
   final Color rain;
 
   @override
@@ -246,8 +247,9 @@ class _RainPainter extends CustomPainter {
       final x = 0.5 + 0.64 * ((i + 0.5) / drops - 0.5);
       // Far from its neighbours in time: the drops do not fall in a line.
       final fall = (loop.value + 0.15 + 0.62 * i) % 1;
-      final y = 0.56 + 0.42 * fall;
-      // The drop comes out of the cloud, and goes away at the bottom.
+      // It starts behind the cloud, also its round end.
+      final y = 0.5 + 0.45 * fall;
+      // It goes away at the bottom.
       final shown = math.min(1.0, (1 - fall) * 4);
       canvas.drawLine(
         Offset(x, y - 0.12),

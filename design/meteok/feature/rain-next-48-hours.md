@@ -45,6 +45,7 @@ starts 24 hours later: a view does not repeat the hours of another one.
   | None in +24 h | Sun, or moon at night | No rain for 23 h |
   | None in +48 h | Sun, or moon at night | No rain |
   | Some hours are not known | Clock with an arrow | Some hours are missing |
+  | The old forecast has no hour left | Clock with an arrow | No forecast yet |
 
   - The icons are the ones of the [next hour](rain-next-hour.md). These two
     views are forecasts, so they never show the cloud with its rain.
