@@ -1,7 +1,6 @@
-<!-- The steps of the dependency agent, for GitHub Agentic Workflows
-(.github/workflows/dependencies-github-agentic-workflow.md) and for the local
-task `mise run local:dependencies`. Each one adds its sections "Branch" and
-"Result". gh aw puts this file before the text of the workflow. -->
+<!-- The steps of the dependency agent
+(.github/workflows/dependencies-github-agentic-workflow.md). The workflow adds its sections
+"Branch" and "Result". gh aw puts this file before the text of the workflow. -->
 
 Do the section "Branch" of this prompt first, then the steps below, then the section "Result".
 
