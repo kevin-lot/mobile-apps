@@ -22,15 +22,6 @@ double lineHeight(BuildContext context, TextStyle style) =>
     (MediaQuery.textScalerOf(context).scale(style.fontSize!) * style.height!)
         .ceilToDouble();
 
-/// The icon of the headline: a cloud with no rain, an umbrella for the
-/// rain to come, a drop for the rain now.
-IconData summaryIcon(RainSummary summary) => switch (summary) {
-  ForecastEnded() => Icons.update,
-  NoRain() => Icons.wb_cloudy_outlined,
-  RainNow() => Icons.water_drop,
-  RainSoon() => Icons.umbrella,
-};
-
 /// The level of [summary]: the rain to come or the rain now.
 RainLevel summaryLevel(RainSummary summary) => switch (summary) {
   ForecastEnded() || NoRain() => RainLevel.dry,

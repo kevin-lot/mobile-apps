@@ -14,8 +14,10 @@ import '../place.dart';
 import '../providers.dart';
 import '../rain/hourly_forecast.dart';
 import '../rain/rain_forecast.dart';
+import '../sun.dart';
 import 'app_logo.dart';
 import 'day_view.dart';
+import 'headline_icon.dart';
 import 'rain_icons.dart';
 import 'rain_map.dart';
 import 'rain_parts.dart';
@@ -78,16 +80,21 @@ class _Destination extends StatelessWidget {
 }
 
 class _Forecast extends StatelessWidget {
-  const _Forecast({required this.forecast, required this.now});
+  const _Forecast({
+    required this.forecast,
+    required this.now,
+    required this.sunIsUp,
+  });
 
   final RainForecast forecast;
 
   final DateTime now;
 
+  final bool sunIsUp;
+
   @override
   Widget build(BuildContext context) {
     final summary = forecast.summary(now);
-    final level = summaryLevel(summary);
     final time = headlineTime(summary);
     return Column(
       crossAxisAlignment: .start,
@@ -102,8 +109,8 @@ class _Forecast extends StatelessWidget {
                   text: clock(time),
                   words: headlineTimeWords(summary, time),
                 ),
-          icon: summaryIcon(summary),
-          level: level,
+          level: summaryLevel(summary),
+          sign: summarySign(summary, sunIsUp: sunIsUp),
           text: headline(summary, now),
         ),
         const SizedBox(height: 32),
@@ -230,16 +237,22 @@ class _RainScreenState extends ConsumerState<RainScreen> {
   }
 
   List<Widget> _content(Object? forecast, DateTime now) {
+    final place = ref.watch(placeProvider).value;
+    final isDay = place == null || sunIsUp(place, now);
     final graph = switch (forecast) {
-      final RainForecast forecast => _Forecast(forecast: forecast, now: now),
-      final HourlyForecast forecast => _day(forecast, now),
+      final RainForecast forecast => _Forecast(
+        forecast: forecast,
+        now: now,
+        sunIsUp: isDay,
+      ),
+      final HourlyForecast forecast => _day(forecast, now, sunIsUp: isDay),
       _ => null,
     };
     if (graph == null) return const [];
     return [
       graph,
       // Under the graph, with the place of the forecast.
-      if (ref.watch(placeProvider).value case final place?) ...[
+      if (place != null) ...[
         const SizedBox(height: 24),
         RainMap(
           place: place,
@@ -262,7 +275,7 @@ class _RainScreenState extends ConsumerState<RainScreen> {
     ];
   }
 
-  Widget _day(HourlyForecast forecast, DateTime now) {
+  Widget _day(HourlyForecast forecast, DateTime now, {required bool sunIsUp}) {
     final period = _view == _View.plus48
         ? RainPeriod.plus48
         : RainPeriod.plus24;
@@ -271,6 +284,7 @@ class _RainScreenState extends ConsumerState<RainScreen> {
       now: now,
       period: period,
       place: forecast.place,
+      sunIsUp: sunIsUp,
       updated: forecast.updated,
     );
   }
