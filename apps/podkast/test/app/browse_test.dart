@@ -1,11 +1,16 @@
 /// Finding podcasts: trending, search, opening one.
 library;
 
+import 'dart:async';
+
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/data/podcast_index_client.dart';
 import 'package:podkast/src/models/podcast.dart';
+import 'package:podkast/src/ui/app_logo.dart';
+import 'package:podkast/src/ui/artwork.dart';
+import 'package:shared_ui/spinning_refresh.dart';
 
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
@@ -106,6 +111,67 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Trending Show'), findsOneWidget);
     expect(directory.trendingCalls, 2);
+  });
+
+  /// The loader is down at its place, with [mark] in it.
+  void expectLoader(WidgetTester tester, Type mark) {
+    expect(find.bySemanticsLabel('Updating'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    final disc = find.descendant(
+      matching: find.byType(mark),
+      of: find.bySemanticsLabel('Updating'),
+    );
+    expect(tester.getSize(disc), const Size.square(SpinningRefresh.size));
+  }
+
+  /// Long enough for a page to open: the loader turns, so nothing settles.
+  Future<void> pumpWait(WidgetTester tester) async {
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  testWidgets('one loader shows the wait of Trending and of a search', (
+    tester,
+  ) async {
+    final trending = Completer<void>();
+    final directory = FakeDirectory()..slow = trending.future;
+    await pumpApp(tester, directory: directory);
+    await tester.tap(find.byTooltip('Find podcasts'));
+    await pumpWait(tester);
+    expectLoader(tester, AppLogo);
+
+    trending.complete();
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Updating'), findsNothing);
+    expect(find.text('Trending Show'), findsOneWidget);
+
+    final search = Completer<void>();
+    directory.slow = search.future;
+    await tester.enterText(find.byType(SearchBar), 'dart');
+    await pumpWait(tester);
+    expectLoader(tester, AppLogo);
+
+    search.complete();
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Updating'), findsNothing);
+    expect(find.text('Dart Weekly'), findsOneWidget);
+  });
+
+  testWidgets('the artwork of a podcast shows the wait of its episodes', (
+    tester,
+  ) async {
+    final feed = Completer<void>();
+    await pumpApp(tester, feedFetcher: FakeFeedFetcher()..slow = feed.future);
+    await openFindPodcasts(tester);
+    await tester.tap(find.text('Dart Weekly'));
+    await pumpWait(tester);
+    expectLoader(tester, Artwork);
+
+    feed.complete();
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Updating'), findsNothing);
+    expect(find.text('Null safety deep dive'), findsOneWidget);
   });
 
   group('search', () {

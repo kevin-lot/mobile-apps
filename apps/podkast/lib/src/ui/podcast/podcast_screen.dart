@@ -145,8 +145,8 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
           ),
         );
       }
-      // Never read yet: the first refresh is on its way.
-      if (feed == null) return fill(const CircularProgressIndicator());
+      // Never read yet: the loader shows the first refresh.
+      if (feed == null) return const SliverToBoxAdapter();
       if (all.isEmpty) return fill(const Text('No episodes yet.'));
       if (items.isEmpty) {
         return fill(
@@ -216,6 +216,7 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
               url: podcast.artworkUrl,
             ),
             onRefresh: _refresher.refresh,
+            refreshing: feed == null && !failed,
             child: PodcastColors(
               podcast: look,
               child: EntranceStagger(

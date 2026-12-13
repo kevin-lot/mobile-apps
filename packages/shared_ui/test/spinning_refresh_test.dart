@@ -9,6 +9,7 @@ void main() {
 
   Future<Completer<void>> pumpList(
     WidgetTester tester, {
+    bool canPull = true,
     Color? color,
     bool reduceMotion = false,
     bool refreshing = false,
@@ -25,7 +26,7 @@ void main() {
           body: SpinningRefresh(
             color: color,
             mark: mark,
-            onRefresh: () => refreshed.future,
+            onRefresh: canPull ? () => refreshed.future : null,
             refreshing: refreshing,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -75,20 +76,32 @@ void main() {
     expect(find.byKey(const ValueKey('mark')), findsNothing);
   });
 
-  testWidgets('the mark turns with the finger', (tester) async {
-    await pumpList(tester);
+  testWidgets('a pull does not turn the mark, the refresh does', (
+    tester,
+  ) async {
+    final refreshed = await pumpList(tester);
     final finger = await tester.startGesture(
       tester.getCenter(find.text('Item 0')),
     );
-    final turns = <double>[];
-    for (var i = 0; i < 3; i++) {
+    final mark = find.byKey(const ValueKey('mark'));
+    var last = double.negativeInfinity;
+    for (var i = 0; i < 4; i++) {
       await finger.moveBy(const Offset(0, 20));
-      await tester.pump();
-      turns.add(turnOf(tester));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.getCenter(mark).dy, greaterThan(last));
+      last = tester.getCenter(mark).dy;
+      expect(turnOf(tester), 0);
     }
-    // A new angle at each move, before the refresh spins it.
-    expect(turns.toSet(), hasLength(3));
+    // Past the point where a release refreshes: still no turn.
+    await finger.moveBy(const Offset(0, 200));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(turnOf(tester), 0);
+
     await finger.up();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(turnOf(tester), isNot(0));
+    refreshed.complete();
     await tester.pumpAndSettle();
   });
 
@@ -212,6 +225,72 @@ void main() {
     expect(shownMark, findsNothing);
   });
 
+  testWidgets('a short wait: the mark goes back up, and does not flash', (
+    tester,
+  ) async {
+    await pumpList(tester, refreshing: true);
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 16));
+    await pumpList(tester);
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      if (shownMark.evaluate().isEmpty) continue;
+      expect(
+        tester.getBottomLeft(shownMark).dy,
+        lessThan(SpinningRefresh.size / 4),
+      );
+    }
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('mark'), skipOffstage: false),
+      findsNothing,
+    );
+  });
+
+  testWidgets('a short wait during a scroll does not flash', (tester) async {
+    await pumpList(tester);
+    final finger = await tester.startGesture(
+      tester.getCenter(find.text('Item 5')),
+    );
+    for (var i = 0; i < 3; i++) {
+      await finger.moveBy(const Offset(0, -10));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await pumpList(tester, refreshing: true);
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 16));
+    await pumpList(tester);
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      if (shownMark.evaluate().isEmpty) continue;
+      expect(
+        tester.getBottomLeft(shownMark).dy,
+        lessThan(SpinningRefresh.size / 4),
+      );
+    }
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(shownMark, findsNothing);
+  });
+
+  testWidgets('with no onRefresh, a pull shows nothing, a wait still does', (
+    tester,
+  ) async {
+    await pumpList(tester, canPull: false);
+    await tester.fling(find.text('Item 0'), const Offset(0, 300), 1000);
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(shownMark, findsNothing);
+    }
+
+    await pumpList(tester, canPull: false, refreshing: true);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(shownMark, findsOneWidget);
+    await pumpList(tester, canPull: false);
+    await tester.pumpAndSettle();
+    expect(shownMark, findsNothing);
+  });
+
   testWidgets(
     'a pull that starts a refresh: one mark, that stays at its place',
     (tester) async {
@@ -274,6 +353,8 @@ void main() {
       await pumpList(tester);
       await tester.pump(const Duration(milliseconds: 400));
       final pulled = tester.getCenter(shownMark).dy;
+      // The refresh left it at any angle: the finger holds it upright.
+      expect(turnOf(tester), 0);
       await finger.moveBy(const Offset(0, 10));
       await tester.pump();
       expect(tester.getCenter(shownMark).dy, greaterThan(pulled));

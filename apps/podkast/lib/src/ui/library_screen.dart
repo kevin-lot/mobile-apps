@@ -5,7 +5,6 @@ library;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_ui/spinning_refresh.dart';
 
 import '../data/rss_feed.dart';
 import '../local/local_library.dart';
@@ -101,13 +100,7 @@ class LibraryScreen extends ConsumerWidget {
       children: [
         ?_banner(context, ref, folder),
         Expanded(
-          child: SpinningRefresh(
-            // The icon fills the disc: its gradient reaches the edge.
-            color: AppLogo.color,
-            mark: const AppLogo(size: SpinningRefresh.size),
-            onRefresh: () => _refresh(ref),
-            child: content,
-          ),
+          child: LogoRefresh(onRefresh: () => _refresh(ref), child: content),
         ),
       ],
     );

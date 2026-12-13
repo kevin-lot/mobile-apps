@@ -7,20 +7,20 @@ import 'package:material_ui/material_ui.dart';
 
 import 'motion.dart';
 
-/// [mark] comes down with the finger or while [refreshing], and spins until
-/// the refresh ends. Without animations, it does not turn.
+/// [mark] comes down with the finger or while [refreshing]. It spins only
+/// while a refresh runs. Without animations, it does not turn.
 class SpinningRefresh extends StatefulWidget {
   const SpinningRefresh({
     super.key,
     required this.child,
     required this.mark,
-    required this.onRefresh,
     this.color,
+    this.onRefresh,
     this.refreshing = false,
   });
 
-  /// How far to pull for a full turn and the full size: about where the
-  /// refresh starts.
+  /// How far to pull to bring the mark to its place: about where a release
+  /// starts the refresh.
   static const pullFor = 100.0;
 
   /// Where it stops while the refresh runs, from the top.
@@ -38,7 +38,9 @@ class SpinningRefresh extends StatefulWidget {
   /// Shown in a circle of [size].
   final Widget mark;
 
-  final RefreshCallback onRefresh;
+  /// What a pull does. When null, the screen has no pull: the mark only shows
+  /// while [refreshing].
+  final RefreshCallback? onRefresh;
 
   /// A refresh that the user did not pull runs, for example the first one.
   final bool refreshing;
@@ -92,12 +94,15 @@ class _SpinningRefreshState extends State<SpinningRefresh>
   @override
   Widget build(BuildContext context) {
     final shown = _pulling || _busy;
-    final pulled = math.max(0, _pull) / SpinningRefresh.pullFor;
     final reduced = animationsOff(context);
+    final onRefresh = widget.onRefresh;
     return Stack(
       children: [
         RefreshIndicator.noSpinner(
-          onRefresh: widget.onRefresh,
+          notificationPredicate: onRefresh == null
+              ? (_) => false
+              : defaultScrollNotificationPredicate,
+          onRefresh: onRefresh ?? () async {},
           onStatusChange: _onStatus,
           child: NotificationListener<ScrollNotification>(
             onNotification: _onScroll,
@@ -140,9 +145,7 @@ class _SpinningRefreshState extends State<SpinningRefresh>
                       child: AnimatedBuilder(
                         animation: _spin,
                         builder: (context, child) => Transform.rotate(
-                          angle: reduced
-                              ? 0
-                              : 2 * math.pi * (pulled + _spin.value),
+                          angle: reduced ? 0 : 2 * math.pi * _spin.value,
                           child: child,
                         ),
                         child: Material(
@@ -204,6 +207,10 @@ class _SpinningRefreshState extends State<SpinningRefresh>
     if (!_refreshing && reduced) _showing = false;
     // The finger only scrolls the list: the mark fades at its place.
     if (!_refreshing && _pulling && _pull <= 0) _status = null;
+    // A short wait: the mark goes back up from where it is, with no flash.
+    if (!_refreshing && _status == null && _drop.isAnimating) _drop.reverse();
+    // The finger has the mark now: it holds it upright.
+    if (!_refreshing && _pulling) _spin.value = 0;
     _turn();
   }
 

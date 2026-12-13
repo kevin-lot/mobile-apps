@@ -7,6 +7,7 @@ import 'package:shared_ui/layout.dart';
 import '../data/podcast_index_client.dart';
 import '../models/podcast.dart';
 import '../providers/feeds.dart';
+import 'app_logo.dart';
 import 'artwork.dart';
 import 'player/player_frame.dart';
 import 'podcast/podcast_screen.dart';
@@ -167,33 +168,38 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     setState(() => _query = query);
   }
 
-  Widget _searchBody() => switch (ref.watch(searchResultsProvider(_query))) {
-    AsyncData(value: final podcasts) when podcasts.isEmpty => _Message(
-      icon: Icons.search_off,
-      text: 'No podcasts found for “$_query”.',
-    ),
-    AsyncData(value: final podcasts) => _list('Results', podcasts),
-    AsyncError(:final error) => _error(error),
-    _ => const Center(child: CircularProgressIndicator()),
-  };
+  Widget _searchBody() {
+    final results = ref.watch(searchResultsProvider(_query));
+    return LogoRefresh(
+      refreshing: results.isLoading,
+      child: switch (results) {
+        AsyncData(value: final podcasts) when podcasts.isEmpty => _Message(
+          icon: Icons.search_off,
+          text: 'No podcasts found for “$_query”.',
+        ),
+        AsyncData(value: final podcasts) => _list('Results', podcasts),
+        AsyncError(:final error) => _error(error),
+        _ => const SizedBox.expand(),
+      },
+    );
+  }
 
   Widget _trendingBody() {
     final podcasts = ref.watch(trendingPodcastsProvider).value;
     final refresh = ref.watch(trendingRefreshProvider);
-    if (podcasts == null) {
+    return LogoRefresh(
       // Never fetched: the first refresh is on its way, or failed.
-      return switch (refresh) {
-        AsyncError(:final error) => _error(error),
-        _ => const Center(child: CircularProgressIndicator()),
-      };
-    }
-    if (podcasts.isEmpty) {
-      return const _Message(
-        icon: Icons.search_off,
-        text: 'Nothing trending right now.',
-      );
-    }
-    return _list('Trending', podcasts);
+      refreshing: podcasts == null && refresh is! AsyncError,
+      child: switch ((podcasts, refresh)) {
+        (null, AsyncError(:final error)) => _error(error),
+        (null, _) => const SizedBox.expand(),
+        ([], _) => const _Message(
+          icon: Icons.search_off,
+          text: 'Nothing trending right now.',
+        ),
+        (final podcasts?, _) => _list('Trending', podcasts),
+      },
+    );
   }
 }
 
