@@ -1,6 +1,6 @@
-# Roadmap
+# Roadmap of Meteok
 
-What comes next, in no order. The user decides each feature before the
+What comes next in the weather app, in no order. The user decides each feature before the
 work starts.
 
 - A widget with the rain of the next hour.

@@ -27,6 +27,9 @@ starts 24 hours later: a view does not repeat the hours of another one.
   ([decision 0006](../decision/0006-days-from-meteo-france.md)).
 - It gives each hour for 27 to 40 hours, then blocks of 3 hours: their slots
   in the graph are 3 times as wide.
+- The time of an item is the end of its hours. The app reads only the sums of
+  1 and 3 hours: outside France, the sums of 6 hours come each 3 hours, so
+  they count the same hours twice.
 - The app reads it at the first look at +24 h or +48 h. Then it reads the
   forecast of the view on the screen at the same times as for the next
   hour. The problems and their buttons are also the same.

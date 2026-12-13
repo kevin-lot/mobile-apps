@@ -14,14 +14,18 @@ by hand, to keep it. `PodcastArchive` does this.
 - Saving again adds only the missing episodes: the names are the same each
   time.
 - The layout is read back by `LocalScanner`:
-  - `<folder>/<podcast title>/` holds the episodes and `cover.jpg`;
-  - each episode is `<yyyy-mm-dd> - <episode title>.<ext>`.
+  - `<folder>/<podcast title>/` holds the episodes and the cover
+    (`cover.jpg`, `.png` or `.webp`);
+  - each episode is `<yyyy-mm-dd> - <episode title>.<ext>`, or
+    `<episode title>.<ext>` when the feed gives no date.
+- Android's `Podcasts/` refuses images: the cover then stays in the covers
+  folder of the app.
 - A downloaded episode is copied.
 - The other episodes are fetched into a temporary folder, then moved.
 - A copy goes to a hidden file in the podcast folder, then takes its name.
   So a file cut short never gets into the folder under an episode name.
-  The hidden file keeps an audio extension: Android's `Podcasts/` refuses
-  other files. The cover is copied in the same way.
+  The hidden file keeps an audio extension, for the same reason. The cover is
+  copied in the same way.
 - A save first deletes the hidden files that a killed save left, in the
   podcast folder and in the covers folder of the app. It keeps the files
   of the last 5 minutes: another save may still write them. A file that

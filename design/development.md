@@ -1,8 +1,9 @@
 # Development
 
-The repository is a pub workspace (`pubspec.yaml` at the root): each app of
-`apps/` and each package of `packages/` is a member. Run the pub commands at
-the root:
+The repository has two Flutter apps, Podkast (`apps/podkast`) and Meteok
+(`apps/meteok`), and the code that they share (`packages/`). It is
+a pub workspace (`pubspec.yaml` at the root): each app and each package is a
+member. Run the pub commands at the root:
 
 ```bash
 flutter pub get
@@ -16,10 +17,11 @@ of one app):
 dart run build_runner build -d --workspace
 ```
 
-GitHub Actions checks the workflows (actionlint), the shell scripts
+GitHub Actions checks the workflows (actionlint, zizmor), the shell scripts
 (shellcheck, shfmt), the generated code of each app (`build_runner` must
 change nothing), the format, the coding rules with the analyzer, and the
-tests of each app and package on every push (`.github/workflows/ci.yml`).
+tests of each app and package, on each pull request and each push to `main`
+(`.github/workflows/ci.yml`).
 Locally, the same checks, at the root:
 
 ```bash
@@ -75,7 +77,7 @@ workflow adds its sections "Branch" (the branch of the pull request) and
 "Result" (the pull request).
 
 The `audit` job of the CI looks for the known advisories of the packages
-in `pubspec.lock` on every push: a new advisory makes the CI red. The
+in `pubspec.lock` each time the CI runs: a new advisory makes it red. The
 dependency agent runs it too, when it runs, and updates the packages that
 have a fixed version. Locally:
 
@@ -94,12 +96,42 @@ reason = "<package>, no fixed version. <Why it does not touch the apps.>"
 
 ## Shared packages
 
-A package of `packages/` keeps the code that two apps use
-([decision 0001](decision/0001-monorepo.md)). An app adds it as a path
-dependency.
+A package of `packages/` keeps the code that two apps use. Code goes there
+only when the second app needs it
+([decision 0001](decision/0001-monorepo.md)). An app adds the package as a
+path dependency.
 
 - `shared_ui`: the design of the two apps, the same in each
   ([decision 0002](decision/0002-one-design-for-the-apps.md)): the theme,
   the sizes, the bar at the top, the settings, the loader (a pull to
   refresh, and the wait of a screen with nothing to show yet), and the
   system setting that removes the animations (`motion.dart`).
+
+The rules of the common design:
+
+- Only the logo, the seed of the colors and the content are different in the
+  two apps.
+- A common value (height, margin, position, shape) has one place:
+  `shared_ui`. An app does not write its own.
+- A widget that the two apps show goes to `shared_ui`, with its test.
+- A tooltip is at the place that the theme gives, above the finger.
+  `NavigationDestination` puts its own at a fixed place: turn it off, and put
+  a `Tooltip` around it, as Meteok does.
+- A change of `shared_ui` changes the two apps: look at both.
+
+## A new app
+
+1. Make its folder in `apps/`, with `resolution: workspace` in its
+   `pubspec.yaml`.
+2. Add the folder to the `workspace` of the root `pubspec.yaml`.
+3. Write its `mise.toml`, with `APP_DIR`, `APP_NAME`, `APP_PACKAGE` and
+   `APP_TAG_PREFIX`: the build tasks need them.
+
+## Design docs
+
+- The docs of the repository are at the root of `design/`. Each app has its
+  folder: `design/podkast/`, `design/meteok/`.
+- Read the doc of a subject before you change it, and update it with the code.
+- A file of `feature/` tells one behaviour, with its rules and examples.
+- A file of `decision/` tells why. The repository and each app have their own
+  numbers.

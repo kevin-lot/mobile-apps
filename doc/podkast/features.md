@@ -1,6 +1,6 @@
-# Features
+# Features of Podkast
 
-What Podkast does, screen by screen.
+What the podcast app does, screen by screen.
 
 ## Find podcasts
 
@@ -42,8 +42,8 @@ What Podkast does, screen by screen.
   every episode from the one touched last. Then download, mark as played or
   unplayed. Above 9 episodes, the app asks first.
 - Downloads go to the app's storage, 3 at a time. The app checks free space
-  first. They go on with the screen off: on Android, a "Downloading"
-  notification shows while they run.
+  first. They go on with the screen off: a "Downloading" notification shows
+  while they run.
 - The queue ("Up next"): play next, reorder by drag, remove. When an episode
   ends, the next one starts, also with the screen off. In the last 10
   minutes of an episode, the next one is fetched (unless downloaded): it
@@ -62,15 +62,15 @@ What Podkast does, screen by screen.
   seek bar with its times, and the buttons.
 - The buttons under the seek bar keep a space between them. Their
   animations stay in the shape that shows under the finger.
-- Speed (0.8 to 1.3×) and a volume boost (+5, +10, +15 dB, Android only)
-  are kept for each podcast.
+- Speed (0.8 to 1.3×) and a volume boost (+5, +10, +15 dB) are kept
+  for each podcast.
 - Sleep timer: 5, 10, 15 minutes, or the end of the episode.
 - Chapters: the full player shows the title of the chapter that plays,
   over the seek bar. Tap it for the list of chapters, and tap a chapter to
   play from its start, also on a Cast speaker. Chapters come from the
   feed (Podcasting 2.0 chapters file, Podlove Simple Chapters) or from
   the MP3 file (ID3 chapters), for downloaded and local episodes.
-- Google Cast (Android only): plays the episode on a speaker, from the same
+- Google Cast: plays the episode on a speaker, from the same
   position. Progress and the queue carry on while casting.
 - Progress is saved every 5 seconds and on pause. Episodes resume where you
   stopped. The last 50 000 episodes keep their progress.
@@ -100,7 +100,9 @@ What Podkast does, screen by screen.
 - Between screens, the new one fades in from the right (Android 14's
   transition). The back gesture of Android shows the screen below as you
   swipe.
-- A pull on the podcasts turns the Podkast icon, in a disc that it fills.
+- The Podkast icon, in a disc that it fills, shows each wait: a pull brings it
+  down, and it turns while the app reads the feeds. On the page of a podcast,
+  its artwork takes the place of the icon.
 - A long press on a button shows its name above the finger, so the thumb
   does not hide it. Near the top of the screen, the name goes below.
 - With the Android setting "Remove animations", nothing moves: each screen
@@ -127,8 +129,9 @@ What Podkast does, screen by screen.
 ## Save to phone
 
 The save button, right of Subscribe on a podcast page, copies every
-episode into the podcasts folder, as `<podcast>/<yyyy-mm-dd> - <title>.<ext>`,
-with `cover.jpg`. Use it when a podcast is over, to keep it if its server
+episode into the podcasts folder, as `<podcast>/<yyyy-mm-dd> - <title>.<ext>`.
+The cover goes with them, or stays in the app when the folder refuses images,
+as `Podcasts/` does. Use it when a podcast is over, to keep it if its server
 goes away. Before the
 save, the dialog shows the size and warns when the phone has too little
 free space. During the save, the save button becomes Stop, in a ring that

@@ -1,6 +1,6 @@
-# Architecture
+# Architecture of Podkast
 
-Three layers. Only the last one knows Flutter widgets.
+Podkast is the podcast app (`apps/podkast`). It has three layers. Only the last one knows Flutter widgets.
 
 - **Data and playback** (`data/`, `db/`, `library/`, `local/`, `playback/`,
   `cast/`, `ratings/`): plain Dart. Stores tell their changes with
@@ -18,7 +18,7 @@ Riverpod's automatic retry is off: a failure shows a Retry button.
 ```
 lib/
   main.dart            Entry point, creates the services
-  src/models/          Podcast, Episode, PodcastEpisode
+  src/models/          Podcast, Episode, PodcastEpisode, Chapter
   src/data/            Podcast Index, Apple search, RSS, episode identity
   src/db/              SQLite schema, migrations, migration data imports
   src/library/         Feeds, subscriptions, downloads, OPML, backup, settings
@@ -32,20 +32,35 @@ drift_schemas/         The schema at every version
 test/                  Same layout as lib/src; app/ tests the whole app
 ```
 
+## Platform
+
+- Android 15 and later is the only platform: `minSdk` is 35
+  ([decision 0004](decision/0004-android-only.md),
+  [decision 0005](decision/0005-android-15-minimum.md)).
+- A feature needs no version and no check for another platform, and no
+  fallback. The code reads Android paths directly.
+- New code does not check the Android version for 15 or earlier. The docs do
+  not tell how an older version works.
+- The tests run on the computer, with fakes of the Android services
+  (`NoCaster`, `NoDownloadKeepAlive`, `NoLoudnessBoost`). A fake is for the
+  tests only.
+- To try the app by hand, use the phone: `mise run local:deploy-apk` or
+  `mise run local:run-profile` in `apps/podkast`.
+
 ## How data is kept
 
 All data is in SQLite (drift), in `podkast.sqlite` in the app's data folder.
 
 - **Feeds** are rows: `podcasts` and `episodes`. A page shows them at once.
   A feed is read again when its page opens (if older than 1 hour), on a
-  pull, and at start for subscriptions older than 6 hours. Requests send
+  pull, and at start and on each return to the app for subscriptions older
+  than 6 hours. Requests send
   `ETag` / `Last-Modified`: an unchanged feed costs a 304.
 - **An episode's key** is `feedUrl#id`. The id is the feed's `<guid>`, or
   if it has none, `h1:` + a SHA-1 of the audio URL and the date. Progress,
   downloads and the queue use this key.
-- **Merging a feed**: new episodes are added, others updated. An episode gone
-  from the feed is kept while it is in use (progress, download, queue,
-  player); if not, deleted.
+- **Merging a feed**: [Feeds](feature/feeds.md) gives the rules, also for the
+  episodes gone from the feed.
 - **Subscriptions, the queue, the player's episode and downloads** point at
   `podcasts` and `episodes` rows, so they show the feed's current title and
   artwork. These rows stay while they are pointed at, even after
@@ -61,7 +76,16 @@ All data is in SQLite (drift), in `podkast.sqlite` in the app's data folder.
 
 The backup is one SQLite file: a copy of `podkast.sqlite` made with
 `VACUUM INTO`, and a table `podkast_backup` for the format and the
-`shared_preferences` choices. Secrets stay out. A restore copies the file
+`shared_preferences` choices. A restore copies the file
 to the support folder. The next start puts it in place of the database,
-before anything opens it. Drift then upgrades an older schema. The
-decision: [0001](decision/0001-backup.md).
+before anything opens it. Drift then upgrades an older schema. If this
+fails, the app keeps its current data. The decision:
+[0001](decision/0001-backup.md).
+
+- A change of the schema needs no change of the backup.
+- A change of the file that an older app cannot read increases
+  `backupFormat`.
+- Secrets stay out of the backup: never put one in `shared_preferences`. The
+  Podcast Index key is in the encrypted storage (`PodcastIndexKeyStore`).
+- The audio files stay out too. After a restore, the downloads with no file
+  leave the list, and the app deletes the downloaded files that no row lists.

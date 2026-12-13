@@ -15,8 +15,8 @@ word is often incomplete (`TypeaheadDirectory`).
 - Results whose title has the typed text come first, then the others.
 - In each group: the results of Apple in their order, then the podcasts
   that only Podcast Index found.
-- Nothing is cut: both lists stay whole, up to twice `max`. So Apple does
-  not push out a show that only Podcast Index knows.
+- This merge cuts nothing: both lists stay whole, up to twice `max`. So Apple
+  does not push out a show that only Podcast Index knows.
 - A podcast found by both shows once: same Apple id, or same feed URL. It
   has the details of Podcast Index and the id of Apple.
 - When one directory fails, the results of the other show alone, as
@@ -24,12 +24,15 @@ word is often incomplete (`TypeaheadDirectory`).
 - The search fails only when both fail. It then gives the error of Podcast
   Index.
 - Trending comes from Podcast Index only.
+- The search asks only the directories: it does not read the address of a feed
+  ([decision 0003](../decision/0003-search-by-feed-address.md)).
 
 ### Half-typed last word
 - For a search of many words, the search also runs without the last word.
 - From that second list, it keeps the results with a word of the title or
   of the author that starts with the last word.
-- It merges both lists. Results with the typed text come first.
+- It merges both lists. Results with the typed text come first. This list
+  stops at `max` results.
 - A cache is under it: the shorter search repeats while the last word
   grows.
 

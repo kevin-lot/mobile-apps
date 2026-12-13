@@ -29,7 +29,8 @@ for the one of the next 48 hours,
   screen still reads the forecast again.
 - The base is Plan IGN, in its colors, the same in light mode and in dark
   mode.
-- No attribution on the map: the settings show the sources.
+- No attribution on the map: the settings show the sources. Before a change
+  of the base, check its licence, and put its source in the settings.
 - A screen reader says "Map of the rain around you", "Map of the rain in 12
   hours" or "Map of the rain in 36 hours". The graph gives the rain in
   words.

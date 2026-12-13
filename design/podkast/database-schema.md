@@ -1,6 +1,6 @@
-# Database schema history
+# Database schema history of Podkast
 
-The versions of `AppDatabase.schemaVersion`.
+What each version of the database (`AppDatabase.schemaVersion`) added.
 [Development](development.md) tells how to change the schema.
 
 - 3: the oldest version still installed on the phone.
