@@ -14,20 +14,21 @@ is. The bar at the bottom shows the other views
 
 ### Place
 - The app uses the position of the phone (GPS), at an accuracy of about
-  100 m. A shower is 1 to 3 km wide.
+  100 m. A shower is 1 to 3 km wide. The sources get it rounded to 100 m.
+- The name of the town comes from geo.api.gouv.fr, asked again only when the
+  phone moves. Outside France, or with no answer, the place has no name.
 - The app asks for the location permission at the first start. The user
   can give the approximate place only.
 - No city search, no saved place.
 
 ### Forecast
-- The source is the rain forecast of Météo-France for a point
-  ([decision 0001](../decision/0001-rain-from-the-meteo-france-app.md)).
-- The forecast has 9 steps: 6 steps of 5 minutes, then 3 steps of
-  10 minutes. Each step has a level: dry, light, moderate or heavy.
-- At some places, Météo-France flags the forecast as not available, but it
-  still gives radar data (for example Strasbourg, Grenoble, Biarritz). The
-  app shows this forecast, with a note under the map: "The forecast may be
-  less precise here". The meaning of the flag is not documented.
+- The source is the minute forecast of Rainbow for a point
+  ([decision 0008](../decision/0008-rain-from-rainbow.md)). It needs a key,
+  that the user enters in the settings.
+- The forecast starts at the minute of the reading. The app uses 60 minutes
+  of the 240 that Rainbow gives.
+- Each minute has a level, from its rain in mm/h: dry under 0.1, light to
+  2.5, moderate to 7.6, then heavy. The snow counts as rain.
 - On Linux (tests only), the place is always the middle of Bordeaux.
 - A position must come in 20 seconds. Android can give at once a position of
   the last 2 minutes: while the phone does not move, it may find no new
@@ -50,7 +51,8 @@ is. The bar at the bottom shows the other views
     only while a reading runs.
   - The logo of the app bar never turns.
   - Without animations (setting of Android), the logo does not turn.
-- Under the app bar: the name of the place and the time of the forecast.
+- Under the app bar: the name of the place and the time of the data of
+  Rainbow.
 - The headline tells the next change, from the steps still to come:
 
   | Rain | Icon | Headline | Time beside |
@@ -81,7 +83,8 @@ is. The bar at the bottom shows the other views
   the map have the same height in each view, so the map does not move.
 - Under the headline: a graph with one slot for each step. It must be clear
   at a glance, so it has no legend and no list of the hours.
-  - The width of a slot is the length of its step.
+  - A slot is 5 minutes, with the strongest level of its minutes. The
+    headline is exact to the minute.
   - The rain fills its slot from the bottom: the stronger the rain, the
     higher and the darker it is. The slot of a dry step is empty.
   - A step that ended is paler.
@@ -98,9 +101,10 @@ The screen tells what happened, then what to do.
 | No position in time, for example indoors | Try again |
 | The permission is refused | Try again |
 | The permission is refused for ever | Open settings, Try again |
-| No forecast at this place (outside France) | Try again |
+| No forecast at this place | Try again |
+| No key of Rainbow, or a refused one | Open settings, Try again |
+| The free requests of Rainbow are used | Try again |
 | No connection, or an error of the API | Try again |
-| Météo-France refuses the token: "Meteok may need an update" | Try again |
 
 ## Examples
 - Good: at 14:32, the steps are dry, then moderate from 14:40 to 15:00.
@@ -114,9 +118,7 @@ The screen tells what happened, then what to do.
   in 40 minutes. It says "Rain for 40 min".
 - Bad: the headline says "Rain in 0 min". The rain is still to come, so the
   wait is at least 1 minute.
-- Bad: at a flagged place, the app shows "No rain forecast here". The
-  steps hold radar data: the app shows them, with the note.
 - Bad: a list under the headline, as "14:40 to 15:00, moderate rain". The
   user must read it, and its length moves the map.
-- Bad: an unknown level in the answer becomes a dry step. The app shows an
+- Bad: a minute with no rain value becomes a dry step. The app shows an
   error: a wrong "No rain" is worse than no forecast.

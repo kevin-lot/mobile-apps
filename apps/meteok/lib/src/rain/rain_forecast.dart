@@ -1,6 +1,8 @@
 /// The rain of the next hour at one place, and what it means for the user.
 library;
 
+import 'dart:math' as math;
+
 /// What the user must know first: when the rain starts or stops.
 sealed class RainSummary {
   const RainSummary();
@@ -56,27 +58,29 @@ final class RainSoon extends RainSummary {
   final DateTime? stops;
 }
 
-/// The forecast of Météo-France for the next hour at [place].
+/// The forecast of the next hour at a place.
 class RainForecast {
   const RainForecast({
-    required this.place,
     required this.steps,
     required this.updated,
-    this.flagged = false,
+    this.minutes = const [],
   });
 
-  /// Météo-France marks the product as not available at this place. Its
-  /// meaning is not documented: the forecast may be less precise.
-  final bool flagged;
-
-  /// The name of the place of the forecast.
-  final String place;
+  /// All the minutes that the source gives, also after the next hour.
+  final List<RainStep> minutes;
 
   /// The steps in the order of time, without a gap.
   final List<RainStep> steps;
 
-  /// When Météo-France made the forecast.
+  /// The time of the data of the forecast.
   final DateTime updated;
+
+  /// The steps by 5, for the graph: one for each minute would be too thin. The
+  /// strongest level stays, so that a short shower shows.
+  List<RainStep> get bars => [
+    for (var i = 0; i < steps.length; i += 5)
+      _joined(steps.sublist(i, math.min(i + 5, steps.length))),
+  ];
 
   /// The summary at [now]: the steps that ended before [now] are ignored.
   RainSummary summary(DateTime now) {
@@ -103,6 +107,12 @@ class RainForecast {
       stops: stops,
     );
   }
+
+  RainStep _joined(List<RainStep> group) => RainStep(
+    end: group.last.end,
+    level: group.map((step) => step.level).reduce((a, b) => a.stronger(b)),
+    start: group.first.start,
+  );
 }
 
 /// The rain from [start] to [end].

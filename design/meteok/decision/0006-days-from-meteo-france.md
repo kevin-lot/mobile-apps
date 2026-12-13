@@ -1,6 +1,6 @@
 # 0006. The rain of today and tomorrow comes from Météo-France
 - Date: 2026-12-12
-- Status: accepted
+- Status: replaced by [0008](0008-rain-from-rainbow.md)
 
 ## Context
 The app showed only the next hour. The user also wants the rain of today

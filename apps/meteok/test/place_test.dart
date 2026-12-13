@@ -7,6 +7,13 @@ import 'package:meteok/src/place.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 void main() {
+  test('the sources get the place to about 100 m', () {
+    expect(roundedPlace((latitude: 44.83784, longitude: -0.57916)), (
+      latitude: 44.838,
+      longitude: -0.579,
+    ));
+  });
+
   test(
     'a reading during the permission dialog waits for the same dialog',
     () async {

@@ -1,4 +1,4 @@
-/// The settings: the key of Météo-France, and the sources of the data.
+/// The settings: the keys, and the sources of the data.
 library;
 
 import 'dart:async';
@@ -8,23 +8,36 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/settings.dart';
 
-import '../portal_key.dart';
+import '../api_key.dart';
 import '../providers.dart';
 
-/// The title of the form and of the tile of the key.
-const keyTitle = 'Météo-France API key';
+/// The title of the form and of the tile of the key of Météo-France.
+const portalKeyTitle = 'Météo-France API key';
+
+/// The title of the form and of the tile of the key of Rainbow.
+const rainbowKeyTitle = 'Rainbow API key';
 
 /// The form of the key: hidden, saved on the device.
 class KeyDialog extends StatefulWidget {
-  const KeyDialog({super.key, required this.store});
+  const KeyDialog({
+    super.key,
+    required this.help,
+    required this.store,
+    required this.title,
+  });
 
-  final PortalKeyStore store;
+  /// Where the user gets the key.
+  final String help;
+
+  final ApiKeyStore store;
+
+  final String title;
 
   @override
   State<KeyDialog> createState() => _KeyDialogState();
 }
 
-/// The key and the sources. The logo of the rain screen opens it.
+/// The keys and the sources. The logo of the rain screen opens it.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -32,17 +45,36 @@ class SettingsScreen extends StatelessWidget {
       MaterialPageRoute(builder: (_) => const SettingsScreen());
 
   @override
-  Widget build(BuildContext context) => const SettingsPage(
+  Widget build(BuildContext context) => SettingsPage(
     app: 'Meteok',
     children: [
-      SettingsSection('Online'),
-      _KeyTile(),
-      // The Licence Ouverte of the two asks for the source. Plan IGN may use
+      const SettingsSection('Online'),
+      _KeyTile(
+        help:
+            'Get a free key at developer.rainbow.ai, with no bank card. It '
+            'stays on this device.',
+        store: rainbowKeyStoreProvider,
+        title: rainbowKeyTitle,
+        value: rainbowKeyProvider,
+        without: 'no rain forecast',
+      ),
+      _KeyTile(
+        help:
+            'Get a free key at portail-api.meteofrance.fr. Subscribe to AROME '
+            'first, then make the key. It stays on this device.',
+        store: portalKeyStoreProvider,
+        title: portalKeyTitle,
+        value: portalKeyProvider,
+        without: 'no rain on the maps of +24 h and +48 h',
+      ),
+      // Rainbow and the Licence Ouverte ask for the source. Plan IGN may use
       // OpenStreetMap out of France: IGN does not tell.
-      ListTile(
+      const ListTile(
         leading: Icon(Icons.info_outline),
         subtitle: Text(
-          'Rain: Météo-France, meteofrance.fr\n'
+          'Powered by Rainbow.ai, rainbow.ai\n'
+          'Maps of +24 h and +48 h: Météo-France, meteofrance.fr\n'
+          'Names of the places: geo.api.gouv.fr\n'
           'Map: Plan IGN, cartes.gouv.fr\n'
           '© OpenStreetMap contributors, openstreetmap.org/copyright',
         ),
@@ -76,11 +108,7 @@ class _KeyDialogState extends State<KeyDialog> {
         crossAxisAlignment: .stretch,
         mainAxisSize: .min,
         children: [
-          const Text(
-            'Get a free key at portail-api.meteofrance.fr. Subscribe to AROME '
-            'and to AROME-PI first, then make the key: it opens the two. '
-            'It stays on this device.',
-          ),
+          Text(widget.help),
           const SizedBox(height: 16),
           TextField(
             autocorrect: false,
@@ -95,7 +123,7 @@ class _KeyDialogState extends State<KeyDialog> {
             ),
             enableSuggestions: false,
             inputFormatters: [
-              FilteringTextInputFormatter.allow(PortalKey.characters),
+              FilteringTextInputFormatter.allow(ApiKey.characters),
             ],
             obscureText: !_shown,
             onChanged: (_) => setState(() {}),
@@ -103,7 +131,7 @@ class _KeyDialogState extends State<KeyDialog> {
         ],
       ),
     ),
-    title: const Text(keyTitle),
+    title: Text(widget.title),
   );
 
   @override
@@ -124,22 +152,36 @@ class _KeyDialogState extends State<KeyDialog> {
 }
 
 class _KeyTile extends ConsumerWidget {
-  const _KeyTile();
+  const _KeyTile({
+    required this.help,
+    required this.store,
+    required this.title,
+    required this.value,
+    required this.without,
+  });
+
+  final String help;
+
+  final Provider<ApiKeyStore> store;
+
+  final String title;
+
+  final Provider<ApiKey?> value;
+
+  /// What is missing without the key.
+  final String without;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => ListTile(
     leading: const Icon(Icons.key),
     onTap: () => unawaited(
       showDialog<void>(
-        builder: (_) => KeyDialog(store: ref.read(portalKeyStoreProvider)),
+        builder: (_) =>
+            KeyDialog(help: help, store: ref.read(store), title: title),
         context: context,
       ),
     ),
-    subtitle: Text(
-      ref.watch(portalKeyProvider) == null
-          ? 'Not set: no rain maps'
-          : 'Set: the rain maps',
-    ),
-    title: const Text(keyTitle),
+    subtitle: Text(ref.watch(value) == null ? 'Not set: $without' : 'Set'),
+    title: Text(title),
   );
 }

@@ -7,12 +7,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/retry.dart';
 
+import 'api_key.dart';
 import 'place.dart';
-import 'portal_key.dart';
+import 'place_name.dart';
 import 'rain/arome.dart';
 import 'rain/hourly_forecast.dart';
-import 'rain/meteo_france_client.dart';
 import 'rain/rain_forecast.dart';
+import 'rain/rain_tile_client.dart';
+import 'rain/rainbow_client.dart';
+import 'rain/source_error.dart';
 
 /// The client of the rain maps. Null while no key is entered.
 final aromeProvider = Provider<AromeClient?>(
@@ -25,10 +28,24 @@ final aromeProvider = Provider<AromeClient?>(
 /// The time now. Tests give a fixed time.
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
-/// The forecast of the next 48 hours.
+/// The forecast of the next 48 hours, with the minutes in its first hours.
 final hourlyProvider = FutureProvider<HourlyForecast>((ref) async {
-  final client = ref.watch(meteoFranceProvider);
-  return client.hours(await ref.watch(placeProvider.future));
+  // The two start together. An error of the hours comes first.
+  final minutes = ref.watch(rainProvider.future)..ignore();
+  final hours = await ref.watch(hoursProvider.future);
+  try {
+    final rain = await minutes;
+    return hours.withMinutes(rain.minutes);
+  } on Exception {
+    // Without the minutes, the hours are still a forecast.
+    return hours;
+  }
+});
+
+/// The next 48 hours, as Rainbow gives them.
+final hoursProvider = FutureProvider<HourlyForecast>((ref) async {
+  final client = ref.watch(rainbowProvider) ?? (throw const NoRainbowKey());
+  return client.hours(roundedPlace(await ref.watch(placeProvider.future)));
 });
 
 final httpClientProvider = Provider<http.Client>((ref) {
@@ -37,23 +54,19 @@ final httpClientProvider = Provider<http.Client>((ref) {
   return client;
 });
 
-/// The tiles of the map, with the client of the app: a map that goes closes
-/// a client of its own, and the next map has no tiles.
+/// The tiles of the base map. The client and the cache are the ones of the app:
+/// a layer that goes closes a client of its own.
 final mapTilesProvider = Provider<TileProvider>(
   (ref) => NetworkTileProvider(
-    httpClient: RetryClient(ref.watch(httpClientProvider)),
+    cachingProvider: ref.watch(tileCacheProvider),
+    httpClient: ref.watch(tileClientProvider),
   ),
 );
 
-final meteoFranceProvider = Provider<MeteoFranceClient>(
-  (ref) => MeteoFranceClient(
-    ref.watch(httpClientProvider),
-    token: ref.watch(meteoFranceTokenProvider),
-  ),
+/// The name of a place. Null outside France.
+final placeNameProvider = FutureProvider.family<String?, Place>(
+  (ref, place) => townOf(place, ref.watch(httpClientProvider)),
 );
-
-/// The token of the rain API. Tests give a fake one.
-final meteoFranceTokenProvider = Provider<String>((ref) => meteoFranceAppToken);
 
 final placeProvider = FutureProvider<Place>(
   (ref) => ref.watch(placeSourceProvider).current(),
@@ -63,53 +76,88 @@ final placeSourceProvider = Provider<PlaceSource>(
   (ref) => placeSourceFor(defaultTargetPlatform),
 );
 
-/// The key of the API portal of Météo-France, for the rain maps, read again
-/// when the user changes it. Null while none is entered.
-final portalKeyProvider = Provider<PortalKey?>((ref) {
-  final store = ref.watch(portalKeyStoreProvider);
-  void changed() => ref.invalidateSelf();
-  store.addListener(changed);
-  ref.onDispose(() => store.removeListener(changed));
-  return store.key;
-});
+/// The key of the API portal of Météo-France, for the maps of AROME. Null
+/// while none is entered.
+final portalKeyProvider = Provider<ApiKey?>(
+  (ref) => _keyOf(ref, portalKeyStoreProvider),
+);
 
-/// Météo-France refuses the key of the portal for a model: its map can show
-/// no rain. False while it is not known, for example with no connection.
-final portalKeyRefusedProvider = FutureProvider.family<bool, AromeModel>((
-  ref,
-  model,
-) async {
+/// Météo-France refuses the key of the portal: the maps can show no rain.
+/// False while it is not known, for example with no connection.
+final portalKeyRefusedProvider = FutureProvider<bool>((ref) async {
   final client = ref.watch(aromeProvider);
   if (client == null) return false;
-  return client.refusesKey(model, ref.watch(clockProvider)());
+  return client.refusesKey(ref.watch(clockProvider)());
 });
 
 /// The stored key of the portal, read from the device before the start.
-final portalKeyStoreProvider = Provider<PortalKeyStore>(
+final portalKeyStoreProvider = Provider<ApiKeyStore>(
   (ref) => throw UnimplementedError('Given by main, after the key is read'),
 );
 
-/// The image of the rain at an address. While it loads again, and after an
-/// error, its last image stays.
-final rainImageProvider = FutureProvider.autoDispose.family<Uint8List, Uri>((
-  ref,
-  address,
-) {
-  // To the next reading: a map that comes back, after a scroll or another
-  // view, does not load it again.
-  ref.keepAlive();
-  final client = ref.watch(aromeProvider);
-  // The map asks for no image without a key: it was just removed.
-  if (client == null) throw StateError('No key of the portal');
-  return client.image(address);
-});
+/// The key of Rainbow. Null while none is entered.
+final rainbowKeyProvider = Provider<ApiKey?>(
+  (ref) => _keyOf(ref, rainbowKeyStoreProvider),
+);
+
+/// The stored key of Rainbow, read from the device before the start.
+final rainbowKeyStoreProvider = Provider<ApiKeyStore>(
+  (ref) => throw UnimplementedError('Given by main, after the key is read'),
+);
+
+/// The client of the forecasts. Null while no key is entered.
+final rainbowProvider = Provider<RainbowClient?>(
+  (ref) => switch (ref.watch(rainbowKeyProvider)) {
+    final key? => RainbowClient(ref.watch(httpClientProvider), key: key),
+    null => null,
+  },
+);
 
 /// The rain of the next hour.
 final rainProvider = FutureProvider<RainForecast>((ref) async {
-  final client = ref.watch(meteoFranceProvider);
-  return client.rain(await ref.watch(placeProvider.future));
+  final client = ref.watch(rainbowProvider) ?? (throw const NoRainbowKey());
+  final place = await ref.watch(placeProvider.future);
+  final snapshot = await ref.watch(snapshotProvider.future);
+  return client.minutes(roundedPlace(place), snapshot: snapshot);
 });
+
+/// The client of the tiles of the rain.
+final rainTileClientProvider = Provider<http.Client>(
+  (ref) => RainTileClient(ref.watch(tileClientProvider)),
+);
+
+/// The time of the last data of Rainbow.
+final snapshotProvider = FutureProvider<DateTime>((ref) {
+  final client = ref.watch(rainbowProvider) ?? (throw const NoRainbowKey());
+  return client.snapshot();
+});
+
+/// The tiles on the disk, as long as their server permits it: flutter_map
+/// reads and writes them.
+final tileCacheProvider = Provider<MapCachingProvider>(
+  (ref) =>
+      BuiltInMapCachingProvider.getOrCreateInstance(maxCacheSize: 100_000_000),
+);
+
+/// The client of all the tiles: the base map and the rain of now.
+final tileClientProvider = Provider<http.Client>(
+  (ref) => RetryClient(
+    ref.watch(httpClientProvider),
+    // Not a tile that left the map: flutter_map stops its request.
+    whenError: (error, _) =>
+        error is http.ClientException && error is! http.RequestAbortedException,
+  ),
+);
 
 /// No retry: the user starts it, and a retry of the location permission
 /// shows its question again.
 Duration? noRetry(int retryCount, Object error) => null;
+
+/// The key in a store, read again when the user changes it.
+ApiKey? _keyOf(Ref ref, Provider<ApiKeyStore> stored) {
+  final store = ref.watch(stored);
+  void changed() => ref.invalidateSelf();
+  store.addListener(changed);
+  ref.onDispose(() => store.removeListener(changed));
+  return store.key;
+}

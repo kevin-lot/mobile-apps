@@ -14,6 +14,7 @@ import '../place.dart';
 import '../providers.dart';
 import '../rain/hourly_forecast.dart';
 import '../rain/rain_forecast.dart';
+import '../rain/source_error.dart';
 import '../sun.dart';
 import 'app_logo.dart';
 import 'day_view.dart';
@@ -25,8 +26,8 @@ import 'rain_view.dart';
 import 'rain_words.dart';
 import 'settings_screen.dart';
 
-/// How often the forecast is read again while the screen is open: the
-/// radar of Météo-France changes each 5 minutes.
+/// How often the forecast is read again while the screen is open: Rainbow has
+/// new data each 10 minutes, and this reading finds them soon after.
 const refreshPeriod = Duration(minutes: 5);
 
 /// The rain now or of a period of 24 hours: the bar at the bottom changes the view.
@@ -81,12 +82,16 @@ class _Forecast extends StatelessWidget {
   const _Forecast({
     required this.forecast,
     required this.now,
+    required this.place,
     required this.sunIsUp,
   });
 
   final RainForecast forecast;
 
   final DateTime now;
+
+  /// The name of the place, when it is known.
+  final String? place;
 
   final bool sunIsUp;
 
@@ -97,7 +102,7 @@ class _Forecast extends StatelessWidget {
     return Column(
       crossAxisAlignment: .start,
       children: [
-        PlaceLine(place: forecast.place, updated: forecast.updated),
+        PlaceLine(place: place, updated: forecast.updated),
         const SizedBox(height: 32),
         Headline(
           chip: time == null
@@ -112,24 +117,32 @@ class _Forecast extends StatelessWidget {
           text: headline(summary, now),
         ),
         const SizedBox(height: 32),
-        RainTimeline(now: now, steps: forecast.steps),
+        RainTimeline(now: now, steps: forecast.bars),
       ],
     );
   }
 }
 
 class _Problem extends StatelessWidget {
-  const _Problem({required this.error, required this.onRetry});
+  const _Problem({
+    required this.error,
+    required this.onRetry,
+    required this.onSettings,
+  });
 
   final Object error;
 
   final VoidCallback onRetry;
+
+  /// Opens the settings of Meteok: the user can change the key there.
+  final VoidCallback onSettings;
 
   @override
   Widget build(BuildContext context) {
     final settings = switch (error) {
       LocationOff() => openLocationSettings,
       LocationRefused(forever: true) => openAppSettings,
+      NoRainbowKey() || SourceError(statusCode: 401 || 403) => onSettings,
       _ => null,
     };
     return Column(
@@ -142,7 +155,7 @@ class _Problem extends StatelessWidget {
           children: [
             if (settings != null)
               FilledButton(
-                onPressed: () => unawaited(settings()),
+                onPressed: settings,
                 child: const Text('Open settings'),
               ),
             FilledButton.tonal(
@@ -158,6 +171,8 @@ class _Problem extends StatelessWidget {
 
 class _RainScreenState extends ConsumerState<RainScreen> {
   late final AppLifecycleListener _lifecycle;
+
+  final _scroll = ScrollController();
 
   var _view = RainView.now;
 
@@ -185,8 +200,7 @@ class _RainScreenState extends ConsumerState<RainScreen> {
           for (final view in RainView.values)
             _Destination(icon: view.icon, label: view.label),
         ],
-        onDestinationSelected: (index) =>
-            setState(() => _view = RainView.values[index]),
+        onDestinationSelected: (index) => _open(RainView.values[index]),
         selectedIndex: _view.index,
       ),
       body: SafeArea(
@@ -197,15 +211,18 @@ class _RainScreenState extends ConsumerState<RainScreen> {
           onRefresh: _pull,
           refreshing: forecast.isLoading,
           child: ListView(
-            // Each view starts at its top.
-            key: ValueKey(_view),
+            controller: _scroll,
             // Pull-to-refresh needs it scrollable even when it fits.
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const .fromLTRB(screenMargin, 16, screenMargin, 24),
             children: [
               // Above the old forecast: the user must know it is not new.
               if (forecast.error case final error?) ...[
-                _Problem(error: error, onRetry: _reload),
+                _Problem(
+                  error: error,
+                  onRetry: _reload,
+                  onSettings: _openSettings,
+                ),
                 if (forecast.hasValue) const SizedBox(height: 32),
               ],
               ..._content(forecast.value, now),
@@ -219,6 +236,7 @@ class _RainScreenState extends ConsumerState<RainScreen> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    _scroll.dispose();
     _stopTimers();
     super.dispose();
   }
@@ -233,41 +251,48 @@ class _RainScreenState extends ConsumerState<RainScreen> {
 
   List<Widget> _content(Object? forecast, DateTime now) {
     final place = ref.watch(placeProvider).value;
+    final name = place == null
+        ? null
+        : ref.watch(placeNameProvider(roundedPlace(place))).value;
     final isDay = place == null || sunIsUp(place, now);
     final graph = switch ((forecast, _view.period)) {
       (final RainForecast forecast, _) => _Forecast(
         forecast: forecast,
         now: now,
+        place: name,
         sunIsUp: isDay,
       ),
       (final HourlyForecast forecast, final period?) => DayView(
         day: forecast.day(period, now),
         now: now,
         period: period,
-        place: forecast.place,
+        place: name,
         sunIsUp: isDay,
         updated: forecast.updated,
       ),
       _ => null,
     };
-    if (graph == null) return const [];
     return [
-      graph,
-      // Under the graph, with the place of the forecast.
-      if (place != null) ...[
-        const SizedBox(height: 24),
-        RainMap(place: place, view: _view),
-      ],
-      // Under the map: the map is at the same place in each view.
-      if (forecast case RainForecast(flagged: true)) ...[
-        const SizedBox(height: 16),
-        Text(
-          flaggedNote,
-          style: TextTheme.of(context).bodyMedium
-              ?.copyWith(color: ColorScheme.of(context).onSurfaceVariant),
+      ?graph,
+      // Under the graph, with the place of the forecast. Hidden without it, and
+      // not removed: the maps keep their tiles.
+      if (place != null)
+        Offstage(
+          key: const ValueKey(RainMap),
+          offstage: graph == null,
+          child: Padding(
+            padding: const .only(top: 24),
+            child: RainMap(place: place, view: _view),
+          ),
         ),
-      ],
     ];
+  }
+
+  void _open(RainView view) {
+    if (view == _view) return;
+    setState(() => _view = view);
+    // Each view starts at its top.
+    _scroll.jumpTo(0);
   }
 
   Future<void> _openSettings() =>
@@ -281,10 +306,16 @@ class _RainScreenState extends ConsumerState<RainScreen> {
 
   // The phone can move: a new forecast also needs a new place.
   void _reload() {
+    // Before the new place: the name of the old one is there, or failed.
+    final place = ref.read(placeProvider).value;
+    if (place != null) {
+      final name = placeNameProvider(roundedPlace(place));
+      if (ref.read(name).hasError) ref.invalidate(name);
+    }
     ref.invalidate(placeProvider);
-    // A key of the portal can expire.
+    ref.invalidate(snapshotProvider);
+    // A key of the portal can expire. The images of AROME follow this reading.
     ref.invalidate(portalKeyRefusedProvider);
-    ref.invalidate(rainImageProvider);
   }
 
   void _show() {

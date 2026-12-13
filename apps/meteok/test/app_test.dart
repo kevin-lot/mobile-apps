@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart'
     show
         AppBar,
@@ -19,30 +18,34 @@ import 'package:material_ui/material_ui.dart'
         ColorFiltered,
         DecoratedBox,
         Icons,
-        Image,
         Material,
         MaterialApp,
         MediaQuery,
         NavigationBar,
         Offset,
+        RawImage,
         Scaffold,
         ScrollableState,
         Scrollable,
         Size,
         SizedBox,
+        Text,
         TextButton,
         TextField,
         Tooltip,
-        Widget;
+        Widget,
+        imageCache;
 import 'package:meteok/main.dart';
+import 'package:meteok/src/api_key.dart';
 import 'package:meteok/src/place.dart';
-import 'package:meteok/src/portal_key.dart';
 import 'package:meteok/src/providers.dart';
 import 'package:meteok/src/rain/hourly_forecast.dart';
+import 'package:meteok/src/rain/rainbow_client.dart';
 import 'package:meteok/src/sun.dart';
 import 'package:meteok/src/ui/app_logo.dart';
 import 'package:meteok/src/ui/day_view.dart';
 import 'package:meteok/src/ui/headline_icon.dart';
+import 'package:meteok/src/ui/mercator_overlay_image.dart';
 import 'package:meteok/src/ui/rain_map.dart';
 import 'package:meteok/src/ui/rain_screen.dart';
 import 'package:meteok/src/ui/rain_view.dart';
@@ -62,7 +65,7 @@ void main() {
 
   /// The step [index] of the loop of the map of now: the step of now is 3.
   DateTime loopStep(int index) =>
-      firstStep.add(Duration(minutes: 15 * (index - 3)));
+      firstStep.add(Duration(minutes: 10 * (index - 3)));
 
   /// The time of the step that the map shows.
   Finder mapTime(DateTime step) => find.descendant(
@@ -70,15 +73,30 @@ void main() {
     matching: find.text(clock(step)),
   );
 
-  setUp(
-    () => SharedPreferencesAsyncPlatform.instance =
-        InMemorySharedPreferencesAsync.empty(),
+  /// The time on the map: it shows with the rain only.
+  final rainTime = find.descendant(
+    of: find.byType(RainFrames),
+    matching: find.byType(Text),
   );
+
+  setUp(() {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    // The images of the other tests.
+    TestWidgetsFlutterBinding.ensureInitialized();
+    imageCache
+      ..clear()
+      ..clearLiveImages();
+  });
 
   /// Reads the forecast, then the images of the map. No time passes: the map
   /// shows its first step.
   Future<void> pumpMap(WidgetTester tester) async {
-    for (var i = 0; i < 6; i++) {
+    for (var i = 0; i < 8; i++) {
+      // The engine decodes the images out of the time of the test.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 5)),
+      );
       await tester.pump();
     }
   }
@@ -105,42 +123,56 @@ void main() {
     matching: find.byType(AppLogo),
   );
 
-  /// With [keys], the key of the portal comes from them, as in the app. With
-  /// [animations], the icon of the headline never settles: use [pumpMoving].
+  /// With [keys] or [rainbowKeys], a key comes from its store, as in the app.
+  /// With [animations], the icon never settles: use [pumpMoving].
   Widget app({
     bool animations = false,
-    int available = 1,
+    DateTime Function()? clock,
     http.Response Function()? hours,
-    PortalKeyStore? keys,
-    List<int> levels = const [1, 1, 3, 3, 2, 1, 1, 1, 1],
+    ApiKeyStore? keys,
     http.Response Function(http.Request) map = blankRain,
+    http.Response Function()? minutes,
+    http.Response Function()? names,
     Future<Place> Function()? place,
     String portalKey = '',
-    String token = 'a-token',
+    List<num> rain = const [0, 0, 5, 5, 1, 0, 0, 0, 0],
+    ApiKeyStore? rainbowKeys,
+    http.Response Function()? snapshot,
+    FutureOr<http.Response> Function(http.Request) tiles = blankRain,
   }) => ProviderScope(
     overrides: [
-      clockProvider.overrideWithValue(() => now),
+      clockProvider.overrideWithValue(clock ?? () => now),
       httpClientProvider.overrideWithValue(
         MockClient(
-          (request) async => switch (request.url.path) {
-            '/v2/forecast' => hours!(),
-            '/v3/rain' => http.Response(
-              jsonEncode(rainJson(levels, available: available)),
-              200,
-            ),
+          (request) async => switch (request.url.pathSegments) {
+            ['communes'] =>
+              names?.call() ?? http.Response('[{"nom":"Paris"}]', 200),
+            ['nowcast', ...] =>
+              minutes?.call() ??
+                  http.Response(jsonEncode(minutesJson(rain)), 200),
+            ['tiles', _, 'snapshot'] =>
+              snapshot?.call() ??
+                  http.Response(jsonEncode(snapshotJson(firstStep)), 200),
+            ['tiles', ...] => await tiles(request),
+            ['weather', ...] => hours!(),
             _ => map(request),
           },
         ),
       ),
       mapTilesProvider.overrideWithValue(BlankTiles()),
-      meteoFranceTokenProvider.overrideWithValue(token),
+      tileCacheProvider.overrideWithValue(const DisabledMapCachingProvider()),
       placeProvider.overrideWith(
         (ref) =>
             place?.call() ?? Future.value((latitude: 48.86, longitude: 2.35)),
       ),
       if (keys == null)
-        portalKeyProvider.overrideWithValue(PortalKey.of(portalKey)),
-      portalKeyStoreProvider.overrideWithValue(keys ?? PortalKeyStore()),
+        portalKeyProvider.overrideWithValue(ApiKey.of(portalKey)),
+      portalKeyStoreProvider.overrideWithValue(keys ?? ApiKeyStore.portal()),
+      if (rainbowKeys == null)
+        rainbowKeyProvider.overrideWithValue(ApiKey.of('a-rainbow-key')),
+      rainbowKeyStoreProvider.overrideWithValue(
+        rainbowKeys ?? ApiKeyStore.rainbow(),
+      ),
     ],
     retry: noRetry,
     child: Builder(
@@ -157,10 +189,10 @@ void main() {
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
     expect(find.text('Rain in 8 min'), findsOneWidget);
-    expect(find.text('Paris 4e'), findsOneWidget);
+    expect(find.text('Paris'), findsOneWidget);
     final timeline = tester.widget<RainTimeline>(find.byType(RainTimeline));
-    expect(timeline.steps, hasLength(9));
-    expect(find.text(flaggedNote), findsNothing);
+    // 5 minutes for each bar.
+    expect(timeline.steps, hasLength(12));
   });
 
   testWidgets('no rain: the sun or the moon, from the place and the time', (
@@ -174,11 +206,7 @@ void main() {
     ]) {
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(
-        app(
-          hours: dryDays,
-          levels: List.filled(9, 1),
-          place: () async => place,
-        ),
+        app(hours: dryDays, rain: List.filled(9, 0), place: () async => place),
       );
       final expected = sunIsUp(place, now)
           ? HeadlineSign.dryDay
@@ -248,8 +276,9 @@ void main() {
 
     await tester.tap(find.text('+24 h'));
     await tester.pumpAndSettle();
-    expect(find.text('No rain for 23 h'), findsOneWidget);
-    expect(find.text('12° / 12°'), findsOneWidget);
+    // The hours say dry, and the minutes say rain in 8 minutes.
+    expect(find.text('Rain this hour'), findsOneWidget);
+    expect(find.text('3° / 12°'), findsOneWidget);
     expect(find.byType(RainTimeline), findsNothing);
     RainView shown() => tester.widget<RainMap>(find.byType(RainMap)).view;
     expect(shown(), RainView.plus24);
@@ -258,13 +287,25 @@ void main() {
     await tester.pumpAndSettle();
     // From 14:32 to the hour that starts 32 hours after 14:00.
     expect(find.text('Rain in 31 h'), findsOneWidget);
-    expect(find.text('3° / 12°'), findsOneWidget);
+    expect(find.text('3° / 3°'), findsOneWidget);
     expect(shown(), RainView.plus48);
 
     await tester.tap(find.text('Now'));
     await tester.pumpAndSettle();
     expect(find.text('Rain in 8 min'), findsOneWidget);
     expect(shown(), RainView.now);
+  });
+
+  testWidgets('no forecast by the minute: +24 h shows its hours', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      app(hours: dryDays, minutes: () => http.Response('', 500)),
+    );
+    await tester.tap(find.text('+24 h'));
+    await tester.pumpAndSettle();
+    expect(find.text('No rain for 23 h'), findsOneWidget);
+    expect(find.text('Try again'), findsNothing);
   });
 
   testWidgets('the map is at the same place in each view', (tester) async {
@@ -280,25 +321,25 @@ void main() {
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearAllTestValues);
       final tops = <double>{};
-      // Rain and no rain, with a note of Météo-France and without it.
-      for (final (levels, available, hours) in [
-        (const [1, 1, 3, 3, 2, 1, 1, 1, 1], 1, 0),
-        (List.filled(9, 1), 0, 2),
+      // Rain and no rain, with the name of the place and without it.
+      for (final (rain, names, hours) in [
+        (const [0, 0, 5, 5, 1, 0, 0, 0, 0], '[{"nom":"Paris"}]', 0),
+        (List.filled(9, 0), '[]', 2),
       ]) {
         await tester.pumpWidget(const SizedBox());
         await tester.pumpWidget(
           app(
-            available: available,
             hours: () => http.Response(
               jsonEncode(
                 hoursJson(
                   List.filled(60, hours),
-                  start: now.subtract(const Duration(hours: 1)),
+                  start: RainPeriod.plus24.start(now),
                 ),
               ),
               200,
             ),
-            levels: levels,
+            names: () => http.Response(names, 200),
+            rain: rain,
           ),
         );
         await tester.pumpAndSettle();
@@ -332,17 +373,30 @@ void main() {
     expect(find.text('Rain in 8 min'), findsOneWidget);
   });
 
-  testWidgets('a place flagged by Météo-France: the forecast and a note', (
-    tester,
-  ) async {
-    await tester.pumpWidget(app(available: 0));
+  testWidgets('no name for the place: the forecast shows, and the app asks '
+      'for the name again', (tester) async {
+    var asked = 0;
+    await tester.pumpWidget(
+      app(
+        names: () {
+          asked++;
+          return asked == 1
+              ? http.Response('', 500)
+              : http.Response('[{"nom":"Paris"}]', 200);
+        },
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Rain in 8 min'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text(flaggedNote), 100);
-    expect(
-      tester.getTopLeft(find.text(flaggedNote)).dy,
-      greaterThan(tester.getBottomLeft(find.byType(RainMap)).dy),
-    );
+    expect(find.text('Paris'), findsNothing);
+    expect(find.text('Updated ${clock(firstStep)}'), findsOneWidget);
+    for (var i = 0; i < 2; i++) {
+      await tester.pump(refreshPeriod);
+      await tester.pumpAndSettle();
+      expect(find.text('Paris'), findsOneWidget);
+    }
+    // The phone did not move: the name is known.
+    expect(asked, 2);
   });
 
   testWidgets('the graph has a text for a screen reader', (tester) async {
@@ -544,7 +598,7 @@ void main() {
   });
 
   testWidgets('no rain at all: the dry sentence', (tester) async {
-    await tester.pumpWidget(app(levels: List.filled(9, 1)));
+    await tester.pumpWidget(app(rain: List.filled(9, 0)));
     await tester.pumpAndSettle();
     expect(find.text('No rain for 58 min'), findsOneWidget);
     expect(
@@ -588,17 +642,16 @@ void main() {
     expect(find.text('Rain in 8 min'), findsOneWidget);
   });
 
-  testWidgets('the API key: entered in the settings, the rain on the map', (
-    tester,
-  ) async {
-    final keys = PortalKeyStore();
-    await tester.pumpWidget(app(keys: keys));
+  testWidgets('the key of Rainbow: no forecast without it', (tester) async {
+    final keys = ApiKeyStore.rainbow();
+    await tester.pumpWidget(app(rainbowKeys: keys));
     await tester.pumpAndSettle();
-    expect(find.byType(RainFrames), findsNothing);
-    await tester.tap(find.byTooltip('Settings'));
+    expect(find.textContaining('Enter the Rainbow API key'), findsOneWidget);
+    expect(find.byType(RainMap), findsNothing);
+    await tester.tap(find.text('Open settings'));
     await tester.pumpAndSettle();
-    expect(find.text('Not set: no rain maps'), findsOneWidget);
-    await tester.tap(find.text(keyTitle));
+    expect(find.text('Not set: no rain forecast'), findsOneWidget);
+    await tester.tap(find.text(rainbowKeyTitle));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), ' a-key ');
     // Save turns on with the text.
@@ -606,31 +659,37 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(keys.key?.value, 'a-key');
-    expect(find.text('Set: the rain maps'), findsOneWidget);
+    expect(find.text('Set'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.byType(RainFrames), findsOneWidget);
+    await pumpMap(tester);
+    expect(find.text('Rain in 8 min'), findsOneWidget);
+    expect(rainTime, findsOneWidget);
   });
 
-  testWidgets('Remove: no more key, and no more rain on the map', (
+  testWidgets('the key of the portal: Remove, and no more rain on the map', (
     tester,
   ) async {
-    final keys = PortalKeyStore();
+    final keys = ApiKeyStore.portal();
     await keys.save('a-key');
-    await tester.pumpWidget(app(keys: keys));
+    await tester.pumpWidget(app(hours: dryDays, keys: keys));
+    await tester.tap(find.text('+24 h'));
     await tester.pumpAndSettle();
-    expect(find.byType(RainFrames), findsOneWidget);
+    await pumpMap(tester);
+    expect(rainTime, findsOneWidget);
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(keyTitle));
+    await tester.tap(find.text(portalKeyTitle));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Remove'));
     await tester.pumpAndSettle();
     expect(keys.key, isNull);
-    expect(find.text('Not set: no rain maps'), findsOneWidget);
+    expect(find.textContaining('Not set: no rain on the maps'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.byType(RainFrames), findsNothing);
+    await pumpMap(tester);
+    expect(rainTime, findsNothing);
+    expect(find.byType(RainMap), findsOneWidget);
   });
 
   testWidgets('the map: under the graph, on the place, fixed', (tester) async {
@@ -646,30 +705,16 @@ void main() {
     expect(options.interactionOptions.flags, InteractiveFlag.none);
   });
 
-  testWidgets('a refused token: try again, no settings', (tester) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          clockProvider.overrideWithValue(() => now),
-          httpClientProvider.overrideWithValue(
-            MockClient((_) async => http.Response('', 401)),
-          ),
-          mapTilesProvider.overrideWithValue(BlankTiles()),
-          meteoFranceTokenProvider.overrideWithValue('an-old-token'),
-          placeProvider.overrideWith(
-            (ref) => Future.value((latitude: 48.86, longitude: 2.35)),
-          ),
-          portalKeyStoreProvider.overrideWithValue(PortalKeyStore()),
-        ],
-        retry: noRetry,
-        child: const MeteokApp(),
-      ),
-    );
+  testWidgets('a refused key of Rainbow: a way to the settings', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app(snapshot: () => http.Response('', 401)));
     await tester.pumpAndSettle();
-    expect(find.textContaining('refused the request'), findsOneWidget);
+    expect(find.textContaining('Rainbow refused the API key'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
-    // The user cannot change the token.
-    expect(find.text('Open settings'), findsNothing);
+    await tester.tap(find.text('Open settings'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
   });
 
   testWidgets('the logo opens the settings', (tester) async {
@@ -678,15 +723,18 @@ void main() {
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
     expect(find.byType(SettingsScreen), findsOneWidget);
-    expect(find.text('Not set: no rain maps'), findsOneWidget);
   });
 
   testWidgets('no API key: no rain on the map, and a way to the settings', (
     tester,
   ) async {
-    await tester.pumpWidget(app());
+    await tester.pumpWidget(app(hours: dryDays));
     await tester.pumpAndSettle();
-    expect(find.byType(RainFrames), findsNothing);
+    expect(find.textContaining('Enter the Météo-France API key'), findsNothing);
+    await tester.tap(find.text('+24 h'));
+    await tester.pumpAndSettle();
+    await pumpMap(tester);
+    expect(rainTime, findsNothing);
     expect(find.textContaining('Enter the Météo-France API key'), findsOne);
     final settings = find.widgetWithText(TextButton, 'Settings');
     await tester.ensureVisible(settings);
@@ -703,30 +751,37 @@ void main() {
     await tester.pumpWidget(
       app(
         animations: true,
-        map: (request) {
+        tiles: (request) {
           asked.add(request);
           return blankRain(request);
         },
-        portalKey: 'a-key',
       ),
     );
     await pumpMap(tester);
-    final steps = [for (var i = 0; i < 7; i++) loopStep(i)];
-    expect(asked.map((ask) => ask.headers['apikey']).toSet(), {'a-key'});
-    expect(asked.map((ask) => ask.url.queryParameters['time']).toSet(), {
-      for (final step in steps) '${step.toIso8601String().substring(0, 19)}Z',
+    expect(asked.map((ask) => ask.headers[rainbowKeyHeader]).toSet(), {
+      'a-rainbow-key',
     });
-    expect(asked.any((ask) => ask.url.toString().contains('a-key')), isFalse);
-    expect(mapTime(steps[0]), findsOneWidget);
+    final now = firstStep.millisecondsSinceEpoch ~/ 1000;
+    expect(
+      asked.map((ask) => ask.url.pathSegments.sublist(3, 5).join('/')).toSet(),
+      {
+        // What Rainbow saw, then its forecast.
+        for (final past in [1800, 1200, 600, 0]) '${now - past}/0',
+        for (final ahead in [600, 1200, 1800]) '$now/$ahead',
+      },
+    );
+    expect(asked.any((ask) => '${ask.url}'.contains('a-rainbow')), isFalse);
+    expect(mapTime(loopStep(0)), findsOneWidget);
     await tester.pump(RainFrames.stepTime);
-    expect(mapTime(steps[1]), findsOneWidget);
+    expect(mapTime(loopStep(1)), findsOneWidget);
     await tester.pump(RainFrames.stepTime * 6);
-    expect(mapTime(steps[0]), findsOneWidget);
+    expect(mapTime(loopStep(0)), findsOneWidget);
   });
 
   testWidgets('no animations: the rain of now only', (tester) async {
-    await tester.pumpWidget(app(portalKey: 'a-key'));
+    await tester.pumpWidget(app());
     await tester.pumpAndSettle();
+    await pumpMap(tester);
     expect(mapTime(firstStep), findsOneWidget);
     await tester.pump(RainFrames.stepTime * 2);
     expect(mapTime(firstStep), findsOneWidget);
@@ -737,10 +792,16 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      app(map: (_) => http.Response('', 401), portalKey: 'an-old-key'),
+      app(
+        hours: dryDays,
+        map: (_) => http.Response('', 401),
+        portalKey: 'an-old-key',
+      ),
     );
+    await tester.tap(find.text('+48 h'));
     await tester.pumpAndSettle();
-    expect(find.byType(RainFrames), findsNothing);
+    await pumpMap(tester);
+    expect(rainTime, findsNothing);
     expect(find.textContaining('refused the API key'), findsOneWidget);
     final settings = find.widgetWithText(TextButton, 'Settings');
     await tester.ensureVisible(settings);
@@ -753,7 +814,7 @@ void main() {
   testWidgets('in the background, the rain map does not change', (
     tester,
   ) async {
-    await tester.pumpWidget(app(animations: true, portalKey: 'a-key'));
+    await tester.pumpWidget(app(animations: true));
     await pumpMap(tester);
     final binding = tester.binding;
     for (final state in [
@@ -777,7 +838,7 @@ void main() {
   testWidgets('under the settings, the rain map does not change', (
     tester,
   ) async {
-    await tester.pumpWidget(app(animations: true, portalKey: 'a-key'));
+    await tester.pumpWidget(app(animations: true));
     await pumpMap(tester);
     await tester.tap(find.byTooltip('Settings'));
     await pumpMoving(tester);
@@ -794,34 +855,145 @@ void main() {
     place = (latitude: 45.76, longitude: 4.84);
     await tester.pump(refreshPeriod);
     await tester.pumpAndSettle();
-    final camera = MapCamera.of(tester.element(find.byType(TileLayer)));
+    final camera = MapCamera.of(tester.element(find.byType(TileLayer).first));
     expect(camera.center.latitude, closeTo(45.76, 0.01));
     expect(camera.center.longitude, closeTo(4.84, 0.01));
   });
 
-  testWidgets('a new reading loads the rain again, and an error keeps it', (
+  testWidgets('a new reading asks only for the tiles of new data', (
     tester,
   ) async {
-    var images = 0;
+    final asked = <String>[];
+    var time = firstStep;
     var works = true;
     await tester.pumpWidget(
       app(
-        map: (request) {
-          // Not the check of the key: 1 pixel.
-          if (request.url.queryParameters['width'] != '1') images++;
+        snapshot: () => http.Response(jsonEncode(snapshotJson(time)), 200),
+        tiles: (request) {
+          asked.add(request.url.path);
           return works ? blankRain(request) : http.Response('', 500);
         },
-        portalKey: 'a-key',
+      ),
+    );
+    Future<void> read() async {
+      asked.clear();
+      await tester.pump(refreshPeriod);
+      await pumpMap(tester);
+    }
+
+    await pumpMap(tester);
+    await tester.pump(RainFrames.stepTime * 2);
+    final tiles = asked.length ~/ 7;
+    expect(asked.toSet(), hasLength(tiles * 7));
+    await read();
+    expect(asked, isEmpty);
+
+    time = firstStep.add(rainbowStep);
+    works = false;
+    await read();
+    // The step of 10 minutes ahead is now seen, and the two others are new.
+    expect(asked, hasLength(tiles * 3));
+    expect(rainTime, findsOneWidget);
+    expect(find.textContaining('not available'), findsNothing);
+  });
+
+  testWidgets('back after an hour: no tile of the old data', (tester) async {
+    final asked = <String>[];
+    var time = firstStep;
+    await tester.pumpWidget(
+      app(
+        clock: () => time.add(const Duration(minutes: 2)),
+        snapshot: () => http.Response(jsonEncode(snapshotJson(time)), 200),
+        tiles: (request) {
+          asked.add(request.url.path);
+          return blankRain(request);
+        },
       ),
     );
     await pumpMap(tester);
-    await tester.pump(RainFrames.stepTime * 2);
-    expect(images, 7);
-    works = false;
+    final all = asked.length;
+    asked.clear();
+    [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ].forEach(tester.binding.handleAppLifecycleStateChanged);
+    time = firstStep.add(const Duration(hours: 1));
+    [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ].forEach(tester.binding.handleAppLifecycleStateChanged);
+    await pumpMap(tester);
+    expect(mapTime(time), findsOneWidget);
+    expect(asked, hasLength(all));
+  });
+
+  testWidgets('a closed connection is not dry weather', (tester) async {
+    await tester.pumpWidget(
+      app(tiles: (_) => throw http.ClientException('Connection closed')),
+    );
+    await pumpMap(tester);
+    // The new tries of the client.
+    await tester.pump(const Duration(seconds: 5));
+    await pumpMap(tester);
+    expect(rainTime, findsNothing);
+    expect(find.textContaining('not available now'), findsOneWidget);
+  });
+
+  testWidgets('a tile that left the map does not stop its step', (
+    tester,
+  ) async {
+    var place = (latitude: 48.86, longitude: 2.35);
+    var moved = false;
+    final oldTiles = <String>{};
+    await tester.pumpWidget(
+      app(
+        place: () async => place,
+        tiles: (request) {
+          // The tile of the old place never loads.
+          final tile = request.url.pathSegments.skip(5).join('/');
+          if (!moved) oldTiles.add(tile);
+          return oldTiles.contains(tile)
+              ? http.Response('', 404)
+              : blankRain(request);
+        },
+      ),
+    );
+    await pumpMap(tester);
+    expect(rainTime, findsNothing);
+    place = (latitude: 43.3, longitude: -11);
+    moved = true;
     await tester.pump(refreshPeriod);
     await pumpMap(tester);
-    expect(images, 14);
-    expect(find.byType(RainFrames), findsOneWidget);
+    expect(mapTime(loopStep(3)), findsOneWidget);
+  });
+
+  testWidgets('an image that another one replaced does not count', (
+    tester,
+  ) async {
+    final old = Completer<void>();
+    var time = firstStep;
+    await tester.pumpWidget(
+      app(
+        snapshot: () => http.Response(jsonEncode(snapshotJson(time)), 200),
+        tiles: (request) async {
+          if (time != firstStep) return http.Response('', 404);
+          await old.future;
+          return blankRain(request);
+        },
+      ),
+    );
+    await pumpMap(tester);
+    time = firstStep.add(rainbowStep);
+    await tester.pump(refreshPeriod);
+    await pumpMap(tester);
+    old.complete();
+    await pumpMap(tester);
+    final frames = tester.widget<RainFrames>(find.byType(RainFrames)).frames;
+    // The steps ahead have a new address: the old image is not on the map.
+    expect(frames.last.ready, isFalse);
+    expect(frames.first.ready, isTrue);
   });
 
   testWidgets('a map that comes back does not load the rain again', (
@@ -833,11 +1005,10 @@ void main() {
     var images = 0;
     await tester.pumpWidget(
       app(
-        map: (request) {
-          if (request.url.queryParameters['width'] != '1') images++;
+        tiles: (request) {
+          images++;
           return blankRain(request);
         },
-        portalKey: 'a-key',
       ),
     );
     await pumpMap(tester);
@@ -848,12 +1019,13 @@ void main() {
     }
 
     await scrollTo(500);
-    expect(find.byType(RainFrames), findsOneWidget);
+    expect(rainTime, findsOneWidget);
+    final loaded = images;
     await scrollTo(0);
-    expect(find.byType(RainFrames), findsNothing);
+    expect(rainTime, findsNothing);
     await scrollTo(500);
-    expect(find.byType(RainFrames), findsOneWidget);
-    expect(images, 7);
+    expect(rainTime, findsOneWidget);
+    expect(images, loaded);
   });
 
   testWidgets('a map with no width does not fail', (tester) async {
@@ -865,7 +1037,10 @@ void main() {
             MockClient((request) async => blankRain(request)),
           ),
           mapTilesProvider.overrideWithValue(BlankTiles()),
-          portalKeyProvider.overrideWithValue(PortalKey.of('a-key')),
+          tileCacheProvider.overrideWithValue(
+            const DisabledMapCachingProvider(),
+          ),
+          rainbowKeyProvider.overrideWithValue(ApiKey.of('a-key')),
         ],
         retry: noRetry,
         child: const MaterialApp(
@@ -889,12 +1064,11 @@ void main() {
     await tester.pumpWidget(
       app(
         animations: true,
-        map: (request) =>
-            request.url.queryParameters['time'] ==
-                '${missing.toIso8601String().substring(0, 19)}Z'
+        tiles: (request) =>
+            request.url.pathSegments[3] ==
+                '${missing.millisecondsSinceEpoch ~/ 1000}'
             ? http.Response('', 500)
             : blankRain(request),
-        portalKey: 'a-key',
       ),
     );
     await pumpMap(tester);
@@ -910,11 +1084,11 @@ void main() {
   testWidgets('no image at all: a line under the map, not dry weather', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      app(map: (_) => http.Response('', 500), portalKey: 'a-key'),
-    );
-    await tester.pumpAndSettle();
-    expect(find.byType(RainFrames), findsNothing);
+    await tester.pumpWidget(app(tiles: (_) => http.Response('', 500)));
+    // The new tries of the client.
+    await tester.pump(const Duration(seconds: 5));
+    await pumpMap(tester);
+    expect(rainTime, findsNothing);
     expect(find.textContaining('not available now'), findsOneWidget);
   });
 
@@ -923,10 +1097,10 @@ void main() {
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
-    expect(find.byType(TileLayer), findsOneWidget);
+    expect(find.byType(TileLayer), findsWidgets);
     expect(
       find.ancestor(
-        of: find.byType(TileLayer),
+        of: find.byType(TileLayer).first,
         matching: find.byType(ColorFiltered),
       ),
       findsNothing,
@@ -942,12 +1116,12 @@ void main() {
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Plan IGN'), findsOneWidget);
-    expect(find.textContaining('Rain: Météo-France'), findsOneWidget);
+    expect(find.textContaining('Powered by Rainbow.ai'), findsOneWidget);
     expect(find.textContaining('OpenStreetMap contributors'), findsOneWidget);
   });
 
   testWidgets('a new key with no network: not refused', (tester) async {
-    final keys = PortalKeyStore();
+    final keys = ApiKeyStore.portal();
     await keys.save('an-old-key');
     await tester.pumpWidget(
       ProviderScope(
@@ -961,12 +1135,15 @@ void main() {
             }),
           ),
           mapTilesProvider.overrideWithValue(BlankTiles()),
+          tileCacheProvider.overrideWithValue(
+            const DisabledMapCachingProvider(),
+          ),
           portalKeyStoreProvider.overrideWithValue(keys),
         ],
         retry: noRetry,
         child: const MaterialApp(
           home: Scaffold(
-            body: RainMap(place: bordeaux, view: .now),
+            body: RainMap(place: bordeaux, view: .plus24),
           ),
         ),
       ),
@@ -977,12 +1154,17 @@ void main() {
     await tester.pumpAndSettle();
     // The new tries of the client.
     await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 5));
     expect(find.textContaining('refused the API key'), findsNothing);
   });
 
   testWidgets('the key field keeps only what a header accepts', (tester) async {
-    final keys = PortalKeyStore();
-    await tester.pumpWidget(MaterialApp(home: KeyDialog(store: keys)));
+    final keys = ApiKeyStore.portal();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: KeyDialog(help: 'Help', store: keys, title: portalKeyTitle),
+      ),
+    );
     await tester.enterText(find.byType(TextField), 'a-\u200bkey\u00e9 ');
     await tester.pump();
     await tester.tap(find.text('Save'));
@@ -991,7 +1173,7 @@ void main() {
   });
 
   testWidgets('seven lines, full to the step on the screen', (tester) async {
-    await tester.pumpWidget(app(animations: true, portalKey: 'a-key'));
+    await tester.pumpWidget(app(animations: true));
     await pumpMap(tester);
     final colors = ColorScheme.of(tester.element(find.byType(RainProgress)));
     for (final shown in [0, 1, 2, 3, 4, 5, 6, 0]) {
@@ -1054,9 +1236,8 @@ void main() {
         frames: [
           for (var i = 0; i < 7; i++)
             (
-              image: loaded.contains(i)
-                  ? blankRain(http.Request('GET', Uri())).bodyBytes
-                  : null,
+              layer: const SizedBox(),
+              ready: loaded.contains(i),
               time: loopStep(i),
             ),
         ],
@@ -1090,7 +1271,7 @@ void main() {
       ('+48 h', Icons.event),
     ]) {
       await tester.tap(find.text(view));
-      await tester.pumpAndSettle();
+      await pumpMap(tester);
       final time = find.descendant(
         of: find.byType(RainFrames),
         matching: find.byIcon(icon),
@@ -1105,7 +1286,7 @@ void main() {
   });
 
   for (final (view, zoom, hours) in [('+24 h', 6, 12), ('+48 h', 5, 36)]) {
-    testWidgets('$view: one image of AROME, $hours hours after now', (
+    testWidgets('$view: the rain of AROME, $hours hours after now', (
       tester,
     ) async {
       final asked = <Uri>[];
@@ -1120,18 +1301,23 @@ void main() {
         ),
       );
       await pumpMap(tester);
-      asked.clear();
+      expect(asked, isEmpty);
       await tester.tap(find.text(view));
-      await tester.pumpAndSettle();
+      await pumpMap(tester);
       expect(asked.map((ask) => ask.path).toSet(), {
         '/public/arome/1.0/wms/MF-NWP-HIGHRES-AROME-001-FRANCE-WMS/GetMap',
       });
-      final image = asked.singleWhere(
-        (ask) => ask.queryParameters['width'] != '1',
-      );
+      final images = asked.where((ask) => ask.queryParameters['width'] != '1');
+      expect(images, hasLength(1));
       // AROME has an image for each full hour: 14:00, and not 14:32.
       final time = DateTime.utc(2026, 12, 10, 14 + hours);
-      expect(DateTime.parse(image.queryParameters['time']!), time);
+      expect(
+        {
+          for (final ask in images)
+            DateTime.parse(ask.queryParameters['time']!),
+        },
+        {time},
+      );
       expect(
         find.descendant(
           of: find.byType(RainFrames),
@@ -1140,80 +1326,152 @@ void main() {
         findsOneWidget,
       );
       expect(find.byType(RainProgress), findsNothing);
-      final map = tester.element(find.byType(TileLayer));
+      final map = tester.element(find.byType(TileLayer).first);
       expect(MapCamera.of(map).zoom, zoom);
     });
   }
 
-  testWidgets('the largest map: the rain is around the place', (tester) async {
-    late Uri image;
+  testWidgets('another view and back: the same map, with no new tile', (
+    tester,
+  ) async {
+    var tiles = 0;
     await tester.pumpWidget(
       app(
         hours: dryDays,
-        map: (request) {
-          image = request.url;
+        portalKey: 'a-key',
+        tiles: (request) {
+          tiles++;
           return blankRain(request);
         },
-        portalKey: 'a-key',
       ),
     );
     await pumpMap(tester);
-    await tester.tap(find.text('+48 h'));
-    await tester.pumpAndSettle();
-
-    // The middle of the image is the place: the rain is not moved there.
-    final [south, west, north, east] = [
-      for (final side in image.queryParameters['bbox']!.split(','))
-        double.parse(side),
-    ];
-    expect((south + north) / 2, moreOrLessEquals(48.86, epsilon: 1e-6));
-    expect((west + east) / 2, moreOrLessEquals(2.35, epsilon: 1e-6));
-    final camera = MapCamera.of(tester.element(find.byType(TileLayer)));
-    expect(camera.center.latitude, closeTo(48.86, 0.01));
-    // The map rounds its sides to a pixel: 0.044 degree.
-    expect(west, closeTo(camera.visibleBounds.west, 0.044));
-    expect(east, closeTo(camera.visibleBounds.east, 0.044));
-    // At the place, a degree has the same size on the image and on the map.
-    const step = 0.01;
-    final up = camera.projectAtZoom(const LatLng(48.86 + step, 2.35));
-    final middle = camera.projectAtZoom(const LatLng(48.86, 2.35));
-    expect(
-      RainMap.height * step / (north - south),
-      moreOrLessEquals(middle.dy - up.dy, epsilon: 1e-3),
-    );
+    final map = tester.state(find.byType(FlutterMap));
+    final loaded = tiles;
+    expect(loaded, greaterThan(0));
+    await tester.tap(find.text('+24 h'));
+    await pumpMap(tester);
+    expect(tester.state(find.byType(FlutterMap)), isNot(map));
+    await tester.tap(find.text('Now'));
+    // At the first frame: the rain is there with the base.
+    await tester.pump();
+    expect(tester.state(find.byType(FlutterMap)), map);
+    expect(rainTime, findsOneWidget);
+    expect(tiles, loaded);
   });
 
-  testWidgets('a key that does not open AROME: the map of now works', (
+  testWidgets('new data under another view: its map has them at its return', (
+    tester,
+  ) async {
+    final tiles = <String>[];
+    var images = 0;
+    var time = firstStep;
+    await tester.pumpWidget(
+      app(
+        clock: () => time.add(const Duration(minutes: 2)),
+        hours: dryDays,
+        map: (request) {
+          if (request.url.queryParameters['width'] != '1') images++;
+          return blankRain(request);
+        },
+        portalKey: 'a-key',
+        snapshot: () => http.Response(jsonEncode(snapshotJson(time)), 200),
+        tiles: (request) {
+          tiles.add(request.url.path);
+          return blankRain(request);
+        },
+      ),
+    );
+    await pumpMap(tester);
+    await tester.tap(find.text('+24 h'));
+    await pumpMap(tester);
+    expect(images, 1);
+
+    time = firstStep.add(const Duration(hours: 1));
+    await tester.pump(refreshPeriod);
+    await pumpMap(tester);
+    expect(tester.takeException(), isNull);
+    tiles.clear();
+    await tester.tap(find.text('Now'));
+    await pumpMap(tester);
+    expect(tester.takeException(), isNull);
+    expect(mapTime(time), findsOneWidget);
+    // They are already there: the base does not come before the rain.
+    expect(tiles, isEmpty);
+
+    await tester.pump(refreshPeriod);
+    await pumpMap(tester);
+    images = 0;
+    await tester.tap(find.text('+24 h'));
+    await pumpMap(tester);
+    expect(tester.takeException(), isNull);
+    expect(rainTime, findsOneWidget);
+    expect(images, 0);
+  });
+
+  testWidgets('a tile that failed is asked again at the next reading', (
+    tester,
+  ) async {
+    var works = false;
+    await tester.pumpWidget(
+      app(
+        tiles: (request) => works ? blankRain(request) : http.Response('', 404),
+      ),
+    );
+    await pumpMap(tester);
+    expect(find.textContaining('not available now'), findsOneWidget);
+    works = true;
+    await tester.pump(refreshPeriod);
+    await pumpMap(tester);
+    expect(find.textContaining('not available now'), findsNothing);
+    expect(rainTime, findsOneWidget);
+  });
+
+  testWidgets('a key that the portal refuses: the map of now works', (
     tester,
   ) async {
     await tester.pumpWidget(
       app(
         hours: dryDays,
-        map: (request) => request.url.path.startsWith('/public/arome/')
-            ? http.Response('', 403)
-            : blankRain(request),
+        map: (_) => http.Response('', 403),
         portalKey: 'a-key',
       ),
     );
     await pumpMap(tester);
     expect(find.textContaining('refused the API key'), findsNothing);
-    expect(find.byType(RainFrames), findsOneWidget);
-    await tester.tap(find.text('+48 h'));
-    await tester.pumpAndSettle();
-    expect(
-      find.textContaining('refused the API key for AROME.'),
-      findsOneWidget,
-    );
-    expect(find.byType(RainFrames), findsNothing);
+    expect(rainTime, findsOneWidget);
   });
 
-  testWidgets('the rain covers the map exactly', (tester) async {
-    await tester.pumpWidget(app(portalKey: 'a-key'));
+  testWidgets('the rain covers the map, and has its place on it', (
+    tester,
+  ) async {
+    // A phone: the zone of AROME is not as wide as the default screen.
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(400, 1200);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app(hours: dryDays, portalKey: 'a-key'));
     await pumpMap(tester);
-    final rain = find.descendant(
+    double covered(Finder images) {
+      final map = tester.getRect(find.byType(FlutterMap));
+      final zones = tester
+          .widgetList(images)
+          .map((image) => tester.getRect(find.byWidget(image)).intersect(map));
+      return zones.fold(0.0, (sum, zone) => sum + zone.width * zone.height) /
+          (map.width * map.height);
+    }
+
+    Finder rain(Type image) => find.descendant(
       of: find.byType(RainFrames),
-      matching: find.byType(Image),
+      matching: find.byType(image),
     );
-    expect(tester.getRect(rain), tester.getRect(find.byType(FlutterMap)));
+    expect(covered(rain(RawImage)), moreOrLessEquals(1, epsilon: 1e-3));
+
+    await tester.tap(find.text('+48 h'));
+    await pumpMap(tester);
+    final zone = tester
+        .widget<MercatorOverlayImage>(rain(MercatorOverlayImage))
+        .bounds;
+    final map = MapCamera.of(tester.element(rain(MercatorOverlayImage)));
+    expect(zone.containsBounds(map.visibleBounds), isTrue);
   });
 }

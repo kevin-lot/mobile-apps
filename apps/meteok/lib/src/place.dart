@@ -73,6 +73,13 @@ PlaceSource placeSourceFor(TargetPlatform platform) => switch (platform) {
   _ => const DevicePlace(),
 };
 
+/// [place] to about 100 m: enough for the rain, and the sources do not know
+/// the address of the user.
+Place roundedPlace(Place place) =>
+    (latitude: _rounded(place.latitude), longitude: _rounded(place.longitude));
+
+double _rounded(double degrees) => (degrees * 1000).round() / 1000;
+
 /// Why the app has no place.
 sealed class LocationProblem implements Exception {
   const LocationProblem();

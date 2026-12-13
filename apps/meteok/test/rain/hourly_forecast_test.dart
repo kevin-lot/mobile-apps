@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meteok/src/rain/hourly_forecast.dart';
-import 'package:meteok/src/rain/meteo_france_client.dart';
 import 'package:meteok/src/rain/rain_forecast.dart';
+import 'package:meteok/src/rain/rainbow_client.dart';
 
 import '../forecasts.dart';
 
@@ -10,14 +10,18 @@ void main() {
   final start = DateTime.utc(2026, 12, 10, 21);
 
   test('the levels follow the rain of one hour', () {
-    expect([0, 0.1, 2.5, 2.6, 7.6, 7.7].map((mm) => rainLevelOf(mm * 1.0)), [
-      RainLevel.dry,
-      RainLevel.light,
-      RainLevel.light,
-      RainLevel.moderate,
-      RainLevel.moderate,
-      RainLevel.heavy,
-    ]);
+    expect(
+      [0, 0.09, 0.1, 2.5, 2.6, 7.6, 7.7].map((mm) => rainLevelOf(mm * 1.0)),
+      [
+        RainLevel.dry,
+        RainLevel.dry,
+        RainLevel.light,
+        RainLevel.light,
+        RainLevel.moderate,
+        RainLevel.moderate,
+        RainLevel.heavy,
+      ],
+    );
   });
 
   test('two periods of 24 hours, from the hour of now', () {
@@ -61,10 +65,10 @@ void main() {
       hoursJson(
         List.filled(48, 0),
         start: start,
-        temperatures: [5, 3.4, ...List.filled(21, 6), 9.6, 20, -2],
+        temperatures: [5, 3.4, ...List.filled(22, 6), 9.6, 20, -2],
       ),
     );
-    // 9.6 is at the end of the period: in the two.
+    // 9.6 is at the limit of the two periods: in the two.
     expect(forecast.day(RainPeriod.plus24, now).range, (
       highest: 9.6,
       lowest: 3.4,
@@ -75,30 +79,6 @@ void main() {
     ));
     final none = parseHours(hoursJson([0], start: start));
     expect(none.day(RainPeriod.plus24, now).range, isNull);
-  });
-
-  test('a step of 3 hours on the limit: each period has its part', () {
-    final forecast = parseHours(
-      hoursJson(
-        [3],
-        hours: 'rain_3h',
-        start: start.add(const Duration(hours: 22)),
-      ),
-    );
-    final json = forecast.steps.single;
-    expect(json.length, const Duration(hours: 3));
-    final later = forecast.day(
-      RainPeriod.plus24,
-      json.start.add(const Duration(hours: 1)),
-    );
-    expect(later.steps.single.length, const Duration(hours: 2));
-    final before = forecast.day(
-      RainPeriod.plus48,
-      json.start.subtract(const Duration(hours: 47)),
-    );
-    expect(before.steps.single.length, const Duration(hours: 1));
-    // 3 mm in 3 hours is 1 mm in one hour.
-    expect(before.level, RainLevel.light);
   });
 
   test('an hour with no rain value: the period is not complete', () {
@@ -112,18 +92,50 @@ void main() {
     expect(day(List.filled(20, 0)).complete, isFalse);
   });
 
-  test('outside France, only sums of 6 hours: no forecast here', () {
-    expect(
-      () => parseHours(hoursJson([1, 2], hours: 'rain_6h', start: start)),
-      throwsA(isA<NoRainForecastHere>()),
-    );
-  });
-
   test('an unknown format is an error, not a dry day', () {
     expect(() => parseHours({'type': 'Feature'}), throwsFormatException);
     expect(
       () => parseHours(hoursJson([], start: start)),
       throwsFormatException,
     );
+  });
+
+  group('with the minutes', () {
+    RainStep minutes(int from, int to, RainLevel level) => RainStep(
+      end: start.add(Duration(minutes: to)),
+      level: level,
+      start: start.add(Duration(minutes: from)),
+    );
+    List<RainLevel> levels(List<num> hours, List<RainStep> minutes) => [
+      for (final step in parseHours(
+        hoursJson(hours, start: start),
+      ).withMinutes(minutes).steps)
+        step.level,
+    ];
+
+    test('their rain replaces the one of their hours, wet or dry', () {
+      expect(
+        levels(
+          [0, 9, 0, 1],
+          [
+            minutes(40, 100, RainLevel.light),
+            minutes(100, 105, RainLevel.moderate),
+            minutes(105, 180, RainLevel.dry),
+          ],
+        ),
+        [RainLevel.light, RainLevel.moderate, RainLevel.dry, RainLevel.light],
+      );
+    });
+
+    test('they stop in an hour: its end is in the hourly forecast', () {
+      expect(levels([0, 1], [minutes(0, 80, RainLevel.dry)]), [
+        RainLevel.dry,
+        RainLevel.light,
+      ]);
+    });
+
+    test('none: the hours do not change', () {
+      expect(levels([0, 1], const []), [RainLevel.dry, RainLevel.light]);
+    });
   });
 }

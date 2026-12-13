@@ -14,6 +14,7 @@ void main() {
         httpClientProvider.overrideWithValue(
           MockClient((_) async => http.Response('a tile', 200)),
         ),
+        tileCacheProvider.overrideWithValue(const DisabledMapCachingProvider()),
       ],
     );
     final tiles = container.read(mapTilesProvider);

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meteok/src/place.dart';
-import 'package:meteok/src/rain/meteo_france_client.dart';
 import 'package:meteok/src/rain/rain_forecast.dart';
+import 'package:meteok/src/rain/source_error.dart';
 import 'package:meteok/src/ui/rain_words.dart';
 
 import '../forecasts.dart';
@@ -109,15 +109,23 @@ void main() {
   test('each problem tells the user what to do', () {
     expect(problem(const LocationOff()), contains('Turn it on'));
     expect(problem(const LocationRefused(forever: true)), contains('location'));
-    expect(problem(const NoRainForecastHere()), contains('covers France'));
-    expect(problem(const MeteoFranceError(500)), contains('try again'));
-    expect(problem(const MeteoFranceUnreachable()), contains('connection'));
+    expect(
+      problem(const NoRainForecastHere()),
+      contains('no rain forecast here'),
+    );
+    expect(problem(const SourceError(500)), contains('try again'));
+    expect(problem(const SourceUnreachable()), contains('connection'));
     expect(problem(const NoPosition()), contains("Can't find where you are"));
   });
 
-  test('a refused token is not a problem of connection', () {
+  test('no key, or no free request left: their own words', () {
+    expect(problem(const NoRainbowKey()), contains('Enter the Rainbow'));
+    expect(problem(const SourceError(429)), contains('free requests'));
+  });
+
+  test('a refused key is not a problem of connection', () {
     for (final code in [401, 403]) {
-      expect(problem(MeteoFranceError(code)), contains('refused the request'));
+      expect(problem(SourceError(code)), contains('refused the API key'));
     }
   });
 }

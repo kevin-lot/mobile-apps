@@ -16,10 +16,10 @@ README of this folder (install on the phone). Don't copy them here.
   it (`design/meteok/feature/rain-map.md`), and the rain of the next
   48 hours (`design/meteok/feature/rain-next-48-hours.md`). Ask before
   you plan another one (`design/meteok/roadmap.md`).
-- The token of the Météo-France app is public, in the code. The user
-  enters the key of the API portal in the settings
-  ([decision 0003](../../design/meteok/decision/0003-token-in-the-code.md)):
-  never write this key in a file of git, a build, a log or an error.
+- The user enters the keys of Rainbow and of the API portal of Météo-France
+  in the settings
+  ([decision 0008](../../design/meteok/decision/0008-rain-from-rainbow.md)):
+  never write them in a file of git, a build, a log or an error.
 
 ## Design
 

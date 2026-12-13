@@ -58,11 +58,11 @@ class Headline extends StatelessWidget {
   }
 }
 
-/// The name of the place, and the time of its forecast.
+/// The name of the place, when it is known, and the time of its forecast.
 class PlaceLine extends StatelessWidget {
   const PlaceLine({super.key, required this.place, required this.updated});
 
-  final String place;
+  final String? place;
 
   final DateTime updated;
 
@@ -72,11 +72,14 @@ class PlaceLine extends StatelessWidget {
     final style = TextTheme.of(context).labelLarge?.copyWith(color: color);
     return Row(
       children: [
-        Icon(Icons.place_outlined, color: color, size: 18),
-        const SizedBox(width: 4),
-        Expanded(
-          child: Text(place, overflow: .ellipsis, style: style),
-        ),
+        if (place case final place?) ...[
+          Icon(Icons.place_outlined, color: color, size: 18),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(place, overflow: .ellipsis, style: style),
+          ),
+        ],
+        if (place == null) const Spacer(),
         Text('Updated ${clock(updated)}', style: style),
       ],
     );

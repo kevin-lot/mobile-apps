@@ -22,7 +22,7 @@ class DayTimeline extends StatelessWidget {
     words: day.steps.isEmpty ? null : timelineWords(day.steps),
   );
 
-  /// A bar for each step. The hours that Météo-France does not give keep
+  /// A bar for each step. The hours that the source does not give keep
   /// their place.
   List<Widget> _bars() {
     final bars = <Widget>[];
@@ -89,7 +89,8 @@ class DayView extends StatelessWidget {
 
   final RainPeriod period;
 
-  final String place;
+  /// The name of the place, when it is known.
+  final String? place;
 
   /// Now, not in the period: it gives the sun or the moon.
   final bool sunIsUp;
