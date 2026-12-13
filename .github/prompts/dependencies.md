@@ -34,8 +34,8 @@ run its parts one at a time.
    package to that version, as in step 2, and commit with the message "fix(deps): <package>
    <version> (<advisory ID>)". If it says that an accepted advisory does not apply anymore, remove
    it from osv-scanner.toml, and commit with the message "fix(deps): remove the accepted
-   advisories that no longer apply". Do not add an accepted advisory to osv-scanner.toml. Do not change an
-   `ignoreUntil` date.
+   advisories that no longer apply". Do not add an accepted advisory to osv-scanner.toml. Do not
+   change an `ignoreUntil` date.
 4. If you made no commit, stop.
 5. Write a text that lists each update, each package that you had to leave out, with the
    reason, and each advisory that has no fix. If the `ignoreUntil` date of an accepted advisory

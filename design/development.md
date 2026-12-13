@@ -47,9 +47,9 @@ The workflow
 `.github/workflows/dependencies-github-agentic-workflow.md` (GitHub Agentic
 Workflows) updates the Dart and Flutter packages with Claude (Sonnet 5.5,
 low effort). It runs `flutter pub upgrade`, then each major version one by
-one, with `mise run local:check` after each. It adds its commits to its open pull
-request (branch `deps/github-agentic-workflow`), or opens one; nothing when
-all is up to date. Its pull requests do not start the CI: start the CI by
+one, with `mise run local:check` after each. It adds its commits to its open
+pull request (branch `deps/github-agentic-workflow`), or opens one; nothing
+when all is up to date. Its pull requests do not start the CI: start the CI by
 hand on the pull request, then read it like any other. Flutter itself is
 not updated: change it in `mise.toml`.
 

@@ -53,7 +53,8 @@ connected and it allows USB debugging.
 
 `mise run local:package` builds the APK of each app in `dist/`, as the CI does.
 
-The phone accepts an update only with the signature of the installed app.
+The phone accepts an update only with the signature of the installed app. With another signature,
+`local:deploy-apk` and `local:run-profile` stop, and the app keeps its data.
 
 ## The old tags
 

@@ -49,6 +49,12 @@ check_generated() {
   exit 1
 }
 
+# The packages of pubspec.lock. The first command is flutter, not dart: in a new SDK, dart does not
+# find the packages of Flutter before flutter builds its tool.
+get_packages() {
+  flutter pub get --enforce-lockfile
+}
+
 # Runs the failing app test into the log. A hang ends at the timeout (status
 # 124); a crash before the end of the test gives another message.
 ends_with_own_failure() {
@@ -77,6 +83,7 @@ test_member() {
 
 main() {
   bash mise-tasks/lib/version.test.sh
+  get_packages
   in_each_member check_generated
   check_dart
   in_each_member test_member
