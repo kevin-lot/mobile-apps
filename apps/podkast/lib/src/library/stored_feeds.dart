@@ -128,7 +128,7 @@ class StoredFeeds {
             .get();
     return {
       for (final row in rows)
-        if (_itemOf(row) case final item) item.key: item,
+        EpisodeKey.stored(row.readTable(_db.episodes).episodeKey): _itemOf(row),
     };
   }
 

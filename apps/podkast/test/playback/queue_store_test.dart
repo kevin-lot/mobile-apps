@@ -53,6 +53,32 @@ void main() {
     expect(loaded.map((i) => i.episode.guid), ['b']);
   });
 
+  test('a stored key that Uri writes in another way: the episode still '
+      'loads', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    await DatabaseQueueStore(db).save([_item('a')]);
+    const feedUrl = 'https://EXAMPLE.com/feed';
+    const key = '$feedUrl#a';
+    await db
+        .update(db.podcasts)
+        .write(const PodcastsCompanion(feedUrl: Value(feedUrl)));
+    await db
+        .update(db.episodes)
+        .write(
+          const EpisodesCompanion(
+            episodeKey: Value(key),
+            feedUrl: Value(feedUrl),
+          ),
+        );
+    await db
+        .update(db.queueItems)
+        .write(const QueueItemsCompanion(episodeKey: Value(key)));
+
+    final loaded = await DatabaseQueueStore(db).load();
+    expect(loaded.map((i) => i.episode.guid), ['a']);
+  });
+
   group('SleepTimer', () {
     test('end of episode with an unknown length waits for the end', () {
       final timer = SleepTimer()..startEndOfEpisode(Duration.zero);
