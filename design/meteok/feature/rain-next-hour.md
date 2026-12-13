@@ -46,6 +46,8 @@ is. The bar at the bottom shows the other views
   from the top in a disc, and turns until the reading ends.
   - It shows for the first reading, a pull of the screen, Try again, the
     reading of each 5 minutes and the return from the background.
+  - While the finger pulls, the logo comes down but does not turn: it turns
+    only while a reading runs.
   - The logo of the app bar never turns.
   - Without animations (setting of Android), the logo does not turn.
 - Under the app bar: the name of the place and the time of the forecast.

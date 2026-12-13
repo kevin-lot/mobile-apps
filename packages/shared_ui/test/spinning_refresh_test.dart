@@ -76,20 +76,32 @@ void main() {
     expect(find.byKey(const ValueKey('mark')), findsNothing);
   });
 
-  testWidgets('the mark turns with the finger', (tester) async {
-    await pumpList(tester);
+  testWidgets('a pull does not turn the mark, the refresh does', (
+    tester,
+  ) async {
+    final refreshed = await pumpList(tester);
     final finger = await tester.startGesture(
       tester.getCenter(find.text('Item 0')),
     );
-    final turns = <double>[];
-    for (var i = 0; i < 3; i++) {
+    final mark = find.byKey(const ValueKey('mark'));
+    var last = double.negativeInfinity;
+    for (var i = 0; i < 4; i++) {
       await finger.moveBy(const Offset(0, 20));
-      await tester.pump();
-      turns.add(turnOf(tester));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.getCenter(mark).dy, greaterThan(last));
+      last = tester.getCenter(mark).dy;
+      expect(turnOf(tester), 0);
     }
-    // A new angle at each move, before the refresh spins it.
-    expect(turns.toSet(), hasLength(3));
+    // Past the point where a release refreshes: still no turn.
+    await finger.moveBy(const Offset(0, 200));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(turnOf(tester), 0);
+
     await finger.up();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(turnOf(tester), isNot(0));
+    refreshed.complete();
     await tester.pumpAndSettle();
   });
 

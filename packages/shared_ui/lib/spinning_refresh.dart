@@ -7,8 +7,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'motion.dart';
 
-/// [mark] comes down with the finger or while [refreshing], and spins until
-/// the refresh ends. Without animations, it does not turn.
+/// [mark] comes down with the finger or while [refreshing]. It spins only
+/// while a refresh runs. Without animations, it does not turn.
 class SpinningRefresh extends StatefulWidget {
   const SpinningRefresh({
     super.key,
@@ -19,8 +19,8 @@ class SpinningRefresh extends StatefulWidget {
     this.refreshing = false,
   });
 
-  /// How far to pull for a full turn and the full size: about where the
-  /// refresh starts.
+  /// How far to pull to bring the mark to its place: about where a release
+  /// starts the refresh.
   static const pullFor = 100.0;
 
   /// Where it stops while the refresh runs, from the top.
@@ -94,7 +94,6 @@ class _SpinningRefreshState extends State<SpinningRefresh>
   @override
   Widget build(BuildContext context) {
     final shown = _pulling || _busy;
-    final pulled = math.max(0, _pull) / SpinningRefresh.pullFor;
     final reduced = animationsOff(context);
     final onRefresh = widget.onRefresh;
     return Stack(
@@ -146,9 +145,7 @@ class _SpinningRefreshState extends State<SpinningRefresh>
                       child: AnimatedBuilder(
                         animation: _spin,
                         builder: (context, child) => Transform.rotate(
-                          angle: reduced
-                              ? 0
-                              : 2 * math.pi * (pulled + _spin.value),
+                          angle: reduced ? 0 : 2 * math.pi * _spin.value,
                           child: child,
                         ),
                         child: Material(
