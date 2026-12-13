@@ -1360,6 +1360,55 @@ void main() {
     expect(tiles, loaded);
   });
 
+  testWidgets('new data under another view: its map has them at its return', (
+    tester,
+  ) async {
+    final tiles = <String>[];
+    var images = 0;
+    var time = firstStep;
+    await tester.pumpWidget(
+      app(
+        clock: () => time.add(const Duration(minutes: 2)),
+        hours: dryDays,
+        map: (request) {
+          if (request.url.queryParameters['width'] != '1') images++;
+          return blankRain(request);
+        },
+        portalKey: 'a-key',
+        snapshot: () => http.Response(jsonEncode(snapshotJson(time)), 200),
+        tiles: (request) {
+          tiles.add(request.url.path);
+          return blankRain(request);
+        },
+      ),
+    );
+    await pumpMap(tester);
+    await tester.tap(find.text('+24 h'));
+    await pumpMap(tester);
+    expect(images, 1);
+
+    time = firstStep.add(const Duration(hours: 1));
+    await tester.pump(refreshPeriod);
+    await pumpMap(tester);
+    expect(tester.takeException(), isNull);
+    tiles.clear();
+    await tester.tap(find.text('Now'));
+    await pumpMap(tester);
+    expect(tester.takeException(), isNull);
+    expect(mapTime(time), findsOneWidget);
+    // They are already there: the base does not come before the rain.
+    expect(tiles, isEmpty);
+
+    await tester.pump(refreshPeriod);
+    await pumpMap(tester);
+    images = 0;
+    await tester.tap(find.text('+24 h'));
+    await pumpMap(tester);
+    expect(tester.takeException(), isNull);
+    expect(rainTime, findsOneWidget);
+    expect(images, 0);
+  });
+
   testWidgets('a tile that failed is asked again at the next reading', (
     tester,
   ) async {

@@ -42,8 +42,9 @@ We keep `flutter_map`. On 2026-12-13, we compared it with the others:
 ### The refresh
 - Each view keeps its map while the app is open.
 - The base tiles show with no fade, and with no grid behind them.
-- flutter_map keeps the tiles of the base map and of Rainbow on the disk, 100 MB
-  at most, as long as the headers of their server permit it.
+- flutter_map keeps the tiles of the base map and of Rainbow on the disk, as
+  long as the headers of their server permit it. At each start of the app, it
+  removes the least recently used ones over 100 MB.
 - The images of AROME are in the same cache, for 1 hour. The server gives no
   end, and the default of flutter_map is 7 days: a new run would not show.
 
