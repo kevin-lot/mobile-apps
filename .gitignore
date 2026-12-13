@@ -39,7 +39,8 @@ migrate_working_dir/
 /apps/*/coverage/
 /packages/*/build/
 /packages/*/coverage/
-# Flutter also writes one at the root of the workspace.
+# Flutter also writes these at the root of the workspace.
+/android/
 /build/
 
 # Symbolication related
