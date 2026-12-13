@@ -106,7 +106,7 @@ void main() {
           '$seconds/1200',
         ])
           'https://api.rainbow.ai/tiles/v1/precip-global/$step'
-              '/{z}/{x}/{y}?color=4',
+              '/{z}/{x}/{y}?color=dbz_u8',
       ],
     );
   });

@@ -1,4 +1,4 @@
-/// An image in latitude and longitude, on a map in Mercator.
+/// An image of AROME, in latitude and longitude, on a map in Mercator.
 library;
 
 import 'dart:async';
@@ -6,19 +6,20 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
+
+import 'rain_colors.dart';
 
 /// An image with its place: an old image keeps its own one.
 typedef _Placed = ({LatLngBounds bounds, ImageInfo image});
 
-/// An image in EPSG:4326 for an [OverlayImageLayer], each slice at its place.
-/// [OverlayImage] stretches the pixels between the corners.
+/// An image of AROME for an [OverlayImageLayer], in the colors of the app, each
+/// row at its place. [OverlayImage] stretches the pixels between the corners.
 class MercatorOverlayImage extends BaseOverlayImage {
   const MercatorOverlayImage({
     super.key,
     required this.bounds,
     required super.imageProvider,
-    super.filterQuality,
+    required this.program,
     this.onError,
     this.onLoaded,
     super.opacity,
@@ -33,80 +34,27 @@ class MercatorOverlayImage extends BaseOverlayImage {
   /// The image is there. Never in a build.
   final VoidCallback? onLoaded;
 
+  final ui.FragmentProgram program;
+
   @override
-  Widget build(BuildContext context) => layout(context, child: _Slices(this));
+  Widget build(BuildContext context) =>
+      layout(context, child: _PlacedImage(this));
 
   @override
   Widget layout(BuildContext context, {required Widget child}) =>
       Positioned.fill(child: child);
 }
 
-class _Slices extends StatefulWidget {
-  const _Slices(this.overlay);
+class _PlacedImage extends StatefulWidget {
+  const _PlacedImage(this.overlay);
 
   final MercatorOverlayImage overlay;
 
   @override
-  State<_Slices> createState() => _SlicesState();
+  State<_PlacedImage> createState() => _PlacedImageState();
 }
 
-class _SlicesPainter extends CustomPainter {
-  const _SlicesPainter({
-    required this.bounds,
-    required this.camera,
-    required this.filterQuality,
-    required this.image,
-    required this.opacity,
-  });
-
-  /// The height of a slice, in pixels of the image.
-  static const _height = 10;
-
-  final LatLngBounds bounds;
-
-  final MapCamera camera;
-
-  final FilterQuality filterQuality;
-
-  final ui.Image image;
-
-  final double opacity;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = Color.fromRGBO(0, 0, 0, opacity)
-      ..filterQuality = filterQuality
-      // The slices touch: smooth sides would draw a line between them.
-      ..isAntiAlias = false;
-    final degrees = (bounds.north - bounds.south) / image.height;
-    for (var top = 0; top < image.height; top += _height) {
-      final bottom = (top + _height).clamp(0, image.height);
-      canvas.drawImageRect(
-        image,
-        Rect.fromLTRB(0, top * 1.0, image.width * 1.0, bottom * 1.0),
-        Rect.fromPoints(
-          _onMap(LatLng(bounds.north - top * degrees, bounds.west)),
-          _onMap(LatLng(bounds.north - bottom * degrees, bounds.east)),
-        ),
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_SlicesPainter old) =>
-      bounds != old.bounds ||
-      camera != old.camera ||
-      filterQuality != old.filterQuality ||
-      image != old.image ||
-      opacity != old.opacity;
-
-  Offset _onMap(LatLng point) =>
-      camera.projectAtZoom(point) - camera.pixelOrigin;
-}
-
-class _SlicesState extends State<_Slices> {
+class _PlacedImageState extends State<_PlacedImage> {
   late final _listener = ImageStreamListener(_show, onError: _fail);
 
   _Placed? _placed;
@@ -114,21 +62,27 @@ class _SlicesState extends State<_Slices> {
   ImageStream? _stream;
 
   @override
-  Widget build(BuildContext context) => switch (_placed) {
-    null => const SizedBox.shrink(),
-    (:final bounds, :final image) => CustomPaint(
-      painter: _SlicesPainter(
-        bounds: bounds,
-        camera: MapCamera.of(context),
-        filterQuality: widget.overlay.filterQuality,
+  Widget build(BuildContext context) {
+    final placed = _placed;
+    if (placed == null) return const SizedBox.shrink();
+    final (:bounds, :image) = placed;
+    final camera = MapCamera.of(context);
+    return CustomPaint(
+      painter: RainPainter(
+        format: AromeFormat(north: bounds.north, south: bounds.south),
         image: image.image,
         opacity: widget.overlay.opacity,
+        program: widget.overlay.program,
+        zone: Rect.fromPoints(
+          camera.projectAtZoom(bounds.northWest) - camera.pixelOrigin,
+          camera.projectAtZoom(bounds.southEast) - camera.pixelOrigin,
+        ),
       ),
-    ),
-  };
+    );
+  }
 
   @override
-  void didUpdateWidget(_Slices oldWidget) {
+  void didUpdateWidget(_PlacedImage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.overlay.imageProvider != oldWidget.overlay.imageProvider) {
       _load();

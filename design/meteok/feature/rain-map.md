@@ -38,9 +38,13 @@ for the one of the next 48 hours,
   words.
 
 ### Rain
-- The rain has the colors of a radar on the three maps: the palette 4 of
-  Rainbow, and `REFLECTIVITY_MAX_DBZ__GROUND_OR_WATER_SURFACE` of AROME, from
-  the last run of the model.
+- The rain has the colors of a radar, the same on the three maps: blue, green,
+  yellow, red, then purple for the strongest
+  ([decision 0010](../decision/0010-one-palette-for-the-rain.md)). They do not
+  change in dark mode.
+- The data: the raw values of Rainbow, and
+  `REFLECTIVITY_MAX_DBZ__GROUND_OR_WATER_SURFACE` of AROME, from the last run
+  of the model.
 - The steps of Now before the last data of Rainbow are what it saw. The ones
   after it are its forecast.
 - The map of Now is made of tiles. A step with a missing tile counts as a step
@@ -59,8 +63,8 @@ for the one of the next 48 hours,
   one of now, with no lines. If it has no image, the next one that has one.
 - The layers of flutter_map put the rain at its place
   ([decision 0009](../decision/0009-rain-in-the-layers-of-flutter-map.md)).
-  The tiles of Rainbow have the grid of the base. The image of AROME is drawn
-  in thin slices, each at its place.
+  The tiles of Rainbow have the grid of the base. The shader puts each row of
+  the image of AROME at its place.
 - AROME covers France and its neighbours. Out of its zone, the map shows no
   rain.
 - The key goes in a header of the request, never in its address.
@@ -96,6 +100,7 @@ for the one of the next 48 hours,
 ## Examples
 - Good: the phone is in Lyon. The map shows Lyon in its middle, with the
   main roads around it.
+- Good: a rain of 30 dBZ is green on the map of Now and on the one of +24 h.
 - Good: the image of 15:00 does not load. The loop goes from 14:50 to
   15:10.
 - Good: a shower is west of Lyon. The map shows it go east over Lyon, from

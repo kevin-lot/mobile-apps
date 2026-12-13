@@ -14,6 +14,7 @@
 - [meteok/decision/0007-maps-of-the-days-from-arome.md](meteok/decision/0007-maps-of-the-days-from-arome.md)
 - [meteok/decision/0008-rain-from-rainbow.md](meteok/decision/0008-rain-from-rainbow.md)
 - [meteok/decision/0009-rain-in-the-layers-of-flutter-map.md](meteok/decision/0009-rain-in-the-layers-of-flutter-map.md)
+- [meteok/decision/0010-one-palette-for-the-rain.md](meteok/decision/0010-one-palette-for-the-rain.md)
 - [meteok/feature/rain-map.md](meteok/feature/rain-map.md)
 - [meteok/feature/rain-next-48-hours.md](meteok/feature/rain-next-48-hours.md)
 - [meteok/feature/rain-next-hour.md](meteok/feature/rain-next-hour.md)

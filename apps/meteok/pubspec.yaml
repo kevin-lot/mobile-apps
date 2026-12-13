@@ -38,4 +38,6 @@ flutter:
   assets:
     # The in-app logo (sources and how to regenerate in assets/icon/).
     - assets/icon/meteok.png
+  shaders:
+    - shaders/rain.frag
   uses-material-design: true

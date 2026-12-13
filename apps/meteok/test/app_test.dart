@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' as ui;
 
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +17,7 @@ import 'package:material_ui/material_ui.dart'
         ColorScheme,
         Brightness,
         ColorFiltered,
+        CustomPaint,
         DecoratedBox,
         Icons,
         Material,
@@ -23,7 +25,6 @@ import 'package:material_ui/material_ui.dart'
         MediaQuery,
         NavigationBar,
         Offset,
-        RawImage,
         Scaffold,
         ScrollableState,
         Scrollable,
@@ -46,6 +47,7 @@ import 'package:meteok/src/ui/app_logo.dart';
 import 'package:meteok/src/ui/day_view.dart';
 import 'package:meteok/src/ui/headline_icon.dart';
 import 'package:meteok/src/ui/mercator_overlay_image.dart';
+import 'package:meteok/src/ui/rain_colors.dart';
 import 'package:meteok/src/ui/rain_map.dart';
 import 'package:meteok/src/ui/rain_screen.dart';
 import 'package:meteok/src/ui/rain_view.dart';
@@ -61,6 +63,12 @@ import 'blank_tiles.dart';
 import 'forecasts.dart';
 
 void main() {
+  late ui.FragmentProgram rainProgram;
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    rainProgram = await loadRainProgram();
+  });
+
   final now = firstStep.add(const Duration(minutes: 2));
 
   /// The step [index] of the loop of the map of now: the step of now is 3.
@@ -170,6 +178,7 @@ void main() {
       portalKeyStoreProvider.overrideWithValue(keys ?? ApiKeyStore.portal()),
       if (rainbowKeys == null)
         rainbowKeyProvider.overrideWithValue(ApiKey.of('a-rainbow-key')),
+      rainProgramProvider.overrideWithValue(rainProgram),
       rainbowKeyStoreProvider.overrideWithValue(
         rainbowKeys ?? ApiKeyStore.rainbow(),
       ),
@@ -1040,6 +1049,7 @@ void main() {
           tileCacheProvider.overrideWithValue(
             const DisabledMapCachingProvider(),
           ),
+          rainProgramProvider.overrideWithValue(rainProgram),
           rainbowKeyProvider.overrideWithValue(ApiKey.of('a-key')),
         ],
         retry: noRetry,
@@ -1139,6 +1149,7 @@ void main() {
             const DisabledMapCachingProvider(),
           ),
           portalKeyStoreProvider.overrideWithValue(keys),
+          rainProgramProvider.overrideWithValue(rainProgram),
         ],
         retry: noRetry,
         child: const MaterialApp(
@@ -1460,18 +1471,18 @@ void main() {
           (map.width * map.height);
     }
 
-    Finder rain(Type image) => find.descendant(
-      of: find.byType(RainFrames),
-      matching: find.byType(image),
+    Finder rain(Finder images) =>
+        find.descendant(of: find.byType(RainFrames), matching: images);
+    final tiles = find.byWidgetPredicate(
+      (widget) => widget is CustomPaint && widget.painter is RainPainter,
     );
-    expect(covered(rain(RawImage)), moreOrLessEquals(1, epsilon: 1e-3));
+    expect(covered(rain(tiles)), moreOrLessEquals(1, epsilon: 1e-3));
 
     await tester.tap(find.text('+48 h'));
     await pumpMap(tester);
-    final zone = tester
-        .widget<MercatorOverlayImage>(rain(MercatorOverlayImage))
-        .bounds;
-    final map = MapCamera.of(tester.element(rain(MercatorOverlayImage)));
+    final image = rain(find.byType(MercatorOverlayImage));
+    final zone = tester.widget<MercatorOverlayImage>(image).bounds;
+    final map = MapCamera.of(tester.element(image));
     expect(zone.containsBounds(map.visibleBounds), isTrue);
   });
 }

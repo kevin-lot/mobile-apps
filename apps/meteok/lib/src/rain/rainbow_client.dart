@@ -33,8 +33,8 @@ const _hours = 49;
 /// graph of the next 24 hours.
 const _minutes = 60;
 
-/// The colors of the rain, the nearest to the ones of AROME.
-const _palette = '4';
+/// The raw values of the rain: the app gives them its own colors.
+const _palette = 'dbz_u8';
 
 /// Reads the JSON answer of the forecast of the next hours.
 HourlyForecast parseHours(Object? json) {

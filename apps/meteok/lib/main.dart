@@ -5,6 +5,7 @@ import 'package:shared_ui/app_theme.dart';
 import 'src/api_key.dart';
 import 'src/providers.dart';
 import 'src/ui/app_logo.dart';
+import 'src/ui/rain_colors.dart';
 import 'src/ui/rain_screen.dart';
 
 Future<void> main() async {
@@ -12,11 +13,16 @@ Future<void> main() async {
   // Before the first screen: if not, it asks for a key that is there.
   final portalKey = ApiKeyStore.portal();
   final rainbowKey = ApiKeyStore.rainbow();
-  await (portalKey.load(), rainbowKey.load()).wait;
+  final (_, _, rainProgram) = await (
+    portalKey.load(),
+    rainbowKey.load(),
+    loadRainProgram(),
+  ).wait;
   runApp(
     ProviderScope(
       overrides: [
         portalKeyStoreProvider.overrideWithValue(portalKey),
+        rainProgramProvider.overrideWithValue(rainProgram),
         rainbowKeyStoreProvider.overrideWithValue(rainbowKey),
       ],
       retry: noRetry,

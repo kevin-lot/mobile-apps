@@ -14,6 +14,7 @@ import '../providers.dart';
 import '../rain/arome.dart';
 import '../rain/rainbow_client.dart';
 import 'arome_layer.dart';
+import 'rain_colors.dart';
 import 'rain_view.dart';
 import 'settings_screen.dart';
 
@@ -506,6 +507,7 @@ class _ViewMapState extends ConsumerState<_ViewMap> {
               onError: () => setState(() => _images[time] = false),
               onLoaded: () => setState(() => _images[time] = true),
               opacity: _opacity,
+              program: ref.watch(rainProgramProvider),
               reading: _readings,
               time: time,
             ),
@@ -551,7 +553,8 @@ class _ViewMapState extends ConsumerState<_ViewMap> {
               additionalOptions: {'reading': '$_readings'},
               maxNativeZoom: rainbowZoom,
               panBuffer: 0,
-              tileDisplay: const TileDisplay.instantaneous(opacity: _opacity),
+              tileBuilder: _rainTile,
+              tileDisplay: const TileDisplay.instantaneous(),
               tileProvider: _tiles[time],
               urlTemplate: rainbowTiles(time, snapshot: snapshot),
               userAgentPackageName: 'me.kevinlot.meteok',
@@ -562,4 +565,18 @@ class _ViewMapState extends ConsumerState<_ViewMap> {
       ],
     );
   }
+
+  /// A tile of Rainbow in the colors of the app, with no rain while it loads.
+  Widget _rainTile(BuildContext context, Widget _, TileImage tile) =>
+      switch (tile.imageInfo?.image) {
+        null => const SizedBox.shrink(),
+        final image => CustomPaint(
+          painter: RainPainter(
+            format: const RainbowFormat(),
+            image: image,
+            opacity: _opacity,
+            program: ref.read(rainProgramProvider),
+          ),
+        ),
+      };
 }
