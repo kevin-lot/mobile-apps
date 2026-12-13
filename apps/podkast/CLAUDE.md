@@ -19,7 +19,7 @@ the root (code generation, schema changes). Don't copy them here.
 ## Design
 
 The design, the features and the decisions: `design/podkast/` of the root,
-listed in [design/DESIGN.md](../../design/DESIGN.md).
+listed in [design/INDEX.md](../../design/INDEX.md).
 Read the file of a subject before you change it; update it with the code.
 
 ## Rules

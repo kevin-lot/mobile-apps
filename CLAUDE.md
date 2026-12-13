@@ -12,7 +12,7 @@ Commands live in two places, the one reference for each: the README
 ## Design
 
 The design of the repository and of each app, with their decisions:
-[design/DESIGN.md](design/DESIGN.md).
+[design/INDEX.md](design/INDEX.md).
 
 ## Rules
 

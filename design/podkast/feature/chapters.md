@@ -26,6 +26,8 @@ wins:
 | Downloaded, on a Cast speaker | 2, then 3: the speaker streams the file of the server, which can have other ads |
 | Local file | 1 only |
 
+A new source goes into `PlayerChapters.load`, at its place in this order.
+
 ### Chapters file
 - The app downloads the chapters file when the episode plays, not when it
   reads the feed.
@@ -37,6 +39,8 @@ wins:
 - The URL must be `http` or `https`, and the file is 1 MB at most.
 
 ### Reading the chapters
+- A read of the feed compares the chapters too: a change of them alone
+  updates the episode.
 - A read of the feed that changes the chapters of the episode in the
   player shows the new chapters at once.
 - The app reads the ID3 tag in one buffer, and parses it off the UI

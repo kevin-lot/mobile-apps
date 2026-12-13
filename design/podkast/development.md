@@ -1,15 +1,8 @@
 # Development of Podkast
 
-The checks and the dependencies are the same for all the apps:
-[development.md](../development.md). Run the commands of this file in
+The code generation, the checks and the dependencies are the same for all
+the apps: [development.md](../development.md). Run the commands of this file in
 `apps/podkast`.
-
-Regenerate the drift and Riverpod code after a change of the database or a
-provider:
-
-```bash
-dart run build_runner build -d
-```
 
 ## Changing the database schema
 

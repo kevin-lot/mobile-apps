@@ -32,8 +32,16 @@ podcasts, in the same screens as the online podcasts. `LocalLibrary` and
 ### Layout
 - Each subfolder of the root is one show, nested folders included.
 - Files directly in the root make one show: `looseFilesTitle`.
-- The title, the artist, the duration and the cover come from the tags.
-  Without tags, they come from the names of the file and of the folder.
+- The title of a show is the name of its folder. Its author is the most
+  common artist of its files.
+- The title, the artist and the duration of an episode come from the tags.
+  Without a title in the tags, the title is the name of the file. A file named
+  `<yyyy-mm-dd> - <title>` gives its date and its title.
+- The duration of an MP3 file comes from its frames: see
+  [MP3 duration](mp3-duration.md).
+- The cover of a show is the first of these: an image of its folder (`cover`,
+  `folder`, `artwork` or `front`), the cover that a
+  [save](save-to-device.md) kept in the app, the cover in the tags.
 
 ## Examples
 - Good: the user removes the SD card. The shows stay, and the app tells

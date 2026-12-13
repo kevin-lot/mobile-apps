@@ -44,7 +44,6 @@ To publish a release of Podkast (for Meteok: `apps/meteok` and
 cd apps/podkast
 ```
 
-
 ```bash
 git tag podkast-v1.2.3
 ```
