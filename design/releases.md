@@ -18,6 +18,8 @@ tag or builds a release on a computer.
   | All the others (`fix:`, `docs:`, `ci:`…) | `1.2.4` |
 
 - GitHub writes the notes of the release from the pull requests.
+- The CI signs the APKs: with the release key for a release, and with a key that it forgets for a
+  pull request ([decision 0004](decision/0004-sign-in-the-ci.md)).
 - A check that fails stops the release: the commit keeps its tag, with no release. Run the failed
   jobs again, or merge a fix.
 
