@@ -69,7 +69,8 @@ class RainProgress extends StatelessWidget {
 
   static const height = 5.0;
 
-  /// The color of now: not a color of the rain, and not the one of the lines.
+  /// The color of now, not the one of the lines. The track keeps it apart from
+  /// the rain.
   static const nowColor = Color(0xFFFFB300);
 
   final int count;

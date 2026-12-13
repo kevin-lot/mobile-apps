@@ -72,6 +72,7 @@ class _PlacedImageState extends State<_PlacedImage> {
         format: AromeFormat(north: bounds.north, south: bounds.south),
         image: image.image,
         opacity: widget.overlay.opacity,
+        pixelRatio: MediaQuery.devicePixelRatioOf(context),
         program: widget.overlay.program,
         zone: Rect.fromPoints(
           camera.projectAtZoom(bounds.northWest) - camera.pixelOrigin,

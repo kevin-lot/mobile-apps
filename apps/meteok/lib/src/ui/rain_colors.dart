@@ -60,6 +60,7 @@ class RainPainter extends CustomPainter {
     required this.format,
     required this.image,
     required this.opacity,
+    this.pixelRatio = 1,
     required this.program,
     this.zone,
   });
@@ -70,6 +71,9 @@ class RainPainter extends CustomPainter {
 
   final double opacity;
 
+  /// The one of the screen. An image larger than its place needs it.
+  final double pixelRatio;
+
   /// From [loadRainProgram].
   final ui.FragmentProgram program;
 
@@ -79,6 +83,9 @@ class RainPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final zone = this.zone ?? Offset.zero & size;
+    final shown = zone.intersect(Offset.zero & size);
+    // The old image of a place that is far: its borders are not a rain.
+    if (shown.isEmpty) return;
     final (arome, north, south) = switch (format) {
       AromeFormat(:final north, :final south) => (
         1.0,
@@ -94,6 +101,7 @@ class RainPainter extends CustomPainter {
       arome,
       ...[north, south],
       opacity,
+      pixelRatio,
       for (final (:color, :dbz) in rainPalette) ...[
         color.r,
         color.g,
@@ -105,10 +113,7 @@ class RainPainter extends CustomPainter {
     for (final (index, value) in values.indexed) {
       shader.setFloat(index, value);
     }
-    canvas.drawRect(
-      zone.intersect(Offset.zero & size),
-      Paint()..shader = shader,
-    );
+    canvas.drawRect(shown, Paint()..shader = shader);
     shader.dispose();
   }
 
@@ -117,6 +122,7 @@ class RainPainter extends CustomPainter {
       format != old.format ||
       image != old.image ||
       opacity != old.opacity ||
+      pixelRatio != old.pixelRatio ||
       program != old.program ||
       zone != old.zone;
 }

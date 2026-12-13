@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -170,22 +171,77 @@ void main() {
     }
   });
 
+  test('a small rain shows on an image larger than its place', () async {
+    // 4 pixels of the image in one of the screen, and a rain of 1 pixel.
+    const zone = Rect.fromLTWH(0, 0, _side / 4, _side / 4);
+    for (var column = 0; column < 4; column++) {
+      final pixel = await paint(
+        const RainbowFormat(),
+        (canvas) => canvas
+          ..drawColor(raw(-20), .src)
+          ..drawRect(
+            Rect.fromLTWH(4.0 + column, 0, 1, _side * 1.0),
+            Paint()..color = raw(8),
+          ),
+        zone: zone,
+      );
+      final rain = [for (var x = 0; x < 4; x++) pixel(x, 1).a];
+      expect(rain.reduce(math.max), greaterThan(0), reason: '$column');
+    }
+  });
+
+  test('an image out of the map draws nothing', () async {
+    for (final zone in [
+      const Rect.fromLTWH(_side * 2, 0, 8, 8),
+      const Rect.fromLTWH(-20, -20, 8, 8),
+      const Rect.fromLTWH(4, _side * 2, 8, 8),
+    ]) {
+      final pixel = await paint(
+        const RainbowFormat(),
+        (canvas) => canvas.drawColor(raw(30), .src),
+        zone: zone,
+      );
+      for (var i = 0; i < _side * _side; i++) {
+        expect(pixel(i % _side, i ~/ _side).a, 0, reason: '$zone');
+      }
+    }
+  });
+
   test('a painter draws again only after a change', () async {
-    final recorder = ui.PictureRecorder();
-    Canvas(recorder).drawColor(raw(20), .src);
-    final image = await recorder.endRecording().toImage(1, 1);
-    addTearDown(image.dispose);
-    RainPainter painter(RainImageFormat format) =>
-        RainPainter(format: format, image: image, opacity: 1, program: program);
-    final old = painter(const AromeFormat(north: 50, south: 40));
-    expect(
-      painter(AromeFormat(north: 50, south: 40.0 + 0)).shouldRepaint(old),
-      isFalse,
+    Future<ui.Image> image() async {
+      final recorder = ui.PictureRecorder();
+      Canvas(recorder).drawColor(raw(20), .src);
+      final image = await recorder.endRecording().toImage(1, 1);
+      addTearDown(image.dispose);
+      return image;
+    }
+
+    final first = await image();
+    final second = await image();
+    RainPainter painter({
+      ui.Image? image,
+      double opacity = 1,
+      double pixelRatio = 1,
+      double south = 40,
+      double width = 10,
+    }) => RainPainter(
+      format: AromeFormat(north: 50, south: south),
+      image: image ?? first,
+      opacity: opacity,
+      pixelRatio: pixelRatio,
+      program: program,
+      zone: Rect.fromLTWH(0, 0, width, 10),
     );
-    expect(
-      painter(const AromeFormat(north: 51, south: 40)).shouldRepaint(old),
-      isTrue,
-    );
-    expect(painter(const RainbowFormat()).shouldRepaint(old), isTrue);
+    final old = painter();
+    expect(painter().shouldRepaint(old), isFalse);
+    for (final changed in [
+      painter(image: second),
+      painter(opacity: 0.5),
+      painter(pixelRatio: 2),
+      painter(south: 41),
+      painter(width: 11),
+    ]) {
+      expect(changed.shouldRepaint(old), isTrue);
+    }
   });
 }

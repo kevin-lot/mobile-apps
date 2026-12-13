@@ -9,6 +9,8 @@ precision highp float;
 // The colors of the legend of AROME, and the ones of the palette.
 const int LEGEND = 11;
 const int STEPS = 9;
+// The most places to read on a side, for one pixel of the screen.
+const int PLACES = 3;
 
 // The zone of the image, in pixels of the screen: left, top, width, height.
 uniform vec4 uZone;
@@ -19,6 +21,8 @@ uniform float uArome;
 // The latitudes of the top and of the bottom of an image of AROME, in radians.
 uniform vec2 uLatitudes;
 uniform float uOpacity;
+// The pixels of the screen in one of the zone.
+uniform float uRatio;
 // The palette, the weakest rain first: red, green, blue, and its dBZ.
 uniform vec4 uPalette[STEPS];
 uniform sampler2D uImage;
@@ -98,29 +102,45 @@ vec3 paletteColor(float dbz) {
   return color;
 }
 
-void main() {
-  vec2 place = placeInImage(FlutterFragCoord().xy) * uSize - 0.5;
-  // The mean of the rain of the 4 pixels around, not of their colors: a mean
-  // of colors is not a color of the legend.
+// The rain around a place of the image: the sum of its dBZ, and its cover. The
+// mean is the one of the rain of 4 pixels, not of their colors: a mean of
+// colors is not a color of the legend.
+vec2 rainAround(vec2 place) {
   vec2 first = floor(place);
   vec2 part = place - first;
-  vec2 rains[4];
-  rains[0] = rainAt(first);
-  rains[1] = rainAt(first + vec2(1.0, 0.0));
-  rains[2] = rainAt(first + vec2(0.0, 1.0));
-  rains[3] = rainAt(first + vec2(1.0, 1.0));
-  vec4 cover = vec4(
-    rains[0].y * (1.0 - part.x) * (1.0 - part.y),
-    rains[1].y * part.x * (1.0 - part.y),
-    rains[2].y * (1.0 - part.x) * part.y,
-    rains[3].y * part.x * part.y
-  );
-  float covered = cover.x + cover.y + cover.z + cover.w;
+  vec2 sum = vec2(0.0);
+  for (int y = 0; y < 2; y++) {
+    for (int x = 0; x < 2; x++) {
+      vec2 corner = vec2(float(x), float(y));
+      vec2 rain = rainAt(first + corner);
+      vec2 near = mix(1.0 - part, part, corner);
+      float cover = rain.y * near.x * near.y;
+      sum += vec2(rain.x * cover, cover);
+    }
+  }
+  return sum;
+}
+
+void main() {
+  vec2 place = placeInImage(FlutterFragCoord().xy) * uSize - 0.5;
+  // The pixels of the image in one of the screen. More than 2: one place is not
+  // enough, and a small rain would be between two of them.
+  vec2 pixels = uSize / (uZone.zw * uRatio);
+  vec2 count = clamp(ceil(pixels / 2.0), 1.0, float(PLACES));
+  vec2 sum = vec2(0.0);
+  for (int y = 0; y < PLACES; y++) {
+    for (int x = 0; x < PLACES; x++) {
+      vec2 index = vec2(float(x), float(y));
+      if (index.x < count.x && index.y < count.y) {
+        sum += rainAround(place + ((index + 0.5) / count - 0.5) * pixels);
+      }
+    }
+  }
+  float covered = sum.y / (count.x * count.y);
   if (covered < 0.01) {
     fragColor = vec4(0.0);
     return;
   }
-  float dbz = dot(cover, vec4(rains[0].x, rains[1].x, rains[2].x, rains[3].x));
   float opacity = uOpacity * smoothstep(0.15, 0.6, covered);
-  fragColor = vec4(paletteColor(dbz / covered) * opacity, opacity);
+  fragColor = vec4(paletteColor(sum.x / sum.y) * opacity, opacity);
 }
