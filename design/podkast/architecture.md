@@ -18,7 +18,7 @@ Riverpod's automatic retry is off: a failure shows a Retry button.
 ```
 lib/
   main.dart            Entry point, creates the services
-  src/models/          Podcast, Episode
+  src/models/          Podcast, Episode, PodcastEpisode
   src/data/            Podcast Index, Apple search, RSS, episode identity
   src/db/              SQLite schema, migrations, migration data imports
   src/library/         Feeds, subscriptions, downloads, OPML, backup, settings

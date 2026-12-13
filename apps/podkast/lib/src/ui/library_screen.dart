@@ -12,6 +12,7 @@ import '../models/podcast.dart';
 import '../providers/services.dart';
 import '../providers/state.dart';
 import 'app_logo.dart';
+import 'messages.dart';
 import 'podcast/podcast_screen.dart';
 import 'podcast_grid.dart';
 
@@ -26,9 +27,7 @@ Future<void> chooseFolder(BuildContext context, WidgetRef ref) async {
     if (path != null) await library.changeFolder(path);
   } on PlatformException catch (e) {
     // e.g. a folder on an SD card, which has no plain file path.
-    messenger.showSnackBar(
-      SnackBar(content: Text('Can’t use this folder: ${e.message}')),
-    );
+    messenger.say('Can’t use this folder: ${e.message}');
   }
 }
 

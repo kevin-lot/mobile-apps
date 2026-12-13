@@ -10,8 +10,8 @@ import 'package:flutter/foundation.dart';
 import '../data/episode_source.dart';
 import '../data/rss_feed.dart';
 import '../db/database.dart';
-import '../models/episode.dart';
 import '../models/podcast.dart';
+import '../models/podcast_episode.dart';
 import 'podcast_stats.dart';
 import 'stored_feeds.dart';
 
@@ -114,8 +114,7 @@ class FeedRepository implements EpisodeSource {
 
   /// The latest episodes of the subscriptions (see
   /// [StoredFeeds.watchLatest]).
-  Stream<List<({Podcast podcast, Episode episode})>> watchLatest() =>
-      _stored.watchLatest();
+  Stream<List<PodcastEpisode>> watchLatest() => _stored.watchLatest();
 
   @override
   Stream<PodcastStats> watchStats(Podcast podcast) =>
@@ -195,7 +194,7 @@ class FeedRepository implements EpisodeSource {
       final rows = <EpisodesCompanion>[];
 
       for (final (order, episode) in feed.episodes.indexed) {
-        final key = episodeKey(known.feedUrl, episode.guid);
+        final key = EpisodeKey(known.feedUrl, episode.guid);
         final before = existing.remove(key);
         var row = StoredFeeds.rowOf(
           known.feedUrl,

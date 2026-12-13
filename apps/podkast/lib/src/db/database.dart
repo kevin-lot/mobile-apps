@@ -165,7 +165,7 @@ enum DownloadStatus { downloading, done, failed }
 /// their [Episodes] and [Podcasts] rows, kept while downloaded.
 @DataClassName('DownloadRow')
 class Downloads extends Table {
-  /// `ListeningHistory.keyFor(podcast, episode)`: its [Episodes] row.
+  /// `PodcastEpisode.key`: its [Episodes] row.
   TextColumn get episodeKey => text()();
   TextColumn get filePath => text()();
   IntColumn get status => intEnum<DownloadStatus>()();
@@ -205,7 +205,7 @@ class EpisodeProgressEntries extends Table {
   @override
   String get tableName => 'episode_progress';
 
-  /// `ListeningHistory.keyFor(podcast, episode)`.
+  /// `PodcastEpisode.key`.
   TextColumn get episodeKey => text()();
   IntColumn get positionMs => integer()();
   IntColumn get durationMs => integer().nullable()();

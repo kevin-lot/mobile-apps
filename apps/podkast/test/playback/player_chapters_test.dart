@@ -8,7 +8,7 @@ import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/stored_feeds.dart';
 import 'package:podkast/src/models/chapter.dart';
 import 'package:podkast/src/models/episode.dart';
-import 'package:podkast/src/playback/playback.dart';
+import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/player_chapters.dart';
 
 import '../support/fakes.dart';
@@ -32,10 +32,10 @@ void main() {
     guid: nullSafetyEpisode.guid,
     title: nullSafetyEpisode.title,
   );
-  final item = NowPlaying(episode: episode, podcast: dartPodcast);
+  final item = PodcastEpisode(dartPodcast, episode);
 
   PlayerChapters chapters({List<Chapter> inFile = _inFile}) => PlayerChapters(
-    audioUriFor: (_, episode) => downloaded ?? episode.audioUrl,
+    audioUriFor: (item) => downloaded ?? item.episode.audioUrl,
     db: db,
     fetcher: network,
     readFile: (file) async {
@@ -49,7 +49,7 @@ void main() {
     network = FakeChaptersFetcher(chapters: _inJson);
     filesRead = [];
     downloaded = null;
-    await StoredFeeds(db).keep(dartPodcast, episode);
+    await StoredFeeds(db).keep(PodcastEpisode(dartPodcast, episode));
   });
   tearDown(() => db.close());
 
@@ -120,7 +120,7 @@ void main() {
   test(
     'follows the player, and drops the chapters of the episode before',
     () async {
-      final nowPlaying = ValueNotifier<NowPlaying?>(null);
+      final nowPlaying = ValueNotifier<PodcastEpisode?>(null);
       final store = chapters()..follow(nowPlaying);
       expect(store.chapters.value, isEmpty);
 
@@ -135,7 +135,7 @@ void main() {
   );
 
   test('a read of the feed that changes the chapters shows them', () async {
-    final nowPlaying = ValueNotifier<NowPlaying?>(item);
+    final nowPlaying = ValueNotifier<PodcastEpisode?>(item);
     network.offline = true;
     final store = chapters()..follow(nowPlaying);
     await pumpEventQueue();
@@ -150,11 +150,11 @@ void main() {
 
   test('a slow load that ends last does not replace a newer one', () async {
     final slow = Completer<List<Chapter>>();
-    final nowPlaying = ValueNotifier<NowPlaying?>(item);
+    final nowPlaying = ValueNotifier<PodcastEpisode?>(item);
     var reads = 0;
     downloaded = Uri.file('/data/downloads/1.mp3');
     final store = PlayerChapters(
-      audioUriFor: (_, _) => downloaded!,
+      audioUriFor: (_) => downloaded!,
       db: db,
       fetcher: network,
       readFile: (_) => ++reads == 1 ? slow.future : Future.value(_inFile),
@@ -176,7 +176,7 @@ void main() {
   test('on a Cast speaker, a downloaded episode takes the chapters of the '
       'feed: the speaker streams from the server', () async {
     final caster = FakeCaster();
-    final nowPlaying = ValueNotifier<NowPlaying?>(item);
+    final nowPlaying = ValueNotifier<PodcastEpisode?>(item);
     downloaded = Uri.file('/data/downloads/1.mp3');
     final store = chapters()..follow(nowPlaying, caster: caster);
     await pumpEventQueue();
@@ -193,9 +193,9 @@ void main() {
   });
 
   test('a failure leaves no chapters, and no uncaught error', () async {
-    final nowPlaying = ValueNotifier<NowPlaying?>(item);
+    final nowPlaying = ValueNotifier<PodcastEpisode?>(item);
     final store = PlayerChapters(
-      audioUriFor: (_, _) => Uri.file('/data/downloads/1.mp3'),
+      audioUriFor: (_) => Uri.file('/data/downloads/1.mp3'),
       db: db,
       fetcher: network,
       readFile: (_) async => throw StateError('broken parser'),

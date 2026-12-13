@@ -312,7 +312,7 @@ final class DownloadInfoProvider
   /// One episode's download, or null.
   DownloadInfoProvider._({
     required DownloadInfoFamily super.from,
-    required (Podcast, Episode) super.argument,
+    required PodcastEpisode super.argument,
   }) : super(
          retry: null,
          name: r'downloadInfoProvider',
@@ -328,7 +328,7 @@ final class DownloadInfoProvider
   String toString() {
     return r'downloadInfoProvider'
         ''
-        '$argument';
+        '($argument)';
   }
 
   @$internal
@@ -338,8 +338,8 @@ final class DownloadInfoProvider
 
   @override
   DownloadInfo? create(Ref ref) {
-    final argument = this.argument as (Podcast, Episode);
-    return downloadInfo(ref, argument.$1, argument.$2);
+    final argument = this.argument as PodcastEpisode;
+    return downloadInfo(ref, argument);
   }
 
   /// {@macro riverpod.override_with_value}
@@ -361,12 +361,12 @@ final class DownloadInfoProvider
   }
 }
 
-String _$downloadInfoHash() => r'b9e3ddda53a0aaee9d0b9f559d8c863c2b56f3be';
+String _$downloadInfoHash() => r'bdc6c0ed95b02a3c4964b781f5212d4edeac40d5';
 
 /// One episode's download, or null.
 
 final class DownloadInfoFamily extends $Family
-    with $FunctionalFamilyOverride<DownloadInfo?, (Podcast, Episode)> {
+    with $FunctionalFamilyOverride<DownloadInfo?, PodcastEpisode> {
   DownloadInfoFamily._()
     : super(
         retry: null,
@@ -378,8 +378,8 @@ final class DownloadInfoFamily extends $Family
 
   /// One episode's download, or null.
 
-  DownloadInfoProvider call(Podcast podcast, Episode episode) =>
-      DownloadInfoProvider._(argument: (podcast, episode), from: this);
+  DownloadInfoProvider call(PodcastEpisode item) =>
+      DownloadInfoProvider._(argument: item, from: this);
 
   @override
   String toString() => r'downloadInfoProvider';
@@ -460,7 +460,7 @@ final class EpisodeProgressProvider
   /// Saved progress of one episode.
   EpisodeProgressProvider._({
     required EpisodeProgressFamily super.from,
-    required (Podcast, Episode) super.argument,
+    required PodcastEpisode super.argument,
   }) : super(
          retry: null,
          name: r'episodeProgressProvider',
@@ -476,7 +476,7 @@ final class EpisodeProgressProvider
   String toString() {
     return r'episodeProgressProvider'
         ''
-        '$argument';
+        '($argument)';
   }
 
   @$internal
@@ -486,8 +486,8 @@ final class EpisodeProgressProvider
 
   @override
   EpisodeProgress? create(Ref ref) {
-    final argument = this.argument as (Podcast, Episode);
-    return episodeProgress(ref, argument.$1, argument.$2);
+    final argument = this.argument as PodcastEpisode;
+    return episodeProgress(ref, argument);
   }
 
   /// {@macro riverpod.override_with_value}
@@ -509,12 +509,12 @@ final class EpisodeProgressProvider
   }
 }
 
-String _$episodeProgressHash() => r'6b9b104d913ecc3176a4e49875a2d23eecf2d533';
+String _$episodeProgressHash() => r'925b5083053f02a0e916e8535100d46ef6ccb3f5';
 
 /// Saved progress of one episode.
 
 final class EpisodeProgressFamily extends $Family
-    with $FunctionalFamilyOverride<EpisodeProgress?, (Podcast, Episode)> {
+    with $FunctionalFamilyOverride<EpisodeProgress?, PodcastEpisode> {
   EpisodeProgressFamily._()
     : super(
         retry: null,
@@ -526,8 +526,8 @@ final class EpisodeProgressFamily extends $Family
 
   /// Saved progress of one episode.
 
-  EpisodeProgressProvider call(Podcast podcast, Episode episode) =>
-      EpisodeProgressProvider._(argument: (podcast, episode), from: this);
+  EpisodeProgressProvider call(PodcastEpisode item) =>
+      EpisodeProgressProvider._(argument: item, from: this);
 
   @override
   String toString() => r'episodeProgressProvider';
@@ -663,8 +663,9 @@ final nowPlayingProvider = NowPlayingProvider._();
 /// The episode in the player, or null.
 
 final class NowPlayingProvider
-    extends $FunctionalProvider<NowPlaying?, NowPlaying?, NowPlaying?>
-    with $Provider<NowPlaying?> {
+    extends
+        $FunctionalProvider<PodcastEpisode?, PodcastEpisode?, PodcastEpisode?>
+    with $Provider<PodcastEpisode?> {
   /// The episode in the player, or null.
   NowPlayingProvider._()
     : super(
@@ -682,24 +683,24 @@ final class NowPlayingProvider
 
   @$internal
   @override
-  $ProviderElement<NowPlaying?> $createElement($ProviderPointer pointer) =>
+  $ProviderElement<PodcastEpisode?> $createElement($ProviderPointer pointer) =>
       $ProviderElement(pointer);
 
   @override
-  NowPlaying? create(Ref ref) {
+  PodcastEpisode? create(Ref ref) {
     return nowPlaying(ref);
   }
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(NowPlaying? value) {
+  Override overrideWithValue(PodcastEpisode? value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<NowPlaying?>(value),
+      providerOverride: $SyncValueProvider<PodcastEpisode?>(value),
     );
   }
 }
 
-String _$nowPlayingHash() => r'27ac31ff98f5faa2c094ed42ffd147b0bcc0a78d';
+String _$nowPlayingHash() => r'58ef9508a21a093f64d56bed3605512aba853fe5';
 
 /// Where playback is, updated several times a second.
 
@@ -993,11 +994,11 @@ final upNextProvider = UpNextProvider._();
 final class UpNextProvider
     extends
         $FunctionalProvider<
-          List<NowPlaying>,
-          List<NowPlaying>,
-          List<NowPlaying>
+          List<PodcastEpisode>,
+          List<PodcastEpisode>,
+          List<PodcastEpisode>
         >
-    with $Provider<List<NowPlaying>> {
+    with $Provider<List<PodcastEpisode>> {
   /// The queue, in order.
   UpNextProvider._()
     : super(
@@ -1015,24 +1016,25 @@ final class UpNextProvider
 
   @$internal
   @override
-  $ProviderElement<List<NowPlaying>> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<List<PodcastEpisode>> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
 
   @override
-  List<NowPlaying> create(Ref ref) {
+  List<PodcastEpisode> create(Ref ref) {
     return upNext(ref);
   }
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(List<NowPlaying> value) {
+  Override overrideWithValue(List<PodcastEpisode> value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<List<NowPlaying>>(value),
+      providerOverride: $SyncValueProvider<List<PodcastEpisode>>(value),
     );
   }
 }
 
-String _$upNextHash() => r'637af537e93ca70b298a93028c4d4de90442396a';
+String _$upNextHash() => r'5f93c493bf79014ecd9802961db43fc797f52577';
 
 /// Episode lists hide the played episodes: one choice for every podcast,
 /// kept across runs.

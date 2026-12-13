@@ -4,6 +4,7 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../models/podcast_episode.dart';
 import '../../playback/audio_player.dart'
     show fastForwardInterval, rewindInterval;
 import '../../playback/playback.dart';
@@ -105,7 +106,7 @@ class IdleTitles extends StatelessWidget {
 class NowPlayingTitles extends ConsumerWidget {
   const NowPlayingTitles({super.key, required this.nowPlaying});
 
-  final NowPlaying nowPlaying;
+  final PodcastEpisode nowPlaying;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

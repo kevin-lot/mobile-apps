@@ -11,6 +11,7 @@ import 'package:podkast/src/library/subscriptions.dart';
 import 'package:podkast/src/models/chapter.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
+import 'package:podkast/src/models/podcast_episode.dart';
 
 import '../support/fakes.dart';
 
@@ -266,7 +267,7 @@ void main() {
           .into(db.episodeProgressEntries)
           .insert(
             EpisodeProgressEntriesCompanion.insert(
-              episodeKey: episodeKey(dartPodcast.feedUrl, olderEpisode.guid),
+              episodeKey: EpisodeKey(dartPodcast.feedUrl, olderEpisode.guid),
               positionMs: 60000,
               updatedAtMs: 1,
             ),
@@ -302,7 +303,7 @@ void main() {
           .insert(
             DownloadsCompanion.insert(
               createdAt: now,
-              episodeKey: episodeKey(dartPodcast.feedUrl, a.guid),
+              episodeKey: EpisodeKey(dartPodcast.feedUrl, a.guid),
               filePath: '/tmp/a.mp3',
               status: DownloadStatus.done,
             ),
@@ -311,7 +312,7 @@ void main() {
           .into(db.queueItems)
           .insert(
             QueueItemsCompanion.insert(
-              episodeKey: episodeKey(dartPodcast.feedUrl, b.guid),
+              episodeKey: EpisodeKey(dartPodcast.feedUrl, b.guid),
               position: 0,
             ),
           );
@@ -319,7 +320,7 @@ void main() {
           .into(db.currentEpisode)
           .insert(
             CurrentEpisodeCompanion.insert(
-              episodeKey: episodeKey(dartPodcast.feedUrl, c.guid),
+              episodeKey: EpisodeKey(dartPodcast.feedUrl, c.guid),
               id: const Value(0),
             ),
           );
@@ -441,7 +442,7 @@ void main() {
     for (final url in [dartPodcast.feedUrl, browsed, kept]) {
       await repo.refresh(Podcast(feedUrl: url, title: 'Show'));
     }
-    final queued = episodeKey(dartPodcast.feedUrl, olderEpisode.guid);
+    final queued = EpisodeKey(dartPodcast.feedUrl, olderEpisode.guid);
     await db
         .into(db.queueItems)
         .insert(QueueItemsCompanion.insert(episodeKey: queued, position: 0));
@@ -459,8 +460,8 @@ void main() {
       (await rows()).map((r) => r.episodeKey),
       unorderedEquals([
         queued,
-        episodeKey(kept, nullSafetyEpisode.guid),
-        episodeKey(kept, olderEpisode.guid),
+        EpisodeKey(kept, nullSafetyEpisode.guid),
+        EpisodeKey(kept, olderEpisode.guid),
       ]),
     );
   });

@@ -7,8 +7,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 
-import '../models/episode.dart';
-import '../models/podcast.dart';
+import '../models/podcast_episode.dart';
 import 'listening_history.dart';
 import 'playback.dart';
 
@@ -26,7 +25,7 @@ mixin ProgressTracking on BaseAudioHandler {
 
   /// The episode in the player, if any.
   @protected
-  NowPlaying? get inPlayer;
+  PodcastEpisode? get inPlayer;
 
   /// The episode's length, while the player doesn't know it yet.
   Duration? get knownDuration;
@@ -54,27 +53,24 @@ mixin ProgressTracking on BaseAudioHandler {
     _completionRecorded = true;
     final duration = timedPlayer.duration ?? knownDuration;
     await history.record(
-      current.podcast,
-      current.episode,
+      current,
       completed: true,
       duration: duration,
       position: duration ?? timedPlayer.position,
     );
   }
 
-  /// Records [episode] as started at [position]: lists fill their ring from
+  /// Records [item] as started at [position]: lists fill their ring from
   /// it at once.
   @protected
   Future<void> recordStart(
-    Podcast podcast,
-    Episode episode, {
+    PodcastEpisode item, {
     required Duration position,
   }) async {
     _lastSavedAt = DateTime.now();
     await history.record(
-      podcast,
-      episode,
-      duration: timedPlayer.duration ?? episode.duration,
+      item,
+      duration: timedPlayer.duration ?? item.episode.duration,
       position: position,
     );
   }
@@ -92,8 +88,7 @@ mixin ProgressTracking on BaseAudioHandler {
     }
     _lastSavedAt = DateTime.now();
     await history.record(
-      current.podcast,
-      current.episode,
+      current,
       duration: timedPlayer.duration ?? knownDuration,
       position: timedPlayer.position,
     );

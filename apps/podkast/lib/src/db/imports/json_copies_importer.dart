@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../models/episode.dart';
 import '../../models/podcast.dart';
+import '../../models/podcast_episode.dart';
 import '../database.steps.dart';
 
 /// Adds a row for each copied episode and podcast before the JSON goes. Uses
@@ -73,7 +74,7 @@ class JsonCopiesImporter {
         .into(_schema.episodes)
         .insert(
           RawValuesInsertable({
-            'episode_key': Variable(episodeKey(podcast.feedUrl, episode.guid)),
+            'episode_key': Variable(EpisodeKey(podcast.feedUrl, episode.guid)),
             'feed_url': Variable(url),
             'guid': Variable(episode.guid),
             'title': Variable(episode.title),

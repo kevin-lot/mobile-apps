@@ -11,8 +11,8 @@ import '../data/rss_feed.dart';
 import '../library/downloads.dart';
 import '../local/local_library.dart';
 import '../models/chapter.dart';
-import '../models/episode.dart';
 import '../models/podcast.dart';
+import '../models/podcast_episode.dart';
 import '../playback/listening_history.dart';
 import '../playback/playback.dart';
 import '../playback/podcast_sound.dart';
@@ -104,10 +104,10 @@ PodcastSound? currentSound(Ref ref) {
 
 /// One episode's download, or null.
 @riverpod
-DownloadInfo? downloadInfo(Ref ref, Podcast podcast, Episode episode) {
+DownloadInfo? downloadInfo(Ref ref, PodcastEpisode item) {
   final downloads = ref.watch(downloadsProvider);
   _follow(ref, downloads);
-  return downloads.infoFor(podcast, episode);
+  return downloads.infoFor(item);
 }
 
 /// Every download, most recent first, and the space used.
@@ -120,10 +120,10 @@ DownloadInfo? downloadInfo(Ref ref, Podcast podcast, Episode episode) {
 
 /// Saved progress of one episode.
 @riverpod
-EpisodeProgress? episodeProgress(Ref ref, Podcast podcast, Episode episode) {
+EpisodeProgress? episodeProgress(Ref ref, PodcastEpisode item) {
   final history = ref.watch(historyProvider);
   _follow(ref, history);
-  return history.progressOf(podcast, episode);
+  return history.progressOf(item);
 }
 
 @riverpod
@@ -146,7 +146,7 @@ LocalFolderState localFolder(Ref ref) {
 
 /// The episode in the player, or null.
 @riverpod
-NowPlaying? nowPlaying(Ref ref) =>
+PodcastEpisode? nowPlaying(Ref ref) =>
     _value(ref, ref.watch(playbackProvider).nowPlaying);
 
 /// Where playback is, updated several times a second.
@@ -195,7 +195,7 @@ List<Podcast> subscribedPodcasts(Ref ref) {
 
 /// The queue, in order.
 @riverpod
-List<NowPlaying> upNext(Ref ref) =>
+List<PodcastEpisode> upNext(Ref ref) =>
     _value(ref, ref.watch(playbackProvider).upNext);
 
 /// Recomputes the provider whenever [source] notifies, and stops following

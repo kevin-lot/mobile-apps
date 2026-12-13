@@ -5,13 +5,13 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 
-import 'playback.dart';
+import '../models/podcast_episode.dart';
 
 /// Shows the player's errors ([fail]) and stops trying to play.
 mixin PlaybackErrors on BaseAudioHandler {
   /// The episode in the player, if any.
   @protected
-  NowPlaying? get inPlayer;
+  PodcastEpisode? get inPlayer;
 
   /// Shows [message] as the player's error and stops trying to play.
   @protected

@@ -3,11 +3,11 @@ library;
 
 import 'package:audio_service/audio_service.dart';
 
-import 'playback.dart';
+import '../models/podcast_episode.dart';
 
 /// The metadata shown on the lock screen and in the media notification.
-MediaItem mediaItemFor(NowPlaying nowPlaying) {
-  final NowPlaying(:episode, :podcast) = nowPlaying;
+MediaItem mediaItemFor(PodcastEpisode nowPlaying) {
+  final PodcastEpisode(:episode, :podcast) = nowPlaying;
 
   return MediaItem(
     album: podcast.title,

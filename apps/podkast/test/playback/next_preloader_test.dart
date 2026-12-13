@@ -6,8 +6,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
+import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/next_preloader.dart';
-import 'package:podkast/src/playback/playback.dart';
 
 final _podcast = Podcast(
   feedUrl: Uri.parse('https://example.com/feed.xml'),
@@ -145,11 +145,11 @@ void main() {
   });
 }
 
-NowPlaying _item(String id) => NowPlaying(
-  episode: Episode(
+PodcastEpisode _item(String id) => PodcastEpisode(
+  _podcast,
+  Episode(
     audioUrl: Uri.parse('https://cdn.example.com/$id.MP3?token=x'),
     guid: id,
     title: 'Episode $id',
   ),
-  podcast: _podcast,
 );

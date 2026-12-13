@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/layout.dart';
 
+import '../../models/podcast_episode.dart';
 import '../../playback/playback.dart';
 import '../../providers/services.dart';
 import '../../providers/state.dart';
@@ -41,7 +42,7 @@ class QueueScreen extends ConsumerStatefulWidget {
 class _EpisodeRow extends StatelessWidget {
   const _EpisodeRow({required this.item, this.onTap, this.trailing});
 
-  final NowPlaying item;
+  final PodcastEpisode item;
   final VoidCallback? onTap;
   final Widget? trailing;
 
@@ -186,8 +187,7 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
   /// there from the start.
   Set<Key>? _shown;
 
-  static Key _keyOf(NowPlaying item) =>
-      ValueKey('${item.podcast.feedUrl}#${item.episode.guid}');
+  static Key _keyOf(PodcastEpisode item) => ValueKey(item.key);
 
   @override
   Widget build(BuildContext context) {

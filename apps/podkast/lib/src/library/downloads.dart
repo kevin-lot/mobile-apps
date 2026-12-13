@@ -12,8 +12,7 @@ import '../data/http_client.dart';
 import '../data/podcast_index_client.dart' show PodcastIndexClient;
 import '../db/database.dart';
 import '../models/episode.dart';
-import '../models/podcast.dart';
-import '../playback/listening_history.dart';
+import '../models/podcast_episode.dart';
 import 'download_keep_alive.dart';
 import 'stored_feeds.dart';
 
@@ -22,32 +21,23 @@ import 'stored_feeds.dart';
 class DownloadInfo {
   const DownloadInfo({
     required this.createdAt,
-    required this.episode,
     required this.filePath,
-    required this.podcast,
+    required this.item,
     required this.status,
     this.receivedBytes = 0,
     this.totalBytes,
   });
 
   final DateTime createdAt;
-  final Episode episode;
   final String filePath;
-  final Podcast podcast;
+  final PodcastEpisode item;
   final int receivedBytes;
   final DownloadStatus status;
   final int? totalBytes;
 
   @override
-  int get hashCode => Object.hash(
-    podcast,
-    episode,
-    status,
-    createdAt,
-    filePath,
-    receivedBytes,
-    totalBytes,
-  );
+  int get hashCode =>
+      Object.hash(item, status, createdAt, filePath, receivedBytes, totalBytes);
 
   bool get isDone => status == DownloadStatus.done;
   bool get isDownloading => status == DownloadStatus.downloading;
@@ -65,9 +55,8 @@ class DownloadInfo {
     int? totalBytes,
   }) => DownloadInfo(
     createdAt: createdAt,
-    episode: episode,
     filePath: filePath,
-    podcast: podcast,
+    item: item,
     receivedBytes: receivedBytes ?? this.receivedBytes,
     status: status ?? this.status,
     totalBytes: totalBytes ?? this.totalBytes,
@@ -77,8 +66,7 @@ class DownloadInfo {
   @override
   bool operator ==(Object other) =>
       other is DownloadInfo &&
-      other.podcast == podcast &&
-      other.episode == episode &&
+      other.item == item &&
       other.status == status &&
       other.createdAt == createdAt &&
       other.filePath == filePath &&
@@ -107,8 +95,8 @@ class DownloadManager extends ChangeNotifier {
   /// Notifies listeners at most this often while bytes arrive.
   static const _progressInterval = Duration(milliseconds: 250);
 
-  final Map<String, DownloadInfo> _byKey = {};
-  final Map<String, _Transfer> _transfers = {};
+  final Map<EpisodeKey, DownloadInfo> _byKey = {};
+  final Map<EpisodeKey, _Transfer> _transfers = {};
 
   /// The count [_keepAlive] knows: the downloads running or waiting, and
   /// the other work.
@@ -149,7 +137,7 @@ class DownloadManager extends ChangeNotifier {
   }
 
   /// Unique, filesystem-safe name; keeps the audio extension for players.
-  static String _fileName(String key, Episode episode) {
+  static String _fileName(EpisodeKey key, Episode episode) {
     final hash = sha1.convert(utf8.encode(key)).toString();
     final segment = episode.audioUrl.pathSegments.lastOrNull ?? '';
     final match = RegExp(r'\.([A-Za-z0-9]{2,4})$').firstMatch(segment);
@@ -157,20 +145,18 @@ class DownloadManager extends ChangeNotifier {
   }
 
   /// Stops a download in progress and forgets it.
-  Future<void> cancel(Podcast podcast, Episode episode) async {
-    final key = ListeningHistory.keyFor(podcast, episode);
-    _transfers[key]?.cancelled = true;
-    await _forget(key);
+  Future<void> cancel(PodcastEpisode item) async {
+    _transfers[item.key]?.cancelled = true;
+    await _forget(item.key);
   }
 
   /// Deletes a downloaded (or failed) episode's file and record.
-  Future<void> delete(Podcast podcast, Episode episode) =>
-      cancel(podcast, episode);
+  Future<void> delete(PodcastEpisode item) => cancel(item);
 
   /// Deletes (or cancels) every download of one podcast.
   Future<void> deleteAllFor(Uri feedUrl) async {
     for (final info in forPodcast(feedUrl)) {
-      await delete(info.podcast, info.episode);
+      await delete(info.item);
     }
   }
 
@@ -198,9 +184,9 @@ class DownloadManager extends ChangeNotifier {
     super.dispose();
   }
 
-  /// Starts (or retries) downloading [episode]. Completes when it ends.
-  Future<void> download(Podcast podcast, Episode episode) async {
-    final key = ListeningHistory.keyFor(podcast, episode);
+  /// Starts (or retries) downloading [item]. Completes when it ends.
+  Future<void> download(PodcastEpisode item) async {
+    final PodcastEpisode(:episode, :key) = item;
     final current = _byKey[key];
     if (current != null && (current.isDone || current.isDownloading)) return;
 
@@ -209,13 +195,12 @@ class DownloadManager extends ChangeNotifier {
     final createdAt = _clock();
     _byKey[key] = DownloadInfo(
       createdAt: createdAt,
-      episode: episode,
       filePath: path,
-      podcast: podcast,
+      item: item,
       status: DownloadStatus.downloading,
     );
     notifyListeners();
-    await _stored.keep(podcast, episode);
+    await _stored.keep(item);
     await _db
         .into(_db.downloads)
         .insertOnConflictUpdate(
@@ -303,10 +288,9 @@ class DownloadManager extends ChangeNotifier {
 
   /// The downloads of one podcast.
   List<DownloadInfo> forPodcast(Uri feedUrl) =>
-      all.where((d) => d.podcast.feedUrl == feedUrl).toList();
+      all.where((d) => d.item.podcast.feedUrl == feedUrl).toList();
 
-  DownloadInfo? infoFor(Podcast podcast, Episode episode) =>
-      _byKey[ListeningHistory.keyFor(podcast, episode)];
+  DownloadInfo? infoFor(PodcastEpisode item) => _byKey[item.key];
 
   /// Holds the download service for the [episodes] that [owner], such as a
   /// save, still fetches. 0 ends the hold of [owner].
@@ -324,30 +308,32 @@ class DownloadManager extends ChangeNotifier {
   /// finished ones whose file disappeared are forgotten.
   Future<void> load() async {
     final rows = await _db.select(_db.downloads).get();
-    final items = await _stored.itemsOf(rows.map((r) => r.episodeKey));
+    final items = await _stored.itemsOf([
+      for (final row in rows) EpisodeKey.stored(row.episodeKey),
+    ]);
     _byKey.clear();
     for (final row in rows) {
-      final item = items[row.episodeKey];
+      final key = EpisodeKey.stored(row.episodeKey);
+      final item = items[key];
       if (item == null) {
         // Never removed while downloaded: left alone, not shown.
-        debugPrint('Downloads: no episode for ${row.episodeKey}');
+        debugPrint('Downloads: no episode for $key');
         continue;
       }
       var status = row.status;
       if (status == DownloadStatus.done && !File(row.filePath).existsSync()) {
-        await _deleteRow(row.episodeKey);
+        await _deleteRow(key);
         continue;
       }
       if (status == DownloadStatus.downloading) {
         status = DownloadStatus.failed;
         await _deleteIfExists('${row.filePath}.part');
-        await _setStatus(row.episodeKey, status);
+        await _setStatus(key, status);
       }
-      _byKey[row.episodeKey] = DownloadInfo(
+      _byKey[key] = DownloadInfo(
         createdAt: row.createdAt,
-        episode: item.episode,
         filePath: row.filePath,
-        podcast: item.podcast,
+        item: item,
         receivedBytes: row.receivedBytes,
         status: status,
         totalBytes: row.totalBytes,
@@ -357,8 +343,8 @@ class DownloadManager extends ChangeNotifier {
   }
 
   /// The downloaded file to play instead of streaming, if complete.
-  Uri? localFileFor(Podcast podcast, Episode episode) {
-    final info = infoFor(podcast, episode);
+  Uri? localFileFor(PodcastEpisode item) {
+    final info = infoFor(item);
     return info != null && info.isDone ? Uri.file(info.filePath) : null;
   }
 
@@ -372,10 +358,10 @@ class DownloadManager extends ChangeNotifier {
     await turn.future;
   }
 
-  Future<void> _deleteRow(String key) =>
+  Future<void> _deleteRow(EpisodeKey key) =>
       (_db.delete(_db.downloads)..where((d) => d.episodeKey.equals(key))).go();
 
-  Future<void> _forget(String key) async {
+  Future<void> _forget(EpisodeKey key) async {
     final info = _byKey.remove(key);
     notifyListeners();
     if (info != null) {
@@ -394,7 +380,7 @@ class DownloadManager extends ChangeNotifier {
     _waiting.removeFirst().complete();
   }
 
-  Future<void> _setStatus(String key, DownloadStatus status) =>
+  Future<void> _setStatus(EpisodeKey key, DownloadStatus status) =>
       (_db.update(_db.downloads)..where((d) => d.episodeKey.equals(key))).write(
         DownloadsCompanion(status: Value(status)),
       );

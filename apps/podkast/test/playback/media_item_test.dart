@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
+import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/media_item.dart';
 import 'package:podkast/src/playback/playback.dart';
 import 'package:podkast/src/ui/formatting.dart';
@@ -14,9 +15,7 @@ final _podcast = Podcast(
 
 void main() {
   test('mediaItemFor maps episode and show for system controls', () {
-    final item = mediaItemFor(
-      NowPlaying(episode: _episode(), podcast: _podcast),
-    );
+    final item = mediaItemFor(PodcastEpisode(_podcast, _episode()));
 
     expect(item.id, 'https://example.com/ep1.mp3');
     expect(item.title, 'Episode 1');
@@ -28,9 +27,9 @@ void main() {
   });
 
   test('episode artwork wins over show artwork', () {
-    final nowPlaying = NowPlaying(
-      episode: _episode(imageUrl: Uri.parse('https://example.com/ep.jpg')),
-      podcast: _podcast,
+    final nowPlaying = PodcastEpisode(
+      _podcast,
+      _episode(imageUrl: Uri.parse('https://example.com/ep.jpg')),
     );
     expect(nowPlaying.artworkUrl, Uri.parse('https://example.com/ep.jpg'));
   });

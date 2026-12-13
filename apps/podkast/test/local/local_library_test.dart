@@ -6,8 +6,8 @@ import 'package:podkast/src/library/subscriptions.dart';
 import 'package:podkast/src/local/local_library.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
+import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/listening_history.dart';
-import 'package:podkast/src/playback/playback.dart';
 import 'package:podkast/src/playback/queue_store.dart';
 
 import '../support/fakes.dart';
@@ -199,8 +199,7 @@ void main() {
       final history = ListeningHistory(InMemoryProgressStore());
       final episode = localShow.episodes.single;
       await history.record(
-        localShow.podcast,
-        episode,
+        PodcastEpisode(localShow.podcast, episode),
         position: const Duration(minutes: 3),
       );
       final library = fakeLibrary(
@@ -213,7 +212,10 @@ void main() {
       await library.changeFolder('/music/Other');
 
       expect(await library.watch(localShow.podcast).first, isNull);
-      expect(history.progressOf(localShow.podcast, episode), isNotNull);
+      expect(
+        history.progressOf(PodcastEpisode(localShow.podcast, episode)),
+        isNotNull,
+      );
     });
 
     test('changing folders keeps the queued episode, still playable', () async {
@@ -222,9 +224,9 @@ void main() {
         scanner: FakeScanner(shows: [localShow]),
       );
       await library.init();
-      final queued = NowPlaying(
-        episode: localShow.episodes.single,
-        podcast: localShow.podcast,
+      final queued = PodcastEpisode(
+        localShow.podcast,
+        localShow.episodes.single,
       );
       await DatabaseQueueStore(db).save([queued]);
 
@@ -256,7 +258,9 @@ void main() {
       );
       await library.init();
 
-      await history.markPlayed(localShow.podcast, localShow.episodes.single);
+      await history.markPlayed(
+        PodcastEpisode(localShow.podcast, localShow.episodes.single),
+      );
       final stats = await library.watchStats(localShow.podcast).first;
 
       expect(stats.total, 1);
@@ -294,11 +298,20 @@ void main() {
     Future<ListeningHistory> seededHistory() async {
       final history = ListeningHistory(InMemoryProgressStore());
       const at = Duration(minutes: 3);
-      await history.record(localShow.podcast, kept, position: at);
-      await history.record(localShow.podcast, deleted, position: at);
-      await history.record(goneShow, goneFile, position: at);
-      await history.record(otherShow, otherFile, position: at);
-      await history.record(dartPodcast, nullSafetyEpisode, position: at);
+      await history.record(
+        PodcastEpisode(localShow.podcast, kept),
+        position: at,
+      );
+      await history.record(
+        PodcastEpisode(localShow.podcast, deleted),
+        position: at,
+      );
+      await history.record(PodcastEpisode(goneShow, goneFile), position: at);
+      await history.record(PodcastEpisode(otherShow, otherFile), position: at);
+      await history.record(
+        PodcastEpisode(dartPodcast, nullSafetyEpisode),
+        position: at,
+      );
       return history;
     }
 
@@ -312,12 +325,24 @@ void main() {
 
       await library.init();
 
-      expect(history.progressOf(localShow.podcast, deleted), isNull);
-      expect(history.progressOf(goneShow, goneFile), isNull);
+      expect(
+        history.progressOf(PodcastEpisode(localShow.podcast, deleted)),
+        isNull,
+      );
+      expect(history.progressOf(PodcastEpisode(goneShow, goneFile)), isNull);
       // Still on disk, outside the scanned folder, or online: kept.
-      expect(history.progressOf(localShow.podcast, kept), isNotNull);
-      expect(history.progressOf(otherShow, otherFile), isNotNull);
-      expect(history.progressOf(dartPodcast, nullSafetyEpisode), isNotNull);
+      expect(
+        history.progressOf(PodcastEpisode(localShow.podcast, kept)),
+        isNotNull,
+      );
+      expect(
+        history.progressOf(PodcastEpisode(otherShow, otherFile)),
+        isNotNull,
+      );
+      expect(
+        history.progressOf(PodcastEpisode(dartPodcast, nullSafetyEpisode)),
+        isNotNull,
+      );
       expect(history.length, 3);
     });
 
@@ -349,8 +374,11 @@ void main() {
 
       await library.scanShow(localShow.podcast.feedUrl);
 
-      expect(history.progressOf(localShow.podcast, deleted), isNull);
-      expect(history.progressOf(goneShow, goneFile), isNotNull);
+      expect(
+        history.progressOf(PodcastEpisode(localShow.podcast, deleted)),
+        isNull,
+      );
+      expect(history.progressOf(PodcastEpisode(goneShow, goneFile)), isNotNull);
       expect(history.length, 4);
     });
 

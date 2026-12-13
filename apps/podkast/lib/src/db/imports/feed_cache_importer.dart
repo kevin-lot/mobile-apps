@@ -8,7 +8,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../data/rss_feed.dart';
-import '../../models/episode.dart';
+import '../../models/podcast_episode.dart';
 import '../database.steps.dart';
 
 /// The Podcast Index and Apple ids of a podcast, when known.
@@ -76,7 +76,7 @@ class FeedCacheImporter {
           .into(_schema.episodes)
           .insert(
             RawValuesInsertable({
-              'episode_key': Variable(episodeKey(Uri.parse(url), episode.guid)),
+              'episode_key': Variable(EpisodeKey(Uri.parse(url), episode.guid)),
               'feed_url': Variable(url),
               'guid': Variable(episode.guid),
               'title': Variable(episode.title),

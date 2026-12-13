@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/data/podcast_index_client.dart';
+import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/audio_handler.dart';
 import 'package:podkast/src/playback/audio_player.dart';
 import 'package:podkast/src/playback/playback.dart';
@@ -15,7 +16,7 @@ void main() {
 
   test('plays an episode from the start when nothing is saved', () async {
     final episode = anEpisode('a');
-    await f.handler.playEpisode(episode, podcast);
+    await f.handler.playEpisode(PodcastEpisode(podcast, episode));
 
     expect(f.platform.player.loads, [('https://example.com/a.mp3', null)]);
     expect(f.handler.nowPlaying.value?.episode, episode);
@@ -24,7 +25,7 @@ void main() {
   });
 
   test('sends the User-Agent natively, without the local proxy', () async {
-    await f.handler.playEpisode(anEpisode('a'), podcast);
+    await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
 
     // A proxied load would point at http://127.0.0.1:<port>/ instead.
     expect(f.platform.player.loads.single.$1, 'https://example.com/a.mp3');
@@ -34,7 +35,7 @@ void main() {
   });
 
   test('system skip controls move by 10 s both ways', () async {
-    await f.handler.playEpisode(anEpisode('a'), podcast);
+    await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
     await f.handler.pause();
     await f.handler.seek(const Duration(minutes: 5));
 
@@ -49,7 +50,7 @@ void main() {
 
   test('saves the position on pause and seek', () async {
     final episode = anEpisode('a');
-    await f.handler.playEpisode(episode, podcast);
+    await f.handler.playEpisode(PodcastEpisode(podcast, episode));
 
     await f.handler.seek(const Duration(minutes: 12));
     expect(
@@ -66,11 +67,11 @@ void main() {
 
   test('saves the previous episode when switching', () async {
     final first = anEpisode('a');
-    await f.handler.playEpisode(first, podcast);
+    await f.handler.playEpisode(PodcastEpisode(podcast, first));
     await f.handler.seek(const Duration(minutes: 7));
     f.store.entries.clear(); // Only the save done by the switch counts.
 
-    await f.handler.playEpisode(anEpisode('b'), podcast);
+    await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('b')));
 
     expect(
       f.store.entries[f.key(first)]?.position,
@@ -81,13 +82,12 @@ void main() {
   test('resumes from the saved position', () async {
     final episode = anEpisode('a');
     await f.history.record(
-      podcast,
-      episode,
+      PodcastEpisode(podcast, episode),
       duration: const Duration(minutes: 30),
       position: const Duration(minutes: 20),
     );
 
-    await f.handler.playEpisode(episode, podcast);
+    await f.handler.playEpisode(PodcastEpisode(podcast, episode));
 
     expect(f.platform.player.loads.single.$2, const Duration(minutes: 20));
     expect(f.handler.position.value, around(const Duration(minutes: 20)));
@@ -95,13 +95,13 @@ void main() {
 
   test('a finished episode started again loses its finished state', () async {
     final episode = anEpisode('a');
-    await f.handler.playEpisode(episode, podcast);
+    await f.handler.playEpisode(PodcastEpisode(podcast, episode));
     f.platform.player.complete();
     await pumpEventQueue();
     expect(f.store.entries[f.key(episode)]!.isFinished, isTrue);
 
     await f.handler.stop();
-    await f.handler.playEpisode(episode, podcast);
+    await f.handler.playEpisode(PodcastEpisode(podcast, episode));
 
     final saved = f.store.entries[f.key(episode)]!;
     expect(saved.isFinished, isFalse);
@@ -115,8 +115,8 @@ void main() {
       // Stopped at its end by the sleep timer, with an episode queued: it
       // stays in the player.
       final episode = anEpisode('a');
-      await f.handler.playEpisode(episode, podcast);
-      await f.handler.addToQueue(anEpisode('b'), podcast);
+      await f.handler.playEpisode(PodcastEpisode(podcast, episode));
+      await f.handler.addToQueue(PodcastEpisode(podcast, anEpisode('b')));
       f.handler.setSleepTimerToEndOfEpisode();
       f.platform.player.complete();
       await pumpEventQueue();
@@ -133,7 +133,7 @@ void main() {
 
   test('records progress as soon as playback starts', () async {
     final episode = anEpisode('a');
-    await f.handler.playEpisode(episode, podcast);
+    await f.handler.playEpisode(PodcastEpisode(podcast, episode));
 
     final saved = f.store.entries[f.key(episode)]!;
     expect(saved.position, Duration.zero);
@@ -144,7 +144,7 @@ void main() {
   test('the last episode ends: played, out of the player, then from the '
       'start', () async {
     final episode = anEpisode('a');
-    await f.handler.playEpisode(episode, podcast);
+    await f.handler.playEpisode(PodcastEpisode(podcast, episode));
 
     f.platform.player.complete();
     await pumpEventQueue();
@@ -162,7 +162,7 @@ void main() {
     expect(f.store.entries[f.key(episode)]!.completed, isTrue);
 
     // Played again from a list: from the start.
-    await f.handler.playEpisode(episode, podcast);
+    await f.handler.playEpisode(PodcastEpisode(podcast, episode));
     expect(f.platform.players.last.loads.last.$2, isNull);
   });
 
@@ -182,7 +182,7 @@ void main() {
 
     test('the player stops: the episode stays, Play loads it again', () async {
       final quick = handler();
-      await quick.playEpisode(anEpisode('a'), podcast);
+      await quick.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
       await quick.seek(const Duration(minutes: 7));
       await quick.pause();
 
@@ -202,7 +202,7 @@ void main() {
 
     test('playing again before: nothing stops', () async {
       final quick = handler();
-      await quick.playEpisode(anEpisode('a'), podcast);
+      await quick.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
       await quick.pause();
       await quick.play();
 
@@ -220,7 +220,7 @@ void main() {
     ];
 
     test('shows, pauses; Play loads it again', () async {
-      await f.handler.playEpisode(anEpisode('a'), podcast);
+      await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
       await f.handler.seek(const Duration(minutes: 12));
       final before = loads().length;
 
@@ -250,7 +250,7 @@ void main() {
         ),
         queueStore: queueStore,
       );
-      await first.playEpisode(anEpisode('a'), podcast);
+      await first.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
       await first.seek(const Duration(minutes: 12));
       await first.pause();
       await first.dispose();
@@ -297,7 +297,7 @@ void main() {
         ),
         queueStore: queueStore,
       );
-      await first.playEpisode(anEpisode('a'), podcast);
+      await first.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
       await first.seek(const Duration(minutes: 12));
       await first.pause();
       await first.dispose();
@@ -341,7 +341,7 @@ void main() {
         ),
         queueStore: queueStore,
       );
-      await first.playEpisode(anEpisode('a'), podcast);
+      await first.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
       await first.seek(const Duration(minutes: 12));
       await first.pause();
       await first.dispose();
@@ -361,7 +361,9 @@ void main() {
       const nearEnd = Duration(minutes: 29, seconds: 55);
       await restored.seek(nearEnd);
       expect(
-        f.history.progressOf(podcast, anEpisode('a'))?.isFinished,
+        f.history
+            .progressOf(PodcastEpisode(podcast, anEpisode('a')))
+            ?.isFinished,
         isFalse,
       );
 
@@ -372,8 +374,8 @@ void main() {
     test(
       'a restored queue never repeats an episode or the current one',
       () async {
-        NowPlaying item(String id) =>
-            NowPlaying(episode: anEpisode(id), podcast: podcast);
+        PodcastEpisode item(String id) =>
+            PodcastEpisode(podcast, anEpisode(id));
         final queueStore = InMemoryQueueStore()
           ..current = item('a')
           ..saved = [item('b'), item('a'), item('c'), item('b')];
@@ -406,7 +408,7 @@ void main() {
       );
       addTearDown(first.dispose);
       final episode = anEpisode('a');
-      await first.playEpisode(episode, podcast);
+      await first.playEpisode(PodcastEpisode(podcast, episode));
       await first.seek(const Duration(minutes: 3));
       await first.stop();
 

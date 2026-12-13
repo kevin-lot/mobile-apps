@@ -102,13 +102,13 @@ final latestEpisodesProvider = LatestEpisodesProvider._();
 final class LatestEpisodesProvider
     extends
         $FunctionalProvider<
-          AsyncValue<List<({Episode episode, Podcast podcast})>>,
-          List<({Episode episode, Podcast podcast})>,
-          Stream<List<({Episode episode, Podcast podcast})>>
+          AsyncValue<List<PodcastEpisode>>,
+          List<PodcastEpisode>,
+          Stream<List<PodcastEpisode>>
         >
     with
-        $FutureModifier<List<({Episode episode, Podcast podcast})>>,
-        $StreamProvider<List<({Episode episode, Podcast podcast})>> {
+        $FutureModifier<List<PodcastEpisode>>,
+        $StreamProvider<List<PodcastEpisode>> {
   /// The latest episodes of the subscriptions, newest first, live.
   LatestEpisodesProvider._()
     : super(
@@ -126,16 +126,17 @@ final class LatestEpisodesProvider
 
   @$internal
   @override
-  $StreamProviderElement<List<({Episode episode, Podcast podcast})>>
-  $createElement($ProviderPointer pointer) => $StreamProviderElement(pointer);
+  $StreamProviderElement<List<PodcastEpisode>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
 
   @override
-  Stream<List<({Episode episode, Podcast podcast})>> create(Ref ref) {
+  Stream<List<PodcastEpisode>> create(Ref ref) {
     return latestEpisodes(ref);
   }
 }
 
-String _$latestEpisodesHash() => r'5c244ebd60b39a2620e63b442b1c633957453f3d';
+String _$latestEpisodesHash() => r'69a7d3e9d999893b00829d277ae2da4d0fc2a2a9';
 
 /// Started and unplayed episodes, by podcast (online and on the device),
 /// live: the line under each tile.
@@ -538,7 +539,7 @@ final class FeedRefreshProvider
   }
 }
 
-String _$feedRefreshHash() => r'72f9be1b2a8234f78fd95a2a4c6a6226788fb759';
+String _$feedRefreshHash() => r'455c31e81eb8a33c75a4e7ff605e74c3101c9a40';
 
 /// The last refresh of a podcast's episodes: null before any, loading,
 /// done, or failed (e.g. offline: what's shown may be old).
@@ -631,7 +632,7 @@ final class TrendingRefreshProvider
   }
 }
 
-String _$trendingRefreshHash() => r'fbbc60d879147a60a4a1610f06ee0bc1e7a36c9b';
+String _$trendingRefreshHash() => r'2421058077aba057c5022da38444994ffbf377c3';
 
 /// The last refresh of "Trending" (see [FeedRefresh]).
 

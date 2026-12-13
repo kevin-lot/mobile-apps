@@ -11,8 +11,7 @@ import 'package:http/http.dart' as http;
 
 import '../data/http_client.dart';
 import '../data/podcast_index_client.dart' show PodcastIndexClient;
-import 'listening_history.dart';
-import 'playback.dart';
+import '../models/podcast_episode.dart';
 
 /// Fetches the next queued episode before its turn, so the queue goes on
 /// without network. Keeps two files: the current and the next.
@@ -21,13 +20,13 @@ class NextPreloader {
     : _http = httpClient ?? newHttpClient();
 
   /// Episodes whose fetch failed: streamed, not fetched again.
-  final _failed = <NowPlaying>{};
+  final _failed = <PodcastEpisode>{};
 
   final String directory;
   Future<void>? _fetch;
 
   /// The episode being fetched, and its end.
-  NowPlaying? _fetching;
+  PodcastEpisode? _fetching;
 
   final http.Client _http;
 
@@ -35,7 +34,7 @@ class NextPreloader {
   void Function()? _stop;
 
   /// The episode being fetched, if any.
-  NowPlaying? get fetching => _fetching;
+  PodcastEpisode? get fetching => _fetching;
 
   /// The fetch in progress, if any: tests wait for it.
   @visibleForTesting
@@ -51,14 +50,14 @@ class NextPreloader {
   }
 
   /// The fetched file of [item], when whole.
-  Uri? fileFor(NowPlaying item) {
+  Uri? fileFor(PodcastEpisode item) {
     final file = File(_pathOf(item));
     return file.existsSync() ? file.uri : null;
   }
 
   /// Fetches [next], unless done, on its way, or failed. Deletes the files of
   /// other episodes than [next] and [keep].
-  void prepare(NowPlaying next, {NowPlaying? keep}) {
+  void prepare(PodcastEpisode next, {PodcastEpisode? keep}) {
     if (next == _fetching || _failed.contains(next)) return;
     if (fileFor(next) != null) return;
     cancel();
@@ -86,7 +85,7 @@ class NextPreloader {
     }
   }
 
-  Future<void> _fetchFile(NowPlaying next, {NowPlaying? keep}) async {
+  Future<void> _fetchFile(PodcastEpisode next, {PodcastEpisode? keep}) async {
     final path = _pathOf(next);
     final part = File('$path.part');
     try {
@@ -139,8 +138,8 @@ class NextPreloader {
   }
 
   /// One name per episode; the audio extension is kept for the players.
-  String _pathOf(NowPlaying item) {
-    final key = ListeningHistory.keyFor(item.podcast, item.episode);
+  String _pathOf(PodcastEpisode item) {
+    final key = item.key;
     final hash = sha1.convert(utf8.encode(key)).toString();
     final segment = item.episode.audioUrl.pathSegments.lastOrNull ?? '';
     final match = RegExp(r'\.([A-Za-z0-9]{2,4})$').firstMatch(segment);

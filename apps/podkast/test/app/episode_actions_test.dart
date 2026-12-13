@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/data/rss_feed.dart';
 import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/player/queue_screen.dart';
@@ -51,9 +52,16 @@ void main() {
       expect(find.text('2 episodes marked as played'), findsOneWidget);
       expect(find.text('2 selected'), findsNothing);
       final history = playback.history;
-      expect(history.progressOf(dartPodcast, olderEpisode)?.isFinished, true);
       expect(
-        history.progressOf(dartPodcast, nullSafetyEpisode)?.isFinished,
+        history
+            .progressOf(PodcastEpisode(dartPodcast, olderEpisode))
+            ?.isFinished,
+        true,
+      );
+      expect(
+        history
+            .progressOf(PodcastEpisode(dartPodcast, nullSafetyEpisode))
+            ?.isFinished,
         true,
       );
 
@@ -62,7 +70,12 @@ void main() {
       await settle(tester);
       await tester.tap(find.byTooltip('Mark as unplayed'));
       await settle(tester);
-      expect(history.progressOf(dartPodcast, olderEpisode)?.isFinished, false);
+      expect(
+        history
+            .progressOf(PodcastEpisode(dartPodcast, olderEpisode))
+            ?.isFinished,
+        false,
+      );
     });
 
     testWidgets('back, the cross, or unselecting all ends selecting', (
@@ -142,7 +155,10 @@ void main() {
       await settle(tester);
       expect(find.text('10 selected'), findsOneWidget);
       expect(
-        playback.history.progressOf(dartPodcast, many[0])?.isFinished ?? false,
+        playback.history
+                .progressOf(PodcastEpisode(dartPodcast, many[0]))
+                ?.isFinished ??
+            false,
         isFalse,
       );
 
@@ -152,7 +168,9 @@ void main() {
       await settle(tester);
       expect(find.text('10 episodes marked as played'), findsOneWidget);
       expect(
-        playback.history.progressOf(dartPodcast, many[9])?.isFinished,
+        playback.history
+            .progressOf(PodcastEpisode(dartPodcast, many[9]))
+            ?.isFinished,
         true,
       );
     });
@@ -241,7 +259,9 @@ void main() {
       final app = await pumpApp(tester);
       final playback = app.playback;
       await openDartWeekly(tester);
-      await playback.history.markPlayed(dartPodcast, olderEpisode);
+      await playback.history.markPlayed(
+        PodcastEpisode(dartPodcast, olderEpisode),
+      );
       await settle(tester);
 
       // Next to played / total in the summary.
@@ -404,7 +424,7 @@ void main() {
       expect(find.textContaining('Nothing queued'), findsOneWidget);
 
       // No swipe to remove: the button does it.
-      await playback.addToQueue(olderEpisode, dartPodcast);
+      await playback.addToQueue(PodcastEpisode(dartPodcast, olderEpisode));
       await settle(tester);
       await tester.drag(
         inQueue(find.text('Records and patterns')),
@@ -415,7 +435,7 @@ void main() {
       expect(inQueue(find.text('Records and patterns')), findsOneWidget);
       await tester.tap(find.byTooltip('Remove from queue'));
       await settle(tester);
-      await playback.addToQueue(olderEpisode, dartPodcast);
+      await playback.addToQueue(PodcastEpisode(dartPodcast, olderEpisode));
       await settle(tester);
 
       await tester.tap(find.text('Clear'));
@@ -445,7 +465,9 @@ void main() {
       );
       await settle(tester);
       expect(
-        app.downloads.infoFor(dartPodcast, olderEpisode)?.status,
+        app.downloads
+            .infoFor(PodcastEpisode(dartPodcast, olderEpisode))
+            ?.status,
         DownloadStatus.failed,
       );
       expect(find.byIcon(Icons.error_outline), findsOneWidget);
