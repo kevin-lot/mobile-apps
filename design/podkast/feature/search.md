@@ -31,8 +31,9 @@ word is often incomplete (`TypeaheadDirectory`).
 - For a search of many words, the search also runs without the last word.
 - From that second list, it keeps the results with a word of the title or
   of the author that starts with the last word.
-- It merges both lists. Results with the typed text come first. This list
-  stops at `max` results.
+- It merges both lists. Results with the typed text come first.
+- The results of the full search all stay. The second list adds `max` others
+  at most, the ones with the typed text first.
 - A cache is under it: the shorter search repeats while the last word
   grows.
 

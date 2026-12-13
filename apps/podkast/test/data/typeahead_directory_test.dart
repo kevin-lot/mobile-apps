@@ -55,6 +55,34 @@ void main() {
     );
   });
 
+  test('keeps each result of the full search, past the limit', () async {
+    // As MergedDirectory: Apple gives `max` shows, then Podcast Index its own.
+    inner.results = {
+      'tout est nul': [
+        for (var i = 0; i < 30; i++) _p('Apple $i'),
+        _p('Only in Podcast Index'),
+      ],
+    };
+    final found = await titles('tout est nul');
+    expect(found, hasLength(32));
+    expect(found.first, 'Tout est nul');
+    expect(found.last, 'Only in Podcast Index');
+  });
+
+  test('adds at most `max` results for the half-typed word, typed text '
+      'first', () async {
+    inner.results = {
+      'tout est nu': [_p('Full search')],
+      'tout est': [
+        for (var i = 0; i < 40; i++) _p('Show $i', author: 'Numa'),
+        _p('Tout est nul'),
+      ],
+    };
+    final found = await titles('tout est nu');
+    expect(found, hasLength(31));
+    expect(found.take(2), ['Tout est nul', 'Full search']);
+  });
+
   test('asks for the query and for it without the last word', () async {
     await directory.search('tout est nu');
     expect(inner.queries, unorderedEquals(['tout est nu', 'tout est']));
@@ -72,6 +100,9 @@ Podcast _p(String title, {String? author}) => Podcast(
 class _WholeWordDirectory implements PodcastDirectory {
   final queries = <String>[];
 
+  /// The answers by query; the other queries search the catalog.
+  Map<String, List<Podcast>> results = const {};
+
   /// What every search throws, when set.
   Object? error;
 
@@ -85,6 +116,7 @@ class _WholeWordDirectory implements PodcastDirectory {
   Future<List<Podcast>> search(String term, {int max = 30}) async {
     queries.add(term);
     if (error case final error?) throw error;
+    if (results[term] case final found?) return found;
     final wanted = _words(term);
     return _catalog
         .where(
