@@ -1,24 +1,25 @@
 # App icon
 
-- `meteok.svg`: the icon (rounded square, night blue gradient, a raindrop
-  made of K). Source of `meteok.png` (in-app logo). The middle of the
-  gradient is `AppLogo.color`: it gives the colors of the app.
-- `meteok_foreground.svg`: the glyph alone, scaled into the adaptive-icon
-  safe zone (66/108). Source of `mipmap-*/ic_launcher_foreground.png`; the
-  adaptive background is `res/drawable/ic_launcher_background.xml`.
-- The glyph is made of small K of different sizes. The SVG has one K
-  (`id="k"`); each `<use>` line puts it at a place, with its angle and its
-  size. Keep the K apart: they must not touch.
-- Change these together (a test compares them): the `<use>` lines of the two
-  SVGs; the gradient of the SVG, the adaptive background and `AppLogo.color`.
+Change an SVG, then build: there is no other step and no PNG file.
 
-- `meteok_dev.png` and `android/app/src/dev/res/`: the icon of the dev app.
-  It is the same drawing, smaller, with a band "DEV". It has no SVG of its
-  own: the task makes it from the two SVGs.
+- `background.svg`: the gradient. Its middle is `AppLogo.color` (a test
+  compares them).
+- `foreground.svg`: a raindrop made of K, with no background.
 
-Make the PNG files of all the apps again after a change of an SVG (needs
-ImageMagick with librsvg):
+The glyph is made of small K of different sizes. The SVG has one K
+(`id="k"`); each `<use>` line puts it at a place, with its angle and its
+size. Keep the K apart: they must not touch.
 
-```bash
-mise run local:make-icons
-```
+Each SVG is one layer of an adaptive icon of Android, 108 dp wide. The phone
+shows the 72 dp in the middle: draw the glyph from 171 to 853 of the 1024.
+
+Who reads them:
+
+- The logo in the app: `LogoLayers` of `shared_ui` shows the SVGs.
+- The launcher icon: `logo.gradle.kts` of `shared_ui` converts them, at each
+  build, to `@drawable/logo_background` and `@drawable/logo_foreground`.
+  The converter does not know `<mask>`, `<image>` and the `<use>` of another
+  file: the build stops and tells it.
+- The dev app: it takes the same layers, makes the glyph smaller and adds
+  `dev_band.svg` of `shared_ui`. `ic_launcher_foreground.xml` of `src/dev`
+  and `LogoLayers.devInsets` give its place (a test compares them).

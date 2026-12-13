@@ -52,6 +52,9 @@ kotlin {
     }
 }
 
+// Makes the layers of the launcher icon from assets/icon/.
+apply(from = "../../../../packages/shared_ui/gradle/logo.gradle.kts")
+
 flutter {
     source = "../.."
 }
