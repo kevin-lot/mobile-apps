@@ -1,11 +1,14 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/app_flavor.dart';
 import 'package:shared_ui/spinning_refresh.dart';
 
 /// The Podkast icon, as on the launcher (sources in `assets/icon/`).
 class AppLogo extends StatelessWidget {
   const AppLogo({super.key, this.size = 32});
 
-  static const asset = 'assets/icon/podkast.png';
+  static const asset = isDevApp
+      ? 'assets/icon/podkast_dev.png'
+      : 'assets/icon/podkast.png';
 
   /// The middle of the gradient of `podkast.svg`: under the icon, its edge
   /// blends in. A test checks it against the SVG.

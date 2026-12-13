@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+#MISE description="Make the PNG icons of each app from its SVG files, for the official app and the dev app"
+set -euo pipefail
+
+# Needs ImageMagick with librsvg. Run it after a change of an SVG of apps/<app>/assets/icon.
+
+# The letters of the band are holes, drawn as the K of the icons: the themed icon of Android, which
+# has one color, shows them too.
+DEV_MASK='<mask id="dev"><rect width="3072" height="3072" x="-1024" y="-1024" fill="#FFFFFF"/>'
+DEV_MASK+='<g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round"'
+DEV_MASK+=' stroke-width="28">'
+DEV_MASK+='<path transform="translate(352 830) scale(1.5)" d="M-33 -50 V50 H-14 A44 50 0 0 0 -14 -50 Z"/>'
+DEV_MASK+='<path transform="translate(517 830) scale(1.5)" d="M28 -50 H-28 V50 H28 M-28 0 H18"/>'
+DEV_MASK+='<path transform="translate(673 830) scale(1.5)" d="M-36 -50 L0 50 L36 -50"/></g></mask>'
+DEV_COLOR='#FB8C00'
+# The band of the logo follows its round corners. The one of the launcher goes to the edge of the
+# 108 dp: the phone shows 72 of them, in the form that it likes.
+LOGO_BAND='M0 680 H1024 V800 A224 224 0 0 1 800 1024 H224 A224 224 0 0 1 0 800 Z'
+LAUNCHER_BAND='M-512 680 H1536 V1536 H-512 Z'
+# The drawing has the same form in the two apps: the dev app only moves it up and makes it smaller.
+LOGO_PLACE='translate(512 350) scale(0.62) translate(-512 -512)'
+LAUNCHER_PLACE='translate(512 404) scale(0.62) translate(-512 -512)'
+
+# Prints <svg> with its drawing at <place>, and the DEV band <band> at <band place>.
+dev_svg() {
+  local band band_place=$4 place=$2 svg_path=$1
+  band="<path d=\"$3\" fill=\"${DEV_COLOR}\" mask=\"url(#dev)\"/>"
+  sed --expression="s|</defs>|${DEV_MASK}</defs>|" \
+    --expression="0,/<g transform=/s||<g transform=\"${place}\">&|" \
+    --expression="s|</svg>|</g><g transform=\"${band_place}\">${band}</g></svg>|" \
+    "${svg_path}"
+}
+
+# Writes the five sizes of the launcher icon of <svg on stdin> in <res folder>.
+launcher_pngs() {
+  local density res_path=$1 size svg
+  svg=$(cat)
+  for density in mdpi:108 hdpi:162 xhdpi:216 xxhdpi:324 xxxhdpi:432; do
+    size=${density#*:}
+    mkdir --parents "${res_path}/mipmap-${density%:*}"
+    magick -background none svg:- -resize "${size}x${size}" -strip \
+      "${res_path}/mipmap-${density%:*}/ic_launcher_foreground.png" <<<"${svg}"
+  done
+}
+
+# Writes the logo of <svg on stdin> in <png>.
+logo_png() {
+  magick -background none svg:- -resize 256x256 -strip "$1"
+}
+
+make_icons() {
+  local app_path=$1 icon_path name res_path
+  name=$(basename "${app_path}")
+  icon_path="${app_path}assets/icon"
+  res_path="${app_path}android/app/src"
+  logo_png "${icon_path}/${name}.png" <"${icon_path}/${name}.svg"
+  launcher_pngs "${res_path}/main/res" <"${icon_path}/${name}_foreground.svg"
+  dev_svg "${icon_path}/${name}.svg" "${LOGO_PLACE}" "${LOGO_BAND}" 'scale(1)' \
+    | logo_png "${icon_path}/${name}_dev.png"
+  # 72 of the 108 dp: the place of the logo in the launcher icon.
+  dev_svg "${icon_path}/${name}_foreground.svg" "${LAUNCHER_PLACE}" "${LAUNCHER_BAND}" \
+    'translate(512 512) scale(0.6667) translate(-512 -512)' \
+    | launcher_pngs "${res_path}/dev/res"
+}
+
+main() {
+  local app_path
+  for app_path in apps/*/; do
+    make_icons "${app_path}"
+  done
+}
+
+main "$@"

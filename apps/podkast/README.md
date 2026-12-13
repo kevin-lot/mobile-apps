@@ -44,6 +44,9 @@ To measure the app on the phone (profile mode, with DevTools):
 mise run local:run-profile
 ```
 
+The task installs Podkast Dev: another app, beside the official Podkast of the
+releases, with its own data and a logo with "DEV".
+
 Do not use `flutter run` on the phone: its build number is 1, so it
-uninstalls the app and all its data. The tasks set the build number from
-git.
+uninstalls the dev app and all its data. The tasks set the build number
+from git.

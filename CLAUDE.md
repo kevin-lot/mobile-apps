@@ -28,6 +28,9 @@ The design of the repository and of each app, with their decisions:
   two APKs with `mise run local:package` at the root: they set the version
   from git. `local:deploy-apk` also installs the APK on the phone when
   one is ready: run it only when the user asks for an install.
+- A computer builds the dev app (Podkast Dev, Meteok Dev), beside the
+  official one on the phone. Never install the flavor `prod`
+  ([decision 0005](design/decision/0005-dev-and-official-apps.md)).
 - Never run `flutter run` or `flutter install` directly: a lower build
   number makes flutter uninstall the app, and its data is lost. Use
   `mise run local:deploy-apk` or `mise run local:run-profile`.

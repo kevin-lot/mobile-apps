@@ -43,6 +43,22 @@ void main() {
     );
   });
 
+  test('a build with no flavor is the dev app, beside the official one', () {
+    String read(String path) => File(path).readAsStringSync();
+
+    expect(read('pubspec.yaml'), contains('\n  default-flavor: dev\n'));
+    // A phone with the two apps needs two ids: the name of the app is not enough.
+    final gradle = read('android/app/build.gradle.kts');
+    final dev = RegExp(r'create\("dev"\) \{([^}]*)\}').firstMatch(gradle)![1];
+    expect(dev, contains('applicationIdSuffix = ".dev"'));
+    expect(dev, contains('"Meteok Dev"'));
+    final prod = RegExp(r'create\("prod"\) \{([^}]*)\}').firstMatch(gradle)![1];
+    expect(prod, isNot(contains('applicationIdSuffix')));
+    // The tests run with the default flavor.
+    expect(AppLogo.asset, 'assets/icon/meteok_dev.png');
+    expect(File(AppLogo.asset).existsSync(), isTrue);
+  });
+
   test('the disc colour is the middle of the icon gradient', () {
     final svg = File('assets/icon/meteok.svg').readAsStringSync();
     final stops = RegExp('stop-color="#([0-9A-Fa-f]{6})"')

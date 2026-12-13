@@ -44,7 +44,8 @@ All the docs: [doc/DOC.md](doc/DOC.md).
 ## Build and install
 
 The tasks of one app (`local:deploy-apk`, `local:run-*`) run in its folder.
-For example, to build Podkast and install it on the phone:
+For example, to build Podkast Dev and install it on the phone, beside the
+official app:
 
 ```bash
 cd apps/podkast

@@ -127,6 +127,10 @@ The rules of the common design:
 2. Add the folder to the `workspace` of the root `pubspec.yaml`.
 3. Write its `mise.toml`, with `APP_DIR`, `APP_NAME` and `APP_PACKAGE`: the
    build tasks need them. `mise run local:package` finds each app of `apps/`.
+4. Write its flavors `dev` and `prod` in `android/app/build.gradle.kts`, and
+   `default-flavor: dev` in its `pubspec.yaml`
+   ([decision 0005](decision/0005-dev-and-official-apps.md)).
+5. Draw its icon in `assets/icon/`, then run `mise run local:make-icons`.
 
 ## Design docs
 

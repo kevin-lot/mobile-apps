@@ -6,6 +6,7 @@ import 'dart:io' show File, FileSystemException;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/app_flavor.dart';
 import 'package:shared_ui/settings.dart';
 
 import '../library/backup.dart';
@@ -154,7 +155,7 @@ class SettingsScreen extends ConsumerWidget {
     final doneCount = all.where((d) => d.isDone).length;
     final folder = ref.watch(localFolderProvider).folder;
     return SettingsPage(
-      app: 'Podkast',
+      app: appTitle('Podkast'),
       children: [
         const SettingsSection('Online'),
         ListTile(

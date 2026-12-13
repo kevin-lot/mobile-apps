@@ -70,9 +70,14 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # A build that does not name its app makes the dev one, never the official one.
+  default-flavor: dev
+
   assets:
     # App logo, shown in the app.
     - assets/icon/podkast.png
+    - path: assets/icon/podkast_dev.png
+      flavors: [dev]
 
   # To add assets to your application, add an assets section, like this:
   # assets:

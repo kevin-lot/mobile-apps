@@ -4,6 +4,7 @@
 - [decision/0002-one-design-for-the-apps.md](decision/0002-one-design-for-the-apps.md)
 - [decision/0003-release-for-each-commit.md](decision/0003-release-for-each-commit.md)
 - [decision/0004-sign-in-the-ci.md](decision/0004-sign-in-the-ci.md)
+- [decision/0005-dev-and-official-apps.md](decision/0005-dev-and-official-apps.md)
 - [development.md](development.md)
 - [meteok/architecture.md](meteok/architecture.md)
 - [meteok/decision/0001-rain-from-the-meteo-france-app.md](meteok/decision/0001-rain-from-the-meteo-france-app.md)

@@ -38,6 +38,10 @@ flutter:
   assets:
     # The in-app logo (sources and how to regenerate in assets/icon/).
     - assets/icon/meteok.png
+    - path: assets/icon/meteok_dev.png
+      flavors: [dev]
+  # A build that does not name its app makes the dev one, never the official one.
+  default-flavor: dev
   shaders:
     - shaders/rain.frag
   uses-material-design: true

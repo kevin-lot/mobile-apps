@@ -4,5 +4,5 @@
 # The folder of the app: the tasks run here, also from a subfolder.
 APP_DIR = "{{config_root}}"
 APP_NAME = "Podkast"
-# The applicationId of android/app/build.gradle.kts.
-APP_PACKAGE = "me.kevinlot.podkast"
+# The dev app: android/app/build.gradle.kts. The official one comes only from the CI.
+APP_PACKAGE = "me.kevinlot.podkast.dev"

@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/app_flavor.dart';
 
 /// The Meteok icon, as on the launcher (sources in `assets/icon/`).
 class AppLogo extends StatelessWidget {
   const AppLogo({super.key, this.size = 32});
 
-  static const asset = 'assets/icon/meteok.png';
+  static const asset = isDevApp
+      ? 'assets/icon/meteok_dev.png'
+      : 'assets/icon/meteok.png';
 
   /// The middle of the gradient of `meteok.svg`: under the icon, its edge
   /// blends in. It is also the seed of the theme. A test checks it.
