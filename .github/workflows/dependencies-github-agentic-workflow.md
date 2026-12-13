@@ -18,17 +18,21 @@ env:
   CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
   # mise installs the tools from mise.lock: the URLs and the checksums are in it.
   MISE_LOCKED: "1"
+  # mise reads the versions from the GitHub API: the firewall blocks the cache of mise
+  # (mise-versions.jdx.dev).
+  MISE_USE_VERSIONS_HOST: "0"
 max-turns: 80
 network:
   allowed:
+    # The versions of the mise tools.
+    - api.github.com
+    # The OSV advisories (mise run hardening:audit).
     - api.osv.dev
     - dart
     - defaults
-    # The tasks of Hardening fetch its last commit (`mise run check`). Also the native library of
-    # sqlite3 (its build hook, in `mise run check`): a GitHub release.
-    - github.com
-    # github.com redirects the download of a release asset there.
-    - release-assets.githubusercontent.com
+    # The downloads of the mise tools, the tasks of Hardening and the native library of sqlite3
+    # (its build hook): all in `mise run local:check`.
+    - github
 on:
   # Each Monday, and by hand. gh aw chooses a fixed time of the day for this repository.
   schedule: weekly on monday
@@ -77,9 +81,9 @@ tools:
     - "dart format:*"
     - "dart run build_runner:*"
     - "flutter pub:*"
-    - "mise run audit"
-    - "mise run check"
+    - "mise run hardening:audit"
     - "mise run hardening:check-code"
+    - "mise run local:check"
   edit:
   # The time limit of a command, in seconds. The default is 60: too short for the check.
   timeout: 1800
@@ -98,7 +102,7 @@ Your branch is `deps/github-agentic-workflow`.
    - If there is none, run `git checkout -B deps/github-agentic-workflow origin/main`.
 2. Before you change code, read `/tmp/gh-aw/agent/apply-guidelines.md`, the coding rules, and
    follow them. The task `hardening:fix-code` does not run here: fix each finding of
-   `mise run check` yourself.
+   `mise run local:check` yourself.
 
 <!-- The steps: gh aw puts them before this text. -->
 {{#runtime-import .github/prompts/dependencies.md}}

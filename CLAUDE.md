@@ -23,15 +23,17 @@ The design of the repository and of each app, with their decisions:
 - Run `flutter pub get` at the root: one `pubspec.lock` for all the apps.
 - To upgrade Flutter, change `mise.toml`, then run
   `mise lock --platform linux-x64`.
-- The build tasks (`local:*`) run in the folder of an app
-  (`cd apps/podkast`). Build an APK with `mise run local:deploy-apk` only:
-  it sets the version from git. It also installs the APK on the phone when
+- The tasks of one app (`local:deploy-apk`, `local:run-*`) run in its folder
+  (`cd apps/podkast`). Build an APK with `mise run local:deploy-apk`, or the
+  two APKs with `mise run local:package` at the root: they set the version
+  from git. `local:deploy-apk` also installs the APK on the phone when
   one is ready: run it only when the user asks for an install.
 - Never run `flutter run` or `flutter install` directly: a lower build
   number makes flutter uninstall the app, and its data is lost. Use
   `mise run local:deploy-apk` or `mise run local:run-profile`.
-- Releases: one tag prefix for each app (`design/releases.md`). Tag, push
-  and release only when the user asks.
+- Each merge to `main` is a release of the two apps (`design/releases.md`):
+  the title of the pull request gives the version. Never push a tag. Push and
+  merge only when the user asks.
 - Code for two apps goes in a package of `packages/` only when the second
   app needs it ([decision 0001](design/decision/0001-monorepo.md)).
 - The apps have one design: the same tooltips, bars, margins and settings.
@@ -44,7 +46,7 @@ The design of the repository and of each app, with their decisions:
 
 ## Conventions
 
-- After a change, run `mise run hardening:fix-code`, then `mise run check`.
+- After a change, run `mise run hardening:fix-code`, then `mise run local:check`.
 - No `else` at all: also not in an `if` that gives a value. Use a guard
   clause, a conditional expression or a `switch`. Comments say "or" or "if
   not". Generated code is excluded.

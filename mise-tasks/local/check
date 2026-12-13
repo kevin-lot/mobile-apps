@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Check the code as the CI does: workflows and their security, shell, generated code, format, analyze, test"
+#MISE description="Check the coding rules, the generated code, the format and the version, then test; the CI runs the same"
 set -euo pipefail
 
 # A test that fails on purpose in an app folder, and the message of its
@@ -7,7 +7,7 @@ set -euo pipefail
 readonly failing_app_path='test/support/failing_app.dart'
 readonly failing_app_message='Reached the end, with the app open.'
 
-# The format, then the coding rules with flutter analyze.
+# The format, then the coding rules: the workflows, the shell scripts, and flutter analyze.
 check_dart() {
   dart format --output=none --set-exit-if-changed apps packages
   mise run hardening:check-code
@@ -49,17 +49,10 @@ check_generated() {
   exit 1
 }
 
-# The task scripts, and their format with the options of .editorconfig.
-check_shell() {
-  find mise-tasks -type f -exec shellcheck --external-sources {} +
-  find mise-tasks -type f -exec shfmt --diff {} +
-}
-
-# The workflows, without those of gh aw (.github/actionlint.yaml), then
-# their security offline (.github/zizmor.yml).
-check_workflows() {
-  actionlint
-  zizmor --offline .github/workflows
+# The packages of pubspec.lock. The first command is flutter, not dart: in a new SDK, dart does not
+# find the packages of Flutter before flutter builds its tool.
+get_packages() {
+  flutter pub get --enforce-lockfile
 }
 
 # Runs the failing app test into the log. A hang ends at the timeout (status
@@ -89,8 +82,8 @@ test_member() {
 }
 
 main() {
-  check_workflows
-  check_shell
+  bash mise-tasks/lib/version.test.sh
+  get_packages
   in_each_member check_generated
   check_dart
   in_each_member test_member

@@ -1,65 +1,63 @@
 # Versions and releases
 
-The build tasks (`local:*`) run in the folder of an app: its `mise.toml`
-gives the name of the app, its Android package and the prefix of its tags.
+Each commit of `main` is a release: GitHub gives it a tag, checks it, builds the two apps, signs
+them and publishes them ([decision 0003](decision/0003-release-for-each-commit.md)). Nobody pushes a
+tag or builds a release on a computer.
 
-| App | Folder | Tag of version 1.2.3 |
-|---|---|---|
-| Podkast | `apps/podkast` | `podkast-v1.2.3` |
-| Meteok | `apps/meteok` | `meteok-v1.2.3` |
+## The release
 
-The tasks also run from a subfolder of an app. Only the releases of Podkast
-become the latest release of the repository (`APP_LATEST_RELEASE`).
+- Podkast and Meteok have one version. The release `v1.2.3` has the files `meteok-1.2.3.apk` and
+  `podkast-1.2.3.apk`.
+- The version comes from the Conventional Commits since the last release: the title of the pull
+  request, and the commits that the body of its squash commit lists.
 
-The tags `v1.0.0` to `v1.7.1` are the releases of Podkast before the
-workspace. The tag `podkast-v1.7.1` is on the same commit as `v1.7.1`: the
-build numbers of Podkast keep growing, and the phone accepts each new build
-as an update.
+  | Commit | New version after `1.2.3` |
+  |---|---|
+  | `feat!:`, or `BREAKING CHANGE:` in the body | `2.0.0` |
+  | `feat:` | `1.3.0` |
+  | All the others (`fix:`, `docs:`, `ci:`…) | `1.2.4` |
 
-`mise run local:deploy-apk` builds for 64-bit ARM phones only (almost all
-phones today): the APK is 24 MB instead of 66 MB. It sets the version from
-git. When one phone is ready, it installs the APK as an update. It does not
-install an older build over a newer one. A phone is ready when it is the
-only one connected and it allows USB debugging.
+- GitHub writes the notes of the release from the pull requests.
+- A check that fails stops the release: the commit keeps its tag, with no release. Run the failed
+  jobs again, or merge a fix.
 
-The version comes from the git tags of the app, written in no file:
+## The version of a build
 
-- A commit tagged `podkast-v1.2.3` is version `1.2.3`. A later commit is
-  `1.2.3-4-gabc1234` (4 commits after, then its hash), with `-dirty` when
-  tracked files have changes. Before the first tag: `0.0.0`.
+`mise-tasks/lib/version.sh` reads the version from git. No file holds it.
+
+- A commit tagged `v1.2.3` is version `1.2.3`. A later commit is `1.2.3-4-gabc1234` (4 commits
+  after, then its hash), with `-dirty` when tracked files have changes. Before the first tag:
+  `0.0.0`.
 - The build number (Android's `versionCode`, at most 2 100 000 000) is
-  made from the version: `MAJOR·10⁷ + MINOR·10⁵ + PATCH·10³ + commits since
-  the tag`. `1.2.3` is `10203000`, 4 commits later `10203004`. It grows with
-  every version and every commit, so the phone accepts each build as an
-  update. Limits: minor and patch up to 99, up to 999 commits between two
-  tags. The commits of all the apps count. Before its first tag, an app
-  counts all the commits of the repository: give it a tag before 999.
-- Each app shows its version at the bottom of the settings. Podkast also
-  gives it in the User-Agent (`Podkast/1.2.3`).
+  `MAJOR·10⁷ + MINOR·10⁴ + PATCH·10² + BUILD`. `BUILD` is the number of the run of the release
+  (`1`, then `2` when it runs again), and `99` on a computer.
 
-To publish a release of Podkast (for Meteok: `apps/meteok` and
-`meteok-v1.2.3`):
+  | Build | Number |
+  |---|---|
+  | Release `1.2.3` | `10020301` |
+  | A build of a computer, after `1.2.3` | `10020399` |
+  | Release `1.2.4` | `10020401` |
 
-```bash
-cd apps/podkast
-```
+- The number grows with each release, so the phone accepts each one as an update. Limits: minor up
+  to 999, patch and run up to 99. `mise-tasks/lib/version.test.sh` tests it.
+- Each app shows its version at the bottom of the settings. Podkast also gives it in the
+  User-Agent (`Podkast/1.2.3`).
 
-```bash
-git tag podkast-v1.2.3
-```
+## Build on a computer
 
-```bash
-git push origin podkast-v1.2.3
-```
+`mise run local:deploy-apk` runs in the folder of an app, or in a subfolder: the `mise.toml` of the
+app gives its name and its Android package. It builds for 64-bit ARM phones only (almost all phones
+today): the APK is 24 MB instead of 66 MB. When one phone is ready, it installs the APK as an update.
+It does not install an older build over a newer one. A phone is ready when it is the only one
+connected and it allows USB debugging.
 
-```bash
-mise run local:create-release
-```
+`mise run local:package` builds the APK of each app in `dist/`, as the CI does.
 
-`mise run local:create-release` builds the APK on this computer, so it is
-signed with the same key as the app on the phone, and the phone accepts it
-as an update. It does not install the APK: run `mise run local:deploy-apk`
-for that. It creates the GitHub release `podkast-v1.2.3` with
-`podkast-1.2.3.apk` and the list of the commits of the app folder since the
-previous tag of the app. Use a minor version (`1.3.0`) for features, a
-patch version (`1.2.4`) for fixes.
+The phone accepts an update only with the signature of the installed app. With another signature,
+`local:deploy-apk` and `local:run-profile` stop, and the app keeps its data.
+
+## The old tags
+
+The tags `v1.0.0` to `v1.7.1` and `podkast-v*` are the old releases of Podkast, and `meteok-v*` the
+old releases of Meteok. `v1.110.0` starts the common version: its build number is higher than the
+one of `podkast-v1.10.1`.

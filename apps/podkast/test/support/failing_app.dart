@@ -1,4 +1,4 @@
-/// An app test that fails on purpose. `mise run check` runs it alone: the
+/// An app test that fails on purpose. `mise run local:check` runs it alone: the
 /// run must end with the message of [fail], not hang (see `pumpApp`).
 library;
 
