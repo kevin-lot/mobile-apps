@@ -5,9 +5,8 @@ import 'package:http/http.dart' as http;
 
 import 'source_error.dart';
 
-/// flutter_map shows a transparent tile, and no error, when the server closes
-/// the connection: it would look like dry weather. It knows this problem by
-/// its [http.ClientException], so this client gives another error.
+/// For a closed [http.ClientException], flutter_map shows a transparent tile,
+/// as dry weather, and no error. So this client gives another error.
 class RainTileClient extends http.BaseClient {
   RainTileClient(this._client);
 

@@ -11,9 +11,8 @@ import 'package:latlong2/latlong.dart';
 /// An image with its place: an old image keeps its own one.
 typedef _Placed = ({LatLngBounds bounds, ImageInfo image});
 
-/// An image with as many pixels for each degree (EPSG:4326), in an
-/// [OverlayImageLayer]. [OverlayImage] puts its corners at their place, but it
-/// stretches the pixels between them. This one puts each slice at its place.
+/// An image in EPSG:4326 for an [OverlayImageLayer], each slice at its place.
+/// [OverlayImage] stretches the pixels between the corners.
 class MercatorOverlayImage extends BaseOverlayImage {
   const MercatorOverlayImage({
     super.key,
