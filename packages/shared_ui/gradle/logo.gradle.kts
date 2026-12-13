@@ -4,6 +4,9 @@
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import com.android.ide.common.vectordrawable.Svg2Vector
 
+// The folder of the app: this file runs in its android/app.
+val app = layout.projectDirectory.dir("../..")
+
 abstract class MakeLogoLayers : DefaultTask() {
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.NAME_ONLY)
@@ -27,9 +30,6 @@ abstract class MakeLogoLayers : DefaultTask() {
         }
     }
 }
-
-// The folder of the app: this file runs in its android/app.
-val app = layout.projectDirectory.dir("../..")
 
 extensions.getByType<ApplicationAndroidComponentsExtension>().onVariants { variant ->
     val name = variant.name.replaceFirstChar(Char::uppercase)

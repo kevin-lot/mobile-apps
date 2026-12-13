@@ -10,6 +10,9 @@ import 'package:podkast/src/ui/app_logo.dart';
 import 'package:shared_ui/app_flavor.dart';
 import 'package:shared_ui/logo_layers.dart';
 
+/// The color of the DEV band.
+const _band = Color(0xFFFB8C00);
+
 void main() {
   testWidgets('the microphone has more space at the top', (tester) async {
     final rows = _drawn(await _render(tester, dev: false));
@@ -37,16 +40,15 @@ void main() {
   testWidgets('the dev logo is the official one, smaller, over the DEV band', (
     tester,
   ) async {
-    const band = Color(0xFFFB8C00);
     final official = await _render(tester, dev: false);
     final rows = _drawn(official);
-    expect(official(4, 60), isNot(band));
+    expect(official(4, 60), isNot(_band));
 
     final dev = await _render(tester, dev: true);
     final devRows = _drawn(dev);
-    expect(dev(4, 60), band);
+    expect(dev(4, 60), _band);
     // The letters are holes: the E shows the background.
-    expect(dev(34, 54), isNot(band));
+    expect(dev(34, 54), isNot(_band));
     expect(devRows, isNotEmpty);
     expect(devRows.last, lessThan(47));
     expect(
@@ -103,11 +105,30 @@ List<int> _drawn(Color Function(int x, int y) pixel) => [
       y,
 ];
 
-/// The pixels of the logo, [size] wide: its color at (x, y).
+Future<Color Function(int x, int y)> _pixels(
+  WidgetTester tester,
+  GlobalKey key,
+) async {
+  final bytes = (await tester.runAsync(() async {
+    final boundary =
+        key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    return (await boundary.toImage()).toByteData();
+  }))!;
+  return (int x, int y) {
+    final at = (y * 72 + x) * 4;
+    return Color.fromARGB(
+      bytes.getUint8(at + 3),
+      bytes.getUint8(at),
+      bytes.getUint8(at + 1),
+      bytes.getUint8(at + 2),
+    );
+  };
+}
+
+/// The pixels of the logo, 72 wide: its color at (x, y).
 Future<Color Function(int x, int y)> _render(
   WidgetTester tester, {
   required bool dev,
-  int size = 72,
 }) async {
   final key = GlobalKey();
   await tester.pumpWidget(
@@ -115,28 +136,22 @@ Future<Color Function(int x, int y)> _render(
       home: Center(
         child: RepaintBoundary(
           key: key,
-          child: LogoLayers(dev: dev, label: 'logo', size: size.toDouble()),
+          child: LogoLayers(dev: dev, label: 'logo', size: 72),
         ),
       ),
     ),
   );
-  // The SVGs load out of the fake time of the test.
-  await tester.runAsync(
-    () => Future<void>.delayed(const Duration(milliseconds: 200)),
-  );
-  await tester.pumpAndSettle();
-  final pixels = (await tester.runAsync(() async {
-    final boundary =
-        key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-    return (await boundary.toImage()).toByteData();
-  }))!;
-  return (int x, int y) {
-    final at = (y * size + x) * 4;
-    return Color.fromARGB(
-      pixels.getUint8(at + 3),
-      pixels.getUint8(at),
-      pixels.getUint8(at + 1),
-      pixels.getUint8(at + 2),
+  // The SVGs load out of the fake time of the test, one by one.
+  for (var tries = 0; tries < 100; tries++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
     );
-  };
+    await tester.pumpAndSettle();
+    final pixel = await _pixels(tester, key);
+    final background = pixel(36, 2).a == 1;
+    if (background && _drawn(pixel).isNotEmpty && (pixel(4, 60) == _band) == dev) {
+      return pixel;
+    }
+  }
+  throw TestFailure('A layer of the logo does not show');
 }

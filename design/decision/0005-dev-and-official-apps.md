@@ -27,7 +27,7 @@ Each app has two flavors of Android and Flutter, `dev` and `prod`:
 
 ### The logo has one source
 - Each app has two SVGs, `background.svg` and `foreground.svg`, and the two apps share
-  `dev_band.svg`. The repository has no PNG and no copy of a drawing.
+  `dev_band.svg`. No logo is a PNG, and no drawing has a copy.
 - At each build, Gradle converts the SVGs to the vector format of Android, with the converter of
   the Android tools (`Svg2Vector`).
 - The Flutter code shows the same SVGs, with the package `flutter_svg`.
