@@ -60,8 +60,8 @@ class RainPainter extends CustomPainter {
     required this.format,
     required this.image,
     required this.opacity,
-    this.pixelRatio = 1,
     required this.program,
+    this.pixelRatio = 1,
     this.zone,
   });
 
