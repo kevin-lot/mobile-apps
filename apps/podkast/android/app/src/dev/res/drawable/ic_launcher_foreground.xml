@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The official drawing, smaller, then the DEV band. LogoLayers has the same insets. -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+<!-- The official drawing, smaller, then the DEV band. LogoLayers has the same insets.
+     "stack": by default, the insets of the drawing also make the band smaller. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android"
+    android:paddingMode="stack">
     <item>
         <inset
             android:drawable="@drawable/logo_foreground"
