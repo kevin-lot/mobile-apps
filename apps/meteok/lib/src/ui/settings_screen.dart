@@ -1,4 +1,4 @@
-/// The settings: the keys of Météo-France, and the sources of the data.
+/// The settings: the key of Météo-France, and the sources of the data.
 library;
 
 import 'dart:async';
@@ -8,77 +8,59 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/settings.dart';
 
-import '../keys.dart';
+import '../portal_key.dart';
 import '../providers.dart';
 
-/// The title of the form and of the tile of [key].
-String keyTitle(MeteoFranceKey key) => switch (key) {
-  MeteoFranceKey.portal => 'Météo-France API key',
-};
+/// The title of the form and of the tile of the key.
+const keyTitle = 'Météo-France API key';
 
-/// What [key] is, and where to get it.
-String _keyHelp(MeteoFranceKey key) => switch (key) {
-  MeteoFranceKey.portal =>
-    'Get a free key at portail-api.meteofrance.fr. Subscribe to AROME and '
-        'to AROME-PI first, then make the key: it opens the two. '
-        'It stays on this device.',
-};
-
-/// The form of one key: hidden, saved on the device.
+/// The form of the key: hidden, saved on the device.
 class KeyDialog extends StatefulWidget {
-  const KeyDialog({super.key, required this.keyName, required this.keys});
+  const KeyDialog({super.key, required this.store});
 
-  final MeteoFranceKey keyName;
-
-  final MeteoFranceKeys keys;
+  final PortalKeyStore store;
 
   @override
   State<KeyDialog> createState() => _KeyDialogState();
 }
 
-/// The keys and the sources. The logo of the rain screen opens it.
-class SettingsScreen extends ConsumerWidget {
+/// The key and the sources. The logo of the rain screen opens it.
+class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   static Route<void> route() =>
       MaterialPageRoute(builder: (_) => const SettingsScreen());
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final portal = ref.watch(portalKeyProvider).isNotEmpty;
-    return SettingsPage(
-      app: 'Meteok',
-      children: [
-        const SettingsSection('Online'),
-        _KeyTile(
-          keyName: MeteoFranceKey.portal,
-          subtitle: portal ? 'Set: the rain maps' : 'Not set: no rain maps',
+  Widget build(BuildContext context) => const SettingsPage(
+    app: 'Meteok',
+    children: [
+      SettingsSection('Online'),
+      _KeyTile(),
+      // The Licence Ouverte of the two asks for the source. Plan IGN may use
+      // OpenStreetMap out of France: IGN does not tell.
+      ListTile(
+        leading: Icon(Icons.info_outline),
+        subtitle: Text(
+          'Rain: Météo-France, meteofrance.fr\n'
+          'Map: Plan IGN, cartes.gouv.fr\n'
+          '© OpenStreetMap contributors, openstreetmap.org/copyright',
         ),
-        // The Licence Ouverte of the two asks for the source. Plan IGN may use
-        // OpenStreetMap out of France: IGN does not tell.
-        const ListTile(
-          leading: Icon(Icons.info_outline),
-          subtitle: Text(
-            'Rain: Météo-France, meteofrance.fr\n'
-            'Map: Plan IGN, cartes.gouv.fr\n'
-            '© OpenStreetMap contributors, openstreetmap.org/copyright',
-          ),
-          title: Text('Sources'),
-        ),
-      ],
-    );
-  }
+        title: Text('Sources'),
+      ),
+    ],
+  );
 }
 
 class _KeyDialogState extends State<KeyDialog> {
-  late final _value = TextEditingController(text: widget.keys[widget.keyName]);
+  late final _value = TextEditingController(text: widget.store.key?.value);
 
   var _shown = false;
 
   @override
   Widget build(BuildContext context) => AlertDialog(
     actions: [
-      if (widget.keys[widget.keyName] != null)
+      if (widget.store.key != null)
         TextButton(onPressed: _remove, child: const Text('Remove')),
       TextButton(
         onPressed: () => Navigator.of(context).pop(),
@@ -94,7 +76,11 @@ class _KeyDialogState extends State<KeyDialog> {
         crossAxisAlignment: .stretch,
         mainAxisSize: .min,
         children: [
-          Text(_keyHelp(widget.keyName)),
+          const Text(
+            'Get a free key at portail-api.meteofrance.fr. Subscribe to AROME '
+            'and to AROME-PI first, then make the key: it opens the two. '
+            'It stays on this device.',
+          ),
           const SizedBox(height: 16),
           TextField(
             autocorrect: false,
@@ -108,9 +94,8 @@ class _KeyDialogState extends State<KeyDialog> {
               ),
             ),
             enableSuggestions: false,
-            // An HTTP header refuses the others, and its error shows the key.
             inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp('[!-~]')),
+              FilteringTextInputFormatter.allow(PortalKey.characters),
             ],
             obscureText: !_shown,
             onChanged: (_) => setState(() {}),
@@ -118,7 +103,7 @@ class _KeyDialogState extends State<KeyDialog> {
         ],
       ),
     ),
-    title: Text(keyTitle(widget.keyName)),
+    title: const Text(keyTitle),
   );
 
   @override
@@ -128,34 +113,33 @@ class _KeyDialogState extends State<KeyDialog> {
   }
 
   Future<void> _remove() async {
-    await widget.keys.remove(widget.keyName);
+    await widget.store.remove();
     if (mounted) Navigator.of(context).pop();
   }
 
   Future<void> _save() async {
-    await widget.keys.save(widget.keyName, _value.text);
+    await widget.store.save(_value.text);
     if (mounted) Navigator.of(context).pop();
   }
 }
 
 class _KeyTile extends ConsumerWidget {
-  const _KeyTile({required this.keyName, required this.subtitle});
-
-  final MeteoFranceKey keyName;
-
-  final String subtitle;
+  const _KeyTile();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => ListTile(
     leading: const Icon(Icons.key),
     onTap: () => unawaited(
       showDialog<void>(
-        builder: (_) =>
-            KeyDialog(keyName: keyName, keys: ref.read(keysProvider)),
+        builder: (_) => KeyDialog(store: ref.read(portalKeyStoreProvider)),
         context: context,
       ),
     ),
-    subtitle: Text(subtitle),
-    title: Text(keyTitle(keyName)),
+    subtitle: Text(
+      ref.watch(portalKeyProvider) == null
+          ? 'Not set: no rain maps'
+          : 'Set: the rain maps',
+    ),
+    title: const Text(keyTitle),
   );
 }

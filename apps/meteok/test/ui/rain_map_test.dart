@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:meteok/src/providers.dart';
-import 'package:meteok/src/ui/rain_map.dart';
 
 void main() {
   test('a map that goes does not stop the tiles of the next one', () async {

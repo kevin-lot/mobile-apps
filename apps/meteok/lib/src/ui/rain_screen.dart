@@ -21,6 +21,7 @@ import 'headline_icon.dart';
 import 'rain_icons.dart';
 import 'rain_map.dart';
 import 'rain_parts.dart';
+import 'rain_view.dart';
 import 'rain_words.dart';
 import 'settings_screen.dart';
 
@@ -57,9 +58,6 @@ class RainTimeline extends StatelessWidget {
     words: timelineWords(steps),
   );
 }
-
-/// The views, in the order of the bar at the bottom: from now to later.
-enum _View { now, plus24, plus48 }
 
 /// A view in the bar at the bottom. [NavigationDestination] puts its tooltip
 /// at its own place: this one is at the place of the theme.
@@ -161,17 +159,15 @@ class _Problem extends StatelessWidget {
 class _RainScreenState extends ConsumerState<RainScreen> {
   late final AppLifecycleListener _lifecycle;
 
-  var _view = _View.now;
+  var _view = RainView.now;
 
   Timer? _refresh;
 
   Timer? _tick;
 
   /// The forecast of the view.
-  FutureProvider<Object> get _forecast => switch (_view) {
-    _View.now => rainProvider,
-    _View.plus24 || _View.plus48 => hourlyProvider,
-  };
+  FutureProvider<Object> get _forecast =>
+      _view.period == null ? rainProvider : hourlyProvider;
 
   @override
   Widget build(BuildContext context) {
@@ -186,12 +182,11 @@ class _RainScreenState extends ConsumerState<RainScreen> {
       ),
       bottomNavigationBar: NavigationBar(
         destinations: [
-          _Destination(icon: RainMapTime.now.icon, label: 'Now'),
-          _Destination(icon: RainMapTime.plus24.icon, label: '+24 h'),
-          _Destination(icon: RainMapTime.plus48.icon, label: '+48 h'),
+          for (final view in RainView.values)
+            _Destination(icon: view.icon, label: view.label),
         ],
         onDestinationSelected: (index) =>
-            setState(() => _view = _View.values[index]),
+            setState(() => _view = RainView.values[index]),
         selectedIndex: _view.index,
       ),
       body: SafeArea(
@@ -239,13 +234,20 @@ class _RainScreenState extends ConsumerState<RainScreen> {
   List<Widget> _content(Object? forecast, DateTime now) {
     final place = ref.watch(placeProvider).value;
     final isDay = place == null || sunIsUp(place, now);
-    final graph = switch (forecast) {
-      final RainForecast forecast => _Forecast(
+    final graph = switch ((forecast, _view.period)) {
+      (final RainForecast forecast, _) => _Forecast(
         forecast: forecast,
         now: now,
         sunIsUp: isDay,
       ),
-      final HourlyForecast forecast => _day(forecast, now, sunIsUp: isDay),
+      (final HourlyForecast forecast, final period?) => DayView(
+        day: forecast.day(period, now),
+        now: now,
+        period: period,
+        place: forecast.place,
+        sunIsUp: isDay,
+        updated: forecast.updated,
+      ),
       _ => null,
     };
     if (graph == null) return const [];
@@ -254,14 +256,7 @@ class _RainScreenState extends ConsumerState<RainScreen> {
       // Under the graph, with the place of the forecast.
       if (place != null) ...[
         const SizedBox(height: 24),
-        RainMap(
-          place: place,
-          time: switch (_view) {
-            _View.now => .now,
-            _View.plus24 => .plus24,
-            _View.plus48 => .plus48,
-          },
-        ),
+        RainMap(place: place, view: _view),
       ],
       // Under the map: the map is at the same place in each view.
       if (forecast case RainForecast(flagged: true)) ...[
@@ -273,20 +268,6 @@ class _RainScreenState extends ConsumerState<RainScreen> {
         ),
       ],
     ];
-  }
-
-  Widget _day(HourlyForecast forecast, DateTime now, {required bool sunIsUp}) {
-    final period = _view == _View.plus48
-        ? RainPeriod.plus48
-        : RainPeriod.plus24;
-    return DayView(
-      day: forecast.day(period, now),
-      now: now,
-      period: period,
-      place: forecast.place,
-      sunIsUp: sunIsUp,
-      updated: forecast.updated,
-    );
   }
 
   Future<void> _openSettings() =>

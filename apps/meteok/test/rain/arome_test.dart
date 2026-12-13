@@ -2,11 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:meteok/src/portal_key.dart';
 import 'package:meteok/src/rain/arome.dart';
 
 import '../blank_tiles.dart';
 
 void main() {
+  final key = PortalKey.of('a-key')!;
+
   test('the steps: the quarter of now, 3 before it and 3 after it', () {
     final steps = aromePiSteps(DateTime.utc(2026, 12, 11, 22, 47, 30));
     expect(steps, [
@@ -98,7 +101,7 @@ void main() {
         if (tries == 1) throw http.ClientException('Connection refused');
         return blankRain(request);
       }),
-      key: 'a-key',
+      key: key,
     );
     expect(await client.image(Uri.parse('https://example.com')), isNotEmpty);
     expect(tries, 2);
@@ -115,7 +118,7 @@ void main() {
             headers: {'content-type': 'image/png'},
           ),
         ),
-        key: 'a-key',
+        key: key,
       );
       await expectLater(
         client.image(Uri.parse('https://example.com')),
@@ -133,7 +136,7 @@ void main() {
           headers: {'content-type': 'text/xml'},
         ),
       ),
-      key: 'a-key',
+      key: key,
     );
     await expectLater(
       client.image(Uri.parse('https://example.com')),
@@ -150,7 +153,7 @@ void main() {
     ]) {
       final client = AromeClient(
         MockClient((_) async => http.Response('', status)),
-        key: 'a-key',
+        key: key,
       );
       for (final model in AromeModel.values) {
         expect(await client.refusesKey(model, DateTime(2026)), refused);
@@ -166,7 +169,7 @@ void main() {
           request.url.path.startsWith('/public/aromepi/') ? 200 : 403,
         ),
       ),
-      key: 'a-key',
+      key: key,
     );
     final now = DateTime.utc(2026, 12, 11, 22, 47);
     expect(await client.refusesKey(AromeModel.aromePi, now), isFalse);
