@@ -6,7 +6,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_chrome_cast/flutter_chrome_cast.dart';
 
-import '../playback/playback.dart';
+import '../models/podcast_episode.dart';
 import 'caster.dart';
 
 /// Google Cast through the official SDK (Android only).
@@ -27,7 +27,7 @@ class GoogleCaster extends Caster {
 
   CastTarget? _castingTo;
   Duration? _duration;
-  NowPlaying? _item;
+  PodcastEpisode? _item;
   CastTarget? _pending;
   double? _volume;
 
@@ -47,7 +47,7 @@ class GoogleCaster extends Caster {
   bool get isSupported => true;
 
   @override
-  NowPlaying? get item => _castingTo == null ? null : _item;
+  PodcastEpisode? get item => _castingTo == null ? null : _item;
 
   @override
   Duration get position => _position;
@@ -61,7 +61,11 @@ class GoogleCaster extends Caster {
   static Caster create() => GoogleCaster._();
 
   @override
-  Future<void> cast(CastTarget target, NowPlaying item, Duration from) async {
+  Future<void> cast(
+    CastTarget target,
+    PodcastEpisode item,
+    Duration from,
+  ) async {
     final device = _devices[target.id];
     if (device == null) throw StateError('Unknown speaker ${target.name}');
     if (!canCast(item)) {
@@ -87,7 +91,7 @@ class GoogleCaster extends Caster {
       final loaded = media.mediaStatusStream
           .firstWhere((s) => s?.mediaInformation != null)
           .timeout(_connectTimeout);
-      final NowPlaying(:episode, :podcast) = item;
+      final PodcastEpisode(:episode, :podcast) = item;
       await media.loadMedia(
         GoogleCastMediaInformationAndroid(
           contentId: episode.audioUrl.toString(),

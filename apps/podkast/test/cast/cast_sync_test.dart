@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/cast/cast_sync.dart';
 import 'package:podkast/src/cast/caster.dart';
 import 'package:podkast/src/models/episode.dart';
-import 'package:podkast/src/playback/playback.dart';
+import 'package:podkast/src/models/podcast_episode.dart';
 
 import '../support/fakes.dart';
 
@@ -12,8 +12,7 @@ void main() {
   late FakePlayback playback;
   late CastSync sync;
 
-  NowPlaying item(Episode episode) =>
-      NowPlaying(episode: episode, podcast: dartPodcast);
+  PodcastEpisode item(Episode episode) => PodcastEpisode(dartPodcast, episode);
 
   setUp(() {
     caster = FakeCaster();
@@ -22,8 +21,9 @@ void main() {
   });
   tearDown(() => sync.dispose());
 
-  Duration? savedAt(Episode episode) =>
-      playback.history.progressOf(dartPodcast, episode)?.position;
+  Duration? savedAt(Episode episode) => playback.history
+      .progressOf(PodcastEpisode(dartPodcast, episode))
+      ?.position;
 
   test('saves progress as the speaker plays, and on pause', () async {
     playback.nowPlaying.value = item(nullSafetyEpisode);
@@ -60,8 +60,7 @@ void main() {
   test('an episode ending on the speaker: played, the next one plays '
       'there from where it was', () async {
     await playback.history.record(
-      dartPodcast,
-      olderEpisode,
+      PodcastEpisode(dartPodcast, olderEpisode),
       position: const Duration(minutes: 7),
     );
     playback
@@ -73,7 +72,9 @@ void main() {
     await pumpEventQueue();
 
     expect(
-      playback.history.progressOf(dartPodcast, nullSafetyEpisode)?.isFinished,
+      playback.history
+          .progressOf(PodcastEpisode(dartPodcast, nullSafetyEpisode))
+          ?.isFinished,
       isTrue,
     );
     expect(playback.nowPlaying.value, item(olderEpisode));
@@ -96,9 +97,9 @@ void main() {
   test(
     'a file on the phone next: casting ends, it waits on the phone',
     () async {
-      final local = NowPlaying(
-        episode: localShow.episodes.single,
-        podcast: localShow.podcast,
+      final local = PodcastEpisode(
+        localShow.podcast,
+        localShow.episodes.single,
       );
       playback
         ..nowPlaying.value = item(nullSafetyEpisode)

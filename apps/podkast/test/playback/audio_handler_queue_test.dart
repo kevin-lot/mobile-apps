@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/audio_handler.dart';
 import 'package:podkast/src/playback/audio_player.dart';
 import 'package:podkast/src/playback/next_preloader.dart';
@@ -20,10 +21,10 @@ void main() {
   group('queue', () {
     test('chains the next queued episode when one ends', () async {
       final a = anEpisode('a'), b = anEpisode('b'), c = anEpisode('c');
-      await f.handler.playEpisode(a, podcast);
-      await f.handler.addToQueue(b, podcast);
-      await f.handler.addToQueue(c, podcast);
-      await f.handler.playNext(c, podcast); // Moves c first.
+      await f.handler.playEpisode(PodcastEpisode(podcast, a));
+      await f.handler.addToQueue(PodcastEpisode(podcast, b));
+      await f.handler.addToQueue(PodcastEpisode(podcast, c));
+      await f.handler.playNext(PodcastEpisode(podcast, c)); // Moves c first.
       expect(f.handler.upNext.value.map((i) => i.episode), [c, b]);
 
       f.platform.player.complete();
@@ -40,16 +41,16 @@ void main() {
 
     test('starting an episode takes it out of the queue and puts the '
         'current one first', () async {
-      await f.handler.playEpisode(anEpisode('x'), podcast);
-      await f.handler.addToQueue(anEpisode('a'), podcast);
-      await f.handler.addToQueue(anEpisode('b'), podcast);
+      await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('x')));
+      await f.handler.addToQueue(PodcastEpisode(podcast, anEpisode('a')));
+      await f.handler.addToQueue(PodcastEpisode(podcast, anEpisode('b')));
 
-      await f.handler.playEpisode(anEpisode('b'), podcast);
+      await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('b')));
       expect(f.handler.nowPlaying.value?.episode.guid, 'b');
       expect(f.handler.upNext.value.map((i) => i.episode.guid), ['x', 'a']);
 
       // An episode not in the queue: same, current goes first.
-      await f.handler.playEpisode(anEpisode('z'), podcast);
+      await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('z')));
       expect(f.handler.upNext.value.map((i) => i.episode.guid), [
         'b',
         'x',
@@ -58,49 +59,49 @@ void main() {
     });
 
     test('a finished episode is not requeued when starting another', () async {
-      await f.handler.playEpisode(anEpisode('x'), podcast);
+      await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('x')));
       f.platform.player.complete(); // Empty queue: stops at the end.
       await pumpEventQueue();
 
-      await f.handler.playEpisode(anEpisode('y'), podcast);
+      await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('y')));
       expect(f.handler.upNext.value, isEmpty);
     });
 
     test('an episode marked played in a list is not requeued', () async {
-      await f.handler.playEpisode(anEpisode('x'), podcast);
-      await f.history.markPlayed(podcast, anEpisode('x'));
+      await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('x')));
+      await f.history.markPlayed(PodcastEpisode(podcast, anEpisode('x')));
 
-      await f.handler.playEpisode(anEpisode('y'), podcast);
+      await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('y')));
       expect(f.handler.upNext.value, isEmpty);
     });
 
     test('an episode that failed is not requeued', () async {
-      await f.handler.playEpisode(anEpisode('x'), podcast);
+      await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('x')));
       f.platform.players.last.fail();
       await pumpEventQueue();
 
-      await f.handler.playEpisode(anEpisode('y'), podcast);
+      await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('y')));
       expect(f.handler.upNext.value, isEmpty);
     });
 
     test('an episode at its end is not requeued, also when unplayed', () async {
-      await f.handler.playEpisode(anEpisode('x'), podcast);
-      await f.handler.addToQueue(anEpisode('a'), podcast);
+      await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('x')));
+      await f.handler.addToQueue(PodcastEpisode(podcast, anEpisode('a')));
       // The sleep timer keeps x in the player, at its end.
       f.handler.setSleepTimerToEndOfEpisode();
       f.platform.player.complete();
       await pumpEventQueue();
       // Only the end in the player tells that x needs no resuming.
-      await f.history.markUnplayed(podcast, anEpisode('x'));
+      await f.history.markUnplayed(PodcastEpisode(podcast, anEpisode('x')));
 
-      await f.handler.playEpisode(anEpisode('y'), podcast);
+      await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('y')));
       expect(f.handler.upNext.value.map((i) => i.episode.guid), ['a']);
     });
 
     test('"next" moves on without requeueing the current episode', () async {
-      await f.handler.playEpisode(anEpisode('x'), podcast);
-      await f.handler.addToQueue(anEpisode('a'), podcast);
-      await f.handler.addToQueue(anEpisode('b'), podcast);
+      await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('x')));
+      await f.handler.addToQueue(PodcastEpisode(podcast, anEpisode('a')));
+      await f.handler.addToQueue(PodcastEpisode(podcast, anEpisode('b')));
 
       await f.handler.skipToNext();
       expect(f.handler.nowPlaying.value?.episode.guid, 'a');
@@ -108,9 +109,9 @@ void main() {
     });
 
     test('reorders, removes and clears', () async {
-      await f.handler.playEpisode(anEpisode('x'), podcast);
+      await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('x')));
       for (final id in ['a', 'b', 'c']) {
-        await f.handler.addToQueue(anEpisode(id), podcast);
+        await f.handler.addToQueue(PodcastEpisode(podcast, anEpisode(id)));
       }
       await f.handler.moveInQueue(2, 0);
       expect(f.handler.upNext.value.map((i) => i.episode.guid), [
@@ -125,10 +126,10 @@ void main() {
     });
 
     test('playing from the queue puts the current episode first', () async {
-      await f.handler.playEpisode(anEpisode('a'), podcast);
+      await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
       await f.handler.seek(const Duration(minutes: 7));
       for (final id in ['b', 'c']) {
-        await f.handler.addToQueue(anEpisode(id), podcast);
+        await f.handler.addToQueue(PodcastEpisode(podcast, anEpisode(id)));
       }
 
       await f.handler.playFromQueue(1); // c
@@ -150,12 +151,12 @@ void main() {
     });
 
     test('a finished episode is not put back in the queue', () async {
-      await f.handler.playEpisode(anEpisode('a'), podcast);
-      await f.handler.addToQueue(anEpisode('b'), podcast);
+      await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
+      await f.handler.addToQueue(PodcastEpisode(podcast, anEpisode('b')));
       await f.handler.removeFromQueue(0);
       f.platform.player.complete(); // Ends with an empty queue.
       await pumpEventQueue();
-      await f.handler.addToQueue(anEpisode('b'), podcast);
+      await f.handler.addToQueue(PodcastEpisode(podcast, anEpisode('b')));
 
       await f.handler.playFromQueue(0);
 
@@ -164,17 +165,19 @@ void main() {
     });
 
     test('with nothing in the player, queueing plays directly', () async {
-      await f.handler.addToQueue(anEpisode('a'), podcast);
+      await f.handler.addToQueue(PodcastEpisode(podcast, anEpisode('a')));
       expect(f.handler.nowPlaying.value?.episode.guid, 'a');
       expect(f.handler.upNext.value, isEmpty);
       expect(f.platform.player.loads.single.$1, 'https://example.com/a.mp3');
 
-      await f.handler.playNext(anEpisode('b'), podcast); // Now it queues.
+      await f.handler.playNext(
+        PodcastEpisode(podcast, anEpisode('b')),
+      ); // Now it queues.
       expect(f.handler.upNext.value.map((i) => i.episode.guid), ['b']);
     });
 
     test('the queue empty at the end: the player empties', () async {
-      await f.handler.playEpisode(anEpisode('a'), podcast);
+      await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
       f.platform.player.complete();
       await pumpEventQueue();
       expect(f.handler.nowPlaying.value, isNull);
@@ -185,25 +188,30 @@ void main() {
 
   group('marking the episode in the player as played', () {
     test('playing: the next queued one plays in its place', () async {
-      await f.handler.playEpisode(anEpisode('a'), podcast);
-      await f.handler.playNext(anEpisode('b'), podcast);
+      await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
+      await f.handler.playNext(PodcastEpisode(podcast, anEpisode('b')));
       await f.handler.seek(const Duration(minutes: 3));
 
-      await f.handler.markPlayed(anEpisode('a'), podcast);
+      await f.handler.markPlayed(PodcastEpisode(podcast, anEpisode('a')));
 
       expect(f.handler.nowPlaying.value?.episode.guid, 'b');
       expect(f.handler.status.value.playing, isTrue);
       expect(f.handler.upNext.value, isEmpty);
       // Not undone by the position saved on the way out.
-      expect(f.history.progressOf(podcast, anEpisode('a'))?.isFinished, isTrue);
+      expect(
+        f.history
+            .progressOf(PodcastEpisode(podcast, anEpisode('a')))
+            ?.isFinished,
+        isTrue,
+      );
     });
 
     test('paused: the next one waits, paused', () async {
-      await f.handler.playEpisode(anEpisode('a'), podcast);
-      await f.handler.playNext(anEpisode('b'), podcast);
+      await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
+      await f.handler.playNext(PodcastEpisode(podcast, anEpisode('b')));
       await f.handler.pause();
 
-      await f.handler.markPlayed(anEpisode('a'), podcast);
+      await f.handler.markPlayed(PodcastEpisode(podcast, anEpisode('a')));
 
       expect(f.handler.nowPlaying.value?.episode.guid, 'b');
       expect(f.handler.status.value.playing, isFalse);
@@ -227,25 +235,35 @@ void main() {
         queueStore: queueStore,
       );
       addTearDown(player.dispose);
-      await player.playEpisode(anEpisode('a'), podcast);
+      await player.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
 
-      await player.markPlayed(anEpisode('a'), podcast);
+      await player.markPlayed(PodcastEpisode(podcast, anEpisode('a')));
 
       expect(player.nowPlaying.value, isNull);
       expect(player.status.value.playing, isFalse);
       expect(player.mediaItem.value, isNull);
       expect(queueStore.current, isNull);
-      expect(f.history.progressOf(podcast, anEpisode('a'))?.isFinished, isTrue);
+      expect(
+        f.history
+            .progressOf(PodcastEpisode(podcast, anEpisode('a')))
+            ?.isFinished,
+        isTrue,
+      );
     });
 
     test('another episode: only marked, the player carries on', () async {
-      await f.handler.playEpisode(anEpisode('a'), podcast);
+      await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
 
-      await f.handler.markPlayed(anEpisode('z'), podcast);
+      await f.handler.markPlayed(PodcastEpisode(podcast, anEpisode('z')));
 
       expect(f.handler.nowPlaying.value?.episode.guid, 'a');
       expect(f.handler.status.value.playing, isTrue);
-      expect(f.history.progressOf(podcast, anEpisode('z'))?.isFinished, isTrue);
+      expect(
+        f.history
+            .progressOf(PodcastEpisode(podcast, anEpisode('z')))
+            ?.isFinished,
+        isTrue,
+      );
     });
   });
 
@@ -281,8 +299,8 @@ void main() {
         'file', () async {
       // 30-minute episodes: always in the last hour.
       final (handler, preloader) = preloading(const Duration(hours: 1));
-      await handler.playEpisode(anEpisode('a'), podcast);
-      await handler.addToQueue(anEpisode('b'), podcast);
+      await handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
+      await handler.addToQueue(PodcastEpisode(podcast, anEpisode('b')));
 
       await Future<void>.delayed(const Duration(milliseconds: 400));
       await preloader.pending;
@@ -313,8 +331,8 @@ void main() {
         preloader: preloader,
       );
       addTearDown(handler.dispose);
-      await handler.playEpisode(anEpisode('a'), podcast);
-      await handler.addToQueue(anEpisode('b'), podcast);
+      await handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
+      await handler.addToQueue(PodcastEpisode(podcast, anEpisode('b')));
       await Future<void>.delayed(const Duration(milliseconds: 400));
       expect(preloader.fetching?.episode, anEpisode('b'));
 
@@ -329,8 +347,8 @@ void main() {
 
     test('far from the end, nothing is fetched: it streams', () async {
       final (handler, _) = preloading(const Duration(minutes: 1));
-      await handler.playEpisode(anEpisode('a'), podcast);
-      await handler.addToQueue(anEpisode('b'), podcast);
+      await handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
+      await handler.addToQueue(PodcastEpisode(podcast, anEpisode('b')));
 
       await Future<void>.delayed(const Duration(milliseconds: 400));
       f.platform.players.last.complete();

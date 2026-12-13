@@ -28,8 +28,7 @@ import 'src/library/subscriptions.dart';
 import 'src/library/trending_store.dart';
 import 'src/local/local_library.dart';
 import 'src/local/local_scanner.dart';
-import 'src/models/episode.dart';
-import 'src/models/podcast.dart';
+import 'src/models/podcast_episode.dart';
 import 'src/playback/audio_handler.dart';
 import 'src/playback/listening_history.dart';
 import 'src/playback/next_preloader.dart';
@@ -79,8 +78,8 @@ Future<void> main() async {
   // The archive saves covers here, and the scan reads them.
   final covers = '${support.path}/covers';
   // Downloaded episodes play from their file, so they work offline.
-  Uri audioUriFor(Podcast podcast, Episode episode) =>
-      downloads.localFileFor(podcast, episode) ?? episode.audioUrl;
+  Uri audioUriFor(PodcastEpisode item) =>
+      downloads.localFileFor(item) ?? item.episode.audioUrl;
   final playback = await initPlayback(
     audioUriFor: audioUriFor,
     history: history,

@@ -4,6 +4,7 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../models/podcast_episode.dart';
 import '../../playback/playback.dart';
 import '../../providers/services.dart';
 import '../../providers/state.dart';
@@ -56,7 +57,7 @@ class SidePlayer extends ConsumerWidget {
 class _Column extends StatelessWidget {
   const _Column({required this.nowPlaying, required this.playback});
 
-  final NowPlaying? nowPlaying;
+  final PodcastEpisode? nowPlaying;
   final Playback playback;
 
   @override

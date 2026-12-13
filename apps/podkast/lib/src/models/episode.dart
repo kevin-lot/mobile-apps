@@ -1,9 +1,5 @@
 import 'chapter.dart';
 
-/// The key of an episode across tables (progress, downloads, episodes):
-/// its feed and its identifier within the feed.
-String episodeKey(Uri feedUrl, String guid) => '$feedUrl#$guid';
-
 Uri? _uri(Object? value) => value is String ? Uri.tryParse(value) : null;
 
 /// A single podcast episode, read from an RSS `<item>`.

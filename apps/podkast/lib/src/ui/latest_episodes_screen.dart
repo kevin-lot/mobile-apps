@@ -52,8 +52,7 @@ class LatestEpisodesScreen extends ConsumerWidget {
                   child: PodcastColors(
                     podcast: items[i].podcast,
                     child: EpisodeTile(
-                      episode: items[i].episode,
-                      podcast: items[i].podcast,
+                      item: items[i],
                       readOnly: false,
                       showPodcast: true,
                     ),

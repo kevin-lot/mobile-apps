@@ -16,6 +16,7 @@ import '../../providers/services.dart';
 import '../../providers/state.dart';
 import '../formatting.dart';
 import '../library_screen.dart' show folderName;
+import '../messages.dart';
 import '../progress_play_button.dart';
 
 /// "Save to phone": after a confirmation, copies the missing episodes into
@@ -31,20 +32,14 @@ Future<void> saveToDevice(
   if (library.access != LocalAccess.granted) await library.requestAccess();
   final root = library.folder;
   if (library.access != LocalAccess.granted || root == null) {
-    messenger.showSnackBar(
-      const SnackBar(
-        content: Text('Allow access to audio files to save to the device.'),
-      ),
-    );
+    messenger.say('Allow access to audio files to save to the device.');
     return;
   }
   final where =
       '${folderName(root)}/${PodcastArchive.safeFileName(podcast.title)}';
   final missing = PodcastArchive.missing(root, podcast, episodes);
   if (missing.isEmpty) {
-    messenger.showSnackBar(
-      SnackBar(content: Text('Every episode is already in $where.')),
-    );
+    messenger.say('Every episode is already in $where.');
     return;
   }
 
@@ -67,7 +62,7 @@ Future<void> saveToDevice(
       .read(archiveProvider)
       .save(podcast, episodes, root: root);
   unawaited(library.rescan());
-  messenger.showSnackBar(SnackBar(content: Text(_outcome(job, where))));
+  messenger.say(_outcome(job, where));
 }
 
 String _episodes(int n) => n == 1 ? '1 episode' : '$n episodes';

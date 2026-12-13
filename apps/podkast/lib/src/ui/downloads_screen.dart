@@ -90,8 +90,8 @@ class DownloadsScreen extends ConsumerWidget {
       context: context,
     );
     if (confirmed != true) return;
-    for (final item in items) {
-      await downloads.delete(item.podcast, item.episode);
+    for (final DownloadInfo(:item) in items) {
+      await downloads.delete(item);
     }
   }
 }
@@ -104,7 +104,7 @@ class _DownloadTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final playback = ref.watch(playbackProvider);
-    final DownloadInfo(:podcast, :episode) = info;
+    final item = info.item;
     final detail = switch (info.status) {
       DownloadStatus.done => formatBytes(info.totalBytes ?? info.receivedBytes),
       DownloadStatus.downloading => switch (info.progress) {
@@ -115,27 +115,31 @@ class _DownloadTile extends ConsumerWidget {
     };
 
     return ListTile(
-      leading: Artwork(size: 48, url: episode.imageUrl ?? podcast.artworkUrl),
+      leading: Artwork(size: 48, url: item.artworkUrl),
       onTap: info.isDone
           ? () {
-              playback.playEpisode(episode, podcast);
+              playback.playEpisode(item);
               Navigator.of(context).push(PlayerScreen.route(context));
             }
           : null,
       subtitle: Text(
-        '${podcast.title} · $detail',
+        '${item.podcast.title} · $detail',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: info.status == DownloadStatus.failed
             ? TextStyle(color: Theme.of(context).colorScheme.error)
             : null,
       ),
-      title: Text(episode.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+      title: Text(
+        item.episode.title,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
       trailing: IconButton(
         icon: Icon(
           info.isDownloading ? Icons.cancel_outlined : Icons.delete_outline,
         ),
-        onPressed: () => ref.read(downloadsProvider).delete(podcast, episode),
+        onPressed: () => ref.read(downloadsProvider).delete(item),
         tooltip: info.isDownloading ? 'Cancel download' : 'Delete download',
       ),
     );

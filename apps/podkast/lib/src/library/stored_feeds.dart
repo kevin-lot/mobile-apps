@@ -11,6 +11,7 @@ import '../db/database.dart';
 import '../models/chapter.dart';
 import '../models/episode.dart';
 import '../models/podcast.dart';
+import '../models/podcast_episode.dart';
 import '../playback/listening_history.dart' show minResumePosition;
 import 'podcast_stats.dart';
 
@@ -71,7 +72,7 @@ class StoredFeeds {
     chaptersUrl: Value(episode.chaptersUrl?.toString()),
     description: Value(episode.description),
     durationMs: Value(episode.duration?.inMilliseconds),
-    episodeKey: episodeKey(feedUrl, episode.guid),
+    episodeKey: EpisodeKey(feedUrl, episode.guid),
     feedOrder: order,
     feedUrl: feedUrl.toString(),
     firstSeenAt: firstSeenAt,
@@ -117,8 +118,8 @@ class StoredFeeds {
 
   /// The stored episodes of [keys], with their podcasts, by key; keys
   /// without a row are left out.
-  Future<Map<String, ({Podcast podcast, Episode episode})>> itemsOf(
-    Iterable<String> keys,
+  Future<Map<EpisodeKey, PodcastEpisode>> itemsOf(
+    Iterable<EpisodeKey> keys,
   ) async {
     final wanted = keys.toSet().toList();
     if (wanted.isEmpty) return {};
@@ -127,18 +128,23 @@ class StoredFeeds {
             .get();
     return {
       for (final row in rows)
-        row.readTable(_db.episodes).episodeKey: _itemOf(row),
+        EpisodeKey.stored(row.readTable(_db.episodes).episodeKey): _itemOf(row),
     };
   }
 
-  /// Stores [episode] of [podcast] unless it's stored already, before the
+  /// Stores the episode of [item] unless it's stored already, before the
   /// queue, the player or a download points at it.
-  Future<void> keep(Podcast podcast, Episode episode) async {
-    await keepPodcast(podcast);
+  Future<void> keep(PodcastEpisode item) async {
+    await keepPodcast(item.podcast);
     await _db
         .into(_db.episodes)
         .insert(
-          rowOf(podcast.feedUrl, episode, 0, firstSeenAt: DateTime.now()),
+          rowOf(
+            item.podcast.feedUrl,
+            item.episode,
+            0,
+            firstSeenAt: DateTime.now(),
+          ),
           mode: InsertMode.insertOrIgnore,
         );
   }
@@ -241,9 +247,7 @@ class StoredFeeds {
 
   /// The latest episodes of the subscriptions, newest first, live: the
   /// "Latest episodes" list. Episodes gone from their feed are left out.
-  Stream<List<({Podcast podcast, Episode episode})>> watchLatest({
-    int limit = 100,
-  }) {
+  Stream<List<PodcastEpisode>> watchLatest({int limit = 100}) {
     final subscribed = _db.selectOnly(_db.subscriptions)
       ..addColumns([_db.subscriptions.feedUrl]);
     final query = _joinPodcasts()
@@ -372,9 +376,9 @@ class StoredFeeds {
         );
       });
 
-  ({Podcast podcast, Episode episode}) _itemOf(TypedResult row) => (
-    podcast: podcastOf(row.readTable(_db.podcasts)),
-    episode: episodeOf(row.readTable(_db.episodes)),
+  PodcastEpisode _itemOf(TypedResult row) => PodcastEpisode(
+    podcastOf(row.readTable(_db.podcasts)),
+    episodeOf(row.readTable(_db.episodes)),
   );
 
   /// Each episode with its podcast.

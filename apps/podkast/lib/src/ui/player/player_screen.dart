@@ -7,6 +7,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../models/podcast_episode.dart';
 import '../../playback/playback.dart';
 import '../../providers/services.dart';
 import '../../providers/state.dart';
@@ -181,7 +182,7 @@ class _PlayerControls extends ConsumerWidget {
   /// bar with its times, and the buttons. Also under the last row.
   static const gap = 24.0;
 
-  final NowPlaying nowPlaying;
+  final PodcastEpisode nowPlaying;
   final Playback playback;
   final bool withTitles;
 
@@ -239,7 +240,7 @@ class _PlayerControls extends ConsumerWidget {
 
 class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   /// The last episode shown: it stays while the player closes at the end.
-  NowPlaying? _shown;
+  PodcastEpisode? _shown;
 
   @override
   Widget build(BuildContext context) {
@@ -410,7 +411,7 @@ class _Titles extends StatelessWidget {
   const _Titles({required this.nowPlaying, this.compact = false});
 
   final bool compact;
-  final NowPlaying nowPlaying;
+  final PodcastEpisode nowPlaying;
 
   @override
   Widget build(BuildContext context) {

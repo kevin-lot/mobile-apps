@@ -144,8 +144,8 @@ Future<TestApp> pumpApp(
   );
   final speaker = caster ?? NoCaster();
   final chapters = PlayerChapters(
-    audioUriFor: (podcast, episode) =>
-        downloads.localFileFor(podcast, episode) ?? episode.audioUrl,
+    audioUriFor: (item) =>
+        downloads.localFileFor(item) ?? item.episode.audioUrl,
     db: db,
     fetcher: chaptersFetcher ?? FakeChaptersFetcher(),
   )..follow(playback.nowPlaying, caster: speaker);

@@ -2,15 +2,16 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../models/podcast_episode.dart';
 import '../playback/playback.dart';
 
 /// Whether [item] can be cast: online episodes only.
-bool canCast(NowPlaying item) => !item.episode.audioUrl.isScheme('file');
+bool canCast(PodcastEpisode item) => !item.episode.audioUrl.isScheme('file');
 
 /// Sends the current episode to a Cast speaker and controls it there. The
 /// speaker fetches the audio, so files on the phone cannot be cast.
 abstract class Caster extends ChangeNotifier implements RemoteVolume {
-  final _finished = StreamController<NowPlaying>.broadcast();
+  final _finished = StreamController<PodcastEpisode>.broadcast();
 
   /// The speaker playing, if casting.
   CastTarget? get castingTo;
@@ -26,7 +27,7 @@ abstract class Caster extends ChangeNotifier implements RemoteVolume {
   bool get isSupported;
 
   /// The episode on the speaker, while casting.
-  NowPlaying? get item;
+  PodcastEpisode? get item;
 
   Duration get position;
 
@@ -38,13 +39,13 @@ abstract class Caster extends ChangeNotifier implements RemoteVolume {
   double? get volume;
 
   /// Each episode that played to its end on the speaker.
-  Stream<NowPlaying> get finished => _finished.stream;
+  Stream<PodcastEpisode> get finished => _finished.stream;
 
   bool get isCasting => castingTo != null;
 
   /// Plays [item] on [target] from [from]; throws if the speaker can't be
   /// reached or doesn't take the episode.
-  Future<void> cast(CastTarget target, NowPlaying item, Duration from);
+  Future<void> cast(CastTarget target, PodcastEpisode item, Duration from);
 
   Future<void> pause();
 
@@ -78,7 +79,7 @@ abstract class Caster extends ChangeNotifier implements RemoteVolume {
 
   /// For implementations: [item] ended on the speaker.
   @protected
-  void reportFinished(NowPlaying item) => _finished.add(item);
+  void reportFinished(PodcastEpisode item) => _finished.add(item);
 }
 
 /// A speaker (or TV) that can play an episode: Google Cast devices.
@@ -115,7 +116,7 @@ class NoCaster extends Caster {
   bool get isSupported => false;
 
   @override
-  NowPlaying? get item => null;
+  PodcastEpisode? get item => null;
 
   @override
   Duration get position => Duration.zero;
@@ -127,7 +128,11 @@ class NoCaster extends Caster {
   double? get volume => null;
 
   @override
-  Future<void> cast(CastTarget target, NowPlaying item, Duration from) async {}
+  Future<void> cast(
+    CastTarget target,
+    PodcastEpisode item,
+    Duration from,
+  ) async {}
 
   @override
   Future<void> pause() async {}

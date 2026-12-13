@@ -8,6 +8,7 @@ import 'package:just_audio_platform_interface/just_audio_platform_interface.dart
 import 'package:podkast/src/library/settings.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
+import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/audio_handler.dart';
 import 'package:podkast/src/playback/audio_player.dart';
 import 'package:podkast/src/playback/listening_history.dart';
@@ -62,7 +63,7 @@ class HandlerFixture {
   late PodcastSoundStore sounds;
   late InMemoryProgressStore store;
 
-  String key(Episode episode) => ListeningHistory.keyFor(podcast, episode);
+  String key(Episode episode) => PodcastEpisode(podcast, episode).key;
 
   /// A player that leaves interruptions and the audio session alone.
   AudioPlayer newPlayer() => createAudioPlayer(

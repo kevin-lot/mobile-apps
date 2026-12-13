@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
-import 'package:podkast/src/playback/playback.dart';
+import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ui/player/queue_screen.dart';
 
@@ -11,18 +11,18 @@ import '../support/fakes.dart';
 
 void main() {
   testWidgets('each queued episode in its own podcast colours', (tester) async {
-    NowPlaying item(String show, String title) {
+    PodcastEpisode item(String show, String title) {
       final podcast = Podcast(
         feedUrl: Uri.parse('https://example.com/$show.xml'),
         title: show,
       );
-      return NowPlaying(
-        episode: Episode(
+      return PodcastEpisode(
+        podcast,
+        Episode(
           audioUrl: Uri.parse('https://example.com/$title.mp3'),
           guid: title,
           title: title,
         ),
-        podcast: podcast,
       );
     }
 
@@ -67,15 +67,15 @@ void main() {
   });
 
   testWidgets('no title bar: "Clear" on the line of "Up next"', (tester) async {
-    NowPlaying item(String title) => NowPlaying(
-      episode: Episode(
+    PodcastEpisode item(String title) => PodcastEpisode(
+      Podcast(
+        feedUrl: Uri.parse('https://example.com/alpha.xml'),
+        title: 'Alpha',
+      ),
+      Episode(
         audioUrl: Uri.parse('https://example.com/$title.mp3'),
         guid: title,
         title: title,
-      ),
-      podcast: Podcast(
-        feedUrl: Uri.parse('https://example.com/alpha.xml'),
-        title: 'Alpha',
       ),
     );
     final playback = FakePlayback()
@@ -112,15 +112,15 @@ void main() {
   });
 
   group('rows that fold and unfold', () {
-    NowPlaying item(String title) => NowPlaying(
-      episode: Episode(
+    PodcastEpisode item(String title) => PodcastEpisode(
+      Podcast(
+        feedUrl: Uri.parse('https://example.com/alpha.xml'),
+        title: 'Alpha',
+      ),
+      Episode(
         audioUrl: Uri.parse('https://example.com/$title.mp3'),
         guid: title,
         title: title,
-      ),
-      podcast: Podcast(
-        feedUrl: Uri.parse('https://example.com/alpha.xml'),
-        title: 'Alpha',
       ),
     );
 

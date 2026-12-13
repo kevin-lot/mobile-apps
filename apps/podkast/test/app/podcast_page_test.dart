@@ -5,6 +5,8 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/models/podcast.dart';
+import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/listening_history.dart';
 import 'package:podkast/src/ratings/apple_ratings.dart';
 import 'package:podkast/src/ui/formatting.dart';
@@ -37,7 +39,8 @@ void main() {
   testWidgets('podcast page sums up the listening', (tester) async {
     final app = await pumpApp(
       tester,
-      seedProgress: (history) => history.markPlayed(dartPodcast, olderEpisode),
+      seedProgress: (history) =>
+          history.markPlayed(PodcastEpisode(dartPodcast, olderEpisode)),
     );
     final playback = app.playback;
     final history = playback.history;
@@ -48,10 +51,39 @@ void main() {
     expect(find.text('Since 2026'), findsOneWidget);
 
     // Live: finishing the other one.
-    await history.markPlayed(dartPodcast, nullSafetyEpisode);
+    await history.markPlayed(PodcastEpisode(dartPodcast, nullSafetyEpisode));
     await tester.pumpAndSettle();
     expect(find.textContaining('All 2 played'), findsOneWidget);
     expect(find.textContaining('left'), findsNothing);
+  });
+
+  testWidgets('an episode of another feed, with the same guid, plays: no row '
+      'is the one in the player', (tester) async {
+    final app = await pumpApp(tester);
+    await openDartWeekly(tester);
+    final row = find.widgetWithText(ListTile, olderEpisode.title);
+    bool inPlayer() => tester.widget<ListTile>(row).selected;
+
+    final other = Podcast(
+      feedUrl: Uri.parse('https://example.com/other'),
+      title: 'Other',
+    );
+    app.playback.nowPlaying.value = PodcastEpisode(other, olderEpisode);
+    await tester.pumpAndSettle();
+    expect(inPlayer(), isFalse);
+    final menu = find.descendant(of: row, matching: find.byTooltip('More'));
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    expect(find.text('Play next'), findsOneWidget);
+    await tester.tapAt(Offset.zero); // Closes the menu.
+    await tester.pumpAndSettle();
+
+    app.playback.nowPlaying.value = PodcastEpisode(dartPodcast, olderEpisode);
+    await tester.pumpAndSettle();
+    expect(inPlayer(), isTrue);
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    expect(find.text('Play next'), findsNothing);
   });
 
   testWidgets("podcast page shows the feed's and the audio's servers", (
@@ -84,8 +116,7 @@ void main() {
   testWidgets('episode list shows saved progress', (tester) async {
     final history = ListeningHistory(InMemoryProgressStore());
     await history.record(
-      dartPodcast,
-      nullSafetyEpisode,
+      PodcastEpisode(dartPodcast, nullSafetyEpisode),
       position: const Duration(minutes: 30),
     );
     await pumpApp(tester, history: history);
@@ -111,8 +142,7 @@ void main() {
 
     // Finishing it (e.g. from the player) updates the list live.
     await history.record(
-      dartPodcast,
-      nullSafetyEpisode,
+      PodcastEpisode(dartPodcast, nullSafetyEpisode),
       completed: true,
       position: const Duration(minutes: 42),
     );
@@ -157,8 +187,7 @@ void main() {
 
     // What the player saves at start, then every 5 s.
     await history.record(
-      dartPodcast,
-      nullSafetyEpisode,
+      PodcastEpisode(dartPodcast, nullSafetyEpisode),
       position: const Duration(minutes: 21),
     );
     await tester.pump();
@@ -171,8 +200,7 @@ void main() {
     final history = ListeningHistory(InMemoryProgressStore());
     // Barely started: not "in progress", but the real length is known.
     await history.record(
-      dartPodcast,
-      nullSafetyEpisode,
+      PodcastEpisode(dartPodcast, nullSafetyEpisode),
       duration: const Duration(minutes: 50),
       position: const Duration(seconds: 2),
     );
@@ -252,9 +280,9 @@ void main() {
         guid: '2',
         title: 'Third',
       );
-      await playback.playEpisode(third, dartPodcast);
-      await playback.addToQueue(olderEpisode, dartPodcast);
-      await playback.playNext(nullSafetyEpisode, dartPodcast);
+      await playback.playEpisode(PodcastEpisode(dartPodcast, third));
+      await playback.addToQueue(PodcastEpisode(dartPodcast, olderEpisode));
+      await playback.playNext(PodcastEpisode(dartPodcast, nullSafetyEpisode));
       await tester.pumpAndSettle();
 
       expect(find.byTooltip('In queue (#1)'), findsOneWidget);
@@ -346,13 +374,17 @@ void main() {
 
     await menu('Mark as played');
     expect(
-      playback.history.progressOf(dartPodcast, olderEpisode)?.isFinished,
+      playback.history
+          .progressOf(PodcastEpisode(dartPodcast, olderEpisode))
+          ?.isFinished,
       isTrue,
     );
     expect(find.text('13 Nov 2026 · Played'), findsOneWidget);
 
     await menu('Mark as unplayed');
-    final progress = playback.history.progressOf(dartPodcast, olderEpisode)!;
+    final progress = playback.history.progressOf(
+      PodcastEpisode(dartPodcast, olderEpisode),
+    )!;
     expect(progress.isFinished, isFalse);
     expect(progress.position, Duration.zero);
     expect(find.text('13 Nov 2026 · 38 min'), findsOneWidget);

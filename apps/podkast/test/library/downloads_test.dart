@@ -10,6 +10,7 @@ import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/downloads.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
+import 'package:podkast/src/models/podcast_episode.dart';
 
 import '../support/fake_storage.dart';
 
@@ -82,7 +83,7 @@ void main() {
     ];
 
     final all = Future.wait([
-      for (final e in episodes) downloads.download(_show, e),
+      for (final e in episodes) downloads.download(PodcastEpisode(_show, e)),
     ]);
     await pumpEventQueue();
     expect(requests, DownloadManager.maxConcurrent);
@@ -119,8 +120,8 @@ void main() {
       title: 'Episode 2',
     );
 
-    final first = downloads.download(_show, _episode);
-    final other = downloads.download(_show, second);
+    final first = downloads.download(PodcastEpisode(_show, _episode));
+    final other = downloads.download(PodcastEpisode(_show, second));
     await pumpEventQueue();
     expect(keepAlive.calls, ['hold 1', 'hold 2']);
 
@@ -131,11 +132,13 @@ void main() {
     // A failed download releases it too.
     keepAlive.calls.clear();
     await failing.download(
-      _show,
-      Episode(
-        audioUrl: Uri.parse('https://cdn.example.com/3.mp3'),
-        guid: 'ep-3',
-        title: 'Episode 3',
+      PodcastEpisode(
+        _show,
+        Episode(
+          audioUrl: Uri.parse('https://cdn.example.com/3.mp3'),
+          guid: 'ep-3',
+          title: 'Episode 3',
+        ),
       ),
     );
     expect(keepAlive.calls, ['hold 1', 'release']);
@@ -152,7 +155,7 @@ void main() {
     );
 
     downloads.keepAliveFor('save', 5);
-    final running = downloads.download(_show, _episode);
+    final running = downloads.download(PodcastEpisode(_show, _episode));
     await pumpEventQueue();
     downloads.keepAliveFor('save', 0);
     gate.complete();
@@ -163,14 +166,16 @@ void main() {
 
   test('downloads to a file and reports it as playable offline', () async {
     final downloads = manager(server());
-    expect(downloads.localFileFor(_show, _episode), isNull);
+    expect(downloads.localFileFor(PodcastEpisode(_show, _episode)), isNull);
 
-    await downloads.download(_show, _episode);
+    await downloads.download(PodcastEpisode(_show, _episode));
 
-    final info = downloads.infoFor(_show, _episode)!;
+    final info = downloads.infoFor(PodcastEpisode(_show, _episode))!;
     expect(info.isDone, isTrue);
     expect(info.progress, 1);
-    final file = File.fromUri(downloads.localFileFor(_show, _episode)!);
+    final file = File.fromUri(
+      downloads.localFileFor(PodcastEpisode(_show, _episode))!,
+    );
     expect(file.readAsBytesSync(), _bytes);
     // Extension kept (lower-cased), no leftover partial file.
     expect(file.path, endsWith('.mp3'));
@@ -179,13 +184,19 @@ void main() {
     // Survives a restart.
     final restarted = manager(server());
     await restarted.load();
-    expect(restarted.localFileFor(_show, _episode), Uri.file(file.path));
+    expect(
+      restarted.localFileFor(PodcastEpisode(_show, _episode)),
+      Uri.file(file.path),
+    );
   });
 
   test('marks HTTP errors as failed and allows a retry', () async {
     final downloads = manager(server(status: 404));
-    await downloads.download(_show, _episode);
-    expect(downloads.infoFor(_show, _episode)!.status, DownloadStatus.failed);
+    await downloads.download(PodcastEpisode(_show, _episode));
+    expect(
+      downloads.infoFor(PodcastEpisode(_show, _episode))!.status,
+      DownloadStatus.failed,
+    );
     expect(dir.listSync(), isEmpty);
   });
 
@@ -195,9 +206,12 @@ void main() {
           http.StreamedResponse(Stream.value(_bytes), 200, contentLength: 10),
     );
     final downloads = manager(liar);
-    await downloads.download(_show, _episode);
+    await downloads.download(PodcastEpisode(_show, _episode));
 
-    expect(downloads.infoFor(_show, _episode)!.status, DownloadStatus.failed);
+    expect(
+      downloads.infoFor(PodcastEpisode(_show, _episode))!.status,
+      DownloadStatus.failed,
+    );
     expect(dir.listSync(), isEmpty);
   });
 
@@ -205,26 +219,29 @@ void main() {
     final gate = Completer<void>();
     final downloads = manager(server(gate: gate));
 
-    final running = downloads.download(_show, _episode);
+    final running = downloads.download(PodcastEpisode(_show, _episode));
     await pumpEventQueue();
-    expect(downloads.infoFor(_show, _episode)!.isDownloading, isTrue);
+    expect(
+      downloads.infoFor(PodcastEpisode(_show, _episode))!.isDownloading,
+      isTrue,
+    );
 
-    await downloads.cancel(_show, _episode);
+    await downloads.cancel(PodcastEpisode(_show, _episode));
     gate.complete();
     await running;
 
-    expect(downloads.infoFor(_show, _episode), isNull);
+    expect(downloads.infoFor(PodcastEpisode(_show, _episode)), isNull);
     expect(dir.listSync(), isEmpty);
     expect(await db.select(db.downloads).get(), isEmpty);
   });
 
   test('delete removes the file and the record', () async {
     final downloads = manager(server());
-    await downloads.download(_show, _episode);
+    await downloads.download(PodcastEpisode(_show, _episode));
 
-    await downloads.delete(_show, _episode);
+    await downloads.delete(PodcastEpisode(_show, _episode));
 
-    expect(downloads.localFileFor(_show, _episode), isNull);
+    expect(downloads.localFileFor(PodcastEpisode(_show, _episode)), isNull);
     expect(dir.listSync(), isEmpty);
     expect(await db.select(db.downloads).get(), isEmpty);
   });
@@ -234,21 +251,26 @@ void main() {
     () async {
       final gate = Completer<void>();
       final first = manager(server(gate: gate));
-      unawaited(first.download(_show, _episode)); // App "closes" mid-download.
+      unawaited(
+        first.download(PodcastEpisode(_show, _episode)),
+      ); // App "closes" mid-download.
       await pumpEventQueue();
 
       final afterCrash = manager(server());
       await afterCrash.load();
       expect(
-        afterCrash.infoFor(_show, _episode)!.status,
+        afterCrash.infoFor(PodcastEpisode(_show, _episode))!.status,
         DownloadStatus.failed,
       );
 
-      await afterCrash.download(_show, _episode); // Retry works.
-      File.fromUri(afterCrash.localFileFor(_show, _episode)!).deleteSync();
+      await afterCrash.download(
+        PodcastEpisode(_show, _episode),
+      ); // Retry works.
+      File.fromUri(afterCrash.localFileFor(PodcastEpisode(_show, _episode))!)
+          .deleteSync();
       final again = manager(server());
       await again.load();
-      expect(again.infoFor(_show, _episode), isNull);
+      expect(again.infoFor(PodcastEpisode(_show, _episode)), isNull);
       // `first` stays stuck on the gate: a crashed app never resumes.
     },
   );
@@ -270,23 +292,23 @@ void main() {
       directory: dir.path,
       httpClient: server(),
     );
-    await downloads.download(_show, ep('a'));
-    await downloads.download(_show, ep('b'));
-    await downloads.download(other, ep('c'));
+    await downloads.download(PodcastEpisode(_show, ep('a')));
+    await downloads.download(PodcastEpisode(_show, ep('b')));
+    await downloads.download(PodcastEpisode(other, ep('c')));
 
-    expect(downloads.all.map((d) => d.episode.guid), ['c', 'b', 'a']);
+    expect(downloads.all.map((d) => d.item.episode.guid), ['c', 'b', 'a']);
     expect(downloads.forPodcast(_show.feedUrl), hasLength(2));
     expect(downloads.totalBytesOnDisk, 3 * _bytes.length);
 
     // Podcast and episode details survive a restart.
     final restarted = manager(server());
     await restarted.load();
-    expect(restarted.all.first.podcast.title, 'Other');
-    expect(restarted.all.first.episode.title, 'Episode c');
+    expect(restarted.all.first.item.podcast.title, 'Other');
+    expect(restarted.all.first.item.episode.title, 'Episode c');
 
     await downloads.deleteAllFor(_show.feedUrl);
     expect(downloads.forPodcast(_show.feedUrl), isEmpty);
-    expect(downloads.all.single.episode.guid, 'c');
+    expect(downloads.all.single.item.episode.guid, 'c');
     expect(dir.listSync().whereType<File>(), hasLength(1));
   });
 

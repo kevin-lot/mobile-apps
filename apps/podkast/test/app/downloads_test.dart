@@ -10,6 +10,7 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/library/downloads.dart';
 import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/progress_play_button.dart';
@@ -49,7 +50,7 @@ void main() {
       await tester.runAsync(() async {
         unawaited(
           downloads
-              .download(dartPodcast, episode)
+              .download(PodcastEpisode(dartPodcast, episode))
               .whenComplete(() => finished = true),
         );
       });
@@ -70,13 +71,19 @@ void main() {
 
       // Started in real time (file I/O), not awaited: it ends with the body.
       await tester.runAsync(() async {
-        unawaited(app.downloads.download(dartPodcast, nullSafetyEpisode));
+        unawaited(
+          app.downloads.download(
+            PodcastEpisode(dartPodcast, nullSafetyEpisode),
+          ),
+        );
       });
       await tester.runAsync(() async => body.add(List.filled(1024, 7)));
       await settleIo(
         tester,
         () =>
-            (app.downloads.infoFor(dartPodcast, nullSafetyEpisode)?.progress ??
+            (app.downloads
+                    .infoFor(PodcastEpisode(dartPodcast, nullSafetyEpisode))
+                    ?.progress ??
                 0) >
             0,
       );
@@ -97,7 +104,9 @@ void main() {
       await settleIo(
         tester,
         () =>
-            app.downloads.infoFor(dartPodcast, nullSafetyEpisode)?.isDone ??
+            app.downloads
+                .infoFor(PodcastEpisode(dartPodcast, nullSafetyEpisode))
+                ?.isDone ??
             false,
       );
       expect(find.byIcon(Icons.download_done), findsOneWidget);

@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/layout.dart';
 
-import '../../playback/playback.dart';
+import '../../models/podcast_episode.dart';
 import '../../providers/services.dart';
 import '../../providers/state.dart';
 import '../artwork.dart';
@@ -107,7 +107,7 @@ class _Swap extends StatelessWidget {
   final Widget child;
 
   /// The episode shown; null: nothing.
-  final NowPlaying? id;
+  final PodcastEpisode? id;
 
   @override
   Widget build(BuildContext context) => ClipRect(

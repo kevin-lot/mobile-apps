@@ -6,10 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../db/database.dart' show DownloadStatus;
 import '../../library/downloads.dart';
-import '../../models/episode.dart';
-import '../../models/podcast.dart';
+import '../../models/podcast_episode.dart';
 import '../../playback/listening_history.dart';
-import '../../playback/playback.dart';
 import '../../providers/services.dart';
 import '../../providers/state.dart';
 import '../artwork.dart';
@@ -44,20 +42,18 @@ class DownloadBadge extends StatefulWidget {
 class EpisodeTile extends ConsumerWidget {
   const EpisodeTile({
     super.key,
-    required this.episode,
-    required this.podcast,
+    required this.item,
     required this.readOnly,
     this.onLongPress,
     this.selection,
     this.showPodcast = false,
   });
 
-  final Episode episode;
+  final PodcastEpisode item;
 
   /// Starts selecting, with this episode.
   final VoidCallback? onLongPress;
 
-  final Podcast podcast;
   final bool readOnly;
 
   /// Set while selecting: the play button and menu give way to a check.
@@ -74,22 +70,20 @@ class EpisodeTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final playback = ref.watch(playbackProvider);
+    final PodcastEpisode(:episode, :podcast) = item;
     final canDownload = !episode.audioUrl.isScheme('file');
-    final item = NowPlaying(episode: episode, podcast: podcast);
     // Only what this row shows: it rebuilds when one of these changes.
     final queuedAt = ref.watch(
       upNextProvider.select((queue) => queue.indexOf(item) + 1),
     );
-    final download = canDownload
-        ? ref.watch(downloadInfoProvider(podcast, episode))
-        : null;
+    final download = canDownload ? ref.watch(downloadInfoProvider(item)) : null;
     final isCurrent = ref.watch(
-      nowPlayingProvider.select((current) => current?.episode == episode),
+      nowPlayingProvider.select((current) => current == item),
     );
     final playing =
         isCurrent &&
         ref.watch(playbackStatusProvider.select((status) => status.playing));
-    final progress = ref.watch(episodeProgressProvider(podcast, episode));
+    final progress = ref.watch(episodeProgressProvider(item));
     final finished = progress?.isFinished ?? false;
     final inProgress = !finished && progress?.resumePosition != null;
     final left = inProgress ? _remaining(progress!) : null;
@@ -132,7 +126,7 @@ class EpisodeTile extends ConsumerWidget {
       onLongPress: selection?.onRange ?? onLongPress,
       onTap: switch (selection) {
         final selection? => selection.onToggle,
-        null when !readOnly => () => playback.playEpisode(episode, podcast),
+        null when !readOnly => () => playback.playEpisode(item),
         null => null,
       },
       selected: selection?.selected ?? isCurrent,
@@ -176,7 +170,7 @@ class EpisodeTile extends ConsumerWidget {
                   iconSize: 36,
                   onPressed: playing
                       ? playback.pause
-                      : () => playback.playEpisode(episode, podcast),
+                      : () => playback.playEpisode(item),
                   tooltip: playing
                       ? 'Pause'
                       : inProgress
@@ -186,8 +180,7 @@ class EpisodeTile extends ConsumerWidget {
                 EpisodeMenu(
                   canDownload: canDownload,
                   download: download,
-                  episode: episode,
-                  podcast: podcast,
+                  item: item,
                 ),
               ],
             ),
@@ -203,7 +196,7 @@ class EpisodeTile extends ConsumerWidget {
   }
 
   Duration? _remaining(EpisodeProgress progress) {
-    final total = progress.duration ?? episode.duration;
+    final total = progress.duration ?? item.episode.duration;
     if (total == null) return null;
     final left = total - progress.position;
     return left.isNegative ? Duration.zero : left;

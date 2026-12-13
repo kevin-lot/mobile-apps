@@ -5,7 +5,7 @@ import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/subscriptions.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
-import 'package:podkast/src/playback/playback.dart';
+import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/queue_store.dart';
 import 'package:podkast/src/playback/sleep_timer.dart';
 
@@ -53,6 +53,32 @@ void main() {
     expect(loaded.map((i) => i.episode.guid), ['b']);
   });
 
+  test('a stored key that Uri writes in another way: the episode still '
+      'loads', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    await DatabaseQueueStore(db).save([_item('a')]);
+    const feedUrl = 'https://EXAMPLE.com/feed';
+    const key = '$feedUrl#a';
+    await db
+        .update(db.podcasts)
+        .write(const PodcastsCompanion(feedUrl: Value(feedUrl)));
+    await db
+        .update(db.episodes)
+        .write(
+          const EpisodesCompanion(
+            episodeKey: Value(key),
+            feedUrl: Value(feedUrl),
+          ),
+        );
+    await db
+        .update(db.queueItems)
+        .write(const QueueItemsCompanion(episodeKey: Value(key)));
+
+    final loaded = await DatabaseQueueStore(db).load();
+    expect(loaded.map((i) => i.episode.guid), ['a']);
+  });
+
   group('SleepTimer', () {
     test('end of episode with an unknown length waits for the end', () {
       final timer = SleepTimer()..startEndOfEpisode(Duration.zero);
@@ -70,17 +96,17 @@ void main() {
   });
 }
 
-NowPlaying _item(String id) => NowPlaying(
-  episode: Episode(
+PodcastEpisode _item(String id) => PodcastEpisode(
+  Podcast(
+    artworkUrl: Uri.parse('https://example.com/art.jpg'),
+    feedUrl: Uri.parse('https://example.com/feed.xml'),
+    title: 'Show',
+  ),
+  Episode(
     audioUrl: Uri.parse('https://example.com/$id.mp3'),
     duration: const Duration(minutes: 42),
     guid: id,
     publishedAt: DateTime.utc(2026, 11, 20),
     title: 'Episode $id',
-  ),
-  podcast: Podcast(
-    artworkUrl: Uri.parse('https://example.com/art.jpg'),
-    feedUrl: Uri.parse('https://example.com/feed.xml'),
-    title: 'Show',
   ),
 );

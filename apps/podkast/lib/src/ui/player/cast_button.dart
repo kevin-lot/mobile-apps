@@ -5,9 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../cast/caster.dart';
+import '../../models/podcast_episode.dart';
 import '../../playback/playback.dart';
 import '../../providers/services.dart';
 import '../../providers/state.dart';
+import '../messages.dart';
 import 'action_icons.dart';
 import 'player_actions.dart';
 
@@ -20,7 +22,7 @@ class CastButton extends ConsumerWidget {
     required this.playback,
   });
 
-  final NowPlaying nowPlaying;
+  final PodcastEpisode nowPlaying;
   final Playback playback;
 
   @override
@@ -131,9 +133,7 @@ class CastButton extends ConsumerWidget {
       debugPrint('Cast to ${target.name} failed: $e');
       if (wasPlaying) await playback.play();
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Couldn\u2019t play on ${target.name}')),
-      );
+      ScaffoldMessenger.of(context).say('Couldn\u2019t play on ${target.name}');
     }
   }
 }

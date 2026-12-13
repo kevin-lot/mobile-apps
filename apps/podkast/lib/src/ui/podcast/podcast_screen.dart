@@ -10,6 +10,7 @@ import 'package:shared_ui/spinning_refresh.dart';
 
 import '../../models/episode.dart';
 import '../../models/podcast.dart';
+import '../../models/podcast_episode.dart';
 import '../../providers/feeds.dart';
 import '../../providers/services.dart';
 import '../../providers/state.dart';
@@ -168,9 +169,8 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
           return Entrance(
             index: i,
             child: EpisodeTile(
-              episode: episode,
+              item: PodcastEpisode(podcast, episode),
               onLongPress: widget.readOnly ? null : () => _select(episode),
-              podcast: podcast,
               readOnly: widget.readOnly,
               selection: selection == null
                   ? null

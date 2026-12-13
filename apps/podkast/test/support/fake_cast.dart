@@ -4,7 +4,7 @@ library;
 import 'dart:async';
 
 import 'package:podkast/src/cast/caster.dart';
-import 'package:podkast/src/playback/playback.dart';
+import 'package:podkast/src/models/podcast_episode.dart';
 
 /// A Cast SDK stand-in that records calls, with one speaker on the network.
 class FakeCaster extends Caster {
@@ -21,7 +21,7 @@ class FakeCaster extends Caster {
 
   final List<CastTarget> speakers;
   CastTarget? _castingTo;
-  NowPlaying? _item;
+  PodcastEpisode? _item;
 
   @override
   CastTarget? get castingTo => _castingTo;
@@ -39,7 +39,7 @@ class FakeCaster extends Caster {
   bool get isSupported => true;
 
   @override
-  NowPlaying? get item => _castingTo == null ? null : _item;
+  PodcastEpisode? get item => _castingTo == null ? null : _item;
 
   @override
   Duration get position => _position;
@@ -58,7 +58,11 @@ class FakeCaster extends Caster {
   }
 
   @override
-  Future<void> cast(CastTarget target, NowPlaying item, Duration from) async {
+  Future<void> cast(
+    CastTarget target,
+    PodcastEpisode item,
+    Duration from,
+  ) async {
     calls.add('cast ${target.name} ${from.inSeconds}');
     if (failNextCast) {
       failNextCast = false;

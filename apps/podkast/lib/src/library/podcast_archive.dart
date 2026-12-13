@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart';
 import '../local/local_scanner.dart' show audioMimeTypes, savedCoverFile;
 import '../models/episode.dart';
 import '../models/podcast.dart';
+import '../models/podcast_episode.dart';
 import 'downloads.dart';
 import 'polite_fetcher.dart';
 
@@ -351,7 +352,8 @@ class PodcastArchive extends ChangeNotifier {
     Episode episode,
     String path,
   ) async {
-    if (_downloads.localFileFor(podcast, episode) case final file?) {
+    if (_downloads.localFileFor(PodcastEpisode(podcast, episode))
+        case final file?) {
       await _copyInto(File.fromUri(file), path);
       return;
     }
