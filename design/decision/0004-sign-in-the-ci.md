@@ -6,8 +6,7 @@
 With [decision 0003](0003-release-for-each-commit.md), `release.yml` signed the APKs after the CI,
 and a pull request tested the signature in the job `package`, with a temporary key.
 
-- `gitree` and `lokal-drive`, the other projects of the user that sign, do it in `ci.yml`. The
-  models of Hardening ask for this form now.
+- The workflow models of Hardening now ask for the signature in `ci.yml`.
 - A test of the signed APKs had no place: the CI ended before the signature.
 
 ## Decision
@@ -24,8 +23,8 @@ workflow chooses the key:
 
 ## Other options
 - Keep the signature in `release.yml`: `ci.yml` has one mode, and no secret goes to it. But the
-  projects stay different, and a test of the signed APKs needs a change of the two workflows.
-- Add a test of the signed APKs now. The user prefers to have the same form first.
+  workflows do not follow the models, and a test of the signed APKs needs a change of the two files.
+- Add a test of the signed APKs now. The user prefers to follow the models first, with no new test.
 
 ## Consequences
 - A test of the signed APKs is one more job after `sign-apk`, and its name in the `needs` of
