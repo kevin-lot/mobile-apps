@@ -10,7 +10,8 @@
   (`id="k"`); each `<use>` line puts it at a place, with its angle and its
   size. Keep the K apart: they must not touch.
 - Change these together (a test compares them): the `<use>` lines of the two
-  SVGs; the gradient of the SVG, the adaptive background and `AppLogo.color`.
+  SVGs and the place of their glyph (Android shows 72 of the 108 dp: the one
+  of the logo is 1.5 times larger); the gradient of the SVG, the adaptive background and `AppLogo.color`.
 
 Regenerate after editing the SVGs (needs ImageMagick with librsvg):
 
