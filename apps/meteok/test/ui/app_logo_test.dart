@@ -1,38 +1,16 @@
 import 'dart:io';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meteok/src/ui/app_logo.dart';
+import 'package:shared_ui/app_flavor.dart';
+import 'package:shared_ui/logo_layers.dart';
+
+/// The color of the DEV band.
+const _band = Color(0xFFFB8C00);
 
 void main() {
-  test('the launcher icon has the colours and the K of the logo', () {
-    Set<String> found(String path, String pattern) =>
-        RegExp(pattern)
-            .allMatches(File(path).readAsStringSync())
-            .map((m) => m[1]!)
-            .toSet();
-
-    const logo = 'assets/icon/meteok.svg';
-    const background =
-        'android/app/src/main/res/drawable/ic_launcher_background.xml';
-    for (final (svg, xml) in [
-      ('offset="0" stop-color', 'startColor'),
-      ('offset="1" stop-color', 'endColor'),
-    ]) {
-      final color = found(logo, '$svg="(#[0-9A-F]{6})"');
-      expect(color, hasLength(1));
-      expect(found(background, '$xml="(#[0-9A-F]{6})"'), color);
-    }
-    const uses = '<use (.*)/>';
-    expect(found(logo, uses), isNotEmpty);
-    const glyph = 'assets/icon/meteok_foreground.svg';
-    expect(found(glyph, uses), found(logo, uses));
-    // The size of the drop, from the same one: 0.705 for the safe zone.
-    double scale(String path) =>
-        double.parse(found(path, r'<g .*scale\(([0-9.]+)\)').single);
-    expect(scale(glyph) / scale(logo), moreOrLessEquals(0.705));
-  });
-
   test('the screen of the start follows the light and the dark mode', () {
     const path = 'android/app/src/main/res/drawable/launch_background.xml';
     expect(
@@ -43,8 +21,63 @@ void main() {
     );
   });
 
+  test('a build with no flavor is the dev app, beside the official one', () {
+    String read(String path) => File(path).readAsStringSync();
+
+    expect(read('pubspec.yaml'), contains('\n  default-flavor: dev\n'));
+    // A phone with the two apps needs two ids: the name of the app is not enough.
+    final gradle = read('android/app/build.gradle.kts');
+    final dev = RegExp(r'create\("dev"\) \{([^}]*)\}').firstMatch(gradle)![1];
+    expect(dev, contains('applicationIdSuffix = ".dev"'));
+    expect(dev, contains('"Meteok Dev"'));
+    final prod = RegExp(r'create\("prod"\) \{([^}]*)\}').firstMatch(gradle)![1];
+    expect(prod, isNot(contains('applicationIdSuffix')));
+    // The tests run with the default flavor.
+    expect(isDevApp, isTrue);
+  });
+
+  testWidgets('the dev logo is the official one, smaller, over the DEV band', (
+    tester,
+  ) async {
+    final official = await _render(tester, dev: false);
+    final rows = _drawn(official);
+    expect(official(4, 60), isNot(_band));
+
+    final dev = await _render(tester, dev: true);
+    final devRows = _drawn(dev);
+    expect(dev(4, 60), _band);
+    // The letters are holes: the E shows the background.
+    expect(dev(34, 54), isNot(_band));
+    expect(devRows, isNotEmpty);
+    expect(devRows.last, lessThan(47));
+    expect(
+      devRows.last - devRows.first,
+      closeTo((rows.last - rows.first) * 0.62, 2),
+    );
+  });
+
+  test('the launcher icon of the dev app has the insets of its logo', () {
+    final xml = File(
+      'android/app/src/dev/res/drawable/ic_launcher_foreground.xml',
+    ).readAsStringSync();
+    double inset(String side) =>
+        int.parse(
+          RegExp('android:inset$side="([0-9]+)%"').firstMatch(xml)![1]!,
+        ) /
+        100;
+    expect(
+      LogoLayers.devInsets,
+      EdgeInsets.fromLTRB(
+        inset('Left'),
+        inset('Top'),
+        inset('Right'),
+        inset('Bottom'),
+      ),
+    );
+  });
+
   test('the disc colour is the middle of the icon gradient', () {
-    final svg = File('assets/icon/meteok.svg').readAsStringSync();
+    final svg = File('assets/icon/background.svg').readAsStringSync();
     final stops = RegExp('stop-color="#([0-9A-Fa-f]{6})"')
         .allMatches(svg)
         .map((m) => Color(0xFF000000 | int.parse(m[1]!, radix: 16)))
@@ -61,4 +94,65 @@ void main() {
       expect(got, moreOrLessEquals(want, epsilon: 16 / 255));
     }
   });
+}
+
+/// The rows of the logo that have a part of the drawing, which is white.
+List<int> _drawn(Color Function(int x, int y) pixel) => [
+  for (var y = 0; y < 72; y++)
+    if ([for (var x = 0; x < 72; x++) pixel(x, y).computeLuminance()]
+        .any((light) => light > 0.7))
+      y,
+];
+
+Future<Color Function(int x, int y)> _pixels(
+  WidgetTester tester,
+  GlobalKey key,
+) async {
+  final bytes = (await tester.runAsync(() async {
+    final boundary =
+        key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    return (await boundary.toImage()).toByteData();
+  }))!;
+  return (int x, int y) {
+    final at = (y * 72 + x) * 4;
+    return Color.fromARGB(
+      bytes.getUint8(at + 3),
+      bytes.getUint8(at),
+      bytes.getUint8(at + 1),
+      bytes.getUint8(at + 2),
+    );
+  };
+}
+
+/// The pixels of the logo, 72 wide: its color at (x, y).
+Future<Color Function(int x, int y)> _render(
+  WidgetTester tester, {
+  required bool dev,
+}) async {
+  final key = GlobalKey();
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Center(
+        child: RepaintBoundary(
+          key: key,
+          child: LogoLayers(dev: dev, label: 'logo', size: 72),
+        ),
+      ),
+    ),
+  );
+  // The SVGs load out of the fake time of the test, one by one.
+  for (var tries = 0; tries < 100; tries++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pumpAndSettle();
+    final pixel = await _pixels(tester, key);
+    final background = pixel(36, 2).a == 1;
+    if (background &&
+        _drawn(pixel).isNotEmpty &&
+        (pixel(4, 60) == _band) == dev) {
+      return pixel;
+    }
+  }
+  throw TestFailure('A layer of the logo does not show');
 }

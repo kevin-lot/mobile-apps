@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/app_flavor.dart';
 import 'package:shared_ui/settings.dart';
 
 import '../api_key.dart';
@@ -46,7 +47,7 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SettingsPage(
-    app: 'Meteok',
+    app: appTitle('Meteok'),
     children: [
       const SettingsSection('Online'),
       _KeyTile(

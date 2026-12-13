@@ -36,8 +36,11 @@ dev_dependencies:
 
 flutter:
   assets:
-    # The in-app logo (sources and how to regenerate in assets/icon/).
-    - assets/icon/meteok.png
+    # The layers of the logo: the app and the launcher icon show them.
+    - assets/icon/background.svg
+    - assets/icon/foreground.svg
+  # A build that does not name its app makes the dev one, never the official one.
+  default-flavor: dev
   shaders:
     - shaders/rain.frag
   uses-material-design: true

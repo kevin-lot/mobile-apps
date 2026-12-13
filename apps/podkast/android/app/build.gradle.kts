@@ -26,6 +26,20 @@ android {
         versionName = flutter.versionName
     }
 
+    // Two apps on the phone: design/decision/0005-dev-and-official-apps.md.
+    flavorDimensions += "app"
+    productFlavors {
+        create("dev") {
+            applicationIdSuffix = ".dev"
+            dimension = "app"
+            manifestPlaceholders["appLabel"] = "Podkast Dev"
+        }
+        create("prod") {
+            dimension = "app"
+            manifestPlaceholders["appLabel"] = "Podkast"
+        }
+    }
+
     buildTypes {
         release {
             // The debug key of the computer that builds. GitHub signs the APK of a release again (design/releases.md).
@@ -39,6 +53,9 @@ kotlin {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
+
+// Makes the layers of the launcher icon from assets/icon/.
+apply(from = "../../../../packages/shared_ui/gradle/logo.gradle.kts")
 
 flutter {
     source = "../.."

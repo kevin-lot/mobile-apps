@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Run the app of this folder in profile mode on the phone, versioned from git, without data loss"
+#MISE description="Run the dev app of this folder in profile mode on the phone, versioned from git, without data loss"
 #MISE dir="{{cwd}}"
 set -euo pipefail
 
@@ -18,13 +18,13 @@ source "$(dirname "$0")/../lib/version.sh"
 # Gives installed_build and phone_serial.
 # shellcheck source=mise-tasks/lib/phone.sh
 source "$(dirname "$0")/../lib/phone.sh"
-APK_PATH="build/app/outputs/flutter-apk/app-profile.apk"
+APK_PATH="build/app/outputs/flutter-apk/app-dev-profile.apk"
 
 # Builds the profile APK with the git version.
 # flutter run has no --build-number: build the APK first, then run it.
 build_profile_apk() {
   flutter build apk --build-name="${VERSION}" --build-number="${BUILD_NUMBER}" \
-    --dart-define=APP_VERSION="${VERSION}" --profile \
+    --dart-define=APP_VERSION="${VERSION}" --flavor dev --profile \
     --target-platform android-arm64
 }
 
@@ -54,7 +54,7 @@ require_no_downgrade() {
 run_on_phone() {
   local serial=$1
   shift
-  flutter run --device-id="${serial}" --profile \
+  flutter run --device-id="${serial}" --flavor dev --profile \
     --use-application-binary="${APK_PATH}" "$@"
 }
 

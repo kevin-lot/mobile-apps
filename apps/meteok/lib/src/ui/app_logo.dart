@@ -1,29 +1,16 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/logo_layers.dart';
 
 /// The Meteok icon, as on the launcher (sources in `assets/icon/`).
 class AppLogo extends StatelessWidget {
   const AppLogo({super.key, this.size = 32});
 
-  static const asset = 'assets/icon/meteok.png';
-
-  /// The middle of the gradient of `meteok.svg`: under the icon, its edge
+  /// The middle of the gradient of `background.svg`: under the icon, its edge
   /// blends in. It is also the seed of the theme. A test checks it.
   static const color = Color(0xFF2A4C7C);
 
   final double size;
 
   @override
-  Widget build(BuildContext context) => Image.asset(
-    asset,
-    // Keep the layout if the asset is ever missing.
-    errorBuilder: (_, _, _) => Icon(
-      Icons.umbrella,
-      color: ColorScheme.of(context).primary,
-      size: size,
-    ),
-    filterQuality: .medium,
-    height: size,
-    semanticLabel: 'Meteok',
-    width: size,
-  );
+  Widget build(BuildContext context) => LogoLayers(label: 'Meteok', size: size);
 }

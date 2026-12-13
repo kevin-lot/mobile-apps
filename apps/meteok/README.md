@@ -35,9 +35,12 @@ They stay on the device:
 The task installs the APK as an update when one phone is ready. Without one
 phone ready, it only builds and tells why.
 
+The task installs Meteok Dev: another app, beside the official Meteok of the
+releases, with its own data and a logo with "DEV".
+
 Do not use `flutter run` on the phone: its build number is 1, so it
-uninstalls the app and all its data. The tasks set the build number from
-git.
+uninstalls the dev app and all its data. The tasks set the build number
+from git.
 
 ## Test on Linux
 

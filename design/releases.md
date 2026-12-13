@@ -47,16 +47,22 @@ tag or builds a release on a computer.
 
 ## Build on a computer
 
+A computer builds the dev app of Podkast and of Meteok. It is another app on the phone, beside the
+official one, with its own data and a logo with "DEV"
+([decision 0005](decision/0005-dev-and-official-apps.md)).
+
 `mise run local:deploy-apk` runs in the folder of an app, or in a subfolder: the `mise.toml` of the
 app gives its name and its Android package. It builds for 64-bit ARM phones only (almost all phones
-today): the APK is 24 MB instead of 66 MB. When one phone is ready, it installs the APK as an update.
-It does not install an older build over a newer one. A phone is ready when it is the only one
-connected and it allows USB debugging.
+today): the APK is 24 MB instead of 66 MB. When one phone is ready, it installs the dev app as an
+update. It does not install an older build over a newer one. A phone is ready when it is the only
+one connected and it allows USB debugging.
 
-`mise run local:package` builds the APK of each app in `dist/`, as the CI does.
+`mise run local:package` builds the APK of each official app in `dist/`, as the CI does. Do not
+install them: the official apps of the phone come from the releases.
 
 The phone accepts an update only with the signature of the installed app. With another signature,
-`local:deploy-apk` and `local:run-profile` stop, and the app keeps its data.
+for example the dev app of another computer, `local:deploy-apk` and `local:run-profile` stop, and
+the app keeps its data.
 
 ## The old tags
 

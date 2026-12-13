@@ -105,7 +105,8 @@ path dependency.
 - `shared_ui`: the design of the two apps, the same in each
   ([decision 0002](decision/0002-one-design-for-the-apps.md)): the theme,
   the sizes, the bar at the top, the settings, the loader (a pull to
-  refresh, and the wait of a screen with nothing to show yet), and the
+  refresh, and the wait of a screen with nothing to show yet), the logo
+  (`logo_layers.dart`, and `logo.gradle.kts` for the launcher), and the
   system setting that removes the animations (`motion.dart`).
 
 The rules of the common design:
@@ -127,6 +128,11 @@ The rules of the common design:
 2. Add the folder to the `workspace` of the root `pubspec.yaml`.
 3. Write its `mise.toml`, with `APP_DIR`, `APP_NAME` and `APP_PACKAGE`: the
    build tasks need them. `mise run local:package` finds each app of `apps/`.
+4. Write its flavors `dev` and `prod` in `android/app/build.gradle.kts`, and
+   `default-flavor: dev` in its `pubspec.yaml`
+   ([decision 0005](decision/0005-dev-and-official-apps.md)).
+5. Draw its icon in `assets/icon/`: `background.svg` and `foreground.svg`. Apply
+   `logo.gradle.kts` in its `build.gradle.kts`, as the other apps do.
 
 ## Design docs
 

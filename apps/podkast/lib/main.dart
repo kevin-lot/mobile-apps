@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_ui/app_flavor.dart';
 import 'package:shared_ui/app_theme.dart';
 
 import 'src/cast/cast_sync.dart';
@@ -190,6 +191,6 @@ class PodkastApp extends StatelessWidget {
     darkTheme: _theme(.dark),
     home: const RootScreen(),
     theme: _theme(.light),
-    title: 'Podkast',
+    title: appTitle('Podkast'),
   );
 }

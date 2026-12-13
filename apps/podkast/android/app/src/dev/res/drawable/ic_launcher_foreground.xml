@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The official drawing, smaller, then the DEV band. LogoLayers has the same insets. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <inset
+            android:drawable="@drawable/logo_foreground"
+            android:insetBottom="30%"
+            android:insetLeft="19%"
+            android:insetRight="19%"
+            android:insetTop="8%" />
+    </item>
+    <item android:drawable="@drawable/logo_dev_band" />
+</layer-list>

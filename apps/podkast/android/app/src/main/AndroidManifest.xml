@@ -14,7 +14,7 @@
     <!-- Save a podcast into Podcasts/: the app writes its own audio files
          there without a permission -->
     <application
-        android:label="Podkast"
+        android:label="${appLabel}"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true">

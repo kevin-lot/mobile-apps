@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 1536 1536">
+  <!-- The letters are holes: the themed icon of Android has one color, and shows them too. -->
+  <!-- In order: the band, D and its inside, E, V. -->
+  <path fill="#FB8C00" fill-rule="evenodd" d="
+    M0 936 H1536 V1536 H0 Z
+    M537.5 1011 A21 21 0 0 1 558.5 990 H587 A87 96 0 0 1 587 1182 H558.5 A21 21 0 0 1 537.5 1161 Z
+    M579.5 1032 V1140 H587 A45 54 0 0 0 587 1032 Z
+    M710 1011 A21 21 0 0 1 731 990 H815 A21 21 0 0 1 815 1032 H752 V1065 H800 A21 21 0 0 1 800 1107
+    H752 V1140 H815 A21 21 0 0 1 815 1182 H731 A21 21 0 0 1 710 1161 Z
+    M855.2 1018.1 A21 21 0 0 1 894.8 1003.9 L929 1099 L963.2 1003.9 A21 21 0 0 1 1002.8 1018.1
+    L948.8 1168.1 A21 21 0 0 1 909.2 1168.1 Z"/>
+</svg>

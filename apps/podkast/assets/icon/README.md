@@ -1,25 +1,26 @@
 # App icon
 
-- `podkast.svg`: the icon (rounded square, purple gradient, a microphone
-  made of K). Source of `podkast.png` (in-app logo).
-- `podkast_foreground.svg`: the glyph alone, scaled into the adaptive-icon
-  safe zone (66/108). Source of `mipmap-*/ic_launcher_foreground.png`; the
-  adaptive background is `res/drawable/ic_launcher_background.xml`. Keep more
-  space above the microphone than under it (a test measures it).
-- The glyph is made of small K of different sizes. The SVG has one K
-  (`id="k"`); each `<use>` line puts it at a place, with its angle and its
-  size. Keep the K apart: they must not touch.
-- Change these together (a test compares them): the `<use>` lines of the two
-  SVGs and the place of their glyph (Android shows 72 of the 108 dp: the one
-  of the logo is 1.5 times larger); the gradient of the SVG, the adaptive background and `AppLogo.color`.
+Change an SVG, then build: there is no other step and no PNG file.
 
-Regenerate after editing the SVGs (needs ImageMagick with librsvg):
+- `background.svg`: the gradient. Its middle is `AppLogo.color` (a test
+  compares them).
+- `foreground.svg`: a microphone made of K, with no background. Keep
+  more space above the microphone than under it (a test measures it).
 
-```bash
-res_path=android/app/src/main/res
-for d in mdpi:108 hdpi:162 xhdpi:216 xxhdpi:324 xxxhdpi:432; do
-  IFS=: read -r n fg <<<"$d"
-  magick -background none assets/icon/podkast_foreground.svg -resize "${fg}x${fg}" -strip "${res_path}/mipmap-${n}/ic_launcher_foreground.png"
-done
-magick -background none assets/icon/podkast.svg -resize 256x256 -strip assets/icon/podkast.png
-```
+The glyph is made of small K of different sizes. The SVG has one K
+(`id="k"`); each `<use>` line puts it at a place, with its angle and its
+size. Keep the K apart: they must not touch.
+
+Each SVG is one layer of an adaptive icon of Android, 108 dp wide. The phone
+shows the 72 dp in the middle: draw the glyph from 171 to 853 of the 1024.
+
+Who reads them:
+
+- The logo in the app: `LogoLayers` of `shared_ui` shows the SVGs.
+- The launcher icon: `logo.gradle.kts` of `shared_ui` converts them, at each
+  build, to `@drawable/logo_background` and `@drawable/logo_foreground`.
+  The converter does not know `<mask>`, `<image>` and the `<use>` of another
+  file: the build stops and tells it.
+- The dev app: it takes the same layers, makes the glyph smaller and adds
+  `dev_band.svg` of `shared_ui`. `ic_launcher_foreground.xml` of `src/dev`
+  and `LogoLayers.devInsets` give its place (a test compares them).

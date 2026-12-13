@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/app_flavor.dart';
 import 'package:shared_ui/app_theme.dart';
 
 import 'src/api_key.dart';
@@ -43,6 +44,6 @@ class MeteokApp extends StatelessWidget {
     darkTheme: _theme(.dark),
     home: const RainScreen(),
     theme: _theme(.light),
-    title: 'Meteok',
+    title: appTitle('Meteok'),
   );
 }
