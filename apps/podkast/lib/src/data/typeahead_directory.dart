@@ -34,24 +34,33 @@ class TypeaheadDirectory implements PodcastDirectory {
       _inner.search(head, max: max * 2),
     ]);
 
-    final completions = broader.where(
-      (p) =>
-          _words('${p.title} ${p.author ?? ''}')
-              .any((w) => w.startsWith(partial)),
-    );
-
     final typed = _normalize(term);
+    // Stable: titles containing what was typed first, then the rest.
+    List<Podcast> typedFirst(List<Podcast> podcasts) {
+      bool matches(Podcast p) => _normalize(p.title).contains(typed);
+      return [
+        ...podcasts.where(matches),
+        ...podcasts.where((p) => !matches(p)),
+      ];
+    }
+
     final seen = <Uri>{};
-    final merged = [
-      for (final podcast in [...exact, ...completions])
+    final found = [
+      for (final podcast in exact)
         if (seen.add(podcast.feedUrl)) podcast,
     ];
-    // Stable: titles containing what was typed first, then the rest.
-    bool matches(Podcast p) => _normalize(p.title).contains(typed);
-    return [
-      ...merged.where(matches),
-      ...merged.where((p) => !matches(p)),
-    ].take(max).toList();
+    // The two searches can give the same show with two addresses.
+    final foundIds = {for (final podcast in found) ?podcast.itunesId};
+    final completions = [
+      for (final podcast in broader)
+        if (_words('${podcast.title} ${podcast.author ?? ''}')
+            .any((w) => w.startsWith(partial)))
+          if (!foundIds.contains(podcast.itunesId) && seen.add(podcast.feedUrl))
+            podcast,
+    ];
+    // Only the completions stop at [max]: the end of [exact] has the shows
+    // that only Podcast Index knows.
+    return typedFirst([...found, ...typedFirst(completions).take(max)]);
   }
 
   @override
