@@ -13,7 +13,7 @@ final _png = base64Decode(
   '60e6kgAAAABJRU5ErkJggg==',
 );
 
-/// An answer of AROME-PI with no rain.
+/// An image with no rain.
 http.Response blankRain(http.Request request) =>
     http.Response.bytes(_png, 200, headers: {'content-type': 'image/png'});
 

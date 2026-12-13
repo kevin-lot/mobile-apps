@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/app_theme.dart';
 
-import 'src/portal_key.dart';
+import 'src/api_key.dart';
 import 'src/providers.dart';
 import 'src/ui/app_logo.dart';
 import 'src/ui/rain_screen.dart';
@@ -10,11 +10,15 @@ import 'src/ui/rain_screen.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Before the first screen: if not, it asks for a key that is there.
-  final portalKey = PortalKeyStore();
-  await portalKey.load();
+  final portalKey = ApiKeyStore.portal();
+  final rainbowKey = ApiKeyStore.rainbow();
+  await (portalKey.load(), rainbowKey.load()).wait;
   runApp(
     ProviderScope(
-      overrides: [portalKeyStoreProvider.overrideWithValue(portalKey)],
+      overrides: [
+        portalKeyStoreProvider.overrideWithValue(portalKey),
+        rainbowKeyStoreProvider.overrideWithValue(rainbowKey),
+      ],
       retry: noRetry,
       child: const MeteokApp(),
     ),

@@ -15,28 +15,27 @@ A bar at the bottom of the screen has three buttons:
 
 | Button | Period | Length of a step |
 |---|---|---|
-| Now | The next hour ([rain in the next hour](rain-next-hour.md)) | 5, then 10 minutes |
+| Now | The next hour ([rain in the next hour](rain-next-hour.md)) | 5 minutes |
 | +24 h | The next 24 hours | 1 hour |
-| +48 h | The 24 hours after them | 1 hour, then 3 hours |
+| +48 h | The 24 hours after them | 1 hour |
 
 The first period starts at the hour of now: 22:00 at 22:35. The second one
 starts 24 hours later: a view does not repeat the hours of another one.
 
 ### Forecast
-- The source is the hourly forecast of Météo-France
-  ([decision 0006](../decision/0006-days-from-meteo-france.md)).
-- It gives each hour for 27 to 40 hours, then blocks of 3 hours: their slots
-  in the graph are 3 times as wide.
-- The time of an item is the end of its hours. The app reads only the sums of
-  1 and 3 hours: outside France, the sums of 6 hours come each 3 hours, so
-  they count the same hours twice.
+- The source is the hourly forecast of Rainbow
+  ([decision 0008](../decision/0008-rain-from-rainbow.md)).
+- The time of an item is the start of its hour. The app asks for 49 hours:
+  the two periods, and one more when the hour changes.
+- The first hours, about 4, have the rain of the minute forecast, with the
+  strongest level of their minutes, as in Now. The two forecasts are made
+  apart: without this, Now can show rain and +24 h a dry day. With no minute
+  forecast, the hours stay as they are.
 - The app reads it at the first look at +24 h or +48 h. Then it reads the
   forecast of the view on the screen at the same times as for the next
   hour. The problems and their buttons are also the same.
-- The level of an hour comes from its rain: light to 2.5 mm, moderate to
-  7.6 mm, then heavy.
-- Outside France, the app tells that it has no forecast here.
-- The snow is not shown: Météo-France does not count it in the rain.
+- The level of an hour comes from its rain: dry under 0.1 mm, light to
+  2.5 mm, moderate to 7.6 mm, then heavy. The snow counts as rain.
 
 ### View of a period
 - The headline tells when the rain starts:
@@ -58,7 +57,7 @@ starts 24 hours later: a view does not repeat the hours of another one.
     shows "1 h": the forecast is not precise to the minute.
   - "No rain for" counts from now to the end of the period: 24 hours in the
     first half of an hour, then 23.
-- When Météo-France does not give the rain of some hours, and the others are
+- When Rainbow does not give the rain of some hours, and the others are
   dry, the headline is "Some hours are missing": a wrong "No rain" is worse
   than no forecast.
 - Beside it: the lowest and the highest temperature of the period.
@@ -75,4 +74,5 @@ starts 24 hours later: a view does not repeat the hours of another one.
 - Good: at 22:35, no rain until 08:00 in two days. The view +24 h shows "No
   rain for 23 h", and +48 h shows "Rain in 33 h".
 - Bad: at 22:35, the graph starts at midnight: almost all of it is empty.
+- Good: Now shows rain until 14:28, and the first two hours of +24 h are wet.
 - Bad: the first 24 hours have rain, and +48 h shows "No rain for 48 h".

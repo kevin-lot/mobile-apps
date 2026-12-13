@@ -2,8 +2,6 @@
 library;
 
 import 'dart:async';
-import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +12,8 @@ import 'package:shared_ui/motion.dart';
 import '../place.dart';
 import '../providers.dart';
 import '../rain/arome.dart';
+import '../rain/rainbow_client.dart';
+import 'arome_layer.dart';
 import 'rain_view.dart';
 import 'settings_screen.dart';
 
@@ -23,28 +23,11 @@ const _planIgn =
     '&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png'
     '&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}';
 
-/// The rain at one time, with no image while it loads or after an error.
-typedef RainFrame = ({Uint8List? image, DateTime time});
+/// The [layer] of the rain at one time. It is [ready] with all its images: a
+/// part without its image would look like dry weather.
+typedef RainFrame = ({Widget layer, bool ready, DateTime time});
 
 double _rounded(double degrees) => (degrees * 100).round() / 100;
-
-/// The corners of the image of the rain, for a map of [width] around [center].
-/// Only the map is in Mercator: the rain is exact in the middle, not at the top.
-({LatLng north, LatLng south}) _zone(LatLng center, double zoom, double width) {
-  final longitudes = width / 256 * 360 / math.pow(2, zoom);
-  final latitudes =
-      longitudes * RainMap.height / width * math.cos(center.latitudeInRad);
-  return (
-    north: LatLng(
-      center.latitude + latitudes / 2,
-      center.longitude + longitudes / 2,
-    ),
-    south: LatLng(
-      center.latitude - latitudes / 2,
-      center.longitude - longitudes / 2,
-    ),
-  );
-}
 
 /// The rain of [frames] on the map, one after the other, in a loop, with a
 /// line for each one. Without animations, the one in the middle only: now.
@@ -54,7 +37,6 @@ class RainFrames extends StatefulWidget {
   /// The time of one frame on the screen.
   static const stepTime = Duration(seconds: 1);
 
-  /// At least one has an image.
   final List<RainFrame> frames;
 
   /// It gives the icon and the words of the time.
@@ -66,7 +48,7 @@ class RainFrames extends StatefulWidget {
 
 /// The map of the rain around [place], in its middle. The finger does not
 /// move it: the place is where the phone is.
-class RainMap extends StatelessWidget {
+class RainMap extends StatefulWidget {
   const RainMap({super.key, required this.place, required this.view});
 
   static const height = 280.0;
@@ -76,15 +58,7 @@ class RainMap extends StatelessWidget {
   final RainView view;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (_, constraints) => _SizedRainMap(
-      // To about 1 km: the noise of the position does not build it again.
-      center: LatLng(_rounded(place.latitude), _rounded(place.longitude)),
-      view: view,
-      // A zone with no width has no image.
-      width: math.max(1, constraints.maxWidth),
-    ),
-  );
+  State<RainMap> createState() => _RainMapState();
 }
 
 /// The time that goes on: a line for each of the [count] frames, full to the
@@ -151,11 +125,13 @@ class _RainFramesState extends State<RainFrames> {
   /// A timer, not a ticker: one build for each step, not for each frame.
   Timer? _timer;
 
+  bool get _isReady => widget.frames.any((frame) => frame.ready);
+
   int get _shown {
     final frames = widget.frames;
     var shown = _step % frames.length;
     // The image is late, or missing: the loop goes over its step.
-    for (var i = 0; i < frames.length && frames[shown].image == null; i++) {
+    for (var i = 0; i < frames.length && !frames[shown].ready; i++) {
       shown = (shown + 1) % frames.length;
     }
     return shown;
@@ -169,39 +145,32 @@ class _RainFramesState extends State<RainFrames> {
       fit: .expand,
       children: [
         IndexedStack(
-          index: shown,
+          // The layers that are not on the screen load their images.
+          index: _isReady ? shown : null,
           sizing: .expand,
           children: [
-            for (final (:image, :time) in frames)
-              switch (image) {
-                final image? => Image.memory(
-                  image,
-                  // A new time does not keep the image of the old one.
-                  key: ValueKey(time),
-                  fit: .fill,
-                  gaplessPlayback: true,
-                  opacity: const AlwaysStoppedAnimation(0.8),
-                ),
-                null => const SizedBox.shrink(),
-              },
+            for (final (:layer, ready: _, :time) in frames)
+              // A new time does not keep the images of the old one.
+              KeyedSubtree(key: ValueKey(time), child: layer),
           ],
         ),
-        if (frames.length > 1 && !animationsOff(context))
+        if (_isReady && frames.length > 1 && !animationsOff(context))
           Positioned(
             left: _margin,
             right: _margin,
             top: _margin,
             child: RainProgress(count: frames.length, shown: shown),
           ),
-        Positioned(
-          left: _margin,
-          // At the same place on each map, with or without the lines.
-          top: _margin + RainProgress.height + 6,
-          child: _StepTime(
-            icon: widget.view.icon,
-            text: widget.view.timeText(frames[shown].time),
+        if (_isReady)
+          Positioned(
+            left: _margin,
+            // At the same place on each map, with or without the lines.
+            top: _margin + RainProgress.height + 6,
+            child: _StepTime(
+              icon: widget.view.icon,
+              text: widget.view.timeText(frames[shown].time),
+            ),
           ),
-        ),
       ],
     );
   }
@@ -236,7 +205,7 @@ class _RainFramesState extends State<RainFrames> {
     if (!TickerMode.valuesOf(context).enabled) return _stop();
     _timer ??= Timer.periodic(
       RainFrames.stepTime,
-      (_) => setState(() => _step = _shown + 1),
+      (_) => setState(() => _step = _isReady ? _shown + 1 : 0),
     );
   }
 
@@ -246,125 +215,92 @@ class _RainFramesState extends State<RainFrames> {
   }
 }
 
-/// The [RainMap] at the [width] of the screen: the images of the rain need it.
-class _SizedRainMap extends ConsumerWidget {
-  const _SizedRainMap({
-    required this.center,
-    required this.view,
-    required this.width,
-  });
-
-  final LatLng center;
-
-  final RainView view;
-
-  final double width;
+class _RainMapState extends State<RainMap> {
+  /// The views that the user opened. Their maps stay: one that comes back
+  /// shows its tiles at once, and not the base then the rain.
+  final _opened = <RainView>{};
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final colors = ColorScheme.of(context);
-    final key = ref.watch(portalKeyProvider);
-    // Not value: it keeps the answer for the old key.
-    final refused = switch (ref.watch(portalKeyRefusedProvider(view.model))) {
-      AsyncData(:final value) => value,
-      _ => false,
-    };
-    final zone = _zone(center, view.zoom, width);
-    // The models have cells of about 1.3 km: more pixels show nothing more.
-    final pixels = width * MediaQuery.devicePixelRatioOf(context);
-    final rain = [
-      if (key != null && !refused)
-        for (final step in view.steps(ref.watch(clockProvider)()))
-          (
-            image: ref.watch(
-              rainImageProvider(
-                aromeImage(
-                  view.model,
-                  north: zone.north,
-                  south: zone.south,
-                  time: step,
-                  width: math.min(1024, pixels.round()),
-                ),
-              ),
-            ),
-            time: step,
-          ),
-    ];
-    final frames = [
-      for (final (:image, :time) in rain) (image: image.value, time: time),
-    ];
-    // Without a word, a map with no rain looks like dry weather.
-    final unavailable =
-        rain.isNotEmpty &&
-        rain.every((step) => step.image.hasError && !step.image.hasValue);
+  Widget build(BuildContext context) {
+    _opened.add(widget.view);
     return Column(
-      crossAxisAlignment: .start,
       children: [
-        Semantics(
-          image: true,
-          label: view.mapLabel,
-          child: ExcludeSemantics(
-            child: ClipRRect(
-              borderRadius: .circular(12),
-              child: SizedBox(
-                height: RainMap.height,
-                child: FlutterMap(
-                  // The map reads its center only once.
-                  key: ValueKey((center, view)),
-                  options: MapOptions(
-                    initialCenter: center,
-                    initialZoom: view.zoom,
-                    interactionOptions: const InteractionOptions(
-                      flags: InteractiveFlag.none,
-                    ),
+        for (final view in RainView.values)
+          if (_opened.contains(view))
+            Offstage(
+              key: ValueKey(view),
+              offstage: view != widget.view,
+              child: TickerMode(
+                enabled: view == widget.view,
+                child: _ViewMap(
+                  // To about 1 km: the noise of the position does not move
+                  // the map.
+                  center: LatLng(
+                    _rounded(widget.place.latitude),
+                    _rounded(widget.place.longitude),
                   ),
-                  children: [
-                    TileLayer(
-                      tileProvider: ref.watch(mapTilesProvider),
-                      urlTemplate: _planIgn,
-                      userAgentPackageName: 'me.kevinlot.meteok',
-                    ),
-                    if (frames.any((frame) => frame.image != null))
-                      RainFrames(frames: frames, view: view),
-                  ],
+                  view: view,
                 ),
               ),
             ),
-          ),
-        ),
-        if (unavailable) ...[
-          const SizedBox(height: 8),
-          Text(
-            'The rain on the map is not available now.',
-            style: TextTheme.of(context).bodyMedium
-                ?.copyWith(color: colors.onSurfaceVariant),
-          ),
-        ],
-        if (key == null || refused) ...[
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  refused
-                      ? 'Météo-France refused the API key for '
-                            '${view.model.label}. Check it in the settings.'
-                      : 'Enter the Météo-France API key to see the rain on '
-                            'the map.',
-                  style: TextTheme.of(context).bodyMedium
-                      ?.copyWith(color: colors.onSurfaceVariant),
-                ),
-              ),
-              TextButton(
-                onPressed: () =>
-                    Navigator.of(context).push(SettingsScreen.route()),
-                child: const Text('Settings'),
-              ),
-            ],
-          ),
-        ],
       ],
     );
+  }
+}
+
+/// The tiles of the rain at one time. flutter_map does not tell when a layer has
+/// all its tiles: this provider does, with [onChange].
+class _RainTiles extends NetworkTileProvider {
+  _RainTiles({
+    required super.cachingProvider,
+    required super.httpClient,
+    required this.onChange,
+  }) : super(attemptDecodeOfHttpErrorResponses: false, headers: {});
+
+  final _asked = <TileCoordinates>{};
+
+  final _failed = <TileCoordinates>{};
+
+  /// A tile stays here when its new image fails: the old one is on the map.
+  final _loaded = <TileCoordinates>{};
+
+  /// Never called in a build.
+  final VoidCallback onChange;
+
+  /// A tile is missing, with no old image.
+  bool get isFailed => !isReady && _failed.isNotEmpty;
+
+  bool get isReady => _asked.isNotEmpty && _loaded.containsAll(_asked);
+
+  @override
+  ImageProvider getImageWithCancelLoadingSupport(
+    TileCoordinates coordinates,
+    TileLayer options,
+    Future<void> cancelLoading,
+  ) {
+    final image = super.getImageWithCancelLoadingSupport(
+      coordinates,
+      options,
+      cancelLoading,
+    );
+    _asked.add(coordinates);
+    _failed.remove(coordinates);
+    // The layer gets the same stream: the tile is not loaded two times.
+    final stream = image.resolve(ImageConfiguration.empty);
+    late final ImageStreamListener listener;
+    void end(Set<TileCoordinates> tiles) {
+      stream.removeListener(listener);
+      tiles.add(coordinates);
+      onChange();
+    }
+
+    listener = ImageStreamListener((image, _) {
+      image.dispose();
+      // The image can be there already, in the build of the layer.
+      scheduleMicrotask(() => end(_loaded));
+    }, onError: (_, _) => scheduleMicrotask(() => end(_failed)));
+    stream.addListener(listener);
+    return image;
   }
 }
 
@@ -395,6 +331,219 @@ class _StepTime extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The map of a [view].
+class _ViewMap extends ConsumerStatefulWidget {
+  const _ViewMap({required this.center, required this.view});
+
+  final LatLng center;
+
+  final RainView view;
+
+  @override
+  ConsumerState<_ViewMap> createState() => _ViewMapState();
+}
+
+class _ViewMapState extends ConsumerState<_ViewMap> {
+  static const _opacity = 0.8;
+
+  final _map = MapController();
+
+  /// The images of AROME that loaded, by the time of their step. False after
+  /// an error.
+  final _images = <DateTime, bool>{};
+
+  /// The number of readings of the forecast: the layers then ask again for the
+  /// images that failed, or that are too old.
+  var _readings = 0;
+
+  /// The tiles of Rainbow, by the time of their step.
+  final _tiles = <DateTime, _RainTiles>{};
+
+  @override
+  Widget build(BuildContext context) {
+    final view = widget.view;
+    final isNow = view.period == null;
+    final arome = isNow ? null : ref.watch(aromeProvider);
+    // Not value: it keeps the answer for the old key.
+    final refused =
+        !isNow &&
+        switch (ref.watch(portalKeyRefusedProvider)) {
+          AsyncData(:final value) => value,
+          _ => false,
+        };
+    // The layers of AROME are gone: the next ones start again.
+    if (!isNow && (arome == null || refused)) _images.clear();
+    final steps = view.steps(ref.watch(clockProvider)());
+    final (:failed, :frames) = switch (isNow) {
+      true => _rainbow(steps),
+      false when arome != null && !refused => _arome(arome, steps),
+      false => (failed: false, frames: const <RainFrame>[]),
+    };
+    final style = TextTheme.of(context).bodyMedium
+        ?.copyWith(color: ColorScheme.of(context).onSurfaceVariant);
+    return Column(
+      crossAxisAlignment: .start,
+      children: [
+        Semantics(
+          image: true,
+          label: view.mapLabel,
+          child: ExcludeSemantics(
+            child: ClipRRect(
+              borderRadius: .circular(12),
+              child: SizedBox(
+                height: RainMap.height,
+                child: FlutterMap(
+                  mapController: _map,
+                  options: MapOptions(
+                    backgroundGridOptions: null,
+                    initialCenter: widget.center,
+                    initialZoom: view.zoom,
+                    interactionOptions: const InteractionOptions(
+                      flags: InteractiveFlag.none,
+                    ),
+                  ),
+                  children: [
+                    TileLayer(
+                      // The finger does not move the map: no tile around it.
+                      panBuffer: 0,
+                      tileDisplay: const TileDisplay.instantaneous(),
+                      tileProvider: ref.watch(mapTilesProvider),
+                      urlTemplate: _planIgn,
+                      userAgentPackageName: 'me.kevinlot.meteok',
+                    ),
+                    if (frames.isNotEmpty)
+                      RainFrames(frames: frames, view: view),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        // Without a word, a map with no rain looks like dry weather.
+        if (failed) ...[
+          const SizedBox(height: 8),
+          Text('The rain on the map is not available now.', style: style),
+        ],
+        if (!isNow && (arome == null || refused)) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  refused
+                      ? 'Météo-France refused the API key for AROME. Check it '
+                            'in the settings.'
+                      : 'Enter the Météo-France API key to see the rain on '
+                            'the map.',
+                  style: style,
+                ),
+              ),
+              TextButton(
+                onPressed: () =>
+                    Navigator.of(context).push(SettingsScreen.route()),
+                child: const Text('Settings'),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  @override
+  void didUpdateWidget(_ViewMap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.center == oldWidget.center) return;
+    // The layers follow the map, and it cannot move in a build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _map.move(widget.center, widget.view.zoom);
+    });
+  }
+
+  @override
+  void dispose() {
+    _map.dispose();
+    super.dispose();
+  }
+
+  /// The images of AROME, a layer for each of [steps].
+  ({bool failed, List<RainFrame> frames}) _arome(
+    AromeClient client,
+    List<DateTime> steps,
+  ) {
+    // The key is read again with the forecast. Not the first time: the images
+    // load then too.
+    ref.listen(portalKeyRefusedProvider, (old, next) {
+      final isFirst = old == null || !old.hasValue && !old.hasError;
+      if (!isFirst && !next.isLoading) setState(() => _readings++);
+    });
+    _images.removeWhere((time, _) => !steps.contains(time));
+    return (
+      failed: steps.every((time) => _images[time] == false),
+      frames: [
+        for (final time in steps)
+          (
+            layer: AromeLayer(
+              cache: ref.watch(tileCacheProvider),
+              client: client,
+              // The old image is on the map: it did not fail.
+              onError: () => setState(() => _images[time] ??= false),
+              onLoaded: () => setState(() => _images[time] = true),
+              opacity: _opacity,
+              reading: _readings,
+              time: time,
+            ),
+            ready: _images[time] ?? false,
+            time: time,
+          ),
+      ],
+    );
+  }
+
+  /// The tiles of Rainbow, a layer for each of [steps].
+  ({bool failed, List<RainFrame> frames}) _rainbow(List<DateTime> steps) {
+    ref.listen(snapshotProvider, (_, next) {
+      if (next.hasValue && !next.isLoading) setState(() => _readings++);
+    });
+    final key = ref.watch(rainbowKeyProvider);
+    final snapshot = ref.watch(snapshotProvider).value;
+    if (key == null || snapshot == null) {
+      return (failed: false, frames: const []);
+    }
+    _tiles.removeWhere((time, _) => !steps.contains(time));
+    for (final time in steps) {
+      final tiles = _tiles[time] ??= _RainTiles(
+        cachingProvider: ref.watch(tileCacheProvider),
+        httpClient: ref.watch(tileClientProvider),
+        onChange: () {
+          if (mounted) setState(() {});
+        },
+      );
+      tiles.headers[rainbowKeyHeader] = key.value;
+    }
+    return (
+      failed: steps.every((time) => _tiles[time]!.isFailed),
+      frames: [
+        for (final time in steps)
+          (
+            layer: TileLayer(
+              // Another value loads the tiles again, and keeps the old ones.
+              additionalOptions: {'reading': '$_readings'},
+              maxNativeZoom: rainbowZoom,
+              panBuffer: 0,
+              tileDisplay: const TileDisplay.instantaneous(opacity: _opacity),
+              tileProvider: _tiles[time],
+              urlTemplate: rainbowTiles(time, snapshot: snapshot),
+              userAgentPackageName: 'me.kevinlot.meteok',
+            ),
+            ready: _tiles[time]!.isReady,
+            time: time,
+          ),
+      ],
     );
   }
 }

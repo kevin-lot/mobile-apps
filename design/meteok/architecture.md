@@ -4,10 +4,11 @@ Meteok is the weather app (`apps/meteok`): the rain where the phone is.
 
 ```
 lib/
-  main.dart            Entry point: reads the stored key, then shows the app
+  main.dart            Entry point: reads the stored keys, then shows the app
+  src/api_key.dart     The keys of the sources, entered in the settings
   src/place.dart       The place: location service, or a fixed place on Linux
+  src/place_name.dart  The name of the town of a place
   src/sun.dart         Day or night at a place, from a formula
-  src/portal_key.dart  The key of the API portal, entered in the settings
   src/providers.dart   Riverpod providers: the state that the screens watch
   src/rain/            The forecasts and their clients, with no widget
   src/ui/              The screen, its graph, its map, its words, the settings
@@ -31,25 +32,31 @@ location permission again. A failure shows a button "Try again".
 - The problems of location do not occur on Linux: test them on the phone, or
   in the widget tests.
 
-## Data from Météo-France
+## Data
 
-Two sources, with one client each:
+Three sources, with one client each
+([decision 0008](decision/0008-rain-from-rainbow.md)):
 
 | Source | Client | Gives |
 |---|---|---|
-| API of the Météo-France app | `meteo_france_client.dart` | The forecasts for a point: the graphs |
-| API portal, models AROME and AROME-PI | `arome.dart` | The images of the rain: the maps |
+| Rainbow | `rainbow_client.dart` | The forecasts for a point, and the map of Now |
+| API portal of Météo-France, model AROME | `arome.dart` | The maps of +24 h and +48 h |
+| geo.api.gouv.fr | `place_name.dart` | The name of the town |
 
 - Only its client knows the address and the format of a source. The screens
   use the models of the app (`RainForecast`, `HourlyForecast`): another source
   means a new client, and the models stay.
-- The API of the app is private and has no documentation. It can change or
-  stop without a notice ([decision 0001](decision/0001-rain-from-the-meteo-france-app.md)).
-- Its token is public, in the code. The key of the portal is personal: the
-  user enters it, and it stays in the private storage of the app, not
-  encrypted while Linux is a platform
-  ([decision 0003](decision/0003-token-in-the-code.md)).
-- The token and the key are never in a log or in an error. The key is never
-  in the repository or in a build.
-- Android makes no backup of the app (`allowBackup` is false): the key stays
+- Rainbow publishes its format as an OpenAPI file, from its docs
+  (doc.rainbow.ai).
+- `snapshotProvider` is the time of the last data of Rainbow. The graph and
+  the tiles of Now follow it: each reading asks for it again.
+- Each layer of the map loads its images, and keeps them in the disk cache of
+  flutter_map
+  ([decision 0009](decision/0009-rain-in-the-layers-of-flutter-map.md)).
+- The keys of Rainbow and of the portal are personal: the user enters them,
+  and they stay in the private storage of the app, not encrypted while Linux
+  is a platform ([decision 0003](decision/0003-token-in-the-code.md)).
+- The keys go in a header, never in an address. They are never in a log, in
+  an error, in the repository or in a build.
+- Android makes no backup of the app (`allowBackup` is false): the keys stay
   on the device.

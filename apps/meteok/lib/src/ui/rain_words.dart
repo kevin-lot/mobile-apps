@@ -3,12 +3,8 @@ library;
 
 import '../place.dart';
 import '../rain/hourly_forecast.dart';
-import '../rain/meteo_france_client.dart';
 import '../rain/rain_forecast.dart';
-
-/// Under the map of a forecast that Météo-France flags at this place.
-const flaggedNote =
-    'Météo-France flags this place. The forecast may be less precise here.';
+import '../rain/source_error.dart';
 
 /// The local time of [time], as "14:05".
 String clock(DateTime time) {
@@ -84,11 +80,13 @@ String problem(Object error) => switch (error) {
   LocationOff() => 'The location of the phone is off. Turn it on.',
   LocationRefused() =>
     'Meteok needs your location to show the rain where you are.',
-  MeteoFranceError(statusCode: 401 || 403) =>
-    'Météo-France refused the request. Meteok may need an update.',
   NoPosition() => "Can't find where you are. Go near a window, then try again.",
-  NoRainForecastHere() =>
-    'Météo-France has no rain forecast here. It covers France only.',
+  NoRainForecastHere() => 'Rainbow has no rain forecast here.',
+  NoRainbowKey() => 'Enter the Rainbow API key to see the rain.',
+  SourceError(statusCode: 401 || 403) =>
+    'Rainbow refused the API key. Check it in the settings.',
+  SourceError(statusCode: 429) =>
+    'The free requests of Rainbow are used for now. Try again later.',
   _ => "Can't get the forecast. Check the connection, then try again.",
 };
 

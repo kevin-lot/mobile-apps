@@ -1,6 +1,6 @@
 # 0001. The rain of the next hour comes from the API of the Météo-France app
 - Date: 2026-12-11
-- Status: accepted
+- Status: replaced by [0008](0008-rain-from-rainbow.md)
 
 ## Context
 Meteok must tell when a short shower starts or stops, to the minute. A

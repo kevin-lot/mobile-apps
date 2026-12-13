@@ -1,6 +1,6 @@
 # 0004. The rain map shows AROME-PI on OpenStreetMap
 - Date: 2026-12-11
-- Status: accepted
+- Status: replaced by [0008](0008-rain-from-rainbow.md)
 
 ## Context
 The graph tells when the rain comes at the place. It does not show where

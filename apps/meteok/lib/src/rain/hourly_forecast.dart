@@ -12,9 +12,9 @@ typedef Temperature = ({DateTime time, double value});
 typedef TemperatureRange = ({double highest, double lowest});
 
 /// The level of [rain] mm in one hour: the limits of the American
-/// Meteorological Society.
+/// Meteorological Society. Less than 0.1 mm does not wet the ground.
 RainLevel rainLevelOf(double rain) => switch (rain) {
-  <= 0 => RainLevel.dry,
+  < 0.1 => RainLevel.dry,
   <= 2.5 => RainLevel.light,
   <= 7.6 => RainLevel.moderate,
   _ => RainLevel.heavy,
@@ -53,7 +53,7 @@ class DayForecast {
 
   final DateTime end;
 
-  /// Null when Météo-France does not give the temperatures.
+  /// Null when the source does not give the temperatures.
   final TemperatureRange? range;
 
   final DateTime start;
@@ -77,19 +77,15 @@ class DayForecast {
       steps.fold(RainLevel.dry, (level, step) => level.stronger(step.level));
 }
 
-/// The forecast of Météo-France for the next days at [place].
+/// The forecast of the next days at a place.
 class HourlyForecast {
   const HourlyForecast({
-    required this.place,
     required this.steps,
     required this.temperatures,
     required this.updated,
   });
 
-  final String place;
-
-  /// One step for each hour, then for 3 hours after 1 or 2 days. An hour
-  /// with no rain value has no step.
+  /// One step for each hour. An hour with no rain value has no step.
   final List<RainStep> steps;
 
   final List<Temperature> temperatures;
@@ -115,13 +111,35 @@ class HourlyForecast {
       start: start,
       steps: [
         for (final step in steps)
-          if (step.end.isAfter(start) && step.start.isBefore(end))
-            RainStep(
-              end: step.end.isAfter(end) ? end : step.end,
-              level: step.level,
-              start: step.start.isBefore(start) ? start : step.start,
-            ),
+          if (!step.start.isBefore(start) && step.start.isBefore(end)) step,
       ],
+    );
+  }
+
+  /// This forecast with the rain of [minutes] in their hours. The source makes
+  /// the two apart: if not, an hour can be dry here and wet in the next hour.
+  HourlyForecast withMinutes(List<RainStep> minutes) => HourlyForecast(
+    steps: [for (final step in steps) _withMinutes(step, minutes)],
+    temperatures: temperatures,
+    updated: updated,
+  );
+
+  RainStep _withMinutes(RainStep hour, List<RainStep> minutes) {
+    final inside = [
+      for (final minute in minutes)
+        if (minute.end.isAfter(hour.start) && minute.start.isBefore(hour.end))
+          minute,
+    ];
+    if (inside.isEmpty) return hour;
+    // The minutes stop in the hour: its end is only in this forecast.
+    final known = inside.last.end.isBefore(hour.end)
+        ? hour.level
+        : RainLevel.dry;
+    return RainStep(
+      end: hour.end,
+      // The strongest one, as in the graph of the next hour.
+      level: inside.fold(known, (level, step) => level.stronger(step.level)),
+      start: hour.start,
     );
   }
 }
