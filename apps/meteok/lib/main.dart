@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/app_theme.dart';
 
-import 'src/keys.dart';
+import 'src/portal_key.dart';
 import 'src/providers.dart';
 import 'src/ui/app_logo.dart';
 import 'src/ui/rain_screen.dart';
@@ -10,11 +10,11 @@ import 'src/ui/rain_screen.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Before the first screen: if not, it asks for a key that is there.
-  final keys = MeteoFranceKeys();
-  await keys.load();
+  final portalKey = PortalKeyStore();
+  await portalKey.load();
   runApp(
     ProviderScope(
-      overrides: [keysProvider.overrideWithValue(keys)],
+      overrides: [portalKeyStoreProvider.overrideWithValue(portalKey)],
       retry: noRetry,
       child: const MeteokApp(),
     ),

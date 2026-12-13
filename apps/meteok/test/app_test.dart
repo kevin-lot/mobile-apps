@@ -35,8 +35,8 @@ import 'package:material_ui/material_ui.dart'
         Tooltip,
         Widget;
 import 'package:meteok/main.dart';
-import 'package:meteok/src/keys.dart';
 import 'package:meteok/src/place.dart';
+import 'package:meteok/src/portal_key.dart';
 import 'package:meteok/src/providers.dart';
 import 'package:meteok/src/rain/hourly_forecast.dart';
 import 'package:meteok/src/sun.dart';
@@ -45,6 +45,7 @@ import 'package:meteok/src/ui/day_view.dart';
 import 'package:meteok/src/ui/headline_icon.dart';
 import 'package:meteok/src/ui/rain_map.dart';
 import 'package:meteok/src/ui/rain_screen.dart';
+import 'package:meteok/src/ui/rain_view.dart';
 import 'package:meteok/src/ui/rain_words.dart';
 import 'package:meteok/src/ui/settings_screen.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -110,7 +111,7 @@ void main() {
     bool animations = false,
     int available = 1,
     http.Response Function()? hours,
-    MeteoFranceKeys? keys,
+    PortalKeyStore? keys,
     List<int> levels = const [1, 1, 3, 3, 2, 1, 1, 1, 1],
     http.Response Function(http.Request) map = blankRain,
     Future<Place> Function()? place,
@@ -132,13 +133,14 @@ void main() {
         ),
       ),
       mapTilesProvider.overrideWithValue(BlankTiles()),
-      keysProvider.overrideWithValue(keys ?? MeteoFranceKeys()),
       meteoFranceTokenProvider.overrideWithValue(token),
-      if (keys == null) portalKeyProvider.overrideWithValue(portalKey),
       placeProvider.overrideWith(
         (ref) =>
             place?.call() ?? Future.value((latitude: 48.86, longitude: 2.35)),
       ),
+      if (keys == null)
+        portalKeyProvider.overrideWithValue(PortalKey.of(portalKey)),
+      portalKeyStoreProvider.overrideWithValue(keys ?? PortalKeyStore()),
     ],
     retry: noRetry,
     child: Builder(
@@ -249,20 +251,20 @@ void main() {
     expect(find.text('No rain for 23 h'), findsOneWidget);
     expect(find.text('12° / 12°'), findsOneWidget);
     expect(find.byType(RainTimeline), findsNothing);
-    RainMapTime shown() => tester.widget<RainMap>(find.byType(RainMap)).time;
-    expect(shown(), RainMapTime.plus24);
+    RainView shown() => tester.widget<RainMap>(find.byType(RainMap)).view;
+    expect(shown(), RainView.plus24);
 
     await tester.tap(find.text('+48 h'));
     await tester.pumpAndSettle();
     // From 14:32 to the hour that starts 32 hours after 14:00.
     expect(find.text('Rain in 31 h'), findsOneWidget);
     expect(find.text('3° / 12°'), findsOneWidget);
-    expect(shown(), RainMapTime.plus48);
+    expect(shown(), RainView.plus48);
 
     await tester.tap(find.text('Now'));
     await tester.pumpAndSettle();
     expect(find.text('Rain in 8 min'), findsOneWidget);
-    expect(shown(), RainMapTime.now);
+    expect(shown(), RainView.now);
   });
 
   testWidgets('the map is at the same place in each view', (tester) async {
@@ -589,25 +591,46 @@ void main() {
   testWidgets('the API key: entered in the settings, the rain on the map', (
     tester,
   ) async {
-    final keys = MeteoFranceKeys();
+    final keys = PortalKeyStore();
     await tester.pumpWidget(app(keys: keys));
     await tester.pumpAndSettle();
     expect(find.byType(RainFrames), findsNothing);
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
     expect(find.text('Not set: no rain maps'), findsOneWidget);
-    await tester.tap(find.text(keyTitle(MeteoFranceKey.portal)));
+    await tester.tap(find.text(keyTitle));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), ' a-key ');
     // Save turns on with the text.
     await tester.pump();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
-    expect(keys[MeteoFranceKey.portal], 'a-key');
+    expect(keys.key?.value, 'a-key');
     expect(find.text('Set: the rain maps'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byType(RainFrames), findsOneWidget);
+  });
+
+  testWidgets('Remove: no more key, and no more rain on the map', (
+    tester,
+  ) async {
+    final keys = PortalKeyStore();
+    await keys.save('a-key');
+    await tester.pumpWidget(app(keys: keys));
+    await tester.pumpAndSettle();
+    expect(find.byType(RainFrames), findsOneWidget);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(keyTitle));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+    expect(keys.key, isNull);
+    expect(find.text('Not set: no rain maps'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(RainFrames), findsNothing);
   });
 
   testWidgets('the map: under the graph, on the place, fixed', (tester) async {
@@ -631,12 +654,12 @@ void main() {
           httpClientProvider.overrideWithValue(
             MockClient((_) async => http.Response('', 401)),
           ),
-          keysProvider.overrideWithValue(MeteoFranceKeys()),
           mapTilesProvider.overrideWithValue(BlankTiles()),
           meteoFranceTokenProvider.overrideWithValue('an-old-token'),
           placeProvider.overrideWith(
             (ref) => Future.value((latitude: 48.86, longitude: 2.35)),
           ),
+          portalKeyStoreProvider.overrideWithValue(PortalKeyStore()),
         ],
         retry: noRetry,
         child: const MeteokApp(),
@@ -842,14 +865,14 @@ void main() {
             MockClient((request) async => blankRain(request)),
           ),
           mapTilesProvider.overrideWithValue(BlankTiles()),
-          portalKeyProvider.overrideWithValue('a-key'),
+          portalKeyProvider.overrideWithValue(PortalKey.of('a-key')),
         ],
         retry: noRetry,
         child: const MaterialApp(
           home: Scaffold(
             body: SizedBox(
               width: 0,
-              child: RainMap(place: bordeaux, time: .now),
+              child: RainMap(place: bordeaux, view: .now),
             ),
           ),
         ),
@@ -924,8 +947,8 @@ void main() {
   });
 
   testWidgets('a new key with no network: not refused', (tester) async {
-    final keys = MeteoFranceKeys();
-    await keys.save(MeteoFranceKey.portal, 'an-old-key');
+    final keys = PortalKeyStore();
+    await keys.save('an-old-key');
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -937,20 +960,20 @@ void main() {
               throw http.ClientException('No network');
             }),
           ),
-          keysProvider.overrideWithValue(keys),
           mapTilesProvider.overrideWithValue(BlankTiles()),
+          portalKeyStoreProvider.overrideWithValue(keys),
         ],
         retry: noRetry,
         child: const MaterialApp(
           home: Scaffold(
-            body: RainMap(place: bordeaux, time: .now),
+            body: RainMap(place: bordeaux, view: .now),
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('refused the API key'), findsOneWidget);
-    await keys.save(MeteoFranceKey.portal, 'a-new-key');
+    await keys.save('a-new-key');
     await tester.pumpAndSettle();
     // The new tries of the client.
     await tester.pump(const Duration(seconds: 5));
@@ -958,17 +981,13 @@ void main() {
   });
 
   testWidgets('the key field keeps only what a header accepts', (tester) async {
-    final keys = MeteoFranceKeys();
-    await tester.pumpWidget(
-      MaterialApp(
-        home: KeyDialog(keyName: MeteoFranceKey.portal, keys: keys),
-      ),
-    );
+    final keys = PortalKeyStore();
+    await tester.pumpWidget(MaterialApp(home: KeyDialog(store: keys)));
     await tester.enterText(find.byType(TextField), 'a-\u200bkey\u00e9 ');
     await tester.pump();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
-    expect(keys[MeteoFranceKey.portal], 'a-key');
+    expect(keys.key?.value, 'a-key');
   });
 
   testWidgets('seven lines, full to the step on the screen', (tester) async {
@@ -1031,7 +1050,7 @@ void main() {
   ) async {
     Widget frames(Set<int> loaded) => MaterialApp(
       home: RainFrames(
-        map: RainMapTime.now,
+        view: RainView.now,
         frames: [
           for (var i = 0; i < 7; i++)
             (

@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/retry.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../portal_key.dart';
 import 'meteo_france_client.dart';
 
 /// The header of the key of the API portal. Never in the address: an error
@@ -141,7 +142,7 @@ class AromeClient {
 
   final http.Client _http;
 
-  final String _key;
+  final PortalKey _key;
 
   /// The image at [address], from [aromeImage].
   Future<Uint8List> image(Uri address) async {
@@ -172,6 +173,6 @@ class AromeClient {
   }
 
   Future<http.Response> _get(Uri address) => _http
-      .get(address, headers: {portalKeyHeader: _key})
+      .get(address, headers: {portalKeyHeader: _key.value})
       .timeout(meteoFranceTimeout);
 }
