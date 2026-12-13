@@ -28,6 +28,3 @@ Read the file of a subject before you change it; update it with the code.
   Index key in the settings (`PodcastIndexKeyStore`). The old
   `podcast_index.json` may still be on the computer: never print it, never
   commit it.
-- Releases: a tag `podkast-v<version>` (minor for features, patch for
-  fixes), then `mise run local:create-release` in this folder
-  (`design/releases.md` of the root). Tag, push and release only when the user asks.

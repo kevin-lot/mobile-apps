@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+#MISE description="Build the APK of each app in dist/: the files of the release"
+set -euo pipefail
+
+# The debug key of the computer signs these APKs: local:sign-apk signs them for a release.
+
+# Gives VERSION and BUILD_NUMBER.
+# shellcheck source=mise-tasks/lib/version.sh
+source "$(dirname "$0")/../lib/version.sh"
+# Gives build_release_apk and RELEASE_APK_PATH.
+# shellcheck source=mise-tasks/lib/build.sh
+source "$(dirname "$0")/../lib/build.sh"
+
+main() {
+  local app_path
+  rm --force --recursive dist
+  mkdir dist
+  for app_path in apps/*/; do
+    (cd "${app_path}" && build_release_apk)
+    cp "${app_path}${RELEASE_APK_PATH}" "dist/$(basename "${app_path}")-${VERSION}.apk"
+  done
+  echo "Version ${VERSION} (${BUILD_NUMBER}):"
+  ls --format=single-column dist
+}
+
+main "$@"

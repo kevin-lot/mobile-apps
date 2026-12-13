@@ -3,10 +3,6 @@
 [env]
 # The folder of the app: the tasks run here, also from a subfolder.
 APP_DIR = "{{config_root}}"
-# The latest release of the repository stays the one of Podkast.
-APP_LATEST_RELEASE = "false"
 APP_NAME = "Meteok"
 # The applicationId of android/app/build.gradle.kts.
 APP_PACKAGE = "me.kevinlot.meteok"
-# The tags of the releases: meteok-v1.2.3.
-APP_TAG_PREFIX = "meteok-v"

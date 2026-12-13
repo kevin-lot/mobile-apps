@@ -1,4 +1,4 @@
-# osv-scanner (mise run audit): the accepted advisories of the packages in pubspec.lock. Each
+# osv-scanner (mise run hardening:audit): the accepted advisories of the packages in pubspec.lock. Each
 # entry has the reason and the date it comes back (design/development.md, "Dependencies"):
 #
 # [[IgnoredVulns]]

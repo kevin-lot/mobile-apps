@@ -1,45 +1,34 @@
 # shellcheck shell=bash
-# Sourced by the build tasks (local:*), after lib/app.sh: sets VERSION and
-# BUILD_NUMBER from git. Not a task: mise runs only the executable files.
+# Sourced by the build tasks (local:*): sets VERSION and BUILD_NUMBER from git. Not a task: mise
+# runs only the executable files. Its test: lib/version.test.sh.
 
-# The version is the last tag <APP_TAG_PREFIX>MAJOR.MINOR.PATCH of the app
-# (git describe): a tagged commit is that version, a later one
-# MAJOR.MINOR.PATCH-<commits since>-g<hash>, with -dirty when tracked files
-# have changes; 0.0.0 before the first tag. The commits of all the apps count.
-DESCRIBED=$(git describe --tags --match "${APP_TAG_PREFIX}*" --long --dirty 2>/dev/null || true)
-PATTERN="^${APP_TAG_PREFIX}([0-9]+)\.([0-9]+)\.([0-9]+)-([0-9]+)-g([0-9a-f]+)(-dirty)?\$"
-MAJOR=0
-MINOR=0
-PATCH=0
-COMMITS=$(git rev-list --count HEAD)
-HASH=$(git rev-parse --short HEAD)
-# As git describe --dirty: changes to tracked files.
-DIRTY=$(git diff --quiet HEAD || echo "-dirty")
-if [[ -n "${DESCRIBED}" ]]; then
-  if [[ ! "${DESCRIBED}" =~ ${PATTERN} ]]; then
-    echo "Tag not ${APP_TAG_PREFIX}MAJOR.MINOR.PATCH: ${DESCRIBED}" >&2
-    exit 1
-  fi
-  MAJOR=${BASH_REMATCH[1]}
-  MINOR=${BASH_REMATCH[2]}
-  PATCH=${BASH_REMATCH[3]}
-  COMMITS=${BASH_REMATCH[4]}
-  HASH=${BASH_REMATCH[5]}
-  DIRTY=${BASH_REMATCH[6]}
+# The last release tag v<major>.<minor>.<patch>, as in hardening:create-tag: a tagged commit is
+# that version, a later one <version>-<commits since>-g<hash>, with -dirty when tracked files have
+# changes. 0.0.0 before the first tag. The two apps have the same version.
+RELEASE_FORM='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+# The number of this run of the release. A build of a computer gets 99: the phone accepts it over
+# the release, and accepts the next release over it.
+BUILD="${GITHUB_RUN_ATTEMPT:-99}"
+# grep fails when there is no release tag: this is not an error.
+LAST_TAG="$(git tag --list 'v*' --merged HEAD \
+  | { grep --extended-regexp "${RELEASE_FORM}" || true; } | sort --version-sort | tail --lines=1)"
+VERSION="${LAST_TAG#v}"
+VERSION="${VERSION:-0.0.0}"
+IFS=. read -r MAJOR MINOR PATCH <<<"${VERSION}"
+COMMITS="$(git rev-list --count "${LAST_TAG:+${LAST_TAG}..}HEAD")"
+if ((COMMITS > 0)); then
+  VERSION="${VERSION}-${COMMITS}-g$(git rev-parse --short HEAD)"
 fi
-VERSION="${MAJOR}.${MINOR}.${PATCH}"
-if ((COMMITS > 0)) && [[ -n "${DESCRIBED}" ]]; then
-  VERSION="${VERSION}-${COMMITS}-g${HASH}"
+if ! git diff --quiet HEAD; then
+  VERSION="${VERSION}-dirty"
 fi
-VERSION="${VERSION}${DIRTY}"
 
-# The build number (Android's versionCode, at most 2 100 000 000) is the
-# version: MAJOR·10^7 + MINOR·10^5 + PATCH·10^3 + commits since the tag.
-# 1.2.3 is 10203000, 4 commits later 10203004: it grows with every version
-# and every commit, so the phone accepts each build as an update.
-if ((MAJOR > 209 || MINOR > 99 || PATCH > 99 || COMMITS > 999)); then
-  echo "Out of the build number's range: ${VERSION} (${COMMITS} commits)" >&2
+# The build number (Android's versionCode, at most 2 100 000 000): 1.2.3 is 10020301 in its first
+# run, and 10020399 on a computer. It grows with each release, so the phone accepts each one as an
+# update.
+if ((MAJOR > 209 || MINOR > 999 || PATCH > 99 || BUILD > 99)); then
+  echo "Out of the range of the build number: ${VERSION} (build ${BUILD})" >&2
   exit 1
 fi
 # shellcheck disable=SC2034 # Read by the tasks that source this file.
-BUILD_NUMBER=$((MAJOR * 10000000 + MINOR * 100000 + PATCH * 1000 + COMMITS))
+BUILD_NUMBER=$((MAJOR * 10000000 + MINOR * 10000 + PATCH * 100 + BUILD))

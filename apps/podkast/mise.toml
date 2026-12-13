@@ -3,10 +3,6 @@
 [env]
 # The folder of the app: the tasks run here, also from a subfolder.
 APP_DIR = "{{config_root}}"
-# Its releases are the latest release of the repository.
-APP_LATEST_RELEASE = "true"
 APP_NAME = "Podkast"
 # The applicationId of android/app/build.gradle.kts.
 APP_PACKAGE = "me.kevinlot.podkast"
-# The tags of the releases: podkast-v1.2.3.
-APP_TAG_PREFIX = "podkast-v"

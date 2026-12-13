@@ -43,6 +43,9 @@ migrate_working_dir/
 /android/
 /build/
 
+# The APKs of the release (mise run local:package)
+/dist/
+
 # Symbolication related
 app.*.symbols
 

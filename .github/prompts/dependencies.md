@@ -15,7 +15,7 @@ run its parts one at a time.
 
 1. Run `flutter pub upgrade`. If pubspec.lock changes, run
    `dart run build_runner build -d --workspace`,
-   then `mise run check`. When it passes, commit with the message "build(deps): update the
+   then `mise run local:check`. When it passes, commit with the message "build(deps): update the
    packages to their compatible versions".
 2. Run `flutter pub outdated`. Each direct dependency or dev dependency whose "Latest" is
    above its "Resolvable" is a major update. Do them one at a time (packages of one family,
@@ -25,14 +25,16 @@ run its parts one at a time.
    - Read the changes of the package in its source under ~/.pub-cache/hosted (CHANGELOG.md,
      renamed items) and fix the code.
    - Run `dart run build_runner build -d --workspace` when the package generates code, then
-     `mise run check` until it passes. Add a test when the behaviour can change.
+     `mise run local:check` until it passes. Add a test when the behaviour can change.
    - Commit with the message "build(deps): <package> <version>" and a body that tells what
      changed in the code.
    - If you cannot make the check pass, undo this package (git checkout) and go on with the
      next one.
-3. Run `mise run audit`. For each advisory that has a fixed version, update the package to that
-   version, as in step 2, and commit with the message "fix(deps): <package> <version>
-   (<advisory ID>)". Do not add an accepted advisory to osv-scanner.toml. Do not change an
+3. Run `mise run hardening:audit`. For each advisory that has a fixed version, update the
+   package to that version, as in step 2, and commit with the message "fix(deps): <package>
+   <version> (<advisory ID>)". If it says that an accepted advisory does not apply anymore, remove
+   it from osv-scanner.toml, and commit with the message "fix(deps): remove the accepted
+   advisories that no longer apply". Do not add an accepted advisory to osv-scanner.toml. Do not change an
    `ignoreUntil` date.
 4. If you made no commit, stop.
 5. Write a text that lists each update, each package that you had to leave out, with the

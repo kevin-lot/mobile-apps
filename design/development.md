@@ -20,12 +20,13 @@ dart run build_runner build -d --workspace
 GitHub Actions checks the workflows (actionlint, zizmor), the shell scripts
 (shellcheck, shfmt), the generated code of each app (`build_runner` must
 change nothing), the format, the coding rules with the analyzer, and the
-tests of each app and package, on each pull request and each push to `main`
-(`.github/workflows/ci.yml`).
+tests of each app and package, on each pull request
+(`.github/workflows/ci.yml`). It also builds the APK of each app. A push to
+`main` starts the same CI, then the release ([releases.md](releases.md)).
 Locally, the same checks, at the root:
 
 ```bash
-mise run check
+mise run local:check
 ```
 
 After the tests of an app, the check runs its
@@ -46,7 +47,7 @@ The workflow
 `.github/workflows/dependencies-github-agentic-workflow.md` (GitHub Agentic
 Workflows) updates the Dart and Flutter packages with Claude (Sonnet 5.5,
 low effort). It runs `flutter pub upgrade`, then each major version one by
-one, with `mise run check` after each. It adds its commits to its open pull
+one, with `mise run local:check` after each. It adds its commits to its open pull
 request (branch `deps/github-agentic-workflow`), or opens one; nothing when
 all is up to date. Its pull requests do not start the CI: start the CI by
 hand on the pull request, then read it like any other. Flutter itself is
@@ -82,7 +83,7 @@ dependency agent runs it too, when it runs, and updates the packages that
 have a fixed version. Locally:
 
 ```bash
-mise run audit
+mise run hardening:audit
 ```
 
 When an advisory has no fix, or does not touch the apps, accept it in
@@ -124,8 +125,8 @@ The rules of the common design:
 1. Make its folder in `apps/`, with `resolution: workspace` in its
    `pubspec.yaml`.
 2. Add the folder to the `workspace` of the root `pubspec.yaml`.
-3. Write its `mise.toml`, with `APP_DIR`, `APP_NAME`, `APP_PACKAGE` and
-   `APP_TAG_PREFIX`: the build tasks need them.
+3. Write its `mise.toml`, with `APP_DIR`, `APP_NAME` and `APP_PACKAGE`: the
+   build tasks need them. `mise run local:package` finds each app of `apps/`.
 
 ## Design docs
 

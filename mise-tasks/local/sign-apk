@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+#MISE description="Sign the APKs of dist/ with the release key (only in the CI), or with a temporary key (TEST_KEY=1)"
+set -euo pipefail
+
+# ANDROID_KEYSTORE is a PKCS12 file with one key, in base64. ANDROID_KEYSTORE_PASSWORD opens it. The
+# tools read the two from the environment or from a temporary file, never from a command line.
+# TEST_KEY=1 makes a key that this run forgets: a pull request tests the signature without the
+# release key.
+KEY_PATH="$(mktemp --directory)"
+trap 'rm --force --recursive "${KEY_PATH}"' EXIT
+KEYSTORE_PATH="${KEY_PATH}/release.p12"
+
+# Prints the path of the newest apksigner of the Android SDK.
+apksigner_path() {
+  local path
+  path="$(find "${ANDROID_HOME:?the folder of the Android SDK}/build-tools" -name apksigner \
+    | sort --version-sort | tail --lines=1)"
+  if [[ -z "${path}" ]]; then
+    echo "No apksigner in ${ANDROID_HOME}/build-tools" >&2
+    return 1
+  fi
+  echo "${path}"
+}
+
+# Writes the keystore of the release, or a temporary one.
+make_keystore() {
+  if [[ -n "${TEST_KEY:-}" ]]; then
+    export ANDROID_KEYSTORE_PASSWORD=temporary
+    keytool -genkeypair -alias test -dname CN=Test -keyalg RSA -keysize 2048 \
+      -keystore "${KEYSTORE_PATH}" -storepass:env ANDROID_KEYSTORE_PASSWORD -storetype PKCS12
+    return
+  fi
+  if [[ -z "${ANDROID_KEYSTORE:-}" || -z "${ANDROID_KEYSTORE_PASSWORD:-}" ]]; then
+    echo "No release key: the release stops here. To test the signature: TEST_KEY=1" >&2
+    exit 1
+  fi
+  base64 --decode <<<"${ANDROID_KEYSTORE}" >"${KEYSTORE_PATH}"
+}
+
+# Signs each APK in its place: the new signature replaces the one of the debug key.
+sign_apks() {
+  local apk apksigner
+  apksigner="$(apksigner_path)"
+  for apk in dist/*.apk; do
+    "${apksigner}" sign --ks "${KEYSTORE_PATH}" --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+      --v4-signing-enabled false "${apk}"
+    echo "${apk}:"
+    "${apksigner}" verify --print-certs "${apk}"
+  done
+}
+
+main() {
+  make_keystore
+  sign_apks
+}
+
+main "$@"
