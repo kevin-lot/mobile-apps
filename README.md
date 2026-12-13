@@ -1,4 +1,4 @@
-# Apps
+# Mobile apps
 
 Two Flutter apps for **Android 15** or later, in one repository:
 
@@ -56,4 +56,4 @@ mise run local:deploy-apk
 ```
 
 Each merge to `main` publishes the two APKs in a
-[GitHub release](https://github.com/kevin-lot/podkast/releases).
+[GitHub release](https://github.com/kevin-lot/mobile-apps/releases).

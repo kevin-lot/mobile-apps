@@ -1,4 +1,4 @@
-# Apps: notes for Claude
+# Mobile apps: notes for Claude
 
 A pub workspace with two Flutter apps for Android: Podkast
 (`apps/podkast`) and Meteok (`apps/meteok`). Each app has its own
