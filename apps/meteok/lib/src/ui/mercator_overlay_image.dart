@@ -8,6 +8,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+/// An image with its place: an old image keeps its own one.
+typedef _Placed = ({LatLngBounds bounds, ImageInfo image});
+
 /// An image with as many pixels for each degree (EPSG:4326), in an
 /// [OverlayImageLayer]. [OverlayImage] puts its corners at their place, but it
 /// stretches the pixels between them. This one puts each slice at its place.
@@ -17,14 +20,15 @@ class MercatorOverlayImage extends BaseOverlayImage {
     required this.bounds,
     required super.imageProvider,
     super.filterQuality,
-    super.opacity,
     this.onError,
     this.onLoaded,
+    super.opacity,
   });
 
   final LatLngBounds bounds;
 
-  /// The image did not load. The old one, if any, stays. Never in a build.
+  /// The image did not load, and no old one shows the same [bounds]. Never in a
+  /// build.
   final VoidCallback? onError;
 
   /// The image is there. Never in a build.
@@ -37,9 +41,6 @@ class MercatorOverlayImage extends BaseOverlayImage {
   Widget layout(BuildContext context, {required Widget child}) =>
       Positioned.fill(child: child);
 }
-
-/// An image with its place: an old image keeps its own one.
-typedef _Placed = ({LatLngBounds bounds, ImageInfo image});
 
 class _Slices extends StatefulWidget {
   const _Slices(this.overlay);
@@ -148,8 +149,17 @@ class _SlicesState extends State<_Slices> {
     _load();
   }
 
-  void _fail(Object error, StackTrace? stackTrace) =>
-      _tell(widget.overlay.onError);
+  void _fail(Object error, StackTrace? stackTrace) {
+    final placed = _placed;
+    if (placed?.bounds == widget.overlay.bounds) return;
+    // The image of another place: the rest of the map would look dry.
+    placed?.image.dispose();
+    _placed = null;
+    _tell(() {
+      setState(() {});
+      widget.overlay.onError?.call();
+    });
+  }
 
   void _load() {
     _stream?.removeListener(_listener);

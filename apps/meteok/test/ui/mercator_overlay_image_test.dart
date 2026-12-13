@@ -102,24 +102,23 @@ void main() {
 
   testWidgets('it tells when its image is there, or not', (tester) async {
     final told = <String>[];
-    await line(
-      tester,
-      (image) => MercatorOverlayImage(
-        bounds: _bounds,
-        imageProvider: image,
-        onError: () => told.add('error'),
-        onLoaded: () => told.add('loaded'),
-      ),
-    );
-    await line(
-      tester,
-      (_) => MercatorOverlayImage(
-        bounds: _bounds,
-        imageProvider: MemoryImage(Uint8List(3)),
-        onError: () => told.add('error'),
-        onLoaded: () => told.add('loaded'),
-      ),
-    );
+    MercatorOverlayImage overlay(LatLngBounds bounds, ImageProvider image) =>
+        MercatorOverlayImage(
+          bounds: bounds,
+          imageProvider: image,
+          onError: () => told.add('error'),
+          onLoaded: () => told.add('loaded'),
+        );
+    await line(tester, (image) => overlay(_bounds, image));
+    expect(told, ['loaded']);
+
+    // The old image of the same place is still right.
+    await line(tester, (_) => overlay(_bounds, MemoryImage(Uint8List(3))));
+    expect(told, ['loaded']);
+
+    // At another place, the rest of the map would look dry.
+    final other = LatLngBounds(const LatLng(41, -5), const LatLng(51, 5));
+    await line(tester, (_) => overlay(other, MemoryImage(Uint8List(4))));
     expect(told, ['loaded', 'error']);
   });
 }

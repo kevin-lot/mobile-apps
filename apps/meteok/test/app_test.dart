@@ -127,6 +127,7 @@ void main() {
   /// With [animations], the icon never settles: use [pumpMoving].
   Widget app({
     bool animations = false,
+    DateTime Function()? clock,
     http.Response Function()? hours,
     ApiKeyStore? keys,
     http.Response Function(http.Request) map = blankRain,
@@ -137,10 +138,10 @@ void main() {
     List<num> rain = const [0, 0, 5, 5, 1, 0, 0, 0, 0],
     ApiKeyStore? rainbowKeys,
     http.Response Function()? snapshot,
-    http.Response Function(http.Request) tiles = blankRain,
+    FutureOr<http.Response> Function(http.Request) tiles = blankRain,
   }) => ProviderScope(
     overrides: [
-      clockProvider.overrideWithValue(() => now),
+      clockProvider.overrideWithValue(clock ?? () => now),
       httpClientProvider.overrideWithValue(
         MockClient(
           (request) async => switch (request.url.pathSegments) {
@@ -152,7 +153,7 @@ void main() {
             ['tiles', _, 'snapshot'] =>
               snapshot?.call() ??
                   http.Response(jsonEncode(snapshotJson(firstStep)), 200),
-            ['tiles', ...] => tiles(request),
+            ['tiles', ...] => await tiles(request),
             ['weather', ...] => hours!(),
             _ => map(request),
           },
@@ -894,6 +895,105 @@ void main() {
     expect(asked, hasLength(tiles * 3));
     expect(rainTime, findsOneWidget);
     expect(find.textContaining('not available'), findsNothing);
+  });
+
+  testWidgets('back after an hour: no tile of the old data', (tester) async {
+    final asked = <String>[];
+    var time = firstStep;
+    await tester.pumpWidget(
+      app(
+        clock: () => time.add(const Duration(minutes: 2)),
+        snapshot: () => http.Response(jsonEncode(snapshotJson(time)), 200),
+        tiles: (request) {
+          asked.add(request.url.path);
+          return blankRain(request);
+        },
+      ),
+    );
+    await pumpMap(tester);
+    final all = asked.length;
+    asked.clear();
+    [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ].forEach(tester.binding.handleAppLifecycleStateChanged);
+    time = firstStep.add(const Duration(hours: 1));
+    [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ].forEach(tester.binding.handleAppLifecycleStateChanged);
+    await pumpMap(tester);
+    expect(mapTime(time), findsOneWidget);
+    expect(asked, hasLength(all));
+  });
+
+  testWidgets('a closed connection is not dry weather', (tester) async {
+    await tester.pumpWidget(
+      app(tiles: (_) => throw http.ClientException('Connection closed')),
+    );
+    await pumpMap(tester);
+    // The new tries of the client.
+    await tester.pump(const Duration(seconds: 5));
+    await pumpMap(tester);
+    expect(rainTime, findsNothing);
+    expect(find.textContaining('not available now'), findsOneWidget);
+  });
+
+  testWidgets('a tile that left the map does not stop its step', (
+    tester,
+  ) async {
+    var place = (latitude: 48.86, longitude: 2.35);
+    var moved = false;
+    final oldTiles = <String>{};
+    await tester.pumpWidget(
+      app(
+        place: () async => place,
+        tiles: (request) {
+          // The tile of the old place never loads.
+          final tile = request.url.pathSegments.skip(5).join('/');
+          if (!moved) oldTiles.add(tile);
+          return oldTiles.contains(tile)
+              ? http.Response('', 404)
+              : blankRain(request);
+        },
+      ),
+    );
+    await pumpMap(tester);
+    expect(rainTime, findsNothing);
+    place = (latitude: 43.3, longitude: -11);
+    moved = true;
+    await tester.pump(refreshPeriod);
+    await pumpMap(tester);
+    expect(mapTime(loopStep(3)), findsOneWidget);
+  });
+
+  testWidgets('an image that another one replaced does not count', (
+    tester,
+  ) async {
+    final old = Completer<void>();
+    var time = firstStep;
+    await tester.pumpWidget(
+      app(
+        snapshot: () => http.Response(jsonEncode(snapshotJson(time)), 200),
+        tiles: (request) async {
+          if (time != firstStep) return http.Response('', 404);
+          await old.future;
+          return blankRain(request);
+        },
+      ),
+    );
+    await pumpMap(tester);
+    time = firstStep.add(rainbowStep);
+    await tester.pump(refreshPeriod);
+    await pumpMap(tester);
+    old.complete();
+    await pumpMap(tester);
+    final frames = tester.widget<RainFrames>(find.byType(RainFrames)).frames;
+    // The steps ahead have a new address: the old image is not on the map.
+    expect(frames.last.ready, isFalse);
+    expect(frames.first.ready, isTrue);
   });
 
   testWidgets('a map that comes back does not load the rain again', (

@@ -257,7 +257,8 @@ class _RainTiles extends NetworkTileProvider {
     required this.onChange,
   }) : super(attemptDecodeOfHttpErrorResponses: false, headers: {});
 
-  final _asked = <TileCoordinates>{};
+  /// The tiles on the map, with the last image that the layer asked for.
+  final _asked = <TileCoordinates, ImageProvider>{};
 
   final _failed = <TileCoordinates>{};
 
@@ -270,7 +271,7 @@ class _RainTiles extends NetworkTileProvider {
   /// A tile is missing, with no old image.
   bool get isFailed => !isReady && _failed.isNotEmpty;
 
-  bool get isReady => _asked.isNotEmpty && _loaded.containsAll(_asked);
+  bool get isReady => _asked.isNotEmpty && _loaded.containsAll(_asked.keys);
 
   @override
   ImageProvider getImageWithCancelLoadingSupport(
@@ -283,13 +284,16 @@ class _RainTiles extends NetworkTileProvider {
       options,
       cancelLoading,
     );
-    _asked.add(coordinates);
+    _asked[coordinates] = image;
     _failed.remove(coordinates);
+    unawaited(cancelLoading.then((_) => _forget(coordinates, image)));
     // The layer gets the same stream: the tile is not loaded two times.
     final stream = image.resolve(ImageConfiguration.empty);
     late final ImageStreamListener listener;
     void end(Set<TileCoordinates> tiles) {
       stream.removeListener(listener);
+      // The layer asked for another image since, or the tile left the map.
+      if (!identical(_asked[coordinates], image)) return;
       tiles.add(coordinates);
       onChange();
     }
@@ -301,6 +305,15 @@ class _RainTiles extends NetworkTileProvider {
     }, onError: (_, _) => scheduleMicrotask(() => end(_failed)));
     stream.addListener(listener);
     return image;
+  }
+
+  /// The tile left the map: the step does not wait for it.
+  void _forget(TileCoordinates coordinates, ImageProvider image) {
+    if (!identical(_asked[coordinates], image)) return;
+    _asked.remove(coordinates);
+    _failed.remove(coordinates);
+    _loaded.remove(coordinates);
+    onChange();
   }
 }
 
@@ -490,8 +503,7 @@ class _ViewMapState extends ConsumerState<_ViewMap> {
             layer: AromeLayer(
               cache: ref.watch(tileCacheProvider),
               client: client,
-              // The old image is on the map: it did not fail.
-              onError: () => setState(() => _images[time] ??= false),
+              onError: () => setState(() => _images[time] = false),
               onLoaded: () => setState(() => _images[time] = true),
               opacity: _opacity,
               reading: _readings,
@@ -505,12 +517,16 @@ class _ViewMapState extends ConsumerState<_ViewMap> {
   }
 
   /// The tiles of Rainbow, a layer for each of [steps].
-  ({bool failed, List<RainFrame> frames}) _rainbow(List<DateTime> steps) {
+  ({bool failed, List<RainFrame> frames}) _rainbow(List<DateTime> next) {
     ref.listen(snapshotProvider, (_, next) {
       if (next.hasValue && !next.isLoading) setState(() => _readings++);
     });
     final key = ref.watch(rainbowKeyProvider);
-    final snapshot = ref.watch(snapshotProvider).value;
+    final reading = ref.watch(snapshotProvider);
+    final snapshot = reading.value;
+    // New steps wait for the new data: the old data would cost more requests.
+    final steps = reading.isLoading ? _tiles.keys.toList() : next;
+    if (steps.isEmpty) return (failed: false, frames: const []);
     if (key == null || snapshot == null) {
       return (failed: false, frames: const []);
     }
@@ -518,7 +534,7 @@ class _ViewMapState extends ConsumerState<_ViewMap> {
     for (final time in steps) {
       final tiles = _tiles[time] ??= _RainTiles(
         cachingProvider: ref.watch(tileCacheProvider),
-        httpClient: ref.watch(tileClientProvider),
+        httpClient: ref.watch(rainTileClientProvider),
         onChange: () {
           if (mounted) setState(() {});
         },

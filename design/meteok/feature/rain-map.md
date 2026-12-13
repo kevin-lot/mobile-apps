@@ -78,6 +78,11 @@ for the one of the next 48 hours,
   For Now, a new reading loads only the tiles that new data changes, and the
   ones that failed. The others come from the disk.
 - The old image of a step stays until the new one comes, also after an error.
+  The image of AROME of another place goes away after an error.
+- A lost connection counts as a missing image: flutter_map shows a transparent
+  tile for it, and `RainTileClient` changes this.
+- While the app asks Rainbow for new data, the map of Now keeps its steps: new
+  steps of the old data would cost requests for nothing.
 - The server refuses some of the connections that open at the same time:
   the app tries again, 3 times at most.
 - The images come one after the other. The loop goes over a step with no

@@ -38,13 +38,6 @@ class AromeImage extends ImageProvider<AromeImage> {
   int get hashCode => Object.hash(address, client, reading);
 
   @override
-  bool operator ==(Object other) =>
-      other is AromeImage &&
-      address == other.address &&
-      client == other.client &&
-      reading == other.reading;
-
-  @override
   ImageStreamCompleter loadImage(AromeImage key, ImageDecoderCallback decode) =>
       MultiFrameImageStreamCompleter(codec: _load(decode), scale: 1);
 
@@ -52,11 +45,21 @@ class AromeImage extends ImageProvider<AromeImage> {
   Future<AromeImage> obtainKey(ImageConfiguration configuration) =>
       SynchronousFuture(this);
 
+  @override
+  bool operator ==(Object other) =>
+      other is AromeImage &&
+      address == other.address &&
+      client == other.client &&
+      reading == other.reading;
+
   Future<Uint8List> _bytes() async {
     if (!cache.isSupported) return client.image(address);
     final url = '$address';
     final kept = await _kept(url);
-    if (kept != null && !kept.metadata.isStale) return kept.bytes;
+    // The app can stop while the disk writes: a part of an image is no image.
+    if (kept != null && !kept.metadata.isStale && isPng(kept.bytes)) {
+      return kept.bytes;
+    }
     final bytes = await client.image(address);
     final metadata = CachedMapTileMetadata(
       etag: null,

@@ -71,6 +71,18 @@ void main() {
     expect(asked, 2);
   });
 
+  testWidgets('a part of an image on the disk is loaded again', (tester) async {
+    final cache = _Cache();
+    expect(await load(tester, cache, blankRain), isTrue);
+    final (:bytes, :metadata) = cache.images['$address']!;
+    cache.images['$address'] = (
+      bytes: bytes.sublist(0, bytes.length ~/ 2),
+      metadata: metadata,
+    );
+    expect(await load(tester, cache, blankRain, reading: 1), isTrue);
+    expect(cache.images['$address']!.bytes, bytes);
+  });
+
   testWidgets('an error is not kept, and the key is not on the disk', (
     tester,
   ) async {
@@ -97,8 +109,8 @@ class _Cache implements MapCachingProvider {
 
   @override
   Future<void> putTile({
-    required String url,
     required CachedMapTileMetadata metadata,
+    required String url,
     Uint8List? bytes,
   }) async => images[url] = (bytes: bytes!, metadata: metadata);
 }

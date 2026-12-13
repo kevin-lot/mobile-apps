@@ -75,7 +75,7 @@ LatLngBounds? aromeZone(LatLngBounds visible) {
 
 /// [bytes] are a full PNG: its first 8 bytes and its last part. An image
 /// that is cut or empty would look like dry weather.
-bool _isPng(Uint8List bytes) =>
+bool isPng(Uint8List bytes) =>
     bytes.length > _pngStart.length + _pngEnd.length &&
     listEquals(bytes.sublist(0, _pngStart.length), _pngStart) &&
     listEquals(bytes.sublist(bytes.length - _pngEnd.length), _pngEnd);
@@ -110,7 +110,7 @@ class AromeClient {
     }
     final image = response.bodyBytes;
     // A WMS can also give its errors as a text, with the status 200.
-    if (!_isPng(image)) throw const FormatException('Not an image');
+    if (!isPng(image)) throw const FormatException('Not an image');
     return image;
   }
 

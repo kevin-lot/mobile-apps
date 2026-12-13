@@ -13,6 +13,7 @@ import 'place_name.dart';
 import 'rain/arome.dart';
 import 'rain/hourly_forecast.dart';
 import 'rain/rain_forecast.dart';
+import 'rain/rain_tile_client.dart';
 import 'rain/rainbow_client.dart';
 import 'rain/source_error.dart';
 
@@ -29,9 +30,11 @@ final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
 /// The forecast of the next 48 hours, with the minutes in its first hours.
 final hourlyProvider = FutureProvider<HourlyForecast>((ref) async {
+  // The two start together. An error of the hours comes first.
+  final minutes = ref.watch(rainProvider.future)..ignore();
   final hours = await ref.watch(hoursProvider.future);
   try {
-    final rain = await ref.watch(rainProvider.future);
+    final rain = await minutes;
     return hours.withMinutes(rain.minutes);
   } on Exception {
     // Without the minutes, the hours are still a forecast.
@@ -118,6 +121,11 @@ final rainProvider = FutureProvider<RainForecast>((ref) async {
   return client.minutes(roundedPlace(place), snapshot: snapshot);
 });
 
+/// The client of the tiles of the rain.
+final rainTileClientProvider = Provider<http.Client>(
+  (ref) => RainTileClient(ref.watch(tileClientProvider)),
+);
+
 /// The time of the last data of Rainbow.
 final snapshotProvider = FutureProvider<DateTime>((ref) {
   final client = ref.watch(rainbowProvider) ?? (throw const NoRainbowKey());
@@ -133,7 +141,12 @@ final tileCacheProvider = Provider<MapCachingProvider>(
 
 /// The client of all the tiles: the base map and the rain of now.
 final tileClientProvider = Provider<http.Client>(
-  (ref) => RetryClient(ref.watch(httpClientProvider)),
+  (ref) => RetryClient(
+    ref.watch(httpClientProvider),
+    // Not a tile that left the map: flutter_map stops its request.
+    whenError: (error, _) =>
+        error is http.ClientException && error is! http.RequestAbortedException,
+  ),
 );
 
 /// No retry: the user starts it, and a retry of the location permission
