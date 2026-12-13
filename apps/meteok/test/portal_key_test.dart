@@ -1,9 +1,9 @@
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meteok/src/portal_key.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
-import 'package:shared_preferences_platform_interface/types.dart';
 
 void main() {
   setUp(
@@ -32,6 +32,17 @@ void main() {
     expect(PortalKey.of(' a-\u200bkey\u00e9\n')?.value, 'a-key');
     expect(PortalKey.of(' \u00e9 '), isNull);
     expect(PortalKey.of('a-key'), PortalKey.of(' a-key '));
+  });
+
+  test('the key of an older version is read, and cleaned', () async {
+    // The name in the storage does not change: the user would lose the key.
+    await SharedPreferencesAsync().setString(
+      'meteo_france_portal_key',
+      ' a-\u200bkey\n',
+    );
+    final store = PortalKeyStore();
+    await store.load();
+    expect(store.key?.value, 'a-key');
   });
 
   test('an empty key, or Remove, forgets the key', () async {

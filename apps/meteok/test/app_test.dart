@@ -133,14 +133,14 @@ void main() {
         ),
       ),
       mapTilesProvider.overrideWithValue(BlankTiles()),
-      portalKeyStoreProvider.overrideWithValue(keys ?? PortalKeyStore()),
       meteoFranceTokenProvider.overrideWithValue(token),
-      if (keys == null)
-        portalKeyProvider.overrideWithValue(PortalKey.of(portalKey)),
       placeProvider.overrideWith(
         (ref) =>
             place?.call() ?? Future.value((latitude: 48.86, longitude: 2.35)),
       ),
+      if (keys == null)
+        portalKeyProvider.overrideWithValue(PortalKey.of(portalKey)),
+      portalKeyStoreProvider.overrideWithValue(keys ?? PortalKeyStore()),
     ],
     retry: noRetry,
     child: Builder(
@@ -654,12 +654,12 @@ void main() {
           httpClientProvider.overrideWithValue(
             MockClient((_) async => http.Response('', 401)),
           ),
-          portalKeyStoreProvider.overrideWithValue(PortalKeyStore()),
           mapTilesProvider.overrideWithValue(BlankTiles()),
           meteoFranceTokenProvider.overrideWithValue('an-old-token'),
           placeProvider.overrideWith(
             (ref) => Future.value((latitude: 48.86, longitude: 2.35)),
           ),
+          portalKeyStoreProvider.overrideWithValue(PortalKeyStore()),
         ],
         retry: noRetry,
         child: const MeteokApp(),
@@ -960,8 +960,8 @@ void main() {
               throw http.ClientException('No network');
             }),
           ),
-          portalKeyStoreProvider.overrideWithValue(keys),
           mapTilesProvider.overrideWithValue(BlankTiles()),
+          portalKeyStoreProvider.overrideWithValue(keys),
         ],
         retry: noRetry,
         child: const MaterialApp(
