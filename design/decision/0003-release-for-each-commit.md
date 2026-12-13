@@ -1,6 +1,6 @@
 # 0003. Each commit of `main` is a release
 - Date: 2026-12-13
-- Status: accepted
+- Status: accepted. [0004](0004-sign-in-the-ci.md) replaces the place of its signature.
 
 ## Context
 A person made each release on a computer: choose the version, push the tag
