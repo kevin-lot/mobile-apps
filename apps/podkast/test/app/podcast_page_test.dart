@@ -71,10 +71,19 @@ void main() {
     app.playback.nowPlaying.value = PodcastEpisode(other, olderEpisode);
     await tester.pumpAndSettle();
     expect(inPlayer(), isFalse);
+    final menu = find.descendant(of: row, matching: find.byTooltip('More'));
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    expect(find.text('Play next'), findsOneWidget);
+    await tester.tapAt(Offset.zero); // Closes the menu.
+    await tester.pumpAndSettle();
 
     app.playback.nowPlaying.value = PodcastEpisode(dartPodcast, olderEpisode);
     await tester.pumpAndSettle();
     expect(inPlayer(), isTrue);
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    expect(find.text('Play next'), findsNothing);
   });
 
   testWidgets("podcast page shows the feed's and the audio's servers", (
