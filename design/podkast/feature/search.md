@@ -15,8 +15,12 @@ word is often incomplete (`TypeaheadDirectory`).
 - Results whose title has the typed text come first, then the others.
 - In each group: the results of Apple in their order, then the podcasts
   that only Podcast Index found.
-- This merge cuts nothing: both lists stay whole, up to twice `max`. So Apple
-  does not push out a show that only Podcast Index knows.
+- The app asks each directory for 60 results (`searchSize`), and shows all
+  that they give. It never cuts a list after the answer: Apple would push out
+  the shows that only Podcast Index knows.
+- Why 60: Podcast Index gives 60 at most, also when the app asks for 1000.
+  Apple gives about 100 at most (measured on 2026-12-13). The app asks for one
+  page only.
 - A podcast found by both shows once: same Apple id, or same feed URL. It
   has the details of Podcast Index and the id of Apple.
 - When one directory fails, the results of the other show alone, as
@@ -32,11 +36,9 @@ word is often incomplete (`TypeaheadDirectory`).
 - From that second list, it keeps the results with a word of the title or
   of the author that starts with the last word.
 - It merges both lists. Results with the typed text come first.
-- The results of the full search all stay. The second list adds `max` others
-  at most, the ones with the typed text first.
 - A podcast in both lists shows once: same Apple id, or same feed URL.
 - A cache is under it: the shorter search repeats while the last word
-  grows.
+  grows. The two searches ask for the same size, so they share the cache.
 
 ## Examples
 - Good: the user types "tout est n". The search also asks "tout est", and

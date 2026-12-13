@@ -19,7 +19,7 @@ class CachedPodcastDirectory implements PodcastDirectory {
   final PodcastDirectory _inner;
 
   @override
-  Future<List<Podcast>> search(String term, {int max = 30}) => _cached(
+  Future<List<Podcast>> search(String term, {int max = searchSize}) => _cached(
     'search:${term.trim().toLowerCase()}:$max',
     () => _inner.search(term, max: max),
   );

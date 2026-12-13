@@ -62,7 +62,7 @@ class MergedDirectory implements PodcastDirectory {
   );
 
   @override
-  Future<List<Podcast>> search(String term, {int max = 30}) async {
+  Future<List<Podcast>> search(String term, {int max = searchSize}) async {
     final index = _settle(_index.search(term, max: max));
     final apple = _settle(_apple.search(term, max: max));
     final (fromIndex, fromApple) = await (index, apple).wait;

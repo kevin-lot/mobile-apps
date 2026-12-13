@@ -18,7 +18,7 @@ class TypeaheadDirectory implements PodcastDirectory {
           .where((w) => w.isNotEmpty);
 
   @override
-  Future<List<Podcast>> search(String term, {int max = 30}) async {
+  Future<List<Podcast>> search(String term, {int max = searchSize}) async {
     final words = term.trim().split(RegExp(r'\s+'));
     // One word, or a trailing space: the last word is complete.
     if (words.length < 2 || term.endsWith(' ')) {
@@ -31,36 +31,29 @@ class TypeaheadDirectory implements PodcastDirectory {
     // a ParallelWaitError.
     final [exact, broader] = await Future.wait([
       _inner.search(term, max: max),
-      _inner.search(head, max: max * 2),
+      _inner.search(head, max: max),
     ]);
 
-    final typed = _normalize(term);
-    // Stable: titles containing what was typed first, then the rest.
-    List<Podcast> typedFirst(List<Podcast> podcasts) {
-      bool matches(Podcast p) => _normalize(p.title).contains(typed);
-      return [
-        ...podcasts.where(matches),
-        ...podcasts.where((p) => !matches(p)),
-      ];
-    }
+    final completions = broader.where(
+      (p) =>
+          _words('${p.title} ${p.author ?? ''}')
+              .any((w) => w.startsWith(partial)),
+    );
 
+    final typed = _normalize(term);
+    // The two searches can give the same show with two addresses.
+    final exactIds = {for (final podcast in exact) ?podcast.itunesId};
     final seen = <Uri>{};
-    final found = [
+    final merged = [
       for (final podcast in exact)
         if (seen.add(podcast.feedUrl)) podcast,
+      for (final podcast in completions)
+        if (!exactIds.contains(podcast.itunesId) && seen.add(podcast.feedUrl))
+          podcast,
     ];
-    // The two searches can give the same show with two addresses.
-    final foundIds = {for (final podcast in found) ?podcast.itunesId};
-    final completions = [
-      for (final podcast in broader)
-        if (_words('${podcast.title} ${podcast.author ?? ''}')
-            .any((w) => w.startsWith(partial)))
-          if (!foundIds.contains(podcast.itunesId) && seen.add(podcast.feedUrl))
-            podcast,
-    ];
-    // Only the completions stop at [max]: the end of [exact] has the shows
-    // that only Podcast Index knows.
-    return typedFirst([...found, ...typedFirst(completions).take(max)]);
+    // Stable: titles containing what was typed first, then the rest.
+    bool matches(Podcast p) => _normalize(p.title).contains(typed);
+    return [...merged.where(matches), ...merged.where((p) => !matches(p))];
   }
 
   @override
