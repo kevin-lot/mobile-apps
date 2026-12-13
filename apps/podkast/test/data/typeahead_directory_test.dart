@@ -83,6 +83,20 @@ void main() {
     expect(found.take(2), ['Tout est nul', 'Full search']);
   });
 
+  test('a show with the same Apple id shows once', () async {
+    Podcast show(String feedUrl) => Podcast(
+      feedUrl: Uri.parse(feedUrl),
+      itunesId: 7,
+      title: 'Tout est nul',
+    );
+    final fromApple = show('http://x.test/nul');
+    inner.results = {
+      'tout est nu': [fromApple],
+      'tout est': [show('https://x.test/nul')],
+    };
+    expect(await directory.search('tout est nu'), [fromApple]);
+  });
+
   test('asks for the query and for it without the last word', () async {
     await directory.search('tout est nu');
     expect(inner.queries, unorderedEquals(['tout est nu', 'tout est']));

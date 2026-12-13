@@ -34,6 +34,7 @@ word is often incomplete (`TypeaheadDirectory`).
 - It merges both lists. Results with the typed text come first.
 - The results of the full search all stay. The second list adds `max` others
   at most, the ones with the typed text first.
+- A podcast in both lists shows once: same Apple id, or same feed URL.
 - A cache is under it: the shorter search repeats while the last word
   grows.
 
