@@ -33,6 +33,16 @@ void main() {
     expect(scale(glyph) / scale(logo), moreOrLessEquals(0.705));
   });
 
+  test('the screen of the start follows the light and the dark mode', () {
+    const path = 'android/app/src/main/res/drawable/launch_background.xml';
+    expect(
+      RegExp('android:drawable="([^"]*)"')
+          .allMatches(File(path).readAsStringSync())
+          .map((match) => match[1]),
+      ['?android:colorBackground'],
+    );
+  });
+
   test('the disc colour is the middle of the icon gradient', () {
     final svg = File('assets/icon/meteok.svg').readAsStringSync();
     final stops = RegExp('stop-color="#([0-9A-Fa-f]{6})"')
