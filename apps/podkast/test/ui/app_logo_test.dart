@@ -61,6 +61,8 @@ void main() {
     final xml = File(
       'android/app/src/dev/res/drawable/ic_launcher_foreground.xml',
     ).readAsStringSync();
+    // Without it, the insets of the drawing move the DEV band too.
+    expect(xml, contains('android:paddingMode="stack"'));
     double inset(String side) =>
         int.parse(
           RegExp('android:inset$side="([0-9]+)%"').firstMatch(xml)![1]!,
