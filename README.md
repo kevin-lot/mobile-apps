@@ -43,8 +43,8 @@ All the docs: [doc/DOC.md](doc/DOC.md).
 
 ## Build and install
 
-The build tasks (`local:*`) run in the folder of an app. For example, to
-build Podkast and install it on the phone:
+The tasks of one app (`local:deploy-apk`, `local:run-*`) run in its folder.
+For example, to build Podkast and install it on the phone:
 
 ```bash
 cd apps/podkast

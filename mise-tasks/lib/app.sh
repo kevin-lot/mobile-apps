@@ -1,6 +1,6 @@
 # shellcheck shell=bash
-# Sourced first by the tasks of one app (local:*). Not a task: mise runs only
-# the executable files.
+# Sourced first by the tasks of one app (local:deploy-apk, local:run-*). Not a
+# task: mise runs only the executable files.
 
 # The mise.toml of each app folder sets APP_DIR, APP_NAME and APP_PACKAGE.
 # At the root, they are not set.

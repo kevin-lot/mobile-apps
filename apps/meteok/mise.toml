@@ -1,5 +1,5 @@
-# The app of this folder, for the build tasks of the root (local:*): run
-# them here.
+# The app of this folder, for the tasks of one app (local:deploy-apk,
+# local:run-*): run them here.
 [env]
 # The folder of the app: the tasks run here, also from a subfolder.
 APP_DIR = "{{config_root}}"

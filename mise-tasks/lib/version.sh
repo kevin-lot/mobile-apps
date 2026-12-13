@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Sourced by the build tasks (local:*): sets VERSION and BUILD_NUMBER from git. Not a task: mise
+# Sourced by the tasks that build an APK: sets VERSION and BUILD_NUMBER from git. Not a task: mise
 # runs only the executable files. Its test: lib/version.test.sh.
 
 # The last release tag v<major>.<minor>.<patch>, as in hardening:create-tag: a tagged commit is
