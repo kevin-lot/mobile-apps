@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Build the release APK (arm64) of the app of this folder, versioned from its last git tag, and install it on the phone"
+#MISE description="Build the release APK (arm64) of the app of this folder, versioned from the last release tag, and install it on the phone"
 #MISE dir="{{cwd}}"
 set -euo pipefail
 
@@ -37,6 +37,7 @@ install_on_phone() {
 
 main() {
   build_release_apk
+  echo "${APP_NAME} ${VERSION} (${BUILD_NUMBER}): ${RELEASE_APK_PATH}"
   install_on_phone
 }
 

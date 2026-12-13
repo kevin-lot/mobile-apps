@@ -28,7 +28,7 @@ android {
 
     buildTypes {
         release {
-            // The debug key of this computer signs the releases. The phone accepts an update only with the same key.
+            // The debug key of the computer that builds. GitHub signs the APK of a release again (design/releases.md).
             signingConfig = signingConfigs.getByName("debug")
         }
     }

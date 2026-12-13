@@ -26,9 +26,3 @@ README of this folder (install on the phone). Don't copy them here.
 The design, the features and the decisions: `design/meteok/` of the root,
 listed in [design/INDEX.md](../../design/INDEX.md).
 Read the file of a subject before you change it; update it with the code.
-
-## Rules
-
-- Releases: a tag `meteok-v<version>`, then `mise run local:create-release`
-  in this folder (`design/releases.md` of the root). Tag, push and release
-  only when the user asks.

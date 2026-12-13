@@ -38,13 +38,13 @@ All the docs: [doc/DOC.md](doc/DOC.md).
 3. Check all the apps, as the CI does:
 
    ```bash
-   mise run check
+   mise run local:check
    ```
 
 ## Build and install
 
-The build tasks (`local:*`) run in the folder of an app. For example, to
-build Podkast and install it on the phone:
+The tasks of one app (`local:deploy-apk`, `local:run-*`) run in its folder.
+For example, to build Podkast and install it on the phone:
 
 ```bash
 cd apps/podkast
@@ -54,6 +54,5 @@ cd apps/podkast
 mise run local:deploy-apk
 ```
 
-The tasks under `local:` run only on your computer: they need the phone or
-files that only your computer has. The CI runs only `mise run check` and
-`mise run audit`.
+Each merge to `main` publishes the two APKs in a
+[GitHub release](https://github.com/kevin-lot/podkast/releases).

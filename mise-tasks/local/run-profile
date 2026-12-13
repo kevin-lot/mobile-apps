@@ -6,7 +6,8 @@ set -euo pipefail
 # A build with a lower versionCode than the installed app is a downgrade:
 # Android refuses it, and flutter run then uninstalls the app, with all its
 # data. This task gives the build the git version, as local:deploy-apk does.
-# It stops before the build when the phone has a newer build.
+# It stops before the build when the phone has a newer build, and before the run
+# when the phone refuses the APK, for example for another signature.
 
 # Stops unless the task runs in the folder of an app.
 # shellcheck source=mise-tasks/lib/app.sh
@@ -25,6 +26,16 @@ build_profile_apk() {
   flutter build apk --build-name="${VERSION}" --build-number="${BUILD_NUMBER}" \
     --dart-define=APP_VERSION="${VERSION}" --profile \
     --target-platform android-arm64
+}
+
+# Installs the profile APK on the phone <serial> as an update, or stops.
+# flutter run uninstalls the app when the phone refuses an APK: after this
+# install, the phone accepts the same APK.
+install_profile_apk() {
+  local serial=$1
+  # adb has no long forms of -r, -s and -t. -r replaces the app and keeps its
+  # data, -t accepts a test build, as flutter does.
+  adb -s "${serial}" install -r -t "${APK_PATH}"
 }
 
 # Stops if the phone <serial> has a newer build than this one.
@@ -55,6 +66,7 @@ main() {
   fi
   require_no_downgrade "${serial}"
   build_profile_apk
+  install_profile_apk "${serial}"
   run_on_phone "${serial}" "$@"
 }
 
