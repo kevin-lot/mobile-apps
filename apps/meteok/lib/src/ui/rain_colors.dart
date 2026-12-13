@@ -1,0 +1,128 @@
+/// The colors of the rain on the maps: one palette for the two sources, and the
+/// shader that puts it on their images.
+library;
+
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/widgets.dart';
+
+/// The palette of a radar, the weakest rain first. A rain has the color of its
+/// intensity in dBZ, between two of them. `shaders/rain.frag` has their number.
+const rainPalette = <({Color color, double dbz})>[
+  (color: Color(0xFF35C3F0), dbz: 8),
+  (color: Color(0xFF1490F5), dbz: 16),
+  (color: Color(0xFF0A55E0), dbz: 20),
+  (color: Color(0xFF12A150), dbz: 24),
+  (color: Color(0xFF35CC35), dbz: 28),
+  (color: Color(0xFFFFDD00), dbz: 32),
+  (color: Color(0xFFFF9500), dbz: 36),
+  (color: Color(0xFFF02A1A), dbz: 40),
+  (color: Color(0xFFB0006A), dbz: 44),
+];
+
+/// The shader of the rain, for [RainPainter].
+Future<ui.FragmentProgram> loadRainProgram() =>
+    ui.FragmentProgram.fromAsset('shaders/rain.frag');
+
+double _radians(double degrees) => degrees * math.pi / 180;
+
+/// How an image gives its rain, and the place of its rows.
+sealed class RainImageFormat {
+  const RainImageFormat();
+}
+
+/// An image of AROME: the colors of Météo-France, in EPSG:4326 from [north] to
+/// [south].
+final class AromeFormat extends RainImageFormat {
+  const AromeFormat({required this.north, required this.south});
+
+  final double north;
+
+  final double south;
+
+  @override
+  int get hashCode => Object.hash(north, south);
+
+  @override
+  bool operator ==(Object other) =>
+      other is AromeFormat && north == other.north && south == other.south;
+}
+
+/// A tile of Rainbow: raw values (`dbz_u8`), in the grid of the map.
+final class RainbowFormat extends RainImageFormat {
+  const RainbowFormat();
+}
+
+/// Draws the rain of [image] in [zone], in the colors of [rainPalette].
+class RainPainter extends CustomPainter {
+  const RainPainter({
+    required this.format,
+    required this.image,
+    required this.opacity,
+    required this.program,
+    this.pixelRatio = 1,
+    this.zone,
+  });
+
+  final RainImageFormat format;
+
+  final ui.Image image;
+
+  final double opacity;
+
+  /// The one of the screen. An image larger than its place needs it.
+  final double pixelRatio;
+
+  /// From [loadRainProgram].
+  final ui.FragmentProgram program;
+
+  /// The place of the full image. Null for all the canvas.
+  final Rect? zone;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final zone = this.zone ?? Offset.zero & size;
+    final shown = zone.intersect(Offset.zero & size);
+    // The old image of a place that is far: its borders are not a rain.
+    if (shown.isEmpty) return;
+    final (arome, north, south) = switch (format) {
+      AromeFormat(:final north, :final south) => (
+        1.0,
+        _radians(north),
+        _radians(south),
+      ),
+      RainbowFormat() => (0.0, 0.0, 0.0),
+    };
+    // In the order of the uniforms of the shader.
+    final values = [
+      ...[zone.left, zone.top, zone.width, zone.height],
+      ...[image.width * 1.0, image.height * 1.0],
+      arome,
+      ...[north, south],
+      opacity,
+      pixelRatio,
+      for (final (:color, :dbz) in rainPalette) ...[
+        color.r,
+        color.g,
+        color.b,
+        dbz,
+      ],
+    ];
+    final shader = program.fragmentShader()..setImageSampler(0, image);
+    for (final (index, value) in values.indexed) {
+      shader.setFloat(index, value);
+    }
+    canvas.drawRect(shown, Paint()..shader = shader);
+    shader.dispose();
+  }
+
+  @override
+  bool shouldRepaint(RainPainter old) =>
+      format != old.format ||
+      image != old.image ||
+      opacity != old.opacity ||
+      pixelRatio != old.pixelRatio ||
+      program != old.program ||
+      zone != old.zone;
+}

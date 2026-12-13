@@ -4,7 +4,7 @@ Meteok is the weather app (`apps/meteok`): the rain where the phone is.
 
 ```
 lib/
-  main.dart            Entry point: reads the stored keys, then shows the app
+  main.dart            Entry point: reads the stored keys and the shader, then shows the app
   src/api_key.dart     The keys of the sources, entered in the settings
   src/place.dart       The place: location service, or a fixed place on Linux
   src/place_name.dart  The name of the town of a place
@@ -12,6 +12,7 @@ lib/
   src/providers.dart   Riverpod providers: the state that the screens watch
   src/rain/            The forecasts and their clients, with no widget
   src/ui/              The screen, its graph, its map, its words, the settings
+shaders/               The colors of the rain, from the two sources
 test/                  Same layout as lib/src
 ```
 

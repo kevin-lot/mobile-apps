@@ -1,6 +1,8 @@
 /// The state of the app: the place, its rain forecast and its rain maps.
 library;
 
+import 'dart:ui' as ui;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -111,6 +113,11 @@ final rainbowProvider = Provider<RainbowClient?>(
     final key? => RainbowClient(ref.watch(httpClientProvider), key: key),
     null => null,
   },
+);
+
+/// The shader of the rain on the maps, loaded before the start.
+final rainProgramProvider = Provider<ui.FragmentProgram>(
+  (ref) => throw UnimplementedError('Given by main, after it is loaded'),
 );
 
 /// The rain of the next hour.

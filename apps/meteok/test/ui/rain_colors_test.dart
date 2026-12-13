@@ -1,0 +1,247 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:meteok/src/ui/rain_colors.dart';
+
+/// The legend of AROME, and the middle of each step in dBZ.
+const _arome = [
+  (color: Color(0xFF4B0097), dbz: 12),
+  (color: Color(0xFF2313C3), dbz: 18),
+  (color: Color(0xFF0737E7), dbz: 22),
+  (color: Color(0xFF0063FB), dbz: 26),
+  (color: Color(0xFF0797FB), dbz: 30),
+  (color: Color(0xFF23C3E7), dbz: 34),
+  (color: Color(0xFF4BE7C3), dbz: 38),
+  (color: Color(0xFF7BFB97), dbz: 42),
+  (color: Color(0xFFAFFB63), dbz: 46),
+  (color: Color(0xFFD7E737), dbz: 50),
+  (color: Color(0xFFF3C313), dbz: 54),
+];
+
+const _aromeFormat = AromeFormat(north: 50, south: 40);
+
+const _side = 16;
+
+/// The color of the pixel at [x] and [y].
+typedef _Pixels = Color Function(int x, int y);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late ui.FragmentProgram program;
+  setUpAll(() async => program = await loadRainProgram());
+
+  /// The pixels of the rain of an image that [draw] makes.
+  Future<_Pixels> paint(
+    RainImageFormat format,
+    void Function(Canvas) draw, {
+    double opacity = 1,
+    Rect? zone,
+  }) async {
+    final source = ui.PictureRecorder();
+    draw(Canvas(source));
+    final image = await source.endRecording().toImage(_side, _side);
+    final target = ui.PictureRecorder();
+    RainPainter(
+      format: format,
+      image: image,
+      opacity: opacity,
+      program: program,
+      zone: zone,
+    ).paint(Canvas(target), const Size.square(_side * 1.0));
+    final drawn = await target.endRecording().toImage(_side, _side);
+    final pixels = (await drawn.toByteData(format: .rawStraightRgba))!;
+    image.dispose();
+    drawn.dispose();
+    return (int x, int y) {
+      final at = (y * _side + x) * 4;
+      return Color.fromARGB(
+        pixels.getUint8(at + 3),
+        pixels.getUint8(at),
+        pixels.getUint8(at + 1),
+        pixels.getUint8(at + 2),
+      );
+    };
+  }
+
+  /// The color of the rain of an image with one [color].
+  Future<Color> rainOf(
+    RainImageFormat format,
+    Color color, {
+    double opacity = 1,
+  }) async {
+    final pixel = await paint(
+      format,
+      (canvas) => canvas.drawColor(color, .src),
+      opacity: opacity,
+    );
+    return pixel(_side ~/ 2, _side ~/ 2);
+  }
+
+  /// A pixel of a tile of Rainbow.
+  Color raw(int dbz, {bool snow = false}) {
+    final value = dbz + 32 + (snow ? 128 : 0);
+    return Color.fromARGB(255, value, value, value);
+  }
+
+  void expectColor(Color actual, Color expected, {String? reason}) {
+    for (final (a, b) in [
+      (actual.a, expected.a),
+      (actual.r, expected.r),
+      (actual.g, expected.g),
+      (actual.b, expected.b),
+    ]) {
+      expect(a, closeTo(b, 3 / 255), reason: reason);
+    }
+  }
+
+  test('a tile of Rainbow has the colors of the palette', () async {
+    for (final (:color, :dbz) in rainPalette) {
+      expectColor(
+        await rainOf(const RainbowFormat(), raw(dbz.round())),
+        color,
+        reason: '$dbz dBZ',
+      );
+    }
+    // Stronger than the palette: its last color.
+    expectColor(
+      await rainOf(const RainbowFormat(), raw(90)),
+      rainPalette.last.color,
+    );
+  });
+
+  test('AROME and Rainbow: one color for one intensity', () async {
+    for (final (:color, :dbz) in _arome) {
+      expectColor(
+        await rainOf(_aromeFormat, color),
+        await rainOf(const RainbowFormat(), raw(dbz)),
+        reason: '$dbz dBZ',
+      );
+    }
+  });
+
+  test('the snow has the color of its intensity', () async {
+    expectColor(
+      await rainOf(const RainbowFormat(), raw(24, snow: true)),
+      await rainOf(const RainbowFormat(), raw(24)),
+    );
+  });
+
+  test('no rain and no data are transparent', () async {
+    const clear = Color(0x00000000);
+    for (final value in [-32, -20, 0, 7]) {
+      expectColor(
+        await rainOf(const RainbowFormat(), raw(value)),
+        clear,
+        reason: '$value dBZ',
+      );
+    }
+    expectColor(await rainOf(const RainbowFormat(), clear), clear);
+    expectColor(await rainOf(_aromeFormat, clear), clear);
+  });
+
+  test('the base shows under the rain', () async {
+    final color = await rainOf(const RainbowFormat(), raw(8), opacity: 0.8);
+    expectColor(color, rainPalette.first.color.withValues(alpha: 0.8));
+  });
+
+  test('the side of a step of AROME has a color of the palette', () async {
+    // The server mixes the two colors there.
+    final side = Color.lerp(_arome[3].color, _arome[4].color, 0.5)!;
+    expectColor(
+      await rainOf(_aromeFormat, side),
+      await rainOf(const RainbowFormat(), raw(28)),
+    );
+  });
+
+  test('the side of the rain is the weak color, not a black line', () async {
+    final pixel = await paint(_aromeFormat, (canvas) {
+      canvas.drawRect(
+        const Rect.fromLTWH(0, 0, _side / 2, _side * 1.0),
+        Paint()..color = _arome.first.color,
+      );
+    }, zone: const Rect.fromLTWH(0, 0, _side * 2, _side * 2));
+    final inside = pixel(2, 4);
+    for (var x = 0; x < _side; x++) {
+      final color = pixel(x, 4);
+      if (color.a < 0.1) continue;
+      expectColor(color.withValues(alpha: 1), inside, reason: 'x: $x');
+    }
+  });
+
+  test('a small rain shows on an image larger than its place', () async {
+    // 4 pixels of the image in one of the screen, and a rain of 1 pixel.
+    const zone = Rect.fromLTWH(0, 0, _side / 4, _side / 4);
+    for (var column = 0; column < 4; column++) {
+      final pixel = await paint(
+        const RainbowFormat(),
+        (canvas) => canvas
+          ..drawColor(raw(-20), .src)
+          ..drawRect(
+            Rect.fromLTWH(4.0 + column, 0, 1, _side * 1.0),
+            Paint()..color = raw(8),
+          ),
+        zone: zone,
+      );
+      final rain = [for (var x = 0; x < 4; x++) pixel(x, 1).a];
+      expect(rain.reduce(math.max), greaterThan(0), reason: '$column');
+    }
+  });
+
+  test('an image out of the map draws nothing', () async {
+    for (final zone in [
+      const Rect.fromLTWH(_side * 2, 0, 8, 8),
+      const Rect.fromLTWH(-20, -20, 8, 8),
+      const Rect.fromLTWH(4, _side * 2, 8, 8),
+    ]) {
+      final pixel = await paint(
+        const RainbowFormat(),
+        (canvas) => canvas.drawColor(raw(30), .src),
+        zone: zone,
+      );
+      for (var i = 0; i < _side * _side; i++) {
+        expect(pixel(i % _side, i ~/ _side).a, 0, reason: '$zone');
+      }
+    }
+  });
+
+  test('a painter draws again only after a change', () async {
+    Future<ui.Image> image() async {
+      final recorder = ui.PictureRecorder();
+      Canvas(recorder).drawColor(raw(20), .src);
+      final image = await recorder.endRecording().toImage(1, 1);
+      addTearDown(image.dispose);
+      return image;
+    }
+
+    final first = await image();
+    final second = await image();
+    RainPainter painter({
+      ui.Image? image,
+      double opacity = 1,
+      double pixelRatio = 1,
+      double south = 40,
+      double width = 10,
+    }) => RainPainter(
+      format: AromeFormat(north: 50, south: south),
+      image: image ?? first,
+      opacity: opacity,
+      pixelRatio: pixelRatio,
+      program: program,
+      zone: Rect.fromLTWH(0, 0, width, 10),
+    );
+    final old = painter();
+    expect(painter().shouldRepaint(old), isFalse);
+    for (final changed in [
+      painter(image: second),
+      painter(opacity: 0.5),
+      painter(pixelRatio: 2),
+      painter(south: 41),
+      painter(width: 11),
+    ]) {
+      expect(changed.shouldRepaint(old), isTrue);
+    }
+  });
+}

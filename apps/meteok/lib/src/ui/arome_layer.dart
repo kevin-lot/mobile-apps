@@ -100,6 +100,7 @@ class AromeLayer extends StatelessWidget {
     required this.onError,
     required this.onLoaded,
     required this.opacity,
+    required this.program,
     required this.reading,
     required this.time,
   });
@@ -113,6 +114,9 @@ class AromeLayer extends StatelessWidget {
   final VoidCallback onLoaded;
 
   final double opacity;
+
+  /// The shader of the rain.
+  final ui.FragmentProgram program;
 
   /// Another value loads the image again, and keeps the old one.
   final int reading;
@@ -136,6 +140,7 @@ class AromeLayer extends StatelessWidget {
           onError: onError,
           onLoaded: onLoaded,
           opacity: opacity,
+          program: program,
         ),
       ],
     );

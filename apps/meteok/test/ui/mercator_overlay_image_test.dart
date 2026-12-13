@@ -7,15 +7,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meteok/src/ui/mercator_overlay_image.dart';
+import 'package:meteok/src/ui/rain_colors.dart';
 
-/// The image has a red line at this latitude.
+/// The image has a line of rain at this latitude.
 const _line = 45.0;
 
 /// 10 degrees of latitude, with 100 pixels for each one.
 final _bounds = LatLngBounds(const LatLng(40, -5), const LatLng(50, 5));
 
 void main() {
-  /// The row of the red line on the map, with the layer of [overlay].
+  late ui.FragmentProgram program;
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    program = await loadRainProgram();
+  });
+
+  /// The row of the line of rain on the map, with the layer of [overlay].
   Future<({double drawn, double expected})> line(
     WidgetTester tester,
     BaseOverlayImage Function(ImageProvider) overlay,
@@ -26,7 +33,8 @@ void main() {
       final recorder = ui.PictureRecorder();
       Canvas(recorder).drawRect(
         const Rect.fromLTRB(0, 498, 1000, 502),
-        Paint()..color = const Color(0xFFFF0000),
+        // The weakest rain of AROME.
+        Paint()..color = const Color(0xFF4B0097),
       );
       final image = await recorder.endRecording().toImage(1000, 1000);
       final png = await image.toByteData(format: .png);
@@ -63,13 +71,13 @@ void main() {
       final image = await map.toImage();
       return (image.width, (await image.toByteData())!);
     }))!;
-    // The middle of the red, weighted: a line is not on a full pixel.
+    // The middle of the line, weighted: it is not on a full pixel.
     var sum = 0.0;
     var weights = 0.0;
     for (var y = 0; y < map.size.height; y++) {
-      final green = pixels.getUint8((y * width + width ~/ 2) * 4 + 1);
-      sum += (y + 0.5) * (255 - green);
-      weights += 255 - green;
+      final red = pixels.getUint8((y * width + width ~/ 2) * 4);
+      sum += (y + 0.5) * (255 - red);
+      weights += 255 - red;
     }
     final camera = MapCamera.of(tester.element(find.byType(OverlayImageLayer)));
     return (
@@ -85,7 +93,11 @@ void main() {
   ) async {
     final (:drawn, :expected) = await line(
       tester,
-      (image) => MercatorOverlayImage(bounds: _bounds, imageProvider: image),
+      (image) => MercatorOverlayImage(
+        bounds: _bounds,
+        imageProvider: image,
+        program: program,
+      ),
     );
     expect(drawn, closeTo(expected, 0.5));
   });
@@ -108,6 +120,7 @@ void main() {
           imageProvider: image,
           onError: () => told.add('error'),
           onLoaded: () => told.add('loaded'),
+          program: program,
         );
     await line(tester, (image) => overlay(_bounds, image));
     expect(told, ['loaded']);
