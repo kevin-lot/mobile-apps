@@ -102,9 +102,8 @@ vec3 paletteColor(float dbz) {
   return color;
 }
 
-// The rain around a place of the image: the sum of its dBZ, and its cover. The
-// mean is the one of the rain of 4 pixels, not of their colors: a mean of
-// colors is not a color of the legend.
+// The dBZ and the cover of the 4 pixels around a place, as a sum. Not a mean of
+// their colors: it is not a color of the legend.
 vec2 rainAround(vec2 place) {
   vec2 first = floor(place);
   vec2 part = place - first;

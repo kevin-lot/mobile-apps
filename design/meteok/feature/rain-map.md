@@ -100,7 +100,7 @@ for the one of the next 48 hours,
 ## Examples
 - Good: the phone is in Lyon. The map shows Lyon in its middle, with the
   main roads around it.
-- Good: a rain of 30 dBZ is green on the map of Now and on the one of +24 h.
+- Good: a rain of 26 dBZ is green on the map of Now and on the one of +24 h.
 - Good: the image of 15:00 does not load. The loop goes from 14:50 to
   15:10.
 - Good: a shower is west of Lyon. The map shows it go east over Lyon, from
