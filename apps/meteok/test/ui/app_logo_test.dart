@@ -148,7 +148,9 @@ Future<Color Function(int x, int y)> _render(
     await tester.pumpAndSettle();
     final pixel = await _pixels(tester, key);
     final background = pixel(36, 2).a == 1;
-    if (background && _drawn(pixel).isNotEmpty && (pixel(4, 60) == _band) == dev) {
+    if (background &&
+        _drawn(pixel).isNotEmpty &&
+        (pixel(4, 60) == _band) == dev) {
       return pixel;
     }
   }
