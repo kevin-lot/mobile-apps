@@ -7,8 +7,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/episode.dart';
 import '../../models/podcast.dart';
-import '../../playback/playback.dart' show NowPlaying;
+import '../../models/podcast_episode.dart';
 import '../../providers/services.dart';
+import '../messages.dart';
 import 'download_episodes.dart';
 
 typedef _Action = Future<String> Function(
@@ -121,15 +122,14 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
   ) async {
     final playback = ref.read(playbackProvider);
     final inPlayer = playback.nowPlaying.value;
-    bool playing(Episode e) =>
-        inPlayer == NowPlaying(episode: e, podcast: podcast);
+    bool playing(Episode e) => inPlayer == PodcastEpisode(podcast, e);
     // All at once: hundreds one by one kept the app busy for long.
     await ref
         .read(historyProvider)
         .markAllPlayed(podcast, episodes.where((e) => !playing(e)));
     // The episode in the player leaves it.
     if (episodes.any(playing)) {
-      await playback.markPlayed(inPlayer!.episode, podcast);
+      await playback.markPlayed(inPlayer!);
     }
     return '${_count(episodes.length)} marked as played';
   }
@@ -164,8 +164,6 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
     if (!context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     onDone();
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    messenger.sayNow(message);
   }
 }

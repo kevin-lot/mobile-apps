@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../models/podcast_episode.dart';
 import '../playback/playback.dart';
 import 'caster.dart';
 
@@ -22,7 +23,7 @@ class CastSync {
 
   final Duration saveEvery;
   final Caster _caster;
-  StreamSubscription<NowPlaying>? _finished;
+  StreamSubscription<PodcastEpisode>? _finished;
   final Playback _playback;
   Duration? _saved;
 
@@ -55,28 +56,24 @@ class CastSync {
     _saved = position;
     unawaited(
       _playback.history.record(
-        item.podcast,
-        item.episode,
+        item,
         duration: _caster.duration,
         position: position,
       ),
     );
   }
 
-  Future<void> _onFinished(NowPlaying ended) async {
+  Future<void> _onFinished(PodcastEpisode ended) async {
     final target = _caster.castingTo;
     // Out of the phone's player too: the next one takes its place there.
-    await _playback.markPlayed(ended.episode, ended.podcast);
+    await _playback.markPlayed(ended);
     final next = _playback.nowPlaying.value;
     if (target == null || next == null || !canCast(next)) {
       await _caster.stopCasting();
       return;
     }
     final from =
-        _playback.history
-            .progressOf(next.podcast, next.episode)
-            ?.resumePosition ??
-        Duration.zero;
+        _playback.history.progressOf(next)?.resumePosition ?? Duration.zero;
     try {
       await _caster.cast(target, next, from);
     } on Exception catch (e) {

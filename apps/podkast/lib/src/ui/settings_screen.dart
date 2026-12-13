@@ -15,6 +15,7 @@ import '../providers/state.dart';
 import 'downloads_screen.dart';
 import 'formatting.dart';
 import 'library_screen.dart';
+import 'messages.dart';
 import 'podcast_index_key_tile.dart';
 
 /// A second tap while a backup runs would only write a copy of it.
@@ -22,18 +23,16 @@ Future<void> _backUp(BuildContext context, WidgetRef ref) async {
   final messenger = ScaffoldMessenger.of(context);
   final backups = ref.read(backupsProvider);
   if (backups.exporting) return;
-  messenger.showSnackBar(const SnackBar(content: Text('Backing up…')));
-  SnackBar result;
+  messenger.say('Backing up…');
+  String result;
   try {
     final folder = await ref.read(exportFolderProvider)();
     final file = await backups.export(folder);
-    result = SnackBar(content: Text('Backed up to ${_savedAt(folder, file)}.'));
+    result = 'Backed up to ${_savedAt(folder, file)}.';
   } on Exception catch (e) {
-    result = SnackBar(content: Text('Backup failed: $e'));
+    result = 'Backup failed: $e';
   }
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(result);
+  messenger.sayNow(result);
 }
 
 String _episodes(int n) => n == 1 ? '1 episode' : '$n episodes';
@@ -43,27 +42,15 @@ Future<void> _export(BuildContext context, WidgetRef ref) async {
   final subscriptions = ref.read(subscriptionsProvider);
   final count = subscriptions.podcasts.length;
   if (count == 0) {
-    messenger.showSnackBar(
-      const SnackBar(content: Text('No subscriptions to export.')),
-    );
+    messenger.say('No subscriptions to export.');
     return;
   }
   try {
     final folder = await ref.read(exportFolderProvider)();
     final file = await exportSubscriptions(subscriptions, folder);
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          '${_podcasts(count)} exported to ${_savedAt(folder, file)}.',
-        ),
-      ),
-    );
+    messenger.say('${_podcasts(count)} exported to ${_savedAt(folder, file)}.');
   } on FileSystemException catch (e) {
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text('Export failed: ${e.osError?.message ?? e.message}'),
-      ),
-    );
+    messenger.say('Export failed: ${e.osError?.message ?? e.message}');
   }
 }
 
@@ -73,7 +60,7 @@ Future<void> _import(BuildContext context, WidgetRef ref) async {
   try {
     opml = await ref.read(textFilePickerProvider)();
   } on Exception catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text('Can’t read it: $e')));
+    messenger.say('Can’t read it: $e');
     return;
   }
   if (opml == null) return;
@@ -89,9 +76,9 @@ Future<void> _import(BuildContext context, WidgetRef ref) async {
       (_, 0) => '${_podcasts(added)} added.',
       _ => '${_podcasts(added)} added, $already already subscribed.',
     };
-    messenger.showSnackBar(SnackBar(content: Text(text)));
+    messenger.say(text);
   } on FormatException {
-    messenger.showSnackBar(const SnackBar(content: Text('Not an OPML file.')));
+    messenger.say('Not an OPML file.');
   }
 }
 
@@ -106,14 +93,12 @@ Future<void> _restore(BuildContext context, WidgetRef ref) async {
   try {
     await backups.check(path);
   } on BackupException catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    messenger.say(e.message);
     return;
   } on Object catch (e) {
     // The check runs in an isolate, which can send back any error.
     debugPrint('Backup check failed: $e');
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Can’t read this backup.')),
-    );
+    messenger.say('Can’t read this backup.');
     return;
   }
   if (!context.mounted) return;
@@ -141,7 +126,7 @@ Future<void> _restore(BuildContext context, WidgetRef ref) async {
   try {
     await backups.stageRestore(path);
   } on Object catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text('Restore failed: $e')));
+    messenger.say('Restore failed: $e');
     return;
   }
   try {

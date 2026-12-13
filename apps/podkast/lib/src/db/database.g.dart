@@ -2246,7 +2246,7 @@ class $DownloadsTable extends Downloads
 }
 
 class DownloadRow extends DataClass implements Insertable<DownloadRow> {
-  /// `ListeningHistory.keyFor(podcast, episode)`: its [Episodes] row.
+  /// `PodcastEpisode.key`: its [Episodes] row.
   final String episodeKey;
   final String filePath;
   final DownloadStatus status;
@@ -3123,7 +3123,7 @@ class $EpisodeProgressEntriesTable extends EpisodeProgressEntries
 
 class EpisodeProgressRow extends DataClass
     implements Insertable<EpisodeProgressRow> {
-  /// `ListeningHistory.keyFor(podcast, episode)`.
+  /// `PodcastEpisode.key`.
   final String episodeKey;
   final int positionMs;
   final int? durationMs;

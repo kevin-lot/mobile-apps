@@ -5,8 +5,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:podkast/src/library/settings.dart';
-import 'package:podkast/src/models/episode.dart';
-import 'package:podkast/src/models/podcast.dart';
+import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/listening_history.dart';
 import 'package:podkast/src/playback/playback.dart';
 import 'package:podkast/src/playback/podcast_sound.dart';
@@ -20,7 +19,7 @@ class FakePlayback implements Playback {
   final calls = <String>[];
 
   @override
-  final ValueNotifier<NowPlaying?> nowPlaying = ValueNotifier(null);
+  final ValueNotifier<PodcastEpisode?> nowPlaying = ValueNotifier(null);
 
   @override
   final ValueNotifier<PlaybackStatus> status = ValueNotifier(
@@ -37,7 +36,7 @@ class FakePlayback implements Playback {
   bool canBoost = true;
 
   @override
-  final ValueNotifier<List<NowPlaying>> upNext = ValueNotifier(const []);
+  final ValueNotifier<List<PodcastEpisode>> upNext = ValueNotifier(const []);
 
   @override
   final ValueNotifier<SleepTimerState?> sleepTimer = ValueNotifier(null);
@@ -49,10 +48,9 @@ class FakePlayback implements Playback {
   RemoteVolume? remoteVolume;
 
   @override
-  Future<void> addToQueue(Episode episode, Podcast podcast) async {
-    calls.add('addToQueue ${episode.guid}');
-    if (nowPlaying.value == null) return playEpisode(episode, podcast);
-    final item = NowPlaying(episode: episode, podcast: podcast);
+  Future<void> addToQueue(PodcastEpisode item) async {
+    calls.add('addToQueue ${item.episode.guid}');
+    if (nowPlaying.value == null) return playEpisode(item);
     if (item == nowPlaying.value) return;
     upNext.value = [...upNext.value.where((i) => i != item), item];
   }
@@ -70,14 +68,14 @@ class FakePlayback implements Playback {
   }
 
   @override
-  Future<void> markPlayed(Episode episode, Podcast podcast) async {
-    calls.add('markPlayed ${episode.guid}');
-    if (nowPlaying.value?.episode == episode) {
+  Future<void> markPlayed(PodcastEpisode item) async {
+    calls.add('markPlayed ${item.episode.guid}');
+    if (nowPlaying.value == item) {
       final queue = upNext.value;
       nowPlaying.value = queue.firstOrNull;
       upNext.value = queue.skip(1).toList();
     }
-    await history.markPlayed(podcast, episode);
+    await history.markPlayed(item);
   }
 
   @override
@@ -101,16 +99,13 @@ class FakePlayback implements Playback {
   }
 
   @override
-  Future<void> playEpisode(Episode episode, Podcast podcast) async {
-    calls.add('playEpisode ${episode.guid}');
-    final next = NowPlaying(episode: episode, podcast: podcast);
+  Future<void> playEpisode(PodcastEpisode next) async {
+    calls.add('playEpisode ${next.episode.guid}');
     final current = nowPlaying.value;
     // Like the real player: an unfinished current episode goes first in the
     // queue, and the started one leaves it.
     final finished =
-        current != null &&
-        (history.progressOf(current.podcast, current.episode)?.isFinished ??
-            false);
+        current != null && (history.progressOf(current)?.isFinished ?? false);
     upNext.value = [
       if (current != null && current != next && !finished) current,
       ...upNext.value.where((i) => i != next && i != current),
@@ -118,10 +113,10 @@ class FakePlayback implements Playback {
     nowPlaying.value = next;
     position.value = Duration.zero;
     status.value = PlaybackStatus(
-      duration: episode.duration,
+      duration: next.episode.duration,
       phase: PlayerPhase.ready,
       playing: true,
-      speed: sounds.of(podcast.feedUrl).speed,
+      speed: sounds.of(next.podcast.feedUrl).speed,
     );
   }
 
@@ -129,15 +124,14 @@ class FakePlayback implements Playback {
   Future<void> playFromQueue(int index) async {
     calls.add('playFromQueue $index');
     final picked = upNext.value[index];
-    await playEpisode(picked.episode, picked.podcast);
+    await playEpisode(picked);
     calls.removeLast(); // Keep 'playFromQueue' as the last call.
   }
 
   @override
-  Future<void> playNext(Episode episode, Podcast podcast) async {
-    calls.add('playNext ${episode.guid}');
-    if (nowPlaying.value == null) return playEpisode(episode, podcast);
-    final item = NowPlaying(episode: episode, podcast: podcast);
+  Future<void> playNext(PodcastEpisode item) async {
+    calls.add('playNext ${item.episode.guid}');
+    if (nowPlaying.value == null) return playEpisode(item);
     if (item == nowPlaying.value) return;
     upNext.value = [item, ...upNext.value.where((i) => i != item)];
   }

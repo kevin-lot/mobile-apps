@@ -10,6 +10,7 @@ import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/feed_repository.dart';
 import 'package:podkast/src/library/podcast_stats.dart';
 import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/listening_history.dart';
 
 import '../support/fakes.dart';
@@ -63,23 +64,20 @@ void main() {
       final repo = await stored();
       final history = ListeningHistory(DatabaseProgressStore(db));
       await history.load();
-      await history.markPlayed(dartPodcast, episodes[0]);
-      await history.markPlayed(dartPodcast, episodes[5]);
+      await history.markPlayed(PodcastEpisode(dartPodcast, episodes[0]));
+      await history.markPlayed(PodcastEpisode(dartPodcast, episodes[5]));
       // Started (past 5 s), barely started (under 5 s: not counted), and
       // started past the end of what the feed says.
       await history.record(
-        dartPodcast,
-        episodes[1],
+        PodcastEpisode(dartPodcast, episodes[1]),
         position: const Duration(minutes: 10),
       );
       await history.record(
-        dartPodcast,
-        episodes[2],
+        PodcastEpisode(dartPodcast, episodes[2]),
         position: const Duration(seconds: 3),
       );
       await history.record(
-        dartPodcast,
-        episodes[4],
+        PodcastEpisode(dartPodcast, episodes[4]),
         duration: const Duration(minutes: 40),
         position: const Duration(minutes: 33),
       );
@@ -132,22 +130,19 @@ void main() {
       });
 
       await history.record(
-        dartPodcast,
-        episodes[1],
+        PodcastEpisode(dartPodcast, episodes[1]),
         position: const Duration(minutes: 10),
       );
       await history.record(
-        dartPodcast,
-        episodes[2],
+        PodcastEpisode(dartPodcast, episodes[2]),
         position: const Duration(minutes: 1),
       );
       // Barely started, or finished: not to finish.
       await history.record(
-        dartPodcast,
-        episodes[3],
+        PodcastEpisode(dartPodcast, episodes[3]),
         position: const Duration(seconds: 3),
       );
-      await history.markPlayed(dartPodcast, episodes[4]);
+      await history.markPlayed(PodcastEpisode(dartPodcast, episodes[4]));
       await pumpEventQueue();
 
       // Barely started counts as unplayed, not as started.
@@ -170,13 +165,13 @@ void main() {
           .insert(
             DownloadsCompanion.insert(
               createdAt: now,
-              episodeKey: episodeKey(dartPodcast.feedUrl, 'e1'),
+              episodeKey: EpisodeKey(dartPodcast.feedUrl, 'e1'),
               filePath: '/tmp/e1.mp3',
               status: DownloadStatus.done,
             ),
           );
       final history = ListeningHistory(DatabaseProgressStore(db));
-      await history.markPlayed(dartPodcast, episodes[2]);
+      await history.markPlayed(PodcastEpisode(dartPodcast, episodes[2]));
       await pumpEventQueue();
       expect(seen.last.downloaded, 1);
       expect(seen.last.played, 1);

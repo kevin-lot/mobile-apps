@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
+import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/listening_history.dart';
 
 final _episode = Episode(
@@ -60,29 +61,30 @@ void main() {
       history.addListener(() => notified++);
 
       await history.record(
-        _podcast,
-        _episode,
+        PodcastEpisode(_podcast, _episode),
         position: const Duration(minutes: 5),
       );
 
-      final key = ListeningHistory.keyFor(_podcast, _episode);
+      final key = PodcastEpisode(_podcast, _episode).key;
       expect(key, 'https://example.com/feed.xml#ep-1');
       expect(store.entries[key], _progress(300));
-      expect(history.progressOf(_podcast, _episode), _progress(300));
+      expect(
+        history.progressOf(PodcastEpisode(_podcast, _episode)),
+        _progress(300),
+      );
       expect(notified, 1);
 
       // Recording the same position again is a no-op.
       await history.record(
-        _podcast,
-        _episode,
+        PodcastEpisode(_podcast, _episode),
         position: const Duration(minutes: 5),
       );
       expect(notified, 1);
     });
 
     test('loads saved progress without clobbering newer entries', () async {
-      final key = ListeningHistory.keyFor(_podcast, _episode);
-      final other = '${_podcast.feedUrl}#ep-2';
+      final key = PodcastEpisode(_podcast, _episode).key;
+      final other = EpisodeKey(_podcast.feedUrl, 'ep-2');
       final store = InMemoryProgressStore({
         key: _progress(60),
         other: _progress(120),
@@ -91,17 +93,21 @@ void main() {
 
       // Recorded while load() was still in flight.
       await history.record(
-        _podcast,
-        _episode,
+        PodcastEpisode(_podcast, _episode),
         position: const Duration(minutes: 9),
       );
       await history.load();
 
-      expect(history.progressOf(_podcast, _episode), _progress(540));
+      expect(
+        history.progressOf(PodcastEpisode(_podcast, _episode)),
+        _progress(540),
+      );
       expect(
         history.progressOf(
-          _podcast,
-          Episode(audioUrl: _episode.audioUrl, guid: 'ep-2', title: ''),
+          PodcastEpisode(
+            _podcast,
+            Episode(audioUrl: _episode.audioUrl, guid: 'ep-2', title: ''),
+          ),
         ),
         _progress(120),
       );
@@ -121,27 +127,28 @@ void main() {
 
         for (final id in ['a', 'b', 'c']) {
           await history.record(
-            _podcast,
-            ep(id),
+            PodcastEpisode(_podcast, ep(id)),
             position: const Duration(minutes: 1),
           );
         }
         // Listening to "a" again makes "b" the oldest.
         await history.record(
-          _podcast,
-          ep('a'),
+          PodcastEpisode(_podcast, ep('a')),
           position: const Duration(minutes: 2),
         );
         await history.record(
-          _podcast,
-          ep('d'),
+          PodcastEpisode(_podcast, ep('d')),
           position: const Duration(minutes: 1),
         );
 
         expect(history.length, 3);
-        expect(history.progressOf(_podcast, ep('b')), isNull);
+        expect(history.progressOf(PodcastEpisode(_podcast, ep('b'))), isNull);
         for (final id in ['a', 'c', 'd']) {
-          expect(history.progressOf(_podcast, ep(id)), isNotNull, reason: id);
+          expect(
+            history.progressOf(PodcastEpisode(_podcast, ep(id))),
+            isNotNull,
+            reason: id,
+          );
         }
         expect(
           store.entries.keys,
@@ -155,7 +162,7 @@ void main() {
     test('trims an oversized saved history on load', () async {
       final store = InMemoryProgressStore({
         for (var i = 0; i < 5; i++)
-          'k$i': EpisodeProgress(
+          EpisodeKey.stored('feed#k$i'): EpisodeProgress(
             position: const Duration(minutes: 1),
             updatedAt: _now.add(Duration(days: i)),
           ),
@@ -165,7 +172,7 @@ void main() {
       await history.load();
 
       expect(history.length, 2);
-      expect(store.entries.keys, unorderedEquals(['k3', 'k4']));
+      expect(store.entries.keys, unorderedEquals(['feed#k3', 'feed#k4']));
     });
 
     test('forgetWhere removes matching episodes by feed and guid', () async {
@@ -180,10 +187,12 @@ void main() {
         guid: '/music/Show #1/a#b.mp3',
         title: 'a',
       );
-      await history.record(local, file, position: const Duration(minutes: 1));
       await history.record(
-        _podcast,
-        _episode,
+        PodcastEpisode(local, file),
+        position: const Duration(minutes: 1),
+      );
+      await history.record(
+        PodcastEpisode(_podcast, _episode),
         position: const Duration(minutes: 1),
       );
 
@@ -199,9 +208,9 @@ void main() {
         seen,
         contains(('file:///music/Show%20%231/', '/music/Show #1/a#b.mp3')),
       );
-      expect(history.progressOf(local, file), isNull);
-      expect(history.progressOf(_podcast, _episode), isNotNull);
-      expect(store.entries.keys, [ListeningHistory.keyFor(_podcast, _episode)]);
+      expect(history.progressOf(PodcastEpisode(local, file)), isNull);
+      expect(history.progressOf(PodcastEpisode(_podcast, _episode)), isNotNull);
+      expect(store.entries.keys, [PodcastEpisode(_podcast, _episode).key]);
     });
 
     test('marks finished at the end, clears it when started again', () async {
@@ -212,26 +221,33 @@ void main() {
 
       // Ended by the player.
       await history.record(
-        _podcast,
-        _episode,
+        PodcastEpisode(_podcast, _episode),
         completed: true,
         position: const Duration(minutes: 30),
       );
-      expect(history.progressOf(_podcast, _episode)!.isFinished, isTrue);
+      expect(
+        history.progressOf(PodcastEpisode(_podcast, _episode))!.isFinished,
+        isTrue,
+      );
 
       // Started again from 0: in progress again, ring back.
-      await history.record(_podcast, _episode, position: Duration.zero);
-      final restarted = history.progressOf(_podcast, _episode)!;
+      await history.record(
+        PodcastEpisode(_podcast, _episode),
+        position: Duration.zero,
+      );
+      final restarted = history.progressOf(PodcastEpisode(_podcast, _episode))!;
       expect(restarted.isFinished, isFalse);
       expect(restarted.fraction, 0);
 
       // Paused in the last 10 s: counts as finished.
       await history.record(
-        _podcast,
-        _episode,
+        PodcastEpisode(_podcast, _episode),
         position: const Duration(minutes: 29, seconds: 55),
       );
-      expect(history.progressOf(_podcast, _episode)!.isFinished, isTrue);
+      expect(
+        history.progressOf(PodcastEpisode(_podcast, _episode))!.isFinished,
+        isTrue,
+      );
     });
 
     test('marking played puts the position at the best known end', () async {
@@ -252,8 +268,7 @@ void main() {
       );
       // The length that the player measured wins over the length of the feed.
       await history.record(
-        _podcast,
-        measured,
+        PodcastEpisode(_podcast, measured),
         duration: const Duration(minutes: 31),
         position: const Duration(minutes: 1),
       );
@@ -262,7 +277,7 @@ void main() {
         expect(
           [
             for (final episode in episodes)
-              history.progressOf(_podcast, episode)?.position,
+              history.progressOf(PodcastEpisode(_podcast, episode))?.position,
           ],
           [
             const Duration(minutes: 30),
@@ -274,7 +289,7 @@ void main() {
       }
 
       for (final episode in episodes) {
-        await history.markPlayed(_podcast, episode);
+        await history.markPlayed(PodcastEpisode(_podcast, episode));
       }
       expectAtEnd();
 
@@ -290,7 +305,7 @@ void main() {
     test('over a large limit, frees 1% at once', () async {
       final store = InMemoryProgressStore({
         for (var i = 0; i < 201; i++)
-          'k$i': EpisodeProgress(
+          EpisodeKey.stored('feed#k$i'): EpisodeProgress(
             position: const Duration(minutes: 1),
             updatedAt: _now.add(Duration(minutes: i)),
           ),
@@ -299,8 +314,8 @@ void main() {
       await history.load();
       // 201 > 200: down to 198 (limit minus 1%), the oldest gone.
       expect(history.length, 198);
-      expect(store.entries.containsKey('k0'), isFalse);
-      expect(store.entries.containsKey('k200'), isTrue);
+      expect(store.entries.containsKey('feed#k0'), isFalse);
+      expect(store.entries.containsKey('feed#k200'), isTrue);
     });
   });
 
@@ -311,6 +326,8 @@ void main() {
 
     test('saves, loads and removes entries exactly', () async {
       final store = DatabaseProgressStore(db);
+      const a = EpisodeKey.stored('feed#a');
+      const b = EpisodeKey.stored('feed#b');
       final at = DateTime.utc(2026, 11, 25, 9, 30, 12, 345);
       final progress = EpisodeProgress(
         completed: true,
@@ -318,15 +335,15 @@ void main() {
         position: const Duration(milliseconds: 754321),
         updatedAt: at,
       );
-      await store.save('a', progress);
-      await store.save('b', _progress(60, durationSeconds: null));
+      await store.save(a, progress);
+      await store.save(b, _progress(60, durationSeconds: null));
 
       final loaded = await DatabaseProgressStore(db).loadAll();
-      expect(loaded['a'], progress); // Millisecond-exact, incl. the date.
-      expect(loaded['b']!.duration, isNull);
+      expect(loaded[a], progress); // Millisecond-exact, incl. the date.
+      expect(loaded[b]!.duration, isNull);
 
-      await store.removeAll({'a'});
-      expect((await store.loadAll()).keys, ['b']);
+      await store.removeAll({a});
+      expect((await store.loadAll()).keys, [b]);
     });
 
     test('marking hundreds as played or unplayed: one notification, one '
@@ -344,7 +361,7 @@ void main() {
             title: 'Episode $i',
           ),
       ];
-      await history.markPlayed(_podcast, many.first);
+      await history.markPlayed(PodcastEpisode(_podcast, many.first));
       var notified = 0;
       history.addListener(() => notified++);
 
@@ -357,7 +374,10 @@ void main() {
       await history.markAllUnplayed(_podcast, many.take(10));
       expect(notified, 2);
       expect(history.finishedGuidsOf(_podcast), hasLength(490));
-      expect(history.progressOf(_podcast, many.first)?.position, Duration.zero);
+      expect(
+        history.progressOf(PodcastEpisode(_podcast, many.first))?.position,
+        Duration.zero,
+      );
 
       // Nothing to change: no notification.
       await history.markAllPlayed(_podcast, many.skip(10));
@@ -370,14 +390,13 @@ void main() {
         clock: () => _now,
       );
       await history.record(
-        _podcast,
-        _episode,
+        PodcastEpisode(_podcast, _episode),
         position: const Duration(minutes: 5),
       );
       final reloaded = ListeningHistory(DatabaseProgressStore(db));
       await reloaded.load();
       expect(
-        reloaded.progressOf(_podcast, _episode)?.position,
+        reloaded.progressOf(PodcastEpisode(_podcast, _episode))?.position,
         const Duration(minutes: 5),
       );
     });

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/subscriptions.dart';
+import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/providers/provider_scope.dart';
 import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/providers/state.dart';
@@ -35,17 +36,16 @@ void main() {
   test('one episode\'s progress notifies only when it changes', () async {
     final seen = <String>[];
     container.listen(
-      episodeProgressProvider(dartPodcast, nullSafetyEpisode),
+      episodeProgressProvider(PodcastEpisode(dartPodcast, nullSafetyEpisode)),
       (_, next) => seen.add('a ${next?.position.inMinutes}'),
     );
     container.listen(
-      episodeProgressProvider(dartPodcast, olderEpisode),
+      episodeProgressProvider(PodcastEpisode(dartPodcast, olderEpisode)),
       (_, next) => seen.add('b ${next?.position.inMinutes}'),
     );
 
     await playback.history.record(
-      dartPodcast,
-      nullSafetyEpisode,
+      PodcastEpisode(dartPodcast, nullSafetyEpisode),
       position: const Duration(minutes: 3),
     );
     await container.pump();
@@ -59,14 +59,15 @@ void main() {
 
     // Playing moves a position: same played set, no rebuild of the page.
     await playback.history.record(
-      dartPodcast,
-      nullSafetyEpisode,
+      PodcastEpisode(dartPodcast, nullSafetyEpisode),
       position: const Duration(minutes: 3),
     );
     await container.pump();
     expect(notified, 0);
 
-    await playback.history.markPlayed(dartPodcast, olderEpisode);
+    await playback.history.markPlayed(
+      PodcastEpisode(dartPodcast, olderEpisode),
+    );
     await container.pump();
     expect(notified, 1);
     expect(container.read(playedEpisodesProvider(dartPodcast)), {
@@ -86,7 +87,7 @@ void main() {
   test('the player state follows the player', () async {
     container.listen(nowPlayingProvider, (_, _) {});
     expect(container.read(nowPlayingProvider), isNull);
-    await playback.playEpisode(nullSafetyEpisode, dartPodcast);
+    await playback.playEpisode(PodcastEpisode(dartPodcast, nullSafetyEpisode));
     await container.pump();
     expect(container.read(nowPlayingProvider)?.episode, nullSafetyEpisode);
   });

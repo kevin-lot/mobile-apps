@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../library/download_plan.dart';
 import '../../models/episode.dart';
 import '../../models/podcast.dart';
+import '../../models/podcast_episode.dart';
 import '../../providers/services.dart';
 import '../formatting.dart';
 
@@ -22,13 +23,13 @@ Future<int> downloadEpisodes(
   Iterable<Episode> episodes,
 ) async {
   final downloads = ref.read(downloadsProvider);
-  final wanted = [
-    for (final episode in episodes)
-      if (!episode.audioUrl.isScheme('file'))
-        if (downloads.infoFor(podcast, episode) case final info
-            when info == null || !(info.isDone || info.isDownloading))
-          episode,
-  ];
+  bool isWanted(Episode episode) {
+    if (episode.audioUrl.isScheme('file')) return false;
+    final info = downloads.infoFor(PodcastEpisode(podcast, episode));
+    return info == null || !(info.isDone || info.isDownloading);
+  }
+
+  final wanted = episodes.where(isWanted).toList();
   if (wanted.isEmpty) return 0;
 
   final plan = DownloadPlan(
@@ -47,7 +48,7 @@ Future<int> downloadEpisodes(
   }
   for (final episode in wanted) {
     // Each completes when its file is there: the badges show progress.
-    unawaited(downloads.download(podcast, episode));
+    unawaited(downloads.download(PodcastEpisode(podcast, episode)));
   }
   return wanted.length;
 }

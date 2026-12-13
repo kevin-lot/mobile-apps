@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/models/podcast.dart';
-import 'package:podkast/src/playback/playback.dart';
+import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/providers/feeds.dart';
 import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ui/artwork.dart';
@@ -99,10 +99,7 @@ void main() {
         tester.widget<AnimatedOpacity>(mark.at(i)).opacity;
     expect([opacityOf(0), opacityOf(1)], [0, 0]);
 
-    playback.nowPlaying.value = NowPlaying(
-      episode: nullSafetyEpisode,
-      podcast: dartPodcast,
-    );
+    playback.nowPlaying.value = PodcastEpisode(dartPodcast, nullSafetyEpisode);
     playback.status.value = playback.status.value.copyWith(playing: true);
     // Not pumpAndSettle: the bars move as long as it plays.
     await tester.pump(const Duration(seconds: 1));
@@ -248,10 +245,7 @@ void main() {
       seedColor: Colors.orange,
     );
     final playback = FakePlayback()
-      ..nowPlaying.value = NowPlaying(
-        episode: nullSafetyEpisode,
-        podcast: podcast,
-      );
+      ..nowPlaying.value = PodcastEpisode(podcast, nullSafetyEpisode);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [

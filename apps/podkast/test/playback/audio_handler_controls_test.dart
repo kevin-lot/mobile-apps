@@ -4,6 +4,7 @@ library;
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/playback.dart';
 
 import 'handler_fixture.dart';
@@ -15,7 +16,7 @@ void main() {
     test(
       'pauses after the set listening time, counting only while playing',
       () async {
-        await f.handler.playEpisode(anEpisode('a'), podcast);
+        await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
         f.handler.setSleepTimer(const Duration(minutes: 5));
 
         f.handler.sleepTick(const Duration(minutes: 3));
@@ -43,7 +44,7 @@ void main() {
     test(
       'end of episode = remaining listening time, synced on seeks',
       () async {
-        await f.handler.playEpisode(anEpisode('a'), podcast);
+        await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
         await f.handler.seek(const Duration(minutes: 20)); // 30 min episode.
 
         f.handler.setSleepTimerToEndOfEpisode();
@@ -65,8 +66,8 @@ void main() {
     );
 
     test('end of episode pauses instead of chaining the queue', () async {
-      await f.handler.playEpisode(anEpisode('a'), podcast);
-      await f.handler.addToQueue(anEpisode('b'), podcast);
+      await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
+      await f.handler.addToQueue(PodcastEpisode(podcast, anEpisode('b')));
       f.handler.setSleepTimerToEndOfEpisode();
 
       f.platform.player.complete();

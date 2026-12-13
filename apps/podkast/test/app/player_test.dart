@@ -4,7 +4,7 @@ library;
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:podkast/src/playback/playback.dart';
+import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/ui/artwork.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:podkast/src/ui/player/player_actions.dart';
@@ -487,9 +487,9 @@ void main() {
       expect(podcast.colorScheme.surface, isNot(screen.colorScheme.surface));
       expect(tester.widget<Material>(frame).color, podcast.colorScheme.surface);
       // The next episode is of another podcast: the frame follows the player.
-      app.playback.nowPlaying.value = NowPlaying(
-        episode: nullSafetyEpisode,
-        podcast: trendingPodcast,
+      app.playback.nowPlaying.value = PodcastEpisode(
+        trendingPodcast,
+        nullSafetyEpisode,
       );
       await settle(tester);
       final next = Theme.of(tester.element(find.byType(SidePlayer)));
@@ -533,7 +533,7 @@ void main() {
       await openDartWeekly(tester);
       await tester.tap(find.text('Null safety deep dive'));
       await settle(tester);
-      await app.playback.addToQueue(olderEpisode, dartPodcast);
+      await app.playback.addToQueue(PodcastEpisode(dartPodcast, olderEpisode));
       await settle(tester);
       await tester.tap(find.byType(SidePlayer));
       await settle(tester);
@@ -724,7 +724,7 @@ void main() {
       await openDartWeekly(tester);
       await tester.tap(find.text('Null safety deep dive'));
       await settle(tester);
-      await app.playback.addToQueue(olderEpisode, dartPodcast);
+      await app.playback.addToQueue(PodcastEpisode(dartPodcast, olderEpisode));
       await settle(tester);
       await tester.tap(find.byType(SidePlayer));
       await settle(tester);
@@ -1043,7 +1043,7 @@ void main() {
     await openDartWeekly(tester);
     await tester.tap(find.text('Null safety deep dive'));
     await settle(tester);
-    await playback.addToQueue(olderEpisode, dartPodcast);
+    await playback.addToQueue(PodcastEpisode(dartPodcast, olderEpisode));
 
     await tester.tap(
       find.descendant(
@@ -1266,7 +1266,7 @@ void main() {
       await openDartWeekly(tester);
       await tester.tap(find.text('Null safety deep dive'));
       await settle(tester);
-      await app.playback.addToQueue(olderEpisode, dartPodcast);
+      await app.playback.addToQueue(PodcastEpisode(dartPodcast, olderEpisode));
       await settle(tester);
       // Opened by a drag: the route has the controller of the mini player.
       await tester.fling(find.byType(MiniPlayer), const Offset(0, -300), 1000);
@@ -1399,7 +1399,7 @@ void main() {
       await openDartWeekly(tester);
       await tester.tap(find.text('Null safety deep dive'));
       await settle(tester);
-      await playback.addToQueue(olderEpisode, dartPodcast);
+      await playback.addToQueue(PodcastEpisode(dartPodcast, olderEpisode));
       await settle(tester);
       await tester.tap(find.byType(MiniPlayer));
       await settle(tester);

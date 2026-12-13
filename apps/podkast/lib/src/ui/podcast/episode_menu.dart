@@ -6,9 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../db/database.dart' show DownloadStatus;
 import '../../library/downloads.dart';
-import '../../models/episode.dart';
-import '../../models/podcast.dart';
-import '../../playback/playback.dart';
+import '../../models/podcast_episode.dart';
 import '../../providers/services.dart';
 import '../queue_flight.dart';
 import 'download_episodes.dart';
@@ -28,20 +26,17 @@ class EpisodeMenu extends ConsumerWidget {
     super.key,
     required this.canDownload,
     required this.download,
-    required this.episode,
-    required this.podcast,
+    required this.item,
   });
 
   final bool canDownload;
   final DownloadInfo? download;
-  final Episode episode;
-  final Podcast podcast;
+  final PodcastEpisode item;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final playback = ref.watch(playbackProvider);
     final downloads = ref.watch(downloadsProvider);
-    final item = NowPlaying(episode: episode, podcast: podcast);
 
     return PopupMenuButton<_EpisodeAction>(
       itemBuilder: (_) {
@@ -56,9 +51,9 @@ class EpisodeMenu extends ConsumerWidget {
               Icons.playlist_remove,
               'Remove from queue',
             ),
-          if (!queued && playback.nowPlaying.value?.episode != episode)
+          if (!queued && playback.nowPlaying.value != item)
             _item(_EpisodeAction.playNext, Icons.playlist_play, 'Play next'),
-          (playback.history.progressOf(podcast, episode)?.isFinished ?? false)
+          (playback.history.progressOf(item)?.isFinished ?? false)
               ? _item(
                   _EpisodeAction.markUnplayed,
                   Icons.remove_done,
@@ -97,24 +92,24 @@ class EpisodeMenu extends ConsumerWidget {
       onSelected: (action) => switch (action) {
         // It flies to the compact player: where it went.
         _EpisodeAction.playNext => () {
-          flyToPlayer(context, episode.imageUrl ?? podcast.artworkUrl);
-          return playback.playNext(episode, podcast);
+          flyToPlayer(context, item.artworkUrl);
+          return playback.playNext(item);
         }(),
         // The episode in the player leaves it.
-        _EpisodeAction.markPlayed => playback.markPlayed(episode, podcast),
-        _EpisodeAction.markUnplayed => playback.history.markUnplayed(
-          podcast,
-          episode,
-        ),
+        _EpisodeAction.markPlayed => playback.markPlayed(item),
+        _EpisodeAction.markUnplayed => playback.history.markUnplayed(item),
         _EpisodeAction.removeFromQueue => playback.removeFromQueue(
           playback.upNext.value.indexOf(item),
         ),
         // The same path as downloading a selection: space checked first.
-        _EpisodeAction.download => downloadEpisodes(context, ref, podcast, [
-          episode,
-        ]),
-        _EpisodeAction.cancelDownload => downloads.cancel(podcast, episode),
-        _EpisodeAction.delete => downloads.delete(podcast, episode),
+        _EpisodeAction.download => downloadEpisodes(
+          context,
+          ref,
+          item.podcast,
+          [item.episode],
+        ),
+        _EpisodeAction.cancelDownload => downloads.cancel(item),
+        _EpisodeAction.delete => downloads.delete(item),
       },
       tooltip: 'More',
     );

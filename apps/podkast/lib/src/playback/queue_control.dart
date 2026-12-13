@@ -4,33 +4,31 @@ library;
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 
-import '../models/episode.dart';
-import '../models/podcast.dart';
-import 'playback.dart';
+import '../models/podcast_episode.dart';
 import 'queue_store.dart';
 
 /// The episodes after the current one, kept in [queueStore]. An episode is in
 /// it at most once, and never while it is in the player.
 mixin QueueControl on BaseAudioHandler {
-  final _upNext = ValueNotifier<List<NowPlaying>>(const []);
+  final _upNext = ValueNotifier<List<PodcastEpisode>>(const []);
 
   /// The episode in the player, if any.
   @protected
-  NowPlaying? get inPlayer;
+  PodcastEpisode? get inPlayer;
 
   /// Where the queue is kept across restarts.
   @protected
   QueueStore get queueStore;
 
   /// See `Playback.upNext`.
-  ValueListenable<List<NowPlaying>> get upNext => _upNext;
+  ValueListenable<List<PodcastEpisode>> get upNext => _upNext;
 
   /// Each episode at most once, and never the one in the player.
-  static List<NowPlaying> _unique(
-    Iterable<NowPlaying> items, {
-    NowPlaying? playing,
+  static List<PodcastEpisode> _unique(
+    Iterable<PodcastEpisode> items, {
+    PodcastEpisode? playing,
   }) {
-    final seen = <NowPlaying>{?playing};
+    final seen = <PodcastEpisode>{?playing};
     return [
       for (final item in items)
         if (seen.add(item)) item,
@@ -42,18 +40,17 @@ mixin QueueControl on BaseAudioHandler {
   @protected
   void broadcastState();
 
-  /// Plays [episode] now: see `Playback.playEpisode`.
-  Future<void> playEpisode(Episode episode, Podcast podcast);
+  /// Plays [item] now: see `Playback.playEpisode`.
+  Future<void> playEpisode(PodcastEpisode item);
 
-  /// Loads and plays [episode] without reordering the queue.
+  /// Loads and plays [item] without reordering the queue.
   @protected
-  Future<void> switchTo(Episode episode, Podcast podcast);
+  Future<void> switchTo(PodcastEpisode item);
 
   /// See `Playback.addToQueue`.
-  Future<void> addToQueue(Episode episode, Podcast podcast) async {
-    final item = NowPlaying(episode: episode, podcast: podcast);
+  Future<void> addToQueue(PodcastEpisode item) async {
     // Nothing in the player: no point queueing, play it.
-    if (inPlayer == null) return playEpisode(episode, podcast);
+    if (inPlayer == null) return playEpisode(item);
     if (item == inPlayer) return;
     await setQueue([..._upNext.value.where((i) => i != item), item]);
   }
@@ -75,13 +72,12 @@ mixin QueueControl on BaseAudioHandler {
     if (index < 0 || index >= _upNext.value.length) return;
     final picked = _upNext.value[index];
     // Same as starting it from a list: out of the queue, current goes first.
-    await playEpisode(picked.episode, picked.podcast);
+    await playEpisode(picked);
   }
 
   /// See `Playback.playNext`.
-  Future<void> playNext(Episode episode, Podcast podcast) async {
-    final item = NowPlaying(episode: episode, podcast: podcast);
-    if (inPlayer == null) return playEpisode(episode, podcast);
+  Future<void> playNext(PodcastEpisode item) async {
+    if (inPlayer == null) return playEpisode(item);
     if (item == inPlayer) return;
     await setQueue([item, ..._upNext.value.where((i) => i != item)]);
   }
@@ -97,7 +93,7 @@ mixin QueueControl on BaseAudioHandler {
     if (_upNext.value.isEmpty) return;
     final next = _upNext.value.first;
     // Moving on: the current episode doesn't go back in the queue.
-    await switchTo(next.episode, next.podcast);
+    await switchTo(next);
   }
 
   @protected
@@ -105,14 +101,17 @@ mixin QueueControl on BaseAudioHandler {
 
   /// The queue saved by a previous run, shown again (not saved again).
   @protected
-  void restoreQueue(Iterable<NowPlaying> saved) {
+  void restoreQueue(Iterable<PodcastEpisode> saved) {
     _upNext.value = List.unmodifiable(_unique(saved, playing: inPlayer));
   }
 
   /// Sets and saves the queue. [playing] is the episode that will be in the
   /// player (by default the current one): it never stays in the queue.
   @protected
-  Future<void> setQueue(List<NowPlaying> items, {NowPlaying? playing}) async {
+  Future<void> setQueue(
+    List<PodcastEpisode> items, {
+    PodcastEpisode? playing,
+  }) async {
     final queue = _unique(items, playing: playing ?? inPlayer);
     _upNext.value = List.unmodifiable(queue);
     broadcastState();

@@ -8,7 +8,7 @@ import 'package:flutter/foundation.dart';
 import '../data/rss_feed.dart';
 import '../db/database.dart';
 import '../library/stored_feeds.dart';
-import '../models/episode.dart';
+import '../models/podcast_episode.dart';
 import 'local_scanner.dart';
 
 /// The prefix shared by the feed URLs of every show under [folder].
@@ -93,7 +93,7 @@ class LocalShowStore {
     final podcastRow = await (_db.select(
       _db.podcasts,
     )..where((p) => p.feedUrl.equals(url))).getSingleOrNull();
-    final keys = [for (final f in show.files) episodeKey(feedUrl, f.path)];
+    final keys = [for (final f in show.files) EpisodeKey(feedUrl, f.path)];
     final podcast = show.podcast;
     final unchanged =
         show.filesRead == 0 &&

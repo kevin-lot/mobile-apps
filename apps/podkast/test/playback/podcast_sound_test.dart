@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/library/settings.dart';
 import 'package:podkast/src/models/podcast.dart';
+import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/podcast_sound.dart';
 
 import 'handler_fixture.dart';
@@ -42,18 +43,18 @@ void main() {
       await f.sounds.setSpeed(podcast.feedUrl, 1.5);
       await f.sounds.setBoost(_other.feedUrl, 10);
 
-      await f.handler.playEpisode(anEpisode('a'), podcast);
+      await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
       expect(f.handler.status.value.speed, 1.5);
       expect(f.boost.gains.last, 0);
 
-      await f.handler.playEpisode(anEpisode('b'), _other);
+      await f.handler.playEpisode(PodcastEpisode(_other, anEpisode('b')));
       await pumpEventQueue();
       expect(f.handler.status.value.speed, 1.0);
       expect(f.boost.gains.last, 10);
     });
 
     test('changing them while playing keeps them for that podcast', () async {
-      await f.handler.playEpisode(anEpisode('a'), podcast);
+      await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
       await f.handler.setSpeed(1.25);
       await f.handler.setBoost(5);
 

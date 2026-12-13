@@ -6,8 +6,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../data/rss_feed.dart';
 import '../library/podcast_stats.dart';
-import '../models/episode.dart';
 import '../models/podcast.dart';
+import '../models/podcast_episode.dart';
 import '../ratings/apple_ratings.dart';
 import 'services.dart';
 
@@ -20,7 +20,7 @@ Future<AppleRating?> appleRating(Ref ref, Podcast podcast) =>
 
 /// The latest episodes of the subscriptions, newest first, live.
 @riverpod
-Stream<List<({Podcast podcast, Episode episode})>> latestEpisodes(Ref ref) =>
+Stream<List<PodcastEpisode>> latestEpisodes(Ref ref) =>
     ref.watch(feedsProvider).watchLatest();
 
 /// Started and unplayed episodes, by podcast (online and on the device),
@@ -52,41 +52,44 @@ Stream<List<Podcast>?> trendingPodcasts(Ref ref) =>
 /// The last refresh of a podcast's episodes: null before any, loading,
 /// done, or failed (e.g. offline: what's shown may be old).
 @riverpod
-class FeedRefresh extends _$FeedRefresh {
-  /// The number of refreshes started: only the newest one gives the result.
-  var _started = 0;
-
+class FeedRefresh extends _$FeedRefresh with _LastRefresh {
   @override
   AsyncValue<void>? build(Podcast podcast) => null;
 
   /// Reads the episodes again; without [force], only when stale.
-  Future<void> refresh({bool force = true}) async {
-    final run = ++_started;
-    state = const AsyncLoading();
-    final result = await AsyncValue.guard(
-      () => ref
-          .read(episodeSourceProvider(podcast.feedUrl))
-          .refresh(podcast, force: force),
-    );
-    // The page can close during the refresh: then nobody reads the result.
-    if (ref.mounted && run == _started) state = result;
-  }
+  Future<void> refresh({bool force = true}) => _run(
+    () => ref
+        .read(episodeSourceProvider(podcast.feedUrl))
+        .refresh(podcast, force: force),
+  );
 }
 
 /// The last refresh of "Trending" (see [FeedRefresh]).
 @riverpod
-class TrendingRefresh extends _$TrendingRefresh {
-  var _started = 0;
-
+class TrendingRefresh extends _$TrendingRefresh with _LastRefresh {
   @override
   AsyncValue<void>? build() => null;
 
-  Future<void> refresh({bool force = true}) async {
+  Future<void> refresh({bool force = true}) =>
+      _run(() => ref.read(trendingProvider).refresh(force: force));
+}
+
+/// The state of a refresh: only the newest one gives the result.
+mixin _LastRefresh {
+  /// The number of refreshes started.
+  var _started = 0;
+
+  Ref get ref;
+
+  AsyncValue<void>? get state;
+
+  set state(AsyncValue<void>? value);
+
+  Future<void> _run(Future<void> Function() read) async {
     final run = ++_started;
     state = const AsyncLoading();
-    final result = await AsyncValue.guard(
-      () => ref.read(trendingProvider).refresh(force: force),
-    );
+    final result = await AsyncValue.guard(read);
+    // The page can close during the refresh: then nobody reads the result.
     if (ref.mounted && run == _started) state = result;
   }
 }

@@ -12,6 +12,7 @@ import 'package:podkast/src/library/polite_fetcher.dart';
 import 'package:podkast/src/local/local_scanner.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
+import 'package:podkast/src/models/podcast_episode.dart';
 
 import '../support/fakes.dart';
 
@@ -199,7 +200,7 @@ void main() {
 
   test('an episode downloaded in the app is copied, not fetched', () async {
     final episode = _episode('1', date: DateTime(2026, 1, 1));
-    await downloads.download(_podcast, episode);
+    await downloads.download(PodcastEpisode(_podcast, episode));
     fetched.clear();
 
     await archive().save(_podcast, [episode], root: root);
@@ -210,7 +211,7 @@ void main() {
 
   test('a copy that fails leaves no file, not even its hidden part', () async {
     final episode = _episode('1', date: DateTime(2026, 1, 1));
-    await downloads.download(_podcast, episode);
+    await downloads.download(PodcastEpisode(_podcast, episode));
     // A folder in the way: the copy can't take the episode's name.
     final blocker = Directory('${folder()}/2026-01-01 - Episode 1.m4a');
     File('${blocker.path}/x').createSync(recursive: true);

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/db/database.dart' show DownloadStatus;
 import 'package:podkast/src/library/downloads.dart';
+import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/ui/podcast/episode_tile.dart';
 import 'package:podkast/src/ui/progress_play_button.dart';
 
@@ -10,9 +11,8 @@ import '../support/fixtures.dart';
 void main() {
   DownloadInfo info(DownloadStatus status, {int received = 0}) => DownloadInfo(
     createdAt: DateTime(2026, 12, 5),
-    episode: nullSafetyEpisode,
     filePath: '/tmp/episode.mp3',
-    podcast: dartPodcast,
+    item: PodcastEpisode(dartPodcast, nullSafetyEpisode),
     receivedBytes: received,
     status: status,
     totalBytes: 100,
