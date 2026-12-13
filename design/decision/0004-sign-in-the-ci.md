@@ -24,7 +24,7 @@ workflow chooses the key:
 ## Other options
 - Keep the signature in `release.yml`: `ci.yml` has one mode, and no secret goes to it. But the
   workflows do not follow the models, and a test of the signed APKs needs a change of the two files.
-- Add a test of the signed APKs now. The user prefers to have the same form first.
+- Add a test of the signed APKs now. The user prefers to follow the models first, with no new test.
 
 ## Consequences
 - A test of the signed APKs is one more job after `sign-apk`, and its name in the `needs` of
