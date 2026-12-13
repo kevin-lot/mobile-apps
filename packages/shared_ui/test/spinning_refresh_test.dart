@@ -9,6 +9,7 @@ void main() {
 
   Future<Completer<void>> pumpList(
     WidgetTester tester, {
+    bool canPull = true,
     Color? color,
     bool reduceMotion = false,
     bool refreshing = false,
@@ -25,7 +26,7 @@ void main() {
           body: SpinningRefresh(
             color: color,
             mark: mark,
-            onRefresh: () => refreshed.future,
+            onRefresh: canPull ? () => refreshed.future : null,
             refreshing: refreshing,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -208,6 +209,46 @@ void main() {
     expect(turnOf(tester), isNot(before));
 
     await pumpList(tester);
+    await tester.pumpAndSettle();
+    expect(shownMark, findsNothing);
+  });
+
+  testWidgets('a short wait: the mark goes back up, and does not flash', (
+    tester,
+  ) async {
+    await pumpList(tester, refreshing: true);
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 16));
+    await pumpList(tester);
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      if (shownMark.evaluate().isEmpty) continue;
+      expect(
+        tester.getBottomLeft(shownMark).dy,
+        lessThan(SpinningRefresh.size / 4),
+      );
+    }
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('mark'), skipOffstage: false),
+      findsNothing,
+    );
+  });
+
+  testWidgets('with no onRefresh, a pull shows nothing, a wait still does', (
+    tester,
+  ) async {
+    await pumpList(tester, canPull: false);
+    await tester.fling(find.text('Item 0'), const Offset(0, 300), 1000);
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(shownMark, findsNothing);
+    }
+
+    await pumpList(tester, canPull: false, refreshing: true);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(shownMark, findsOneWidget);
+    await pumpList(tester, canPull: false);
     await tester.pumpAndSettle();
     expect(shownMark, findsNothing);
   });

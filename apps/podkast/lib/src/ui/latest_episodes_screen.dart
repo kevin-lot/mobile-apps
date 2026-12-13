@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../providers/feeds.dart';
+import 'app_logo.dart';
 import 'common.dart';
 import 'motion.dart';
 import 'player/player_frame.dart';
@@ -26,37 +27,41 @@ class LatestEpisodesScreen extends ConsumerWidget {
     return PlayerFrame(
       builder: (context, bottomBar) => Scaffold(
         appBar: AppBar(title: const Text('Latest episodes')),
-        body: switch (latest.value) {
-          null => const Center(child: CircularProgressIndicator()),
-          [] => const Center(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text(
-                'No episodes yet. Subscribe to podcasts to see their '
-                'latest episodes here.',
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ),
-          final items => EntranceStagger(
-            child: ListView.separated(
-              itemBuilder: (_, i) => Entrance(
-                index: i,
-                child: PodcastColors(
-                  podcast: items[i].podcast,
-                  child: EpisodeTile(
-                    episode: items[i].episode,
-                    podcast: items[i].podcast,
-                    readOnly: false,
-                    showPodcast: true,
-                  ),
+        body: LogoRefresh(
+          refreshing: latest.value == null,
+          child: switch (latest.value) {
+            // The loader is above.
+            null => const SizedBox.expand(),
+            [] => const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  'No episodes yet. Subscribe to podcasts to see their '
+                  'latest episodes here.',
+                  textAlign: TextAlign.center,
                 ),
               ),
-              itemCount: items.length,
-              separatorBuilder: (_, _) => const ListDivider(),
             ),
-          ),
-        },
+            final items => EntranceStagger(
+              child: ListView.separated(
+                itemBuilder: (_, i) => Entrance(
+                  index: i,
+                  child: PodcastColors(
+                    podcast: items[i].podcast,
+                    child: EpisodeTile(
+                      episode: items[i].episode,
+                      podcast: items[i].podcast,
+                      readOnly: false,
+                      showPodcast: true,
+                    ),
+                  ),
+                ),
+                itemCount: items.length,
+                separatorBuilder: (_, _) => const ListDivider(),
+              ),
+            ),
+          },
+        ),
         bottomNavigationBar: bottomBar,
       ),
     );

@@ -100,5 +100,6 @@ dependency.
 
 - `shared_ui`: the design of the two apps, the same in each
   ([decision 0002](decision/0002-one-design-for-the-apps.md)): the theme,
-  the sizes, the bar at the top, the settings, the pull to refresh, and
-  the system setting that removes the animations (`motion.dart`).
+  the sizes, the bar at the top, the settings, the loader (a pull to
+  refresh, and the wait of a screen with nothing to show yet), and the
+  system setting that removes the animations (`motion.dart`).

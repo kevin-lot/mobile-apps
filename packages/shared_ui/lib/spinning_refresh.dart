@@ -14,8 +14,8 @@ class SpinningRefresh extends StatefulWidget {
     super.key,
     required this.child,
     required this.mark,
-    required this.onRefresh,
     this.color,
+    this.onRefresh,
     this.refreshing = false,
   });
 
@@ -38,7 +38,9 @@ class SpinningRefresh extends StatefulWidget {
   /// Shown in a circle of [size].
   final Widget mark;
 
-  final RefreshCallback onRefresh;
+  /// What a pull does. When null, the screen has no pull: the mark only shows
+  /// while [refreshing].
+  final RefreshCallback? onRefresh;
 
   /// A refresh that the user did not pull runs, for example the first one.
   final bool refreshing;
@@ -94,10 +96,14 @@ class _SpinningRefreshState extends State<SpinningRefresh>
     final shown = _pulling || _busy;
     final pulled = math.max(0, _pull) / SpinningRefresh.pullFor;
     final reduced = animationsOff(context);
+    final onRefresh = widget.onRefresh;
     return Stack(
       children: [
         RefreshIndicator.noSpinner(
-          onRefresh: widget.onRefresh,
+          notificationPredicate: onRefresh == null
+              ? (_) => false
+              : defaultScrollNotificationPredicate,
+          onRefresh: onRefresh ?? () async {},
           onStatusChange: _onStatus,
           child: NotificationListener<ScrollNotification>(
             onNotification: _onScroll,
@@ -202,6 +208,8 @@ class _SpinningRefreshState extends State<SpinningRefresh>
       if (!reduced) _drop.forward();
     }
     if (!_refreshing && reduced) _showing = false;
+    // A short wait: the mark goes back up from where it is, with no flash.
+    if (!_refreshing && _status == null && _drop.isAnimating) _drop.reverse();
     // The finger only scrolls the list: the mark fades at its place.
     if (!_refreshing && _pulling && _pull <= 0) _status = null;
     _turn();

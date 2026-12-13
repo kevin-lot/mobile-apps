@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/spinning_refresh.dart';
 
 /// The Podkast icon, as on the launcher (sources in `assets/icon/`).
 class AppLogo extends StatelessWidget {
@@ -28,4 +29,32 @@ class AppLogo extends StatelessWidget {
       width: size,
     );
   }
+}
+
+/// The loader of the app: its icon in the disc of [SpinningRefresh].
+class LogoRefresh extends StatelessWidget {
+  const LogoRefresh({
+    super.key,
+    required this.child,
+    this.onRefresh,
+    this.refreshing = false,
+  });
+
+  final Widget child;
+
+  /// What a pull does: no pull when null.
+  final RefreshCallback? onRefresh;
+
+  /// A wait that the user did not pull, for example the first one.
+  final bool refreshing;
+
+  @override
+  Widget build(BuildContext context) => SpinningRefresh(
+    // The icon fills the disc: its gradient reaches the edge.
+    color: AppLogo.color,
+    mark: const AppLogo(size: SpinningRefresh.size),
+    onRefresh: onRefresh,
+    refreshing: refreshing,
+    child: child,
+  );
 }

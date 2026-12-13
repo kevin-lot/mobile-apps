@@ -49,9 +49,13 @@ class FakeDirectory implements PodcastDirectory {
   /// What every search finds; by default, [dartPodcast] for "dart".
   final List<Podcast>? results;
 
+  /// Each answer waits for it, like a slow network.
+  Future<void>? slow;
+
   @override
   Future<List<Podcast>> search(String term, {int max = 30}) async {
     searches.add(term);
+    await slow;
     if (results case final results?) return results;
     return term.contains('dart') ? [dartPodcast] : const [];
   }
@@ -59,6 +63,7 @@ class FakeDirectory implements PodcastDirectory {
   @override
   Future<List<Podcast>> trending({int max = 30}) async {
     trendingCalls++;
+    await slow;
     if (offline) throw const SocketException('offline');
     return [trendingPodcast, dartPodcast];
   }
@@ -84,6 +89,9 @@ class FakeFeedFetcher implements FeedFetcher {
   String? etag;
   PodcastFeed feed;
 
+  /// Each answer waits for it, like a slow network.
+  Future<void>? slow;
+
   @override
   Future<FeedFetch> fetchFeed(
     Uri feedUrl, {
@@ -91,6 +99,7 @@ class FakeFeedFetcher implements FeedFetcher {
     String? lastModified,
   }) async {
     requests.add((feedUrl, etag));
+    await slow;
     if (offline) throw const SocketException('offline');
     if (etag != null && etag == this.etag) return const FeedNotModified();
     return FeedFetched(feed, etag: this.etag);
