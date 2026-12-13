@@ -205,10 +205,12 @@ class _SpinningRefreshState extends State<SpinningRefresh>
       if (!reduced) _drop.forward();
     }
     if (!_refreshing && reduced) _showing = false;
-    // A short wait: the mark goes back up from where it is, with no flash.
-    if (!_refreshing && _status == null && _drop.isAnimating) _drop.reverse();
     // The finger only scrolls the list: the mark fades at its place.
     if (!_refreshing && _pulling && _pull <= 0) _status = null;
+    // A short wait: the mark goes back up from where it is, with no flash.
+    if (!_refreshing && _status == null && _drop.isAnimating) _drop.reverse();
+    // The finger has the mark now: it holds it upright.
+    if (!_refreshing && _pulling) _spin.value = 0;
     _turn();
   }
 

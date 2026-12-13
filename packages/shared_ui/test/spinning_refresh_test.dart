@@ -247,6 +247,32 @@ void main() {
     );
   });
 
+  testWidgets('a short wait during a scroll does not flash', (tester) async {
+    await pumpList(tester);
+    final finger = await tester.startGesture(
+      tester.getCenter(find.text('Item 5')),
+    );
+    for (var i = 0; i < 3; i++) {
+      await finger.moveBy(const Offset(0, -10));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await pumpList(tester, refreshing: true);
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 16));
+    await pumpList(tester);
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      if (shownMark.evaluate().isEmpty) continue;
+      expect(
+        tester.getBottomLeft(shownMark).dy,
+        lessThan(SpinningRefresh.size / 4),
+      );
+    }
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(shownMark, findsNothing);
+  });
+
   testWidgets('with no onRefresh, a pull shows nothing, a wait still does', (
     tester,
   ) async {
@@ -327,6 +353,8 @@ void main() {
       await pumpList(tester);
       await tester.pump(const Duration(milliseconds: 400));
       final pulled = tester.getCenter(shownMark).dy;
+      // The refresh left it at any angle: the finger holds it upright.
+      expect(turnOf(tester), 0);
       await finger.moveBy(const Offset(0, 10));
       await tester.pump();
       expect(tester.getCenter(shownMark).dy, greaterThan(pulled));

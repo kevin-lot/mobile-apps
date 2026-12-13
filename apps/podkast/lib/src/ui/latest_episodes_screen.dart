@@ -28,8 +28,11 @@ class LatestEpisodesScreen extends ConsumerWidget {
       builder: (context, bottomBar) => Scaffold(
         appBar: AppBar(title: const Text('Latest episodes')),
         body: LogoRefresh(
-          refreshing: latest.value == null,
+          refreshing: latest.value == null && !latest.hasError,
           child: switch (latest.value) {
+            null when latest.hasError => const Center(
+              child: Text('Could not load episodes.'),
+            ),
             // The loader is above.
             null => const SizedBox.expand(),
             [] => const Center(
