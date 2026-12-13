@@ -73,8 +73,8 @@ for the one of the next 48 hours,
   "Météo-France refused the API key for AROME. Check it in the settings",
   with the same button. The app asks again at each new reading of the
   forecast.
-- The image of AROME stays 1 hour on the disk. A reading after it loads a new
-  one, as a new key does.
+- The image of AROME stays 1 hour on the disk, also with a new key. A reading
+  after it loads a new one.
   For Now, a new reading loads only the tiles that new data changes, and the
   ones that failed. The others come from the disk.
 - The old image of a step stays until the new one comes, also after an error.
