@@ -2,6 +2,7 @@
 library;
 
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,6 +33,49 @@ void main() {
       found('assets/icon/podkast_foreground.svg', uses),
       found(logo, uses),
     );
+  });
+
+  test('the microphone has the same place in the logo and in the icon', () {
+    ({double base, double scale}) glyph(String path) {
+      final match = RegExp(
+        r'translate\(512 ([0-9.]+)\) scale\(([0-9.]+)\) translate\(-512 -954.2\)',
+      ).firstMatch(File(path).readAsStringSync())!;
+      return (base: double.parse(match[1]!), scale: double.parse(match[2]!));
+    }
+
+    final icon = glyph('assets/icon/podkast_foreground.svg');
+    final logo = glyph('assets/icon/podkast.svg');
+    // Android shows the 72 dp in the middle of 108.
+    expect(logo.scale, moreOrLessEquals(icon.scale * 1.5));
+    expect(
+      logo.base,
+      moreOrLessEquals((icon.base - 512) * 1.5 + 512, epsilon: 0.1),
+    );
+  });
+
+  testWidgets('the launcher icon has more space at the top', (tester) async {
+    const path =
+        'android/app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png';
+    final rows = (await tester.runAsync(() async {
+      final codec = await ui.instantiateImageCodec(
+        File(path).readAsBytesSync(),
+      );
+      final image = (await codec.getNextFrame()).image;
+      final pixels = (await image.toByteData())!;
+      return [
+        for (var y = 0; y < image.height; y++)
+          if ([
+            for (var x = 0; x < image.width; x++)
+              pixels.getUint8((y * image.width + x) * 4 + 3),
+          ].any((alpha) => alpha > 128))
+            y,
+      ];
+    }))!;
+    // Android shows the 72 dp in the middle of 108.
+    final top = rows.first - 18;
+    final bottom = 90 - 1 - rows.last;
+    expect(bottom, greaterThanOrEqualTo(8));
+    expect(top, greaterThan(bottom));
   });
 
   test('the disc colour is the middle of the icon gradient', () {

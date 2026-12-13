@@ -8,6 +8,8 @@
   </defs>
   <rect width="1024" height="1024" rx="224" fill="url(#bg)"/>
   <!-- A microphone made of K: the capsule, the cradle, the pole and the base. -->
+  <!-- The place of the microphone in the launcher icon: 1.5 times larger. -->
+  <g transform="translate(512 907.4) scale(0.876) translate(-512 -954.2)">
   <use href="#k" transform="translate(396 191) rotate(-13) scale(0.39)"/>
   <use href="#k" transform="translate(449 163) rotate(-11) scale(0.71)"/>
   <use href="#k" transform="translate(546 166) rotate(13) scale(0.96)"/>
@@ -41,4 +43,5 @@
   <use href="#k" transform="translate(545 884) rotate(9) scale(0.75)"/>
   <use href="#k" transform="translate(645 882) rotate(-8) scale(1.03)"/>
   <use href="#k" transform="translate(733 886) rotate(7) scale(0.60)"/>
+  </g>
 </svg>
