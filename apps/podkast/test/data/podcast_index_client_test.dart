@@ -52,6 +52,7 @@ void main() {
     final podcasts = await client.search('  podcasting 2.0 ');
 
     expect(sent.url.path, '/api/1.0/search/byterm');
+    expect(sent.url.queryParameters['max'], '$searchSize');
     expect(sent.url.queryParameters['q'], 'podcasting 2.0');
     expect(sent.headers['X-Auth-Key'], 'key');
     expect(podcasts, hasLength(1));
