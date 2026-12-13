@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../models/podcast.dart';
 import 'http_client.dart';
+import 'podcast_index_client.dart' show searchSize;
 
 /// Searches Apple Podcasts: no key, ranked by popularity, about 20 requests a
 /// minute. Docs: https://performance-partners.apple.com/search-api
@@ -23,7 +24,7 @@ class ItunesSearchClient implements PodcastSearch {
   void close() => _http.close();
 
   @override
-  Future<List<Podcast>> search(String term, {int max = 30}) async {
+  Future<List<Podcast>> search(String term, {int max = searchSize}) async {
     final query = term.trim();
     if (query.isEmpty) return const [];
     final response = await _http.get(
@@ -32,7 +33,7 @@ class ItunesSearchClient implements PodcastSearch {
         'media': 'podcast',
         'entity': 'podcast',
         'country': country,
-        // Apple's maximum.
+        // The maximum of its docs. Measured: it gives about 100 at most.
         'limit': '${max.clamp(1, 200)}',
       }),
     );

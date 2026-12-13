@@ -9,6 +9,10 @@ import 'package:shared_ui/app_version.dart';
 import '../models/podcast.dart';
 import 'http_client.dart';
 
+/// The results asked to each directory for a search. Podcast Index gives 60 at
+/// most, measured: see design/podkast/feature/search.md.
+const searchSize = 60;
+
 /// Finds a podcast's Apple Podcasts id.
 abstract interface class ItunesIdLookup {
   Future<int?> itunesIdFor(Podcast podcast);
@@ -106,7 +110,7 @@ class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
 
   /// Searches podcasts by title, author or owner.
   @override
-  Future<List<Podcast>> search(String term, {int max = 30}) async {
+  Future<List<Podcast>> search(String term, {int max = searchSize}) async {
     final query = term.trim();
     if (query.isEmpty) return const [];
     final body = await _get('search/byterm', {'q': query, 'max': '$max'});
