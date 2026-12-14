@@ -286,6 +286,13 @@ void main() {
     expect(await images.load(url), [1]);
   });
 
+  test('an image sent as text: shown', () async {
+    final (:url, maxAge: _, :put, remove: _) = server();
+    put([1]);
+    contentType = 'text/plain';
+    expect(await artworks().load(url), [1]);
+  });
+
   test('a download that stops, with another type: the copy stays', () async {
     final (:url, maxAge: _, :put, remove: _) = server();
     final images = artworks();

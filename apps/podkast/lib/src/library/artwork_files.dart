@@ -110,10 +110,11 @@ class _OnlineImage extends HttpGetResponse {
   String get fileExtension => _extension;
 
   /// A page, as a network with a login gives, is not an image: the copy stays.
+  /// Other types can be wrong: some servers send an image as `text/plain`.
   @override
   int get statusCode {
     final type = _response.headers[HttpHeaders.contentTypeHeader] ?? '';
-    if (type.startsWith('text/')) return HttpStatus.unsupportedMediaType;
+    if (type.startsWith('text/html')) return HttpStatus.unsupportedMediaType;
     return super.statusCode;
   }
 }
