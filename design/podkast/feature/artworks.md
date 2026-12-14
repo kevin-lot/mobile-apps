@@ -16,12 +16,13 @@ one rule to all.
 - The first time an artwork shows, the app makes its copy.
 - The copies are in the cache of the app: 300 at most, and 30 days without use.
   A copy that the system deleted is made again.
-- The lock screen reads the image at its address: it does not use the copy.
+- The lock screen reads the image at its address (`https:`, `file:` or
+  `content:`): it does not use the copy.
 
 ### Check
 - The app asks the source if the image changed: the server with an `ETag`, or
-  the size and the modification time of the file. `ArtworkSource` gives the two
-  the same answers.
+  the size and the modification time of the file. `ArtworkSource` gives the
+  same answers for all.
 - It checks a copy that shows, when the copy is too old: 1 day online,
   10 seconds for a file.
 - It checks the artwork of a podcast after each read of its feed or of its

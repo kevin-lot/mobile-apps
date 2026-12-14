@@ -159,8 +159,9 @@ FLAC, WAV).
 - Each subfolder is a podcast. Files in the root are "Local files".
 - Title, artist and cover come from the tags, or from the file name. A
   `cover.jpg` (or `folder`, `artwork`, `front`) in the folder is the show
-  cover. Use covers in the tags: the audio permission does not cover
-  images.
+  cover. Android shows these images only after you choose the folder in the
+  settings, once, also when it is `Podcasts/`. If not, the cover of the tags
+  shows.
 - MP3 durations are read from the frame headers, like ffprobe.
 - The folder is scanned at start, on return to the app and on a pull. Only
   new or changed files are read again. A deleted file loses its progress

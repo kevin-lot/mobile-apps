@@ -618,6 +618,84 @@ final class EpisodeProgressFamily extends $Family
   String toString() => r'episodeProgressProvider';
 }
 
+/// Whether the app can show the images of [folder].
+
+@ProviderFor(folderImages)
+final folderImagesProvider = FolderImagesFamily._();
+
+/// Whether the app can show the images of [folder].
+
+final class FolderImagesProvider
+    extends $FunctionalProvider<AsyncValue<bool>, bool, FutureOr<bool>>
+    with $FutureModifier<bool>, $FutureProvider<bool> {
+  /// Whether the app can show the images of [folder].
+  FolderImagesProvider._({
+    required FolderImagesFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'folderImagesProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$folderImagesHash();
+
+  @override
+  String toString() {
+    return r'folderImagesProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<bool> create(Ref ref) {
+    final argument = this.argument as String;
+    return folderImages(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is FolderImagesProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$folderImagesHash() => r'7fcd046d6199286646e8b43771f36b13afa45f66';
+
+/// Whether the app can show the images of [folder].
+
+final class FolderImagesFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<bool>, String> {
+  FolderImagesFamily._()
+    : super(
+        retry: null,
+        name: r'folderImagesProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Whether the app can show the images of [folder].
+
+  FolderImagesProvider call(String folder) =>
+      FolderImagesProvider._(argument: folder, from: this);
+
+  @override
+  String toString() => r'folderImagesProvider';
+}
+
 @ProviderFor(isSubscribed)
 final isSubscribedProvider = IsSubscribedFamily._();
 

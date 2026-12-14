@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/local/local_scanner.dart';
 
+import '../support/fake_folder.dart';
 import '../support/id3.dart';
 
 final _cover = File('test/fixtures/cover.png');
@@ -156,6 +157,57 @@ void main() {
     final show = scanShowSync(Directory('$root/Show'), artworkCachePath: cache);
 
     expect(show.podcast.artworkUrl, Uri.file('$root/Show/Cover.PNG'));
+  });
+
+  group('the images that only the access to the folder shows', () {
+    late FakeFolderAccess folder;
+
+    LocalScanner scanner() =>
+        LocalScanner(artworkCachePath: cache, folder: folder);
+
+    setUp(() {
+      folder = FakeFolderAccess();
+      put(_tagged, 'Show/ep.mp3');
+    });
+
+    test('are covers, in the order of their names', () async {
+      folder.files['$root/Show/front.jpg'] = [1];
+      folder.files['$root/Show/Cover.JPG'] = [2];
+      folder.files['$root/Show/notes.jpg'] = [3];
+      final cover = FakeFolderAccess.urlOf('$root/Show/Cover.JPG');
+
+      final [show] = await scanner().scanAll(root);
+      expect(show.podcast.artworkUrl, cover);
+      final alone = await scanner().scanShow(root, '$root/Show/');
+      expect(alone.podcast.artworkUrl, cover);
+    });
+
+    test('the cover of one folder is not the one of another', () async {
+      put(_untagged, 'Other/ep.mp3');
+      put(_untagged, 'loose.mp3');
+      folder.files['$root/Show/cover.jpg'] = [1];
+      folder.files['$root/cover.jpg'] = [2];
+
+      final shows = await scanner().scanAll(root);
+      expect(
+        {for (final s in shows) s.podcast.title: s.podcast.artworkUrl},
+        {
+          looseFilesTitle: FakeFolderAccess.urlOf('$root/cover.jpg'),
+          'Other': null,
+          'Show': FakeFolderAccess.urlOf('$root/Show/cover.jpg'),
+        },
+      );
+    });
+
+    test('without the access: the cover of the tags', () async {
+      folder
+        ..files['$root/Show/cover.jpg'] = [1]
+        ..granted = false;
+
+      final [show] = await scanner().scanAll(root);
+      expect(show.podcast.artworkUrl, show.episodes.single.imageUrl);
+      expect(show.podcast.artworkUrl, isNotNull);
+    });
   });
 
   test('includes nested folders, skips hidden and non-audio files', () {

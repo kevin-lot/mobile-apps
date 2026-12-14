@@ -28,6 +28,7 @@ import 'src/library/podcast_index_key.dart';
 import 'src/library/settings.dart';
 import 'src/library/subscriptions.dart';
 import 'src/library/trending_store.dart';
+import 'src/local/folder_access.dart';
 import 'src/local/local_library.dart';
 import 'src/local/local_scanner.dart';
 import 'src/models/podcast_episode.dart';
@@ -101,6 +102,7 @@ Future<void> main() async {
     permission: AndroidAudioFilesPermission(),
     scanner: LocalScanner(
       artworkCachePath: '${cache.path}/artwork',
+      folder: const AndroidFolderAccess(),
       savedCoversPath: covers,
     ),
   );

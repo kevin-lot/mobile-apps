@@ -4,9 +4,11 @@ import 'dart:isolate';
 
 import 'package:audio_metadata_reader/audio_metadata_reader.dart';
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 
 import '../models/episode.dart';
 import '../models/podcast.dart';
+import 'folder_access.dart';
 import 'id3_date.dart';
 import 'mp3_duration.dart';
 import 'scanned_show.dart';
@@ -63,6 +65,7 @@ File savedCoverFile(String coversPath, String folderPath) => File(
 List<ScannedShow> scanAllSync(
   String rootPath, {
   required String artworkCachePath,
+  Map<String, Uri> folderCovers = const {},
   KnownFiles known = const {},
   String? savedCoversPath,
 }) {
@@ -73,6 +76,7 @@ List<ScannedShow> scanAllSync(
   ScannedShow scan(Directory dir, {bool isRoot = false}) => scanShowSync(
     dir,
     artworkCachePath: artworkCachePath,
+    folderCovers: folderCovers,
     isRoot: isRoot,
     known: known,
     savedCoversPath: savedCoversPath,
@@ -91,9 +95,11 @@ List<ScannedShow> scanAllSync(
   return shows;
 }
 
+/// [folderCovers] has the covers that only [FolderAccess] sees, by folder.
 ScannedShow scanShowSync(
   Directory directory, {
   required String artworkCachePath,
+  Map<String, Uri> folderCovers = const {},
   bool isRoot = false,
   KnownFiles known = const {},
   String? savedCoversPath,
@@ -127,6 +133,7 @@ ScannedShow scanShowSync(
 
   final podcast = Podcast(
     artworkUrl:
+        folderCovers[dir.path] ??
         _folderCover(dir) ??
         _savedCover(savedCoversPath, dir.path) ??
         scanned.map((f) => f.episode.imageUrl).nonNulls.firstOrNull,
@@ -138,6 +145,19 @@ ScannedShow scanShowSync(
 }
 
 String _basename(String path) => _normalize(path).split('/').last;
+
+/// The cover among the [images] of a folder, by file name.
+Uri? _coverAmong(Map<String, Uri> images) {
+  final byName = {
+    for (final MapEntry(key: name, value: url) in images.entries)
+      if (_imageExtensions.contains(_extension(name)))
+        _withoutExtension(name).toLowerCase(): url,
+  };
+  for (final name in _coverNames) {
+    if (byName[name] case final url?) return url;
+  }
+  return null;
+}
 
 DateTime? _dateOf(RegExpMatch? dated) {
   if (dated == null) return null;
@@ -234,15 +254,10 @@ Uri? _folderCover(Directory dir) {
   } on FileSystemException {
     return null;
   }
-  final images = {
+  return _coverAmong({
     for (final entity in entries)
-      if (entity is File && _imageExtensions.contains(_extension(entity.path)))
-        _withoutExtension(_basename(entity.path)).toLowerCase(): entity,
-  };
-  for (final name in _coverNames) {
-    if (images[name] case final file?) return Uri.file(file.path);
-  }
-  return null;
+      if (entity is File) _basename(entity.path): Uri.file(entity.path),
+  });
 }
 
 bool _isHidden(FileSystemEntity entity) =>
@@ -335,7 +350,11 @@ String _withoutExtension(String name) {
 /// Turns a folder of audio files into podcasts and episodes. Layout and
 /// rules: design/podkast/feature/device-folder.md.
 class LocalScanner {
-  const LocalScanner({required this.artworkCachePath, this.savedCoversPath});
+  const LocalScanner({
+    required this.artworkCachePath,
+    this.savedCoversPath,
+    this._folder,
+  });
 
   /// Where embedded cover images are extracted so they can be displayed.
   final String artworkCachePath;
@@ -344,17 +363,22 @@ class LocalScanner {
   /// images (see [savedCoverFile]).
   final String? savedCoversPath;
 
+  /// Null: only the images that a plain path shows.
+  final FolderAccess? _folder;
+
   /// Scans every show under [rootPath], sorted by title. Runs in a background
   /// isolate, because tag parsing reads files.
   Future<List<ScannedShow>> scanAll(
     String rootPath, {
     KnownFiles known = const {},
-  }) {
+  }) async {
     final (cache, covers) = (artworkCachePath, savedCoversPath);
+    final folderCovers = await _coversOf(rootPath, subfolders: true);
     return Isolate.run(
       () => scanAllSync(
         rootPath,
         artworkCachePath: cache,
+        folderCovers: folderCovers,
         known: known,
         savedCoversPath: covers,
       ),
@@ -366,16 +390,43 @@ class LocalScanner {
     String rootPath,
     String showPath, {
     KnownFiles known = const {},
-  }) {
+  }) async {
     final (cache, covers) = (artworkCachePath, savedCoversPath);
+    final folderCovers = await _coversOf(showPath, subfolders: false);
     return Isolate.run(
       () => scanShowSync(
         Directory(showPath),
         artworkCachePath: cache,
+        folderCovers: folderCovers,
         isRoot: _normalize(showPath) == _normalize(rootPath),
         known: known,
         savedCoversPath: covers,
       ),
     );
+  }
+
+  /// The cover of each folder. Here, not in the isolate: it has no channel to
+  /// Android.
+  Future<Map<String, Uri>> _coversOf(
+    String path, {
+    required bool subfolders,
+  }) async {
+    final List<FolderImage> images;
+    try {
+      images =
+          await _folder?.images(_normalize(path), subfolders: subfolders) ??
+          const [];
+    } on Exception catch (e) {
+      debugPrint('Images of $path not read: $e');
+      return const {};
+    }
+    final byFolder = <String, Map<String, Uri>>{};
+    for (final (:folder, :name, :url) in images) {
+      (byFolder[folder] ??= {})[name] = url;
+    }
+    return {
+      for (final MapEntry(key: folder, value: found) in byFolder.entries)
+        folder: ?_coverAmong(found),
+    };
   }
 }

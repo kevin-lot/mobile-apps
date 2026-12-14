@@ -5,6 +5,7 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/local/local_library.dart';
+import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/ui/app_logo.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:podkast/src/ui/settings_screen.dart';
@@ -13,6 +14,7 @@ import 'package:shared_ui/setup_card.dart';
 import 'package:shared_ui/spinning_refresh.dart';
 
 import '../support/app_harness.dart';
+import '../support/fake_folder.dart';
 import '../support/fakes.dart';
 
 void main() {
@@ -157,6 +159,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('/music/Elsewhere'), findsOneWidget);
     expect(scanner.scanned.last, '/music/Elsewhere');
+  });
+
+  testWidgets('the same folder again gives its images, and forgets nothing', (
+    tester,
+  ) async {
+    const hint = 'Choose this folder once to show its cover images';
+    final folder = FakeFolderAccess(granted: false)..picked = '/music/Podcasts';
+    final scanner = FakeScanner(shows: [localShow]);
+    final app = await pumpApp(
+      tester,
+      folderAccess: folder,
+      library: (db) => fakeLibrary(db: db, scanner: scanner),
+    );
+    final item = PodcastEpisode(localShow.podcast, localShow.episodes.single);
+    await app.playback.history.record(
+      item,
+      position: const Duration(minutes: 3),
+    );
+    final scans = scanner.scanned.length;
+
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Podcasts folder'), 200);
+    expect(find.textContaining(hint), findsOneWidget);
+
+    await tester.tap(find.text('Podcasts folder'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(hint), findsNothing);
+    expect(find.text('/music/Podcasts'), findsOneWidget);
+    expect(scanner.scanned, hasLength(scans + 1));
+    expect(app.playback.history.progressOf(item), isNotNull);
   });
 
   testWidgets('one list: logo, "Podcasts" and search in the bar', (

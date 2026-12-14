@@ -30,6 +30,7 @@ import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ratings/apple_ratings.dart';
 
 import 'fake_artworks.dart';
+import 'fake_folder.dart';
 import 'fakes.dart';
 
 /// Searches "dart" and opens Dart Weekly. With [subscribe], subscribes and
@@ -95,6 +96,7 @@ Future<TestApp> pumpApp(
   AppExit? exitApp,
   ExportFolder? exportFolder,
   FakeFeedFetcher? feedFetcher,
+  FakeFolderAccess? folderAccess,
   ListeningHistory? history,
   LocalLibrary Function(AppDatabase db)? library,
   FilePathPicker? pickFile,
@@ -158,6 +160,9 @@ Future<TestApp> pumpApp(
     ProviderScope(
       overrides: [
         artworksProvider.overrideWithValue(FakeArtworks()),
+        folderAccessProvider.overrideWithValue(
+          folderAccess ?? FakeFolderAccess(),
+        ),
         playbackProvider.overrideWithValue(playback),
         podcastIndexKeyProvider.overrideWithValue(
           podcastIndexKey ?? PodcastIndexKeyStore(MemorySecretStorage()),

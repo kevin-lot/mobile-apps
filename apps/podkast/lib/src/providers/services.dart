@@ -21,6 +21,7 @@ import '../library/settings.dart';
 import '../library/storage_space.dart';
 import '../library/subscriptions.dart';
 import '../library/trending_store.dart';
+import '../local/folder_access.dart';
 import '../local/local_library.dart';
 import '../playback/listening_history.dart';
 import '../playback/playback.dart';
@@ -96,10 +97,12 @@ FeedRepository feeds(Ref ref) => _notOverridden('feeds');
 FilePathPicker filePathPicker(Ref ref) =>
     () async => (await openFile())?.path;
 
+/// The images of the podcasts folder, once the user picked it.
 @Riverpod(keepAlive: true)
-FolderPicker folderPicker(Ref ref) =>
-    ({String? initialDirectory}) =>
-        getDirectoryPath(initialDirectory: initialDirectory);
+FolderAccess folderAccess(Ref ref) => const AndroidFolderAccess();
+
+@Riverpod(keepAlive: true)
+FolderPicker folderPicker(Ref ref) => ref.watch(folderAccessProvider).pick;
 
 /// Saved listening progress (the player's).
 @Riverpod(keepAlive: true)

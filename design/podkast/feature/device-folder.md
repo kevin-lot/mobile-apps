@@ -56,6 +56,21 @@ podcasts, in the same screens as the online podcasts. `LocalLibrary` and
   [save](save-to-device.md) kept in the app, the cover in the tags. Then the
   rules are the same as online: see [Artworks](artworks.md).
 
+### Images of the folder
+- The audio permission does not show the images: Android hides them from a
+  plain path. The app reads them with the access that the user gives when they
+  pick the folder in the settings (Storage Access Framework).
+- `PodcastsFolder.kt` opens the picker, keeps the access after a restart, lists
+  the images and reads them. `FolderAccess` is its interface in Dart.
+- The audio files still use the plain path.
+- There is no access before the first pick: the default folder, an update from
+  an older version, a new install. The line of the folder in the settings then
+  asks to choose it. Without it, the other covers show.
+- The same folder again gives the access and scans. Nothing is forgotten.
+- The app keeps one access only: the one of the last folder.
+- Not used: `READ_MEDIA_IMAGES` and `MANAGE_EXTERNAL_STORAGE`. They open all
+  the photos or all the files.
+
 ## Examples
 - Good: the user removes the SD card. The shows stay, and the app tells
   that the folder is missing.

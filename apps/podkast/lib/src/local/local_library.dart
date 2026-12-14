@@ -94,8 +94,14 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   /// The stored shows, `null` before the first scan of the folder.
   List<PodcastFeed>? get shows => _shows;
 
+  /// The same folder again only gives the access to its images: nothing is
+  /// forgotten. A scan that runs does not have this access.
   Future<void> changeFolder(String path) async {
     final before = _folder;
+    if (path == before) {
+      await _settled([?_rescanning]);
+      return rescan();
+    }
     // First: a scan that runs then stores nothing more for the old folder.
     _folder = path;
     if (before case final old?) {

@@ -43,7 +43,9 @@ Future<void> _chooseFolder(BuildContext context, WidgetRef ref) async {
   final messenger = ScaffoldMessenger.of(context);
   try {
     final path = await pick(initialDirectory: library.folder);
-    if (path != null) await library.changeFolder(path);
+    if (path == null) return;
+    if (context.mounted) ref.invalidate(folderImagesProvider);
+    await library.changeFolder(path);
   } on PlatformException catch (e) {
     // e.g. a folder on an SD card, which has no plain file path.
     messenger.say('Can’t use this folder: ${e.message}');
@@ -174,6 +176,9 @@ class SettingsScreen extends ConsumerWidget {
     final (:all, :bytesOnDisk) = ref.watch(downloadListProvider);
     final doneCount = all.where((d) => d.isDone).length;
     final folder = ref.watch(localFolderProvider).folder;
+    final noImages =
+        folder != null &&
+        ref.watch(folderImagesProvider(folder)).value == false;
     return SettingsPage(
       app: appTitle('Podkast'),
       target: target,
@@ -222,7 +227,11 @@ class SettingsScreen extends ConsumerWidget {
           key: folderLine,
           leading: const Icon(Icons.folder_open),
           onTap: () => _chooseFolder(context, ref),
-          subtitle: Text(folder ?? 'None'),
+          subtitle: Text(
+            noImages
+                ? '$folder\nChoose this folder once to show its cover images'
+                : folder ?? 'None',
+          ),
           title: const Text('Podcasts folder'),
         ),
         // Podcast Index asks for the source in its terms.
