@@ -1,6 +1,8 @@
 /// The player: loading, progress, and the episode kept across runs.
 library;
 
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/data/podcast_index_client.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
@@ -46,6 +48,32 @@ void main() {
     );
     await f.handler.rewind();
     expect(f.handler.position.value, around(const Duration(minutes: 5)));
+  });
+
+  test('a skip that buffers is not a loading: the play button stays', () async {
+    await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
+    await pumpEventQueue();
+    final loadings = <bool>[];
+    f.handler.status.addListener(
+      () => loadings.add(f.handler.status.value.isLoading),
+    );
+
+    final gate = f.platform.player.seekGate = Completer<void>();
+    final skips = [f.handler.fastForward(), f.handler.fastForward()];
+    await pumpEventQueue();
+    expect(f.handler.status.value.phase, PlayerPhase.loading);
+    expect(f.handler.status.value.playing, isTrue);
+
+    gate.complete();
+    await Future.wait(skips);
+    await pumpEventQueue();
+    expect(f.handler.status.value.phase, PlayerPhase.ready);
+    expect(loadings, isNot(contains(true)));
+
+    // A wait for data with no skip still shows.
+    f.platform.player.buffer();
+    await pumpEventQueue();
+    expect(f.handler.status.value.isLoading, isTrue);
   });
 
   test('saves the position on pause and seek', () async {

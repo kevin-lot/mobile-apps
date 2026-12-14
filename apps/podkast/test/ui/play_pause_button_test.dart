@@ -25,6 +25,11 @@ void main() {
 
   const kitchen = CastTarget(id: 'k', name: 'Kitchen');
   const phoneLoading = PlaybackStatus(phase: PlayerPhase.loading);
+  const phoneSeeking = PlaybackStatus(
+    phase: PlayerPhase.loading,
+    playing: true,
+    seeking: true,
+  );
   const phonePlaying = PlaybackStatus(phase: PlayerPhase.ready, playing: true);
 
   // The spinner or the button comes from the speaker while casting, or from
@@ -50,6 +55,13 @@ void main() {
       spinner: true,
       status: phoneLoading,
       tooltip: null,
+    ),
+    (
+      cast: cast(),
+      name: 'on the phone, it buffers after a skip: Pause',
+      spinner: false,
+      status: phoneSeeking,
+      tooltip: 'Pause',
     ),
     (
       cast: cast(),

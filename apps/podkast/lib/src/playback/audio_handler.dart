@@ -125,6 +125,9 @@ class PodkastAudioHandler extends BaseAudioHandler
   final _status = ValueNotifier(const PlaybackStatus());
   final _position = ValueNotifier(Duration.zero);
 
+  /// The seeks that the player has not finished.
+  int _seeks = 0;
+
   @override
   final ListeningHistory history;
 
@@ -274,7 +277,7 @@ class PodkastAudioHandler extends BaseAudioHandler
   @override
   Future<void> seek(Duration position) async {
     if (_needsLoad) return _seekBeforeLoad(position);
-    await _player.seek(position);
+    await _seekLoaded(position);
     await saveProgress();
   }
 
@@ -387,6 +390,9 @@ class PodkastAudioHandler extends BaseAudioHandler
       clearError: phase != PlayerPhase.idle,
       phase: phase,
       playing: _player.playing,
+      seeking: phase == PlayerPhase.loading
+          ? _status.value.seeking
+          : _seeks > 0,
       speed: _player.speed,
     );
     if (phase == PlayerPhase.completed) unawaited(_onCompleted());
@@ -525,6 +531,24 @@ class PodkastAudioHandler extends BaseAudioHandler
     final duration = _status.value.duration;
     if (EpisodeProgress.reachedEnd(position, duration)) return;
     await history.record(current, duration: duration, position: position);
+  }
+
+  /// Seeks in the loaded episode. The status says so until the player is ready
+  /// again, unless the episode was already loading.
+  Future<void> _seekLoaded(Duration position) async {
+    _seeks++;
+    if (!_status.value.isLoading) {
+      _status.value = _status.value.copyWith(seeking: true);
+    }
+    try {
+      await _player.seek(position);
+    } finally {
+      _seeks--;
+      // Still buffering: the next event of the player clears it.
+      if (_seeks == 0 && _status.value.phase != PlayerPhase.loading) {
+        _status.value = _status.value.copyWith(seeking: false);
+      }
+    }
   }
 
   /// [current] shown, paused at its saved position, not loaded yet.

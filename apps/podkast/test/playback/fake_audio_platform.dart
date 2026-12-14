@@ -18,6 +18,9 @@ class FakeAudioPlayerPlatform extends AudioPlayerPlatform {
 
   final Duration duration;
 
+  /// When set, a seek buffers until it completes, as for a streamed episode.
+  Completer<void>? seekGate;
+
   @override
   Stream<PlaybackEventMessage> get playbackEventMessageStream => _events.stream;
 
@@ -32,6 +35,9 @@ class FakeAudioPlayerPlatform extends AudioPlayerPlatform {
         ),
         _ => throw UnsupportedError('${message.runtimeType}'),
       };
+
+  /// Simulates a connection too slow: the player waits for data.
+  void buffer() => _emit(ProcessingStateMessage.buffering);
 
   /// Simulates reaching the end of the episode.
   void complete() {
@@ -69,6 +75,12 @@ class FakeAudioPlayerPlatform extends AudioPlayerPlatform {
   @override
   Future<SeekResponse> seek(SeekRequest request) async {
     _position = request.position ?? Duration.zero;
+    if (seekGate case final gate?) {
+      _emit(ProcessingStateMessage.buffering);
+      await gate.future;
+      _emit(ProcessingStateMessage.ready);
+      return SeekResponse();
+    }
     _emit(
       _state == ProcessingStateMessage.completed
           ? ProcessingStateMessage.ready

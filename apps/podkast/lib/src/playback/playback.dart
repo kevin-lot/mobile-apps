@@ -107,6 +107,7 @@ class PlaybackStatus {
     this.error,
     this.phase = PlayerPhase.idle,
     this.playing = false,
+    this.seeking = false,
     this.speed = 1.0,
   });
 
@@ -118,13 +119,25 @@ class PlaybackStatus {
 
   final PlayerPhase phase;
   final bool playing;
+
+  /// The player buffers because of a seek in the loaded episode.
+  final bool seeking;
+
   final double speed;
 
   @override
-  int get hashCode =>
-      Object.hash(playing, phase, duration, bufferedPosition, speed, error);
+  int get hashCode => Object.hash(
+    playing,
+    phase,
+    duration,
+    bufferedPosition,
+    seeking,
+    speed,
+    error,
+  );
 
-  bool get isLoading => phase == PlayerPhase.loading;
+  /// Not during a seek: the play button stays, and it still works.
+  bool get isLoading => phase == PlayerPhase.loading && !seeking;
 
   PlaybackStatus copyWith({
     Duration? bufferedPosition,
@@ -133,6 +146,7 @@ class PlaybackStatus {
     String? error,
     PlayerPhase? phase,
     bool? playing,
+    bool? seeking,
     double? speed,
   }) => PlaybackStatus(
     bufferedPosition: bufferedPosition ?? this.bufferedPosition,
@@ -140,6 +154,7 @@ class PlaybackStatus {
     error: clearError ? null : error ?? this.error,
     phase: phase ?? this.phase,
     playing: playing ?? this.playing,
+    seeking: seeking ?? this.seeking,
     speed: speed ?? this.speed,
   );
 
@@ -150,6 +165,7 @@ class PlaybackStatus {
       other.phase == phase &&
       other.duration == duration &&
       other.bufferedPosition == bufferedPosition &&
+      other.seeking == seeking &&
       other.speed == speed &&
       other.error == error;
 }
