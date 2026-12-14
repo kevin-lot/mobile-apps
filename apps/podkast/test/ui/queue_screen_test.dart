@@ -155,6 +155,13 @@ void main() {
       return playback;
     }
 
+    /// Swipes the row of [title] off the screen: its fold starts.
+    Future<void> swipeAway(WidgetTester tester, String title) async {
+      await tester.drag(find.text(title), const Offset(-700, 0));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+
     /// How far the row of [title] is unfolded, 0 to 1.
     double unfoldedOf(WidgetTester tester, String title) => tester
         .widget<SizeTransition>(
@@ -187,7 +194,7 @@ void main() {
       tester,
     ) async {
       final playback = await open(tester);
-      await tester.tap(find.byTooltip('Remove from queue').first);
+      await swipeAway(tester, 'A1');
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(unfoldedOf(tester, 'A1'), inExclusiveRange(0, 1));
@@ -196,6 +203,42 @@ void main() {
       await tester.pumpAndSettle();
       expect(playback.calls, contains('removeFromQueue 0'));
       expect(find.text('A1'), findsNothing);
+    });
+
+    testWidgets('the last row leaves: "Now playing" stays, with the help', (
+      tester,
+    ) async {
+      final playback = await open(tester);
+      final heading = tester.getRect(find.text('Up next'));
+      final clear = find.text('Clear').hitTestable();
+      expect(clear, findsOneWidget);
+      expect(find.textContaining('Nothing queued'), findsNothing);
+
+      for (final title in ['A1', 'A2']) {
+        await swipeAway(tester, title);
+        await tester.pumpAndSettle();
+      }
+      expect(playback.upNext.value, isEmpty);
+      expect(find.text('Now playing'), findsOneWidget);
+      expect(find.text('Playing'), findsOneWidget);
+      expect(tester.getRect(find.text('Up next')), heading);
+      expect(clear, findsNothing);
+      final help = tester.getRect(find.textContaining('Nothing queued'));
+      expect(help.top, greaterThan(heading.bottom));
+
+      playback.upNext.value = [item('New')];
+      await tester.pumpAndSettle();
+      expect(find.text('New'), findsOneWidget);
+      expect(find.textContaining('Nothing queued'), findsNothing);
+      expect(clear, findsOneWidget);
+    });
+
+    testWidgets('a row has no remove button: only its drag handle', (
+      tester,
+    ) async {
+      await open(tester);
+      expect(find.byType(IconButton), findsNothing);
+      expect(find.byIcon(Icons.drag_handle), findsNWidgets(2));
     });
 
     for (final (side, dx) in [('left', -1.0), ('right', 1.0)]) {
@@ -243,7 +286,7 @@ void main() {
       tester,
     ) async {
       final playback = await open(tester);
-      await tester.tap(find.byTooltip('Remove from queue').first);
+      await swipeAway(tester, 'A1');
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       expect(playback.calls, isEmpty);
@@ -257,7 +300,7 @@ void main() {
       tester,
     ) async {
       final playback = await open(tester, reduceMotion: true);
-      await tester.tap(find.byTooltip('Remove from queue').first);
+      await swipeAway(tester, 'A1');
       await tester.pump();
       await tester.pump();
       expect(playback.calls, contains('removeFromQueue 0'));

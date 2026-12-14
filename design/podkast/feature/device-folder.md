@@ -20,7 +20,7 @@ podcasts, in the same screens as the online podcasts. `LocalLibrary` and
 - The app scans at start, on each return to the app, and on a pull. It
   scans the folder of a show when its page opens.
 - A scan reads only new or changed files: another size or another
-  modification time.
+  modification time. A pull on the page of a show reads all its files.
 - A scan writes only when something changed.
 - A file gone from the folder is deleted, with its progress and its place
   in the queue.
@@ -37,6 +37,14 @@ podcasts, in the same screens as the online podcasts. `LocalLibrary` and
 - The title, the artist and the duration of an episode come from the tags.
   Without a title in the tags, the title is the name of the file. A file named
   `<yyyy-mm-dd> - <title>` gives its date and its title.
+- The date of an episode comes from the tags. When the tags have only a year,
+  the date of the file name comes first, then 1 January of this year.
+  `id3_date.dart` reads the date of an MP3 file: `audio_metadata_reader` keeps
+  only its year.
+- The order is the newest first, then the files with no date. The name of the
+  file decides between two equal dates, the last first.
+- A date of 1 January shows as the year alone: most often, the tag has only a
+  year. The order always uses the full date.
 - The duration of an MP3 file comes from its frames: see
   [MP3 duration](mp3-duration.md).
 - The cover of a show is the first of these: an image of its folder (`cover`,
@@ -48,5 +56,7 @@ podcasts, in the same screens as the online podcasts. `LocalLibrary` and
   that the folder is missing.
 - Good: the user chooses another folder, then the old folder again. The
   episodes resume at their old progress.
+- Good: the tags of three files have `2025`, `2024-03-10` and `2024`. The list
+  shows them in this order, and the first one has the date "2025".
 - Bad: each return to the app reads all the files again, and the scan
   takes many seconds.

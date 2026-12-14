@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/local/local_library.dart';
 import 'package:podkast/src/ui/app_logo.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
+import 'package:podkast/src/ui/settings_screen.dart';
 import 'package:shared_ui/app_theme.dart';
 import 'package:shared_ui/setup_card.dart';
 import 'package:shared_ui/spinning_refresh.dart';
@@ -116,11 +117,17 @@ void main() {
     );
     expect(find.text('Folder not found: /music/Podcasts'), findsOneWidget);
 
+    // The card shows the line of the settings, and the line asks.
     await tester.tap(find.text('Choose folder'));
+    await tester.pumpAndSettle();
+    expect(picked, isEmpty);
+    await tester.tap(find.byKey(SettingsScreen.folderLine).hitTestable());
     await tester.pumpAndSettle();
 
     expect(picked, ['/music/Podcasts']);
     expect(scanner.scanned.last, '/music/Elsewhere');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     expect(find.byType(SetupCard), findsNothing);
     expect(find.text('Archive Talk'), findsWidgets);
   });

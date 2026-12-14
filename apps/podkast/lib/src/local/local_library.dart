@@ -56,6 +56,10 @@ class LocalLibrary extends ChangeNotifier implements EpisodeSource {
   final Future<void> Function(Set<Uri> audioUrls)? _onFilesGone;
 
   final AudioFilesPermission _permission;
+
+  /// The rescan of the whole folder that runs.
+  Future<void>? _rescanning;
+
   final LocalShowStore _rows;
   final LocalScanner _scanner;
   List<PodcastFeed>? _shows;
@@ -73,14 +77,16 @@ class LocalLibrary extends ChangeNotifier implements EpisodeSource {
   List<PodcastFeed>? get shows => _shows;
 
   Future<void> changeFolder(String path) async {
-    if (_folder case final old?) {
+    final before = _folder;
+    // First: a scan that runs then stores nothing more for the old folder.
+    _folder = path;
+    if (before case final old?) {
       final prefix = folderUrl(old);
       // Its files are still there: what's queued or playing stays.
       await _db.transaction(
         () => _rows.delete((feed) => feed.startsWith(prefix), keepInUse: true),
       );
     }
-    _folder = path;
     _shows = null;
     notifyListeners();
     await _folderPreference.save(path);
@@ -104,10 +110,11 @@ class LocalLibrary extends ChangeNotifier implements EpisodeSource {
     await rescan();
   }
 
-  /// Rescans the show's folder: cheap, only new or changed files are read.
+  /// Rescans the show's folder: only its new or changed files, or all with
+  /// [force].
   @override
   Future<void> refresh(Podcast podcast, {bool force = false}) =>
-      scanShow(podcast.feedUrl);
+      scanShow(podcast.feedUrl, force: force);
 
   Future<void> requestAccess() async {
     _access = _access == LocalAccess.permanentlyDenied
@@ -117,36 +124,12 @@ class LocalLibrary extends ChangeNotifier implements EpisodeSource {
     if (_access == LocalAccess.granted) await rescan();
   }
 
-  /// Rescans the whole folder.
+  /// Rescans the whole folder, or joins the rescan that runs.
   Future<void> rescan() async {
-    final folder = _folder;
-    if (folder == null || _access != LocalAccess.granted || _scanning) return;
-    _scanning = true;
-    notifyListeners();
-    try {
-      final prefix = folderUrl(folder);
-      bool inFolder(String feed) => feed.startsWith(prefix);
-      final known = await _rows.knownFiles(inFolder);
-      final shows = await _scanner.scanAll(folder, known: known);
-      await _db.transaction(() async {
-        for (final show in shows) {
-          await _rows.store(show);
-        }
-        final found = {for (final s in shows) s.podcast.feedUrl.toString()};
-        await _rows.delete((feed) => inFolder(feed) && !found.contains(feed));
-      });
-      await _forgetGone(found: shows, inFeed: inFolder, known: known);
-      _shows = await _rows.storedShows(folder);
-      _folderMissing = false;
-    } on LocalFolderMissing {
-      // Possibly an unmounted card or a revoked permission, not a deletion:
-      // keep the rows and the history.
-      _shows = const [];
-      _folderMissing = true;
-    } finally {
-      _scanning = false;
-      notifyListeners();
-    }
+    if (_folder == null || _access != LocalAccess.granted) return;
+    await (_rescanning ??= _rescan().whenComplete(() {
+      _rescanning = null;
+    }));
   }
 
   /// Rescans the folder each time the app comes back to the foreground.
@@ -154,12 +137,19 @@ class LocalLibrary extends ChangeNotifier implements EpisodeSource {
     _lifecycle ??= AppLifecycleListener(onResume: rescan);
   }
 
-  /// Scans one show's folder and stores it.
-  Future<void> scanShow(Uri feedUrl) {
-    // A block body: `remove` returns this very future, and `whenComplete`
-    // would wait for it, forever.
-    return _inFlight[feedUrl] ??= _scanShow(feedUrl).whenComplete(() {
-      _inFlight.remove(feedUrl);
+  /// Scans one show's folder and stores it. With [force], reads all its files,
+  /// after the scans in flight: they can store what they knew.
+  Future<void> scanShow(Uri feedUrl, {bool force = false}) {
+    final running = _inFlight[feedUrl];
+    if (running != null && !force) return running;
+    final scan = _scanShow(
+      feedUrl,
+      after: [?running, if (force) ?_rescanning],
+      force: force,
+    );
+    _inFlight[feedUrl] = scan;
+    return scan.whenComplete(() {
+      if (identical(_inFlight[feedUrl], scan)) _inFlight.remove(feedUrl);
     });
   }
 
@@ -197,7 +187,55 @@ class LocalLibrary extends ChangeNotifier implements EpisodeSource {
     if (gone.isNotEmpty) await _onFilesGone?.call(gone);
   }
 
-  Future<void> _scanShow(Uri feedUrl) async {
+  Future<void> _rescan() async {
+    _scanning = true;
+    notifyListeners();
+    try {
+      // They can store a newer state than the one this scan would know.
+      await _settled([..._inFlight.values]);
+      String? scanned;
+      // Again when the user picks another folder during the scan.
+      while (scanned != _folder) {
+        scanned = _folder;
+        await _scanFolder(scanned!);
+      }
+    } finally {
+      _scanning = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _scanFolder(String folder) async {
+    final prefix = folderUrl(folder);
+    bool inFolder(String feed) => feed.startsWith(prefix);
+    try {
+      final known = await _rows.knownFiles(inFolder);
+      final shows = await _scanner.scanAll(folder, known: known);
+      if (folder != _folder) return;
+      await _db.transaction(() async {
+        for (final show in shows) {
+          await _rows.store(show);
+        }
+        final found = {for (final s in shows) s.podcast.feedUrl.toString()};
+        await _rows.delete((feed) => inFolder(feed) && !found.contains(feed));
+      });
+      await _forgetGone(found: shows, inFeed: inFolder, known: known);
+      _shows = await _rows.storedShows(folder);
+      _folderMissing = false;
+    } on LocalFolderMissing {
+      // Possibly an unmounted card or a revoked permission, not a deletion:
+      // keep the rows and the history.
+      _shows = const [];
+      _folderMissing = true;
+    }
+  }
+
+  Future<void> _scanShow(
+    Uri feedUrl, {
+    required List<Future<void>> after,
+    required bool force,
+  }) async {
+    await _settled(after);
     final folder = _folder;
     if (folder == null || !feedUrl.isScheme('file')) {
       throw FeedException('Not a local podcast: $feedUrl');
@@ -209,7 +247,7 @@ class LocalLibrary extends ChangeNotifier implements EpisodeSource {
       show = await _scanner.scanShow(
         folder,
         feedUrl.toFilePath(),
-        known: known,
+        known: force ? const {} : known,
       );
     } on LocalFolderMissing catch (e) {
       throw FeedException('Folder not found: ${e.path}');
@@ -224,5 +262,12 @@ class LocalLibrary extends ChangeNotifier implements EpisodeSource {
     );
     _shows = await _rows.storedShows(folder);
     notifyListeners();
+  }
+
+  /// Waits for the end of [scans]. Their callers have the errors.
+  Future<void> _settled(List<Future<void>> scans) async {
+    for (final scan in scans) {
+      await scan.catchError((Object _) {});
+    }
   }
 }

@@ -34,7 +34,8 @@ import 'package:material_ui/material_ui.dart'
         TextField,
         Tooltip,
         Widget,
-        imageCache;
+        imageCache,
+        ValueKey;
 import 'package:meteok/main.dart';
 import 'package:meteok/src/api_key.dart';
 import 'package:meteok/src/place.dart';
@@ -56,12 +57,20 @@ import 'package:meteok/src/ui/settings_screen.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:shared_ui/app_theme.dart';
+import 'package:shared_ui/key_form.dart';
 import 'package:shared_ui/layout.dart';
+import 'package:shared_ui/settings.dart';
 import 'package:shared_ui/setup_card.dart';
 import 'package:shared_ui/spinning_refresh.dart';
 
 import 'blank_tiles.dart';
 import 'forecasts.dart';
+
+/// The settings are open, with no form, and the line [target] blinks.
+void expectTarget(WidgetTester tester, ValueKey<String> target) {
+  expect(find.byType(KeyDialog), findsNothing);
+  expect(tester.widget<SettingsPage>(find.byType(SettingsPage)).target, target);
+}
 
 void main() {
   late ui.FragmentProgram rainProgram;
@@ -701,13 +710,17 @@ void main() {
     expect(find.byType(RainMap), findsNothing);
     await tester.tap(find.text('Enter the key'));
     await tester.pumpAndSettle();
-    expect(find.text(rainbowKeyTitle), findsOneWidget);
+    expectTarget(tester, SettingsScreen.rainbowKeyLine);
+    await tester.tap(find.text(rainbowKeyTitle));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), ' a-key ');
     // Save turns on with the text.
     await tester.pump();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(keys.key?.value, 'a-key');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     expect(find.byType(SetupCard), findsNothing);
     await pumpMap(tester);
     expect(find.text('Rain in 8 min'), findsOneWidget);
@@ -752,7 +765,7 @@ void main() {
     expect(options.interactionOptions.flags, InteractiveFlag.none);
   });
 
-  testWidgets('a refused key of Rainbow: its card opens the form', (
+  testWidgets('a refused key of Rainbow: its card opens the settings', (
     tester,
   ) async {
     await tester.pumpWidget(app(snapshot: () => http.Response('', 401)));
@@ -761,7 +774,7 @@ void main() {
     expect(find.text('Try again'), findsNothing);
     await tester.tap(find.text('Enter the key'));
     await tester.pumpAndSettle();
-    expect(find.text(rainbowKeyTitle), findsOneWidget);
+    expectTarget(tester, SettingsScreen.rainbowKeyLine);
   });
 
   testWidgets('the logo opens the settings', (tester) async {
@@ -788,7 +801,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(enter);
     await tester.pumpAndSettle();
-    expect(find.text(portalKeyTitle), findsOneWidget);
+    expectTarget(tester, SettingsScreen.portalKeyLine);
   });
 
   testWidgets('the rain of the next hour, one step after the other', (
@@ -853,7 +866,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(enter);
     await tester.pumpAndSettle();
-    expect(find.text(portalKeyTitle), findsOneWidget);
+    expectTarget(tester, SettingsScreen.portalKeyLine);
   });
 
   testWidgets('in the background, the rain map does not change', (

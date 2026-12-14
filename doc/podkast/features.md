@@ -28,6 +28,8 @@ What the podcast app does, screen by screen.
 - A podcast's colours come from its cover.
 - The page of a podcast shows its episodes at once from the database, then
   reads the feed again in the background. Offline, an "Offline" banner shows.
+- When an episode of the podcast is in the player, the page opens on it. It
+  stays at the top when this episode is hidden, or already on the screen.
 - Under the header: the feed server and the audio server (the one that keeps
   the files), past tracking redirects such as Podtrac.
 - A listening summary: played / total, time left, episodes offline,
@@ -38,17 +40,19 @@ What the podcast app does, screen by screen.
 
 ## Episodes
 
+- A tap on an episode plays it, and a second tap pauses it, as its button does.
 - Long press to select episodes. A long press during a selection selects
   every episode from the one touched last. Then download, mark as played or
   unplayed. Above 9 episodes, the app asks first.
 - Downloads go to the app's storage, 3 at a time. The app checks free space
   first. They go on with the screen off: a "Downloading" notification shows
   while they run.
-- The queue ("Up next"): play next, reorder by drag, remove with the button or
-  with a swipe of the row to the left or to the right. When an episode ends,
-  the next one starts, also with the screen off. In the last 10 minutes of an
-  episode, the next one is fetched (unless downloaded): it starts without the
-  network. Only the playing and the next episode are kept in the app's cache.
+- The queue ("Up next"): play next, reorder by drag, remove with a swipe of the
+  row to the left or to the right. The playing episode is above it, also when
+  the queue is empty. When an episode ends, the next one starts, also with the
+  screen off. In the last 10 minutes of an episode, the next one is fetched
+  (unless downloaded): it starts without the network. Only the playing and the
+  next episode are kept in the app's cache.
 
 ## Player
 
@@ -123,11 +127,15 @@ What the podcast app does, screen by screen.
 - The Podcast Index key and secret (free at
   <https://api.podcastindex.org/signup>). They stay on the device,
   encrypted with a key of the Android Keystore, and are not in the app: anyone with the APK could read them there.
-- The sources of the data: Podcast Index, Apple Podcasts, and the servers of
-  each podcast.
 - Export the subscriptions as an OPML file in `Download/`, or import an OPML
   file from any podcast app.
 - The podcasts folder.
+- The sources of the data: Podcast Index, Apple Podcasts, and the servers of
+  each podcast.
+
+When the key or the folder is missing, a card opens the settings, and the line
+to set blinks. The card of the key is in Find podcasts only: the key is for the
+search and for Trending.
 
 ## Save to phone
 

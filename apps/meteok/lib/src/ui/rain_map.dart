@@ -15,9 +15,9 @@ import '../providers.dart';
 import '../rain/arome.dart';
 import '../rain/rainbow_client.dart';
 import 'arome_layer.dart';
-import 'key_forms.dart';
 import 'rain_colors.dart';
 import 'rain_view.dart';
+import 'settings_screen.dart';
 
 /// The tiles of Plan IGN, for the whole of France, with no key.
 const _planIgn =
@@ -449,8 +449,9 @@ class _ViewMapState extends ConsumerState<_ViewMap> {
           SetupCard(
             action: 'Enter the key',
             icon: Icons.key,
-            onAction: () =>
-                portalKeyForm(ref.read(portalKeyStoreProvider)).show(context),
+            onAction: () => Navigator.of(
+              context,
+            ).push(SettingsScreen.route(target: SettingsScreen.portalKeyLine)),
             text: refused
                 ? 'Météo-France refused the API key for AROME.'
                 : 'Enter the Météo-France API key to see the rain on the map.',

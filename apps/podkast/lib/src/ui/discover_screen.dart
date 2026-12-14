@@ -8,14 +8,13 @@ import 'package:shared_ui/setup_card.dart';
 import '../data/podcast_index_client.dart';
 import '../models/podcast.dart';
 import '../providers/feeds.dart';
-import '../providers/services.dart';
 import '../providers/state.dart';
 import 'app_logo.dart';
 import 'artwork.dart';
 import 'player/player_frame.dart';
 import 'podcast/podcast_screen.dart';
-import 'podcast_index_key_tile.dart';
 import 'search_result_details.dart';
+import 'settings_screen.dart';
 
 /// "Find podcasts": trending podcasts, or search results while typing, to
 /// open or subscribe to.
@@ -33,6 +32,8 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
   /// Wait this long after the last keystroke before searching.
   static const _debounce = Duration(milliseconds: 700);
 
+  static const _nothing = SliverToBoxAdapter();
+
   final _searchController = TextEditingController();
 
   /// What's searched; empty: trending.
@@ -42,7 +43,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Entered from the card: Trending can be read now.
+    // Entered in the settings: Trending can be read now.
     ref.listen(podcastIndexCredentialsProvider, (_, credentials) {
       if (credentials == null) return;
       ref.read(trendingRefreshProvider.notifier).refresh();
@@ -98,6 +99,45 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     });
   }
 
+  /// The card of the key, if it is missing or refused, then [content].
+  Widget _body({required Widget content, required bool refreshing}) {
+    final problem = _keyProblem();
+    return LogoRefresh(
+      refreshing: refreshing,
+      child: CustomScrollView(
+        slivers: [
+          if (problem != null)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(
+                screenMargin,
+                8,
+                screenMargin,
+                8,
+              ),
+              sliver: SliverToBoxAdapter(
+                child: SetupCard(
+                  action: 'Enter the key',
+                  icon: Icons.key,
+                  onAction: () => Navigator.of(context).push(
+                    SettingsScreen.route(
+                      target: SettingsScreen.podcastIndexKeyLine,
+                    ),
+                  ),
+                  text: problem,
+                ),
+              ),
+            ),
+          SliverSafeArea(
+            left: false,
+            right: false,
+            sliver: content,
+            top: false,
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _error(Object error) => _Message(
     icon: Icons.cloud_off,
     onRetry: _retry,
@@ -109,22 +149,21 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     },
   );
 
-  /// Trending needs the key of the user: the search works without it.
-  Widget _keyCard(String text) => ListView(
-    padding: const EdgeInsets.fromLTRB(screenMargin, 8, screenMargin, 8),
-    children: [
-      SetupCard(
-        action: 'Enter the key',
-        icon: Icons.key,
-        onAction: () =>
-            podcastIndexKeyForm(ref.read(podcastIndexKeyProvider))
-                .show(context),
-        text: text,
-      ),
-    ],
-  );
+  /// What the user must do about the key, or null. A list read before does not
+  /// hide it.
+  String? _keyProblem() {
+    if (ref.watch(podcastIndexCredentialsProvider) == null) {
+      return 'Enter your Podcast Index key for more results and the trending '
+          'podcasts.';
+    }
+    return switch (ref.watch(trendingRefreshProvider)) {
+      AsyncError(error: PodcastIndexException(statusCode: 401)) =>
+        'Podcast Index refused your key.',
+      _ => null,
+    };
+  }
 
-  Widget _list(String title, List<Podcast> podcasts) => ListView.builder(
+  Widget _list(String title, List<Podcast> podcasts) => SliverList.builder(
     itemBuilder: (context, index) {
       if (index == 0) {
         return ListTile(
@@ -194,44 +233,49 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
 
   Widget _searchBody() {
     final results = ref.watch(searchResultsProvider(_query));
-    return LogoRefresh(
-      refreshing: results.isLoading,
-      child: switch (results) {
+    return _body(
+      content: switch (results) {
         AsyncData(value: final podcasts) when podcasts.isEmpty => _Message(
           icon: Icons.search_off,
           text: 'No podcasts found for “$_query”.',
         ),
         AsyncData(value: final podcasts) => _list('Results', podcasts),
         AsyncError(:final error) => _error(error),
-        _ => const SizedBox.expand(),
+        _ => _nothing,
       },
+      refreshing: results.isLoading,
     );
   }
 
   Widget _trendingBody() {
     final podcasts = ref.watch(trendingPodcastsProvider).value;
     final refresh = ref.watch(trendingRefreshProvider);
-    return LogoRefresh(
-      // Never fetched: the first refresh is on its way, or failed.
-      refreshing: podcasts == null && refresh is! AsyncError,
-      child: switch ((podcasts, refresh)) {
-        (null, AsyncError(error: PodcastIndexKeyMissing())) => _keyCard(
-          'Enter your Podcast Index key to see the trending podcasts.',
-        ),
-        (null, AsyncError(error: PodcastIndexException(statusCode: 401))) =>
-          _keyCard('Podcast Index refused your key.'),
+    return _body(
+      content: switch ((podcasts, refresh)) {
+        // The card tells it.
+        (
+          null,
+          AsyncError(
+            error: PodcastIndexKeyMissing() ||
+                PodcastIndexException(statusCode: 401),
+          ),
+        ) =>
+          _nothing,
         (null, AsyncError(:final error)) => _error(error),
-        (null, _) => const SizedBox.expand(),
+        (null, _) => _nothing,
         ([], _) => const _Message(
           icon: Icons.search_off,
           text: 'Nothing trending right now.',
         ),
         (final podcasts?, _) => _list('Trending', podcasts),
       },
+      // Never fetched: the first refresh is on its way, or failed.
+      refreshing: podcasts == null && refresh is! AsyncError,
     );
   }
 }
 
+/// A sliver: a text in the middle of the place that is left.
 class _Message extends StatelessWidget {
   const _Message({required this.icon, required this.text, this.onRetry});
 
@@ -241,23 +285,26 @@ class _Message extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: .min,
-          children: [
-            Icon(icon, size: 48),
-            const SizedBox(height: 16),
-            Text(text, textAlign: .center),
-            if (onRetry != null) ...[
+    return SliverFillRemaining(
+      hasScrollBody: false,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: .min,
+            children: [
+              Icon(icon, size: 48),
               const SizedBox(height: 16),
-              FilledButton.tonal(
-                onPressed: onRetry,
-                child: const Text('Retry'),
-              ),
+              Text(text, textAlign: .center),
+              if (onRetry != null) ...[
+                const SizedBox(height: 16),
+                FilledButton.tonal(
+                  onPressed: onRetry,
+                  child: const Text('Retry'),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

@@ -3,8 +3,8 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
-/// A thing that the user must set before the app works: a permission, a key, a
-/// folder. [text] tells what it is for, and the button does it.
+/// A thing that the user must set before the app works. The button, or a tap on
+/// the card, sets it or opens its line in the settings.
 class SetupCard extends StatelessWidget {
   const SetupCard({
     super.key,
@@ -32,23 +32,32 @@ class SetupCard extends StatelessWidget {
       style: TextStyle(color: colors.onSecondaryContainer),
     );
     final button = TextButton(onPressed: onAction, child: Text(action));
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: .circular(12),
-        color: colors.secondaryContainer,
-      ),
-      padding: const .fromLTRB(12, 8, 8, 8),
-      child: Row(
-        children: [
-          Icon(icon, color: colors.onSecondaryContainer),
-          const SizedBox(width: 12),
-          Expanded(
-            child: isLarge
-                ? Column(crossAxisAlignment: .start, children: [words, button])
-                : words,
+    return Material(
+      borderRadius: .circular(12),
+      clipBehavior: .antiAlias,
+      color: colors.secondaryContainer,
+      child: InkWell(
+        // A screen reader has the button.
+        excludeFromSemantics: true,
+        onTap: onAction,
+        child: Padding(
+          padding: const .fromLTRB(12, 8, 8, 8),
+          child: Row(
+            children: [
+              Icon(icon, color: colors.onSecondaryContainer),
+              const SizedBox(width: 12),
+              Expanded(
+                child: isLarge
+                    ? Column(
+                        crossAxisAlignment: .start,
+                        children: [words, button],
+                      )
+                    : words,
+              ),
+              if (!isLarge) button,
+            ],
           ),
-          if (!isLarge) button,
-        ],
+        ),
       ),
     );
   }

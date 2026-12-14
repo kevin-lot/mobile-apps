@@ -11,6 +11,14 @@ const _monthNames = [
 final _tag = RegExp(r'<[^>]*>');
 final _whitespace = RegExp(r'\s+');
 
+/// The last part of [folder]'s path: `Podcasts` for
+/// `/storage/emulated/0/Podcasts/`.
+String folderName(String? folder) =>
+    folder
+        ?.split('/')
+        .lastWhere((part) => part.isNotEmpty, orElse: () => '/') ??
+    '';
+
 /// `512 KB`, `42 MB`, `1.3 GB` (1 KB = 1024 bytes).
 String formatBytes(int bytes) {
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
@@ -37,6 +45,15 @@ String formatDuration(Duration duration) {
   if (hours > 0) return '$hours h ${minutes.toString().padLeft(2, '0')} min';
   if (minutes > 0) return '$minutes min';
   return '${duration.inSeconds} s';
+}
+
+/// The date of a file on the device: [formatDate], or `2026` for 1 January,
+/// which is most often a tag with only a year.
+String formatFileDate(DateTime date) {
+  final local = date.toLocal();
+  return local.month == 1 && local.day == 1
+      ? '${local.year}'
+      : formatDate(local);
 }
 
 /// Clock-style position: `1:02:03` or `2:03`.

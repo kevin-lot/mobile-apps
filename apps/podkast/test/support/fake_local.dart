@@ -69,6 +69,9 @@ class FakeScanner extends LocalScanner {
 
   List<PodcastFeed> shows;
 
+  /// What [scanAll] waits for, with its files already read.
+  Future<void>? slow;
+
   @override
   Future<List<ScannedShow>> scanAll(
     String rootPath, {
@@ -78,11 +81,13 @@ class FakeScanner extends LocalScanner {
     knownSeen.add(known);
     if (missing.contains(rootPath)) throw LocalFolderMissing(rootPath);
     final prefix = Uri.directory(rootPath).toString();
-    return [
+    final found = [
       for (final show in shows)
         if (show.podcast.feedUrl.toString().startsWith(prefix))
           _scanned(show, known),
     ];
+    await slow;
+    return found;
   }
 
   @override

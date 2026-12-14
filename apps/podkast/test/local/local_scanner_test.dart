@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/local/local_scanner.dart';
 
+import '../support/id3.dart';
+
 final _cover = File('test/fixtures/cover.png');
 final _tagged = File('test/fixtures/tagged.mp3');
 final _untagged = File('test/fixtures/untagged.mp3');
@@ -65,7 +67,7 @@ void main() {
       File.fromUri(tagged.imageUrl!).readAsBytesSync(),
       _cover.readAsBytesSync(),
     );
-    // A year-only tag date is not shown as 1 January.
+    // No date in the tags.
     expect(tagged.publishedAt, isNull);
 
     final plain = byTitle['Plain name']!;
@@ -89,6 +91,53 @@ void main() {
 
     expect(episode.title, 'The last one');
     expect(episode.publishedAt, DateTime(2026, 11, 25));
+  });
+
+  group('the date of the tags', () {
+    void putDated(String path, Map<String, String> frames) {
+      File('$root/$path')
+        ..parent.createSync(recursive: true)
+        ..writeAsBytesSync([
+          ...id3Tag(4, frames),
+          ..._untagged.readAsBytesSync(),
+        ]);
+    }
+
+    test('sorts the episodes, whatever the file names', () {
+      putDated('Show/a.mp3', {'TDRC': '2024-03-10', 'TIT2': 'March'});
+      putDated('Show/b.mp3', {'TDRC': '2023', 'TIT2': 'Year 2023'});
+      putDated('Show/c.mp3', {'TDRC': '2024-01-20', 'TIT2': 'January'});
+      putDated('Show/d.mp3', {'TDRC': '2025', 'TIT2': 'Year 2025'});
+      put(_untagged, 'Show/e.mp3');
+
+      final show = scanShowSync(
+        Directory('$root/Show'),
+        artworkCachePath: cache,
+      );
+
+      expect(show.episodes.map((e) => e.title), [
+        'Year 2025',
+        'March',
+        'January',
+        'Year 2023',
+        'e',
+      ]);
+    });
+
+    test('a year alone: the full date of the file name wins', () {
+      putDated('Show/2026-11-25 - One.mp3', {'TDRC': '2026'});
+      putDated('Show/2026-11-25 - Two.mp3', {'TDRC': '2026-11-26'});
+
+      final show = scanShowSync(
+        Directory('$root/Show'),
+        artworkCachePath: cache,
+      );
+
+      expect(show.episodes.map((e) => (e.title, e.publishedAt)), [
+        ('Two', DateTime(2026, 11, 26)),
+        ('One', DateTime(2026, 11, 25)),
+      ]);
+    });
   });
 
   test('computes MP3 durations from the frame headers', () {
