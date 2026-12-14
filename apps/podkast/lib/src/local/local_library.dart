@@ -98,7 +98,7 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   /// can be old.
   Future<bool> canUseFolder() async {
     final folder = _folder;
-    if (folder == null) return false;
+    if (folder == null || !await _folderAccess.hasAccess(folder)) return false;
     try {
       await _folderAccess.files(folder, folder, recursive: false);
       return true;
@@ -331,7 +331,9 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
       show = await _scanner.scanShow(
         folder,
         feedUrl.toFilePath(),
-        known: force ? const {} : known,
+        known: force
+            ? known.map((path, file) => MapEntry(path, file.outdated))
+            : known,
       );
     } on LocalFolderMissing catch (e) {
       throw FeedException('Folder not found: ${e.path}');

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:flutter_test/flutter_test.dart';
@@ -143,6 +144,28 @@ void main() {
 
     expect(library.shows, isNull);
     expect(await library.watch(localShow.podcast).first, isNull);
+  });
+
+  test('a save needs a folder that it can write in', () async {
+    final root = Directory.systemTemp.createTempSync('podkast_folder_');
+    addTearDown(() => root.deleteSync(recursive: true));
+    final access = FakeFolderAccess();
+    LocalLibrary library(String? path) => fakeLibrary(
+      db: db,
+      folder: MemoryFolderPreference(path),
+      folderAccess: access,
+    );
+    Future<bool> canUse(String? path) async {
+      final opened = library(path);
+      await opened.loadFolder();
+      return opened.canUseFolder();
+    }
+
+    expect(await canUse(root.path), isTrue);
+    expect(await canUse('${root.path}/renamed'), isFalse);
+    expect(await canUse(null), isFalse);
+    access.readOnly = true;
+    expect(await canUse(root.path), isFalse);
   });
 
   test('stopped while Android answers, the access stays unknown', () async {
@@ -442,7 +465,14 @@ void main() {
       gate.complete();
       await (opened, pull).wait;
 
-      expect(scanner.knownSeen.sublist(1).map((known) => known.length), [1, 0]);
+      // Known for its tags, but read again.
+      expect(
+        [
+          for (final known in scanner.knownSeen.sublist(1))
+            known.values.single.modified.millisecondsSinceEpoch == 0,
+        ],
+        [false, true],
+      );
       final feed = await library.watch(localShow.podcast).first;
       expect(
         feed?.episodes.single.publishedAt?.toLocal(),

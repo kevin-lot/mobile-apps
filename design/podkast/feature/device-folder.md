@@ -55,7 +55,8 @@ podcasts, in the same screens as the online podcasts. `LocalLibrary` and
 - A missing folder changes nothing: the app reports it, and the rows stay.
   Causes: the folder has another name, or the access is taken back.
 - Another folder forgets the rows of the old folder and takes its episodes out
-  of the queue, but keeps their progress. Back to the old folder, the episodes resume where they were.
+  of the queue, but keeps their progress. Back to the old folder, the episodes
+  resume where they were.
 
 ### Layout
 - Each subfolder of the root is one show, nested folders included.

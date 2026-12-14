@@ -42,4 +42,7 @@ There is no default folder. The picker opens at `Podcasts/`.
 - The user picks the folder once after the update, also when it is `Podcasts/`.
 - An episode of the folder has no path to open. New code asks
   `FolderAccess`, or `LocalLibrary.playableUrl` for a player.
+- [Decision 0001](0001-backup.md) kept the default folder in a restore. There
+  is no default any more: a folder that this phone does not have is not
+  restored.
 - The audio permission in [decision 0005](0005-android-15-minimum.md) is gone.

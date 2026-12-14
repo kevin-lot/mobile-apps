@@ -27,6 +27,9 @@ class FakeFolderAccess implements FolderAccess {
 
   bool granted;
 
+  /// An access to read only, that an old version took.
+  var readOnly = false;
+
   /// What the user picks; null: they cancel.
   String? picked;
 
@@ -68,7 +71,7 @@ class FakeFolderAccess implements FolderAccess {
   @override
   Future<bool> hasAccess(String folder) async {
     await asking;
-    return granted;
+    return granted && !readOnly;
   }
 
   @override

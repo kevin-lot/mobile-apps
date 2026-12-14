@@ -12,9 +12,6 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : AudioServiceActivity() {
     private val folder by lazy { PodcastsFolder(applicationContext.contentResolver) }
 
-    // Waits for the folder that the user picks.
-    private var picking: MethodChannel.Result? = null
-
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         // Free space where downloads are saved (DeviceStorageSpace).
@@ -89,10 +86,8 @@ class MainActivity : AudioServiceActivity() {
     }
 
     private fun pickFolder(current: String, result: MethodChannel.Result) {
-        if (picking != null) {
-            result.error("busy", "The folder picker is already open.", null)
-            return
-        }
+        // A picker that never answered.
+        picking?.success(null)
         picking = result
         try {
             @Suppress("DEPRECATION")
@@ -105,5 +100,9 @@ class MainActivity : AudioServiceActivity() {
 
     private companion object {
         const val PICK_FOLDER = 4201
+
+        // Waits for the folder that the user picks. Not in the activity: Android
+        // can make another one behind the picker, and the engine stays.
+        var picking: MethodChannel.Result? = null
     }
 }
