@@ -140,7 +140,10 @@ class _KeyDialogState extends State<KeyDialog> {
 
   Future<void> _closeAfter(Future<void> Function() action) async {
     await action();
-    if (mounted) Navigator.of(context).pop();
+    // Closed during the action, by Cancel or a second tap: a pop would close
+    // the page under the form.
+    if (!mounted || !(ModalRoute.isCurrentOf(context) ?? false)) return;
+    Navigator.of(context).pop();
   }
 
   Future<void> _save() => widget.onSave([for (final text in _texts) text.text]);

@@ -194,8 +194,13 @@ class _QueueRowState extends State<_QueueRow>
   Future<void> _remove() async {
     if (_removing) return;
     _removing = true;
-    await _controller.reverse();
-    await widget.onRemove();
+    final onRemove = widget.onRemove;
+    try {
+      await _controller.reverse().orCancel;
+    } on TickerCanceled {
+      // The page closed during the fold: the episode still goes.
+    }
+    await onRemove();
   }
 }
 
@@ -270,9 +275,10 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
                     ],
                   ),
                   key: key,
-                  // Its place when it has folded: the queue may have moved.
+                  // Its place when it has folded: the queue may have moved. No
+                  // ref: the page may be closed.
                   onRemove: () async {
-                    final now = ref.read(upNextProvider).indexOf(item);
+                    final now = playback.upNext.value.indexOf(item);
                     if (now >= 0) await playback.removeFromQueue(now);
                   },
                   unfolds: before != null && !before.contains(key),

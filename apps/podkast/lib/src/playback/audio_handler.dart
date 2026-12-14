@@ -396,8 +396,8 @@ class PodkastAudioHandler extends BaseAudioHandler
       playing: _player.playing,
       seeking: switch (phase) {
         PlayerPhase.loading => _status.value.seeking,
-        PlayerPhase.ready => _seek != null,
-        PlayerPhase.completed || PlayerPhase.idle => false,
+        PlayerPhase.completed || PlayerPhase.ready => _seek != null,
+        PlayerPhase.idle => false,
       },
       speed: _player.speed,
     );

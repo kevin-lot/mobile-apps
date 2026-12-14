@@ -76,6 +76,29 @@ void main() {
     expect(f.handler.status.value.isLoading, isTrue);
   });
 
+  test('a skip back from the end is not a loading', () async {
+    await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
+    await f.handler.addToQueue(PodcastEpisode(podcast, anEpisode('b')));
+    // The sleep timer keeps the episode in the player, at its end.
+    f.handler.setSleepTimerToEndOfEpisode();
+    f.platform.player.complete();
+    await pumpEventQueue();
+    expect(f.handler.status.value.phase, PlayerPhase.completed);
+    final loadings = <bool>[];
+    f.handler.status.addListener(
+      () => loadings.add(f.handler.status.value.isLoading),
+    );
+
+    final gate = f.platform.player.seekGate = Completer<void>();
+    final skip = f.handler.rewind();
+    await pumpEventQueue();
+    expect(f.handler.status.value.phase, PlayerPhase.loading);
+    gate.complete();
+    await skip;
+    await pumpEventQueue();
+    expect(loadings, isNot(contains(true)));
+  });
+
   test('a skip to the end does not hide the load of the next one', () async {
     await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
     final next = PodcastEpisode(podcast, anEpisode('b'));

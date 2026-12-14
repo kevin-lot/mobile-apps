@@ -239,6 +239,20 @@ void main() {
       }
     }
 
+    testWidgets('the page closes while a row folds: it is still removed', (
+      tester,
+    ) async {
+      final playback = await open(tester);
+      await tester.tap(find.byTooltip('Remove from queue').first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(playback.calls, isEmpty);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      expect(playback.calls, ['removeFromQueue 0']);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('without animations, a removed row leaves at once', (
       tester,
     ) async {

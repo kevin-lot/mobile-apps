@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/key_form.dart';
@@ -74,6 +76,41 @@ void main() {
     await tester.pump();
     expect(fieldOf(tester, 'Secret').obscureText, isFalse);
     expect(find.byTooltip('Hide'), findsOneWidget);
+  });
+
+  testWidgets('two taps on Save close only the form', (tester) async {
+    final saving = Completer<void>();
+    late BuildContext page;
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: Text('The first page'))),
+    );
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (context) {
+            page = context;
+            return const Scaffold(body: Text('The page'));
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final form = KeyDialog(
+      fields: const [KeyField(label: 'Secret', value: 'abc')],
+      help: 'Get it at a.example.',
+      onRemove: null,
+      onSave: (_) => saving.future,
+      title: 'The form',
+    );
+    unawaited(form.show(page));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.tap(find.text('Save'));
+    saving.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(KeyDialog), findsNothing);
+    expect(find.text('The page'), findsOneWidget);
   });
 
   testWidgets('Remove a key that is set; Cancel does nothing', (tester) async {
