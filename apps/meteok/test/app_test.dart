@@ -31,7 +31,6 @@ import 'package:material_ui/material_ui.dart'
         Size,
         SizedBox,
         Text,
-        TextButton,
         TextField,
         Tooltip,
         Widget,
@@ -46,6 +45,7 @@ import 'package:meteok/src/sun.dart';
 import 'package:meteok/src/ui/app_logo.dart';
 import 'package:meteok/src/ui/day_view.dart';
 import 'package:meteok/src/ui/headline_icon.dart';
+import 'package:meteok/src/ui/key_forms.dart';
 import 'package:meteok/src/ui/mercator_overlay_image.dart';
 import 'package:meteok/src/ui/rain_colors.dart';
 import 'package:meteok/src/ui/rain_map.dart';
@@ -57,6 +57,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:shared_ui/app_theme.dart';
 import 'package:shared_ui/layout.dart';
+import 'package:shared_ui/setup_card.dart';
 import 'package:shared_ui/spinning_refresh.dart';
 
 import 'blank_tiles.dart';
@@ -437,7 +438,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(calls, 2);
     expect(find.textContaining('location of the phone is off'), findsOneWidget);
-    expect(find.text('Try again'), findsOneWidget);
+    expect(find.text('Turn on'), findsOneWidget);
     expect(find.text('Rain in 8 min'), findsOneWidget);
   });
 
@@ -629,7 +630,48 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('needs your location'), findsOneWidget);
     expect(find.text('Open settings'), findsOneWidget);
-    expect(find.text('Try again'), findsOneWidget);
+    expect(find.text('Try again'), findsNothing);
+  });
+
+  testWidgets('the permission refused: its card asks for it again', (
+    tester,
+  ) async {
+    var calls = 0;
+    await tester.pumpWidget(
+      app(
+        place: () async {
+          calls++;
+          if (calls == 1) throw const LocationRefused(forever: false);
+          return (latitude: 48.86, longitude: 2.35);
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Allow access'));
+    await tester.pumpAndSettle();
+    expect(calls, 2);
+    expect(find.byType(SetupCard), findsNothing);
+    expect(find.text('Rain in 8 min'), findsOneWidget);
+  });
+
+  testWidgets('the location and the key are missing: the two cards together', (
+    tester,
+  ) async {
+    final keys = ApiKeyStore.rainbow();
+    await tester.pumpWidget(
+      app(place: () => Future.error(const LocationOff()), rainbowKeys: keys),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(SetupCard), findsNWidgets(2));
+    expect(find.textContaining('location of the phone is off'), findsOneWidget);
+    expect(find.textContaining('Enter the Rainbow API key'), findsOneWidget);
+    expect(find.text('Try again'), findsNothing);
+
+    // A key that is set: its card goes, and the other stays.
+    await keys.save('a-key');
+    await tester.pumpAndSettle();
+    expect(find.byType(SetupCard), findsOneWidget);
+    expect(find.text('Turn on'), findsOneWidget);
   });
 
   testWidgets('try again asks for the place again', (tester) async {
@@ -638,13 +680,13 @@ void main() {
       app(
         place: () async {
           calls++;
-          if (calls == 1) throw const LocationOff();
+          if (calls == 1) throw const NoPosition();
           return (latitude: 48.86, longitude: 2.35);
         },
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('location of the phone is off'), findsOneWidget);
+    expect(find.textContaining("Can't find where you are"), findsOneWidget);
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(calls, 2);
@@ -657,20 +699,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Enter the Rainbow API key'), findsOneWidget);
     expect(find.byType(RainMap), findsNothing);
-    await tester.tap(find.text('Open settings'));
+    await tester.tap(find.text('Enter the key'));
     await tester.pumpAndSettle();
-    expect(find.text('Not set: no rain forecast'), findsOneWidget);
-    await tester.tap(find.text(rainbowKeyTitle));
-    await tester.pumpAndSettle();
+    expect(find.text(rainbowKeyTitle), findsOneWidget);
     await tester.enterText(find.byType(TextField), ' a-key ');
     // Save turns on with the text.
     await tester.pump();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(keys.key?.value, 'a-key');
-    expect(find.text('Set'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+    expect(find.byType(SetupCard), findsNothing);
     await pumpMap(tester);
     expect(find.text('Rain in 8 min'), findsOneWidget);
     expect(rainTime, findsOneWidget);
@@ -714,16 +752,16 @@ void main() {
     expect(options.interactionOptions.flags, InteractiveFlag.none);
   });
 
-  testWidgets('a refused key of Rainbow: a way to the settings', (
+  testWidgets('a refused key of Rainbow: its card opens the form', (
     tester,
   ) async {
     await tester.pumpWidget(app(snapshot: () => http.Response('', 401)));
     await tester.pumpAndSettle();
     expect(find.textContaining('Rainbow refused the API key'), findsOneWidget);
-    expect(find.text('Try again'), findsOneWidget);
-    await tester.tap(find.text('Open settings'));
+    expect(find.text('Try again'), findsNothing);
+    await tester.tap(find.text('Enter the key'));
     await tester.pumpAndSettle();
-    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.text(rainbowKeyTitle), findsOneWidget);
   });
 
   testWidgets('the logo opens the settings', (tester) async {
@@ -734,7 +772,7 @@ void main() {
     expect(find.byType(SettingsScreen), findsOneWidget);
   });
 
-  testWidgets('no API key: no rain on the map, and a way to the settings', (
+  testWidgets('no API key: no rain on the map, and a card for the key', (
     tester,
   ) async {
     await tester.pumpWidget(app(hours: dryDays));
@@ -745,12 +783,12 @@ void main() {
     await pumpMap(tester);
     expect(rainTime, findsNothing);
     expect(find.textContaining('Enter the Météo-France API key'), findsOne);
-    final settings = find.widgetWithText(TextButton, 'Settings');
-    await tester.ensureVisible(settings);
+    final enter = find.text('Enter the key');
+    await tester.ensureVisible(enter);
     await tester.pumpAndSettle();
-    await tester.tap(settings);
+    await tester.tap(enter);
     await tester.pumpAndSettle();
-    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.text(portalKeyTitle), findsOneWidget);
   });
 
   testWidgets('the rain of the next hour, one step after the other', (
@@ -797,9 +835,7 @@ void main() {
     expect(find.byType(RainProgress), findsNothing);
   });
 
-  testWidgets('a refused API key: a message and a way to the settings', (
-    tester,
-  ) async {
+  testWidgets('a refused API key: a card for the key', (tester) async {
     await tester.pumpWidget(
       app(
         hours: dryDays,
@@ -812,12 +848,12 @@ void main() {
     await pumpMap(tester);
     expect(rainTime, findsNothing);
     expect(find.textContaining('refused the API key'), findsOneWidget);
-    final settings = find.widgetWithText(TextButton, 'Settings');
-    await tester.ensureVisible(settings);
+    final enter = find.text('Enter the key');
+    await tester.ensureVisible(enter);
     await tester.pumpAndSettle();
-    await tester.tap(settings);
+    await tester.tap(enter);
     await tester.pumpAndSettle();
-    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.text(portalKeyTitle), findsOneWidget);
   });
 
   testWidgets('in the background, the rain map does not change', (
@@ -1171,11 +1207,12 @@ void main() {
 
   testWidgets('the key field keeps only what a header accepts', (tester) async {
     final keys = ApiKeyStore.portal();
-    await tester.pumpWidget(
-      MaterialApp(
-        home: KeyDialog(help: 'Help', store: keys, title: portalKeyTitle),
-      ),
-    );
+    await tester.pumpWidget(app(keys: keys));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(portalKeyTitle));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'a-\u200bkey\u00e9 ');
     await tester.pump();
     await tester.tap(find.text('Save'));

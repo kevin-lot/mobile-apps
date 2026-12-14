@@ -104,8 +104,10 @@ path dependency.
 
 - `shared_ui`: the design of the two apps, the same in each
   ([decision 0002](decision/0002-one-design-for-the-apps.md)): the theme,
-  the sizes, the bar at the top, the settings, the loader (a pull to
-  refresh, and the wait of a screen with nothing to show yet), the logo
+  the sizes, the bar at the top, the settings with the sources and the form
+  of the API keys (`key_form.dart`: each app keeps its keys), the card that
+  asks for a permission or a key (`setup_card.dart`), the loader (a
+  pull to refresh, and the wait of a screen with nothing to show yet), the logo
   (`logo_layers.dart`, and `logo.gradle.kts` for the launcher), and the
   system setting that removes the animations (`motion.dart`).
 

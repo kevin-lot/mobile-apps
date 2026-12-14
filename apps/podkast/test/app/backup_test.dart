@@ -22,6 +22,9 @@ void main() {
   Future<void> openSettings(WidgetTester tester) async {
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
+    // "Backup" is under the first screen.
+    await tester.scrollUntilVisible(find.text('Podcasts folder'), 200);
+    await tester.pumpAndSettle();
   }
 
   /// File I/O only progresses in real time.

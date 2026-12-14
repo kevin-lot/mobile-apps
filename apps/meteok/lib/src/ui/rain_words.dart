@@ -75,6 +75,15 @@ String levelName(RainLevel level) => switch (level) {
   RainLevel.moderate => 'moderate rain',
 };
 
+/// Only the user can end [error]: a card asks for a permission or a key.
+bool needsUser(Object error) => switch (error) {
+  LocationOff() ||
+  LocationRefused() ||
+  NoRainbowKey() ||
+  SourceError(statusCode: 401 || 403) => true,
+  _ => false,
+};
+
 /// The problem of [error] for the user: what happened, then what to do.
 String problem(Object error) => switch (error) {
   LocationOff() => 'The location of the phone is off. Turn it on.',
@@ -83,8 +92,7 @@ String problem(Object error) => switch (error) {
   NoPosition() => "Can't find where you are. Go near a window, then try again.",
   NoRainForecastHere() => 'Rainbow has no rain forecast here.',
   NoRainbowKey() => 'Enter the Rainbow API key to see the rain.',
-  SourceError(statusCode: 401 || 403) =>
-    'Rainbow refused the API key. Check it in the settings.',
+  SourceError(statusCode: 401 || 403) => 'Rainbow refused the API key.',
   SourceError(statusCode: 429) =>
     'The free requests of Rainbow are used for now. Try again later.',
   _ => "Can't get the forecast. Check the connection, then try again.",

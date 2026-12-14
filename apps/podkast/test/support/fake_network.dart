@@ -52,6 +52,9 @@ class FakeDirectory implements PodcastDirectory {
   /// Each answer waits for it, like a slow network.
   Future<void>? slow;
 
+  /// What Trending answers with while it is set, for example no key.
+  Exception? trendingError;
+
   @override
   Future<List<Podcast>> search(String term, {int max = 30}) async {
     searches.add(term);
@@ -64,6 +67,7 @@ class FakeDirectory implements PodcastDirectory {
   Future<List<Podcast>> trending({int max = 30}) async {
     trendingCalls++;
     await slow;
+    if (trendingError case final error?) throw error;
     if (offline) throw const SocketException('offline');
     return [trendingPodcast, dartPodcast];
   }

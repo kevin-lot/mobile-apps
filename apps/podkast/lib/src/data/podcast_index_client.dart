@@ -138,9 +138,7 @@ class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
   ) async {
     final credentials = _credentials();
     if (credentials == null || !credentials.isConfigured) {
-      throw const PodcastIndexException(
-        'Add your Podcast Index key in the settings.',
-      );
+      throw const PodcastIndexKeyMissing();
     }
 
     final uri = _baseUrl
@@ -192,4 +190,10 @@ class PodcastIndexException implements Exception {
   String toString() => statusCode == null
       ? 'PodcastIndexException: $message'
       : 'PodcastIndexException($statusCode): $message';
+}
+
+/// The user has not entered the key: no request is sent.
+class PodcastIndexKeyMissing extends PodcastIndexException {
+  const PodcastIndexKeyMissing()
+    : super('Add your Podcast Index key in the settings.');
 }

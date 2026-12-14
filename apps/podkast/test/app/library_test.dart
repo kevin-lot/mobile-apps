@@ -8,6 +8,7 @@ import 'package:podkast/src/local/local_library.dart';
 import 'package:podkast/src/ui/app_logo.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:shared_ui/app_theme.dart';
+import 'package:shared_ui/setup_card.dart';
 import 'package:shared_ui/spinning_refresh.dart';
 
 import '../support/app_harness.dart';
@@ -120,7 +121,7 @@ void main() {
 
     expect(picked, ['/music/Podcasts']);
     expect(scanner.scanned.last, '/music/Elsewhere');
-    expect(find.byKey(const ValueKey('folder-banner')), findsNothing);
+    expect(find.byType(SetupCard), findsNothing);
     expect(find.text('Archive Talk'), findsWidgets);
   });
 
@@ -183,7 +184,7 @@ void main() {
     expect(find.byTooltip('Find podcasts'), findsOneWidget);
   });
 
-  testWidgets('the folder banner shows only when the folder needs it', (
+  testWidgets('the folder card shows only when the folder needs it', (
     tester,
   ) async {
     await pumpApp(
@@ -193,7 +194,7 @@ void main() {
         scanner: FakeScanner(shows: [localShow]),
       ),
     );
-    expect(find.byKey(const ValueKey('folder-banner')), findsNothing);
+    expect(find.byType(SetupCard), findsNothing);
     expect(find.text('Archive Talk'), findsWidgets);
   });
 

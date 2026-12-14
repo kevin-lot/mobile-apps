@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/home_bar.dart';
 import 'package:shared_ui/layout.dart';
+import 'package:shared_ui/setup_card.dart';
 import 'package:shared_ui/spinning_refresh.dart';
 
 import '../place.dart';
@@ -19,6 +20,7 @@ import '../sun.dart';
 import 'app_logo.dart';
 import 'day_view.dart';
 import 'headline_icon.dart';
+import 'key_forms.dart';
 import 'rain_icons.dart';
 import 'rain_map.dart';
 import 'rain_parts.dart';
@@ -123,50 +125,23 @@ class _Forecast extends StatelessWidget {
   }
 }
 
+/// A problem that the user cannot set: only a new try can help.
 class _Problem extends StatelessWidget {
-  const _Problem({
-    required this.error,
-    required this.onRetry,
-    required this.onSettings,
-  });
+  const _Problem({required this.error, required this.onRetry});
 
   final Object error;
 
   final VoidCallback onRetry;
 
-  /// Opens the settings of Meteok: the user can change the key there.
-  final VoidCallback onSettings;
-
   @override
-  Widget build(BuildContext context) {
-    final settings = switch (error) {
-      LocationOff() => openLocationSettings,
-      LocationRefused(forever: true) => openAppSettings,
-      NoRainbowKey() || SourceError(statusCode: 401 || 403) => onSettings,
-      _ => null,
-    };
-    return Column(
-      crossAxisAlignment: .start,
-      children: [
-        Text(problem(error), style: TextTheme.of(context).titleMedium),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 8,
-          children: [
-            if (settings != null)
-              FilledButton(
-                onPressed: settings,
-                child: const Text('Open settings'),
-              ),
-            FilledButton.tonal(
-              onPressed: onRetry,
-              child: const Text('Try again'),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: .start,
+    children: [
+      Text(problem(error), style: TextTheme.of(context).titleMedium),
+      const SizedBox(height: 16),
+      FilledButton.tonal(onPressed: onRetry, child: const Text('Try again')),
+    ],
+  );
 }
 
 class _RainScreenState extends ConsumerState<RainScreen> {
@@ -188,6 +163,7 @@ class _RainScreenState extends ConsumerState<RainScreen> {
   Widget build(BuildContext context) {
     final forecast = ref.watch(_forecast);
     final now = ref.watch(clockProvider)();
+    final notices = _notices(forecast.error);
     return Scaffold(
       appBar: homeBar(
         context,
@@ -217,14 +193,17 @@ class _RainScreenState extends ConsumerState<RainScreen> {
             padding: const .fromLTRB(screenMargin, 16, screenMargin, 24),
             children: [
               // Above the old forecast: the user must know it is not new.
-              if (forecast.error case final error?) ...[
-                _Problem(
-                  error: error,
-                  onRetry: _reload,
-                  onSettings: _openSettings,
+              for (final (index, notice) in notices.indexed)
+                Padding(
+                  padding: .only(
+                    bottom: index + 1 < notices.length
+                        ? 8
+                        : forecast.hasValue
+                        ? 32
+                        : 0,
+                  ),
+                  child: notice,
                 ),
-                if (forecast.hasValue) const SizedBox(height: 32),
-              ],
               ..._content(forecast.value, now),
             ],
           ),
@@ -285,6 +264,44 @@ class _RainScreenState extends ConsumerState<RainScreen> {
             child: RainMap(place: place, view: _view),
           ),
         ),
+    ];
+  }
+
+  /// What the user must set, all together, then the problem of [error] if a card
+  /// does not tell it.
+  List<Widget> _notices(Object? error) {
+    final place = ref.watch(placeProvider).error;
+    final hasKey = ref.watch(rainbowKeyProvider) != null;
+    final (String, VoidCallback)? location = switch (place) {
+      LocationOff() => ('Turn on', openLocationSettings),
+      LocationRefused(forever: true) => ('Open settings', openAppSettings),
+      // A new reading shows the question of Android again.
+      LocationRefused() => ('Allow access', _reload),
+      _ => null,
+    };
+    final keyProblem = switch (error) {
+      _ when !hasKey => const NoRainbowKey(),
+      SourceError(statusCode: 401 || 403) => error,
+      _ => null,
+    };
+    return [
+      if (location case (final action, final onAction))
+        SetupCard(
+          action: action,
+          icon: Icons.location_on_outlined,
+          onAction: onAction,
+          text: problem(place!),
+        ),
+      if (keyProblem != null)
+        SetupCard(
+          action: 'Enter the key',
+          icon: Icons.key,
+          onAction: () =>
+              rainbowKeyForm(ref.read(rainbowKeyStoreProvider)).show(context),
+          text: problem(keyProblem),
+        ),
+      if (error != null && !needsUser(error))
+        _Problem(error: error, onRetry: _reload),
     ];
   }
 

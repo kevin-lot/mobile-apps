@@ -3,14 +3,18 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/layout.dart';
+import 'package:shared_ui/setup_card.dart';
 
 import '../data/podcast_index_client.dart';
 import '../models/podcast.dart';
 import '../providers/feeds.dart';
+import '../providers/services.dart';
+import '../providers/state.dart';
 import 'app_logo.dart';
 import 'artwork.dart';
 import 'player/player_frame.dart';
 import 'podcast/podcast_screen.dart';
+import 'podcast_index_key_tile.dart';
 import 'search_result_details.dart';
 
 /// "Find podcasts": trending podcasts, or search results while typing, to
@@ -38,6 +42,11 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Entered from the card: Trending can be read now.
+    ref.listen(podcastIndexCredentialsProvider, (_, credentials) {
+      if (credentials == null) return;
+      ref.read(trendingRefreshProvider.notifier).refresh();
+    });
     return PlayerFrame(
       builder: (context, bottomBar) => Scaffold(
         appBar: AppBar(
@@ -98,6 +107,22 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
         'Podcast Index rejected the API credentials.',
       _ => 'Could not reach the podcast directory.',
     },
+  );
+
+  /// Trending needs the key of the user: the search works without it.
+  Widget _keyCard(String text) => Align(
+    alignment: .topCenter,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      child: SetupCard(
+        action: 'Enter the key',
+        icon: Icons.key,
+        onAction: () =>
+            podcastIndexKeyForm(ref.read(podcastIndexKeyProvider))
+                .show(context),
+        text: text,
+      ),
+    ),
   );
 
   Widget _list(String title, List<Podcast> podcasts) => ListView.builder(
@@ -191,6 +216,11 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
       // Never fetched: the first refresh is on its way, or failed.
       refreshing: podcasts == null && refresh is! AsyncError,
       child: switch ((podcasts, refresh)) {
+        (null, AsyncError(error: PodcastIndexKeyMissing())) => _keyCard(
+          'Enter your Podcast Index key to see the trending podcasts.',
+        ),
+        (null, AsyncError(error: PodcastIndexException(statusCode: 401))) =>
+          _keyCard('Podcast Index refused your key.'),
         (null, AsyncError(:final error)) => _error(error),
         (null, _) => const SizedBox.expand(),
         ([], _) => const _Message(

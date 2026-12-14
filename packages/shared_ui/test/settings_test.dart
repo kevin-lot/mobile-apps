@@ -22,4 +22,16 @@ void main() {
     expect(top('Online'), lessThan(top('Key')));
     expect(top('Key'), lessThan(top('Podmeteo dev')));
   });
+
+  testWidgets('the sources, one on each line', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SourcesTile(['Rain: a.example', 'Map: b.example']),
+        ),
+      ),
+    );
+    expect(find.text('Sources'), findsOneWidget);
+    expect(find.text('Rain: a.example\nMap: b.example'), findsOneWidget);
+  });
 }
