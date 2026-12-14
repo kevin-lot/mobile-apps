@@ -7,6 +7,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/motion.dart';
 
@@ -68,6 +69,17 @@ class EntranceStagger extends StatefulWidget {
 
   @override
   State<EntranceStagger> createState() => _EntranceStaggerState();
+}
+
+/// Lets the [ArtworkHero] in [child] fly only while the scroll shows it. If
+/// not, it would come from its place far above the screen.
+class FliesWhenVisible extends StatefulWidget {
+  const FliesWhenVisible({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<FliesWhenVisible> createState() => _FliesWhenVisibleState();
 }
 
 /// Runs the animation of [builder] in a loop of [period] while [running];
@@ -298,6 +310,38 @@ class _EntranceState extends State<Entrance>
     _wait = Timer(Entrance.step * stagger.stepsOf(widget.index), () {
       if (mounted) _controller.forward();
     });
+  }
+}
+
+class _FliesWhenVisibleState extends State<FliesWhenVisible> {
+  var _visible = true;
+
+  ScrollPosition? _position;
+
+  @override
+  Widget build(BuildContext context) =>
+      HeroMode(enabled: _visible, child: widget.child);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _position?.removeListener(_onScroll);
+    _position = Scrollable.maybeOf(context)?.position?..addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _position?.removeListener(_onScroll);
+    super.dispose();
+  }
+
+  void _onScroll() {
+    final box = context.findRenderObject();
+    final position = _position;
+    if (box is! RenderBox || !box.hasSize || position == null) return;
+    final top = RenderAbstractViewport.of(box).getOffsetToReveal(box, 0).offset;
+    final visible = position.pixels < top + box.size.height;
+    if (visible != _visible) setState(() => _visible = visible);
   }
 }
 

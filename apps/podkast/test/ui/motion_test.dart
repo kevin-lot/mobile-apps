@@ -152,6 +152,83 @@ void main() {
     });
   });
 
+  group('FliesWhenVisible', () {
+    final feed = Uri.parse('https://example.com/feed.xml');
+    const small = Key('small');
+
+    /// Opens the page, scrolls it by [scrolled], and goes back: the place of
+    /// the small artwork during the transition.
+    Future<Rect> flightAfter(WidgetTester tester, double scrolled) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Center(
+              child: GestureDetector(
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ListView(
+                      children: [
+                        SizedBox(
+                          height: 2000,
+                          child: Align(
+                            alignment: Alignment.topLeft,
+                            child: FliesWhenVisible(
+                              child: ArtworkHero(
+                                feedUrl: feed,
+                                child: const SizedBox.square(dimension: 200),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                child: ArtworkHero(
+                  feedUrl: feed,
+                  child: const ColoredBox(
+                    color: Colors.red,
+                    key: small,
+                    child: SizedBox.square(dimension: 50),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final home = tester.getRect(find.byKey(small));
+      await tester.tap(find.byKey(small));
+      await tester.pumpAndSettle();
+      final list = find.byType(Scrollable);
+      tester.state<ScrollableState>(list).position.jumpTo(scrolled);
+      await tester.pump();
+
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      final during = tester.getRect(find.byKey(small));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.byKey(small)), home);
+      return during;
+    }
+
+    testWidgets('partly on the screen: it flies back', (tester) async {
+      final rect = await flightAfter(tester, 150);
+      expect(rect.width, greaterThan(50));
+    });
+
+    testWidgets('above the screen: it is in its place at once', (tester) async {
+      final rect = await flightAfter(tester, 800);
+      expect(rect.size, const Size.square(50));
+    });
+
+    testWidgets('scrolled back to it: it flies again', (tester) async {
+      final rect = await flightAfter(tester, 0);
+      expect(rect.width, greaterThan(50));
+    });
+  });
+
   group('Entrance', () {
     /// The opacity of item [index].
     double opacityOf(WidgetTester tester, int index) => tester
