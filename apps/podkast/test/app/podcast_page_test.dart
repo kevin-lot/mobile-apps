@@ -336,6 +336,43 @@ void main() {
     });
   });
 
+  testWidgets(
+    'a tap on a row plays, pauses, then plays again, like its button',
+    (tester) async {
+      final app = await pumpApp(tester);
+      await openDartWeekly(tester);
+      final calls = app.playback.calls;
+      final row = find.widgetWithText(ListTile, olderEpisode.title);
+      final play = 'playEpisode ${olderEpisode.guid}';
+      final title = find.descendant(
+        matching: find.text(olderEpisode.title),
+        of: row,
+      );
+      // The icon of the row is a button apart, with its own ripple.
+      final button = find
+          .descendant(matching: find.byType(IconButton), of: row)
+          .first;
+      for (final target in [title, button]) {
+        calls.clear();
+        for (final expected in [play, 'pause', play]) {
+          await tester.tap(target);
+          await settle(tester);
+          expect(calls.last, expected);
+        }
+        expect(calls, hasLength(3));
+        await app.playback.pause();
+        await settle(tester);
+      }
+
+      // Another episode starts: no pause.
+      await tester.tap(title);
+      await settle(tester);
+      await tester.tap(find.widgetWithText(ListTile, nullSafetyEpisode.title));
+      await settle(tester);
+      expect(calls.last, 'playEpisode ${nullSafetyEpisode.guid}');
+    },
+  );
+
   testWidgets('pull to refresh on a podcast page', (tester) async {
     await pumpApp(tester);
     await openDartWeekly(tester);

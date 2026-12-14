@@ -83,6 +83,10 @@ class EpisodeTile extends ConsumerWidget {
     final playing =
         isCurrent &&
         ref.watch(playbackStatusProvider.select((status) => status.playing));
+    // The row and its button do the same, each with its own ripple.
+    final playOrPause = playing
+        ? playback.pause
+        : () => playback.playEpisode(item);
     final progress = ref.watch(episodeProgressProvider(item));
     final finished = progress?.isFinished ?? false;
     final inProgress = !finished && progress?.resumePosition != null;
@@ -129,7 +133,7 @@ class EpisodeTile extends ConsumerWidget {
       onLongPress: selection?.onRange ?? onLongPress,
       onTap: switch (selection) {
         final selection? => selection.onToggle,
-        null when !readOnly => () => playback.playEpisode(item),
+        null when !readOnly => playOrPause,
         null => null,
       },
       selected: selection?.selected ?? isCurrent,
@@ -171,9 +175,7 @@ class EpisodeTile extends ConsumerWidget {
                         : Icons.play_arrow,
                   ),
                   iconSize: 36,
-                  onPressed: playing
-                      ? playback.pause
-                      : () => playback.playEpisode(item),
+                  onPressed: playOrPause,
                   tooltip: playing
                       ? 'Pause'
                       : inProgress

@@ -40,6 +40,7 @@ What the podcast app does, screen by screen.
 
 ## Episodes
 
+- A tap on an episode plays it, and a second tap pauses it, as its button does.
 - Long press to select episodes. A long press during a selection selects
   every episode from the one touched last. Then download, mark as played or
   unplayed. Above 9 episodes, the app asks first.
