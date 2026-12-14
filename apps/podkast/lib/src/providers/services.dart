@@ -97,7 +97,7 @@ FeedRepository feeds(Ref ref) => _notOverridden('feeds');
 FilePathPicker filePathPicker(Ref ref) =>
     () async => (await openFile())?.path;
 
-/// The images of the podcasts folder, once the user picked it.
+/// The podcasts folder, once the user picked it.
 @Riverpod(keepAlive: true)
 FolderAccess folderAccess(Ref ref) => const AndroidFolderAccess();
 

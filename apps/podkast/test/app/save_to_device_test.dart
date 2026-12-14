@@ -13,6 +13,7 @@ import 'package:podkast/src/ui/podcast/feed_sources.dart';
 import 'package:podkast/src/ui/progress_play_button.dart';
 
 import '../support/app_harness.dart';
+import '../support/fake_folder.dart';
 import '../support/fakes.dart';
 
 void main() {
@@ -76,6 +77,44 @@ void main() {
       '2026-11-13 - Records and patterns.mp3',
       '2026-11-20 - Null safety deep dive.mp3',
     ]);
+  });
+
+  testWidgets('without a folder, it asks for one, then goes on', (
+    tester,
+  ) async {
+    final access = FakeFolderAccess(granted: false);
+    await pumpApp(
+      tester,
+      downloadClient: MockClient(
+        (_) async => http.Response.bytes(List.filled(1024, 7), 200),
+      ),
+      folderAccess: access,
+      library: (db) => fakeLibrary(
+        db: db,
+        folder: MemoryFolderPreference(),
+        folderAccess: access,
+      ),
+    );
+    await openDartWeekly(tester);
+    final save = find.byTooltip('Save to phone');
+    final choose = find.widgetWithText(TextButton, 'Choose folder');
+
+    // The user cancels the screen of Android: nothing happens.
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    await tester.tap(choose);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+
+    access.picked = root.path;
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    await tester.tap(choose);
+    final question = find.textContaining('2 episodes, about');
+    await settleIo(tester, () => question.evaluate().isNotEmpty);
+    await tester.tap(find.widgetWithText(TextButton, 'Save'));
+    await settleIo(tester, () => saved.evaluate().isNotEmpty);
+    expect(Directory('${root.path}/$folder').listSync(), hasLength(2));
   });
 
   testWidgets('cancelled: nothing saved', (tester) async {

@@ -1,6 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/local/folder_access.dart';
+import 'package:podkast/src/local/opened_file.dart';
+import 'package:podkast/src/local/scanned_show.dart';
+
+const _root = '/storage/emulated/0/Podcasts';
 
 void main() {
   final messenger =
@@ -9,48 +15,120 @@ void main() {
   final calls = <List<Object?>>[];
 
   /// What Android answers on [channel].
-  void answer(String channel, Object? result) {
+  void answer(String channel, Object? Function() result) {
     calls.clear();
     final method = MethodChannel(channel);
     messenger.setMockMethodCallHandler(method, (call) async {
       calls.add([call.method, call.arguments]);
-      return result;
+      return result();
     });
     addTearDown(() => messenger.setMockMethodCallHandler(method, null));
   }
 
-  test('the images, with the address that Android gave', () async {
-    const url =
-        'content://com.android.externalstorage.documents/tree/'
-        'primary%3APodcasts/document/primary%3APodcasts%2FMy%20Show%2Fcover.jpg';
-    answer('podkast/folder_images', [
-      {'folder': '/music/My Show', 'name': 'cover.jpg', 'url': url},
+  /// A descriptor of [file], as Android gives it: the address of the file is
+  /// the only link to it in `/proc`.
+  (RandomAccessFile, int) descriptorOf(File file) {
+    final path = file.absolute.path;
+    final open = file.openSync();
+    final link = Directory('/proc/self/fd')
+        .listSync(followLinks: false)
+        .whereType<Link>()
+        .lastWhere((link) {
+          try {
+            return link.targetSync() == path;
+          } on FileSystemException {
+            return false;
+          }
+        });
+    return (open, int.parse(link.path.split('/').last));
+  }
+
+  test('an address is the one that Android makes', () {
+    expect(
+      '${access.urlOf(_root, "$_root/L'été (1)/a & b.mp3")}',
+      'content://com.android.externalstorage.documents/tree/'
+          "primary%3APodcasts/document/primary%3APodcasts%2FL'%C3%A9t%C3%A9%20(1)"
+          '%2Fa%20%26%20b.mp3',
+    );
+  });
+
+  test('the files of the folder', () async {
+    answer(
+      'podkast/folder',
+      () => [
+        {'modified': 1000, 'path': '$_root/A/ep.mp3', 'size': 3},
+      ],
+    );
+    expect(await access.files(_root, _root, recursive: true), [
+      (
+        modified: DateTime.fromMillisecondsSinceEpoch(1000),
+        path: '$_root/A/ep.mp3',
+        sizeInBytes: 3,
+      ),
     ]);
-    final [image] = await access.images('/music', subfolders: true);
-    expect(image.folder, '/music/My Show');
-    expect(image.name, 'cover.jpg');
-    // Android finds the image, and its access, by this exact address.
-    expect('${image.url}', url);
     expect(calls, [
       [
-        'images',
-        {'folder': '/music', 'subfolders': true},
+        'files',
+        {'path': _root, 'recursive': true, 'root': _root},
       ],
     ]);
   });
 
+  test('a folder gone, or refused, is missing', () async {
+    for (final code in ['missing', 'refused']) {
+      answer('podkast/folder', () => throw PlatformException(code: code));
+      await expectLater(
+        access.files(_root, _root, recursive: true),
+        throwsA(isA<LocalFolderMissing>()),
+      );
+    }
+  });
+
+  test('a file reads by its descriptor as by its path', () async {
+    final file = File('test/fixtures/tagged.mp3');
+    final (open, descriptor) = descriptorOf(file);
+    addTearDown(open.closeSync);
+    answer('podkast/folder', () => [descriptor, -1]);
+    final url = access.urlOf(_root, '$_root/ep.mp3');
+
+    final [opened, closed] = await access.open([url, url]);
+    expect(closed, isNull);
+    final bytes = file.readAsBytesSync();
+    final reader = opened!.openSync();
+    expect(reader.lengthSync(), bytes.length);
+    expect(reader.readSync(10), bytes.sublist(0, 10));
+    reader.setPositionSync(100);
+    final buffer = Uint8List(8);
+    expect(reader.readIntoSync(buffer, 4), 4);
+    expect(buffer.sublist(4), bytes.sublist(100, 104));
+    expect(reader.positionSync(), 104);
+    // A second reader starts at the start.
+    expect(opened.openSync().readByteSync(), bytes.first);
+    // A broken tag asks for too much.
+    expect(reader.readSync(1 << 30), hasLength(bytes.length - 104));
+    expect(reader.readByteSync(), -1);
+    expect(reader.readSync(5), isEmpty);
+  });
+
+  test('a file of the app has no descriptor to close', () {
+    closeOpened([null, File('test/fixtures/untagged.mp3')]);
+  });
+
   test('an image is read again only when its version changed', () async {
     final url = Uri.parse('content://folder/cover.jpg');
-    answer('podkast/folder_images', {
-      'bytes': Uint8List.fromList([1]),
-      'version': '1-2',
-    });
-    final read = await access.read(url);
+    answer(
+      'podkast/folder',
+      () => {
+        'bytes': Uint8List.fromList([1]),
+        'version': '1-2',
+      },
+    );
+    final read = await access.readImage(url);
     expect(read.bytes, [1]);
     expect(read.version, '1-2');
 
-    answer('podkast/folder_images', {'version': '1-2'});
-    final again = await access.read(url, known: '1-2');
+    answer('podkast/folder', () => {'version': '1-2'});
+    final again = await access.readImage(url, known: '1-2');
     expect((again.bytes, again.version), (null, '1-2'));
     expect(calls, [
       [
@@ -60,13 +138,18 @@ void main() {
     ]);
   });
 
-  test('the picker opens at the current folder', () async {
-    answer('podkast/folder', '/music/Other');
+  test('the picker opens at the current folder, or at Podcasts', () async {
+    answer('podkast/folder_picker', () => '/music/Other');
     expect(await access.pick(initialDirectory: '/music'), '/music/Other');
+    await access.pick();
     expect(calls, [
       [
         'pick',
         {'current': '/music'},
+      ],
+      [
+        'pick',
+        {'current': _root},
       ],
     ]);
   });

@@ -123,10 +123,10 @@ void main() {
   _Source folder() {
     const path = '/music/Show/cover.jpg';
     return (
-      url: FakeFolderAccess.urlOf(path),
+      url: FakeFolderAccess.addressOf(path),
       maxAge: MaxAge.device,
-      put: (bytes) => podcasts.files[path] = bytes,
-      remove: () => podcasts.files.remove(path),
+      put: (bytes) => podcasts.images[path] = bytes,
+      remove: () => podcasts.images.remove(path),
     );
   }
 

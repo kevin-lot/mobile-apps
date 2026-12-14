@@ -9,11 +9,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../library/download_plan.dart';
 import '../../library/podcast_archive.dart';
-import '../../local/local_library.dart';
 import '../../models/episode.dart';
 import '../../models/podcast.dart';
 import '../../providers/services.dart';
 import '../../providers/state.dart';
+import '../folder_choice.dart';
 import '../formatting.dart';
 import '../messages.dart';
 import '../progress_play_button.dart';
@@ -28,15 +28,12 @@ Future<void> saveToDevice(
 ) async {
   final messenger = ScaffoldMessenger.of(context);
   final library = ref.read(localLibraryProvider);
-  if (library.access != LocalAccess.granted) await library.requestAccess();
-  final root = library.folder;
-  if (library.access != LocalAccess.granted || root == null) {
-    messenger.say('Allow access to audio files to save to the device.');
-    return;
-  }
+  final root = await podcastsFolderOrPick(context, ref);
+  if (root == null) return;
   final where =
       '${folderName(root)}/${PodcastArchive.safeFileName(podcast.title)}';
-  final missing = PodcastArchive.missing(root, podcast, episodes);
+  final archive = ref.read(archiveProvider);
+  final missing = await archive.missing(root, podcast, episodes);
   if (missing.isEmpty) {
     messenger.say('Every episode is already in $where.');
     return;
@@ -57,10 +54,8 @@ Future<void> saveToDevice(
   );
   if (go != true) return;
 
-  final job = await ref
-      .read(archiveProvider)
-      .save(podcast, episodes, root: root);
-  unawaited(library.rescan());
+  final job = await archive.save(podcast, episodes, root: root);
+  unawaited(library.rescanAfterChange());
   messenger.say(_outcome(job, where));
 }
 

@@ -2,14 +2,10 @@ package me.kevinlot.podkast
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.net.Uri
 import android.os.StatFs
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
-import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
-import io.flutter.plugin.common.StandardMethodCodec
-import java.io.IOException
 
 // Shares the FlutterEngine with audio_service so playback survives
 // the activity being destroyed.
@@ -53,19 +49,14 @@ class MainActivity : AudioServiceActivity() {
                 result.error("refused", e.message, null)
             }
         }
-        // The podcasts folder and its images (AndroidFolderAccess).
-        val messenger = flutterEngine.dartExecutor.binaryMessenger
-        MethodChannel(messenger, "podkast/folder").setMethodCallHandler { call, result ->
-            when (call.method) {
-                "canRead" -> result.success(folder.canRead(call.argument<String>("folder")!!))
-                "pick" -> pickFolder(call.argument<String>("current"), result)
-                else -> result.notImplemented()
+        // The folder picker needs the screen (AndroidFolderAccess.pick).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "podkast/folder_picker").setMethodCallHandler { call, result ->
+            if (call.method != "pick") {
+                result.notImplemented()
+                return@setMethodCallHandler
             }
+            pickFolder(call.argument<String>("current")!!, result)
         }
-        // On another thread: it reads the files of the folder.
-        val queue = messenger.makeBackgroundTaskQueue()
-        MethodChannel(messenger, "podkast/folder_images", StandardMethodCodec.INSTANCE, queue)
-            .setMethodCallHandler(::readImages)
     }
 
     @Deprecated("Deprecated in Java")
@@ -97,7 +88,7 @@ class MainActivity : AudioServiceActivity() {
         return file.path
     }
 
-    private fun pickFolder(current: String?, result: MethodChannel.Result) {
+    private fun pickFolder(current: String, result: MethodChannel.Result) {
         if (picking != null) {
             result.error("busy", "The folder picker is already open.", null)
             return
@@ -109,28 +100,6 @@ class MainActivity : AudioServiceActivity() {
         } catch (e: ActivityNotFoundException) {
             picking = null
             result.error("unavailable", e.message, null)
-        }
-    }
-
-    private fun readImages(call: MethodCall, result: MethodChannel.Result) {
-        try {
-            when (call.method) {
-                "images" -> result.success(
-                    folder.images(call.argument<String>("folder")!!, call.argument<Boolean>("subfolders")!!),
-                )
-                "read" -> result.success(
-                    folder.read(Uri.parse(call.argument<String>("url")!!), call.argument<String>("known")),
-                )
-                else -> result.notImplemented()
-            }
-        } catch (e: IOException) {
-            result.error("unreadable", e.message, null)
-        } catch (e: IllegalArgumentException) {
-            // A folder that went away during the scan.
-            result.error("unreadable", e.message, null)
-        } catch (e: SecurityException) {
-            // The access was taken back.
-            result.error("refused", e.message, null)
         }
     }
 

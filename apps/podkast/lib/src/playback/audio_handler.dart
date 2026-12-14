@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:just_audio/just_audio.dart';
 
 import '../library/settings.dart' show MemorySettings;
+import '../models/on_device.dart';
 import '../models/podcast.dart';
 import '../models/podcast_episode.dart';
 import 'audio_player.dart';
@@ -511,7 +512,7 @@ class PodkastAudioHandler extends BaseAudioHandler
     final preloader = _preloader;
     if (preloader == null) return;
     final next = upNext.value.firstOrNull;
-    final streamed = next != null && !_uriOf(next).isScheme('file');
+    final streamed = next != null && !isOnDevice(_uriOf(next));
     if (preloader.fetching case final fetching?
         when !streamed || fetching != next) {
       preloader.cancel();
@@ -593,7 +594,7 @@ class PodkastAudioHandler extends BaseAudioHandler
   /// [NextPreloader]), or its URL.
   Uri _uriOf(PodcastEpisode item) {
     final uri = _audioUriFor(item);
-    if (uri.isScheme('file')) return uri;
+    if (isOnDevice(uri)) return uri;
     return _preloader?.fileFor(item) ?? uri;
   }
 }

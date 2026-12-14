@@ -3,7 +3,6 @@
 library;
 
 import 'dart:async';
-import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
@@ -11,13 +10,13 @@ import 'package:flutter/foundation.dart';
 import '../cast/caster.dart';
 import '../data/chapters_file.dart';
 import '../db/database.dart';
-import '../local/id3_chapters.dart';
 import '../models/chapter.dart';
+import '../models/on_device.dart';
 import '../models/podcast_episode.dart';
 import 'audio_handler.dart' show AudioUriResolver;
 
-/// Reads the chapters of a local audio file.
-typedef FileChapterReader = Future<List<Chapter>> Function(File file);
+/// Reads the chapters of an audio file of the phone.
+typedef FileChapterReader = Future<List<Chapter>> Function(Uri audio);
 
 /// Loads the chapters of each episode that the player loads. The database
 /// keeps the chapters of a chapters file: it is downloaded once.
@@ -26,7 +25,7 @@ class PlayerChapters {
     required this._audioUriFor,
     required this._db,
     required this._fetcher,
-    this._readFile = id3Chapters,
+    required this._readFile,
   });
 
   final _chapters = ValueNotifier<List<Chapter>>(const []);
@@ -78,8 +77,8 @@ class PlayerChapters {
   Future<List<Chapter>> load(PodcastEpisode item) async {
     final source = _audioUriFor(item);
     // A speaker streams from the server: the file can have other ads.
-    if (source.isScheme('file') && !_onSpeaker) {
-      final inFile = await _readFile(File.fromUri(source));
+    if (isOnDevice(source) && !_onSpeaker) {
+      final inFile = await _readFile(source);
       if (inFile.isNotEmpty) return inFile;
     }
     // The row has the last read of the feed; [item] can be older.

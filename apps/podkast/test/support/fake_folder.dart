@@ -1,42 +1,80 @@
-/// The images of the podcasts folder, without Android.
+/// The podcasts folder without Android: the files of the disk, and images in
+/// memory.
 library;
+
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:podkast/src/local/folder_access.dart';
+import 'package:podkast/src/local/scanned_show.dart';
 
 class FakeFolderAccess implements FolderAccess {
   FakeFolderAccess({this.granted = true});
 
   /// The bytes of each image, by path. New bytes are a new version.
-  final files = <String, List<int>>{};
+  final images = <String, List<int>>{};
+
+  /// What [open] was asked for, one list for each call.
+  final opened = <List<Uri>>[];
+
+  /// Files that Android lists but does not open, or does not write.
+  bool Function(String path) refuses = (_) => false;
+
+  var released = 0;
 
   bool granted;
 
   /// What the user picks; null: they cancel.
   String? picked;
 
-  static Uri urlOf(String path) =>
+  static Uri addressOf(String path) =>
       Uri.parse('content://folder/document/${Uri.encodeComponent(path)}');
 
   static String _parent(String path) =>
-      path.substring(0, path.lastIndexOf('/').clamp(0, path.length));
+      path.substring(0, path.lastIndexOf('/'));
+
+  static String _pathOf(Uri url) =>
+      Uri.decodeComponent(url.path.split('/').last);
 
   @override
-  Future<bool> canReadImages(String folder) async => granted;
+  Future<void> delete(String root, String path) async =>
+      File(path).deleteSync();
 
   @override
-  Future<List<FolderImage>> images(
-    String folder, {
-    required bool subfolders,
-  }) async => [
-    if (granted)
-      for (final path in files.keys)
-        if (_parent(path) == folder ||
-            subfolders && _parent(_parent(path)) == folder)
-          (folder: _parent(path), name: path.split('/').last, url: urlOf(path)),
-  ];
+  Future<List<FolderFile>> files(
+    String root,
+    String path, {
+    required bool recursive,
+  }) async {
+    final folder = Directory(path);
+    if (!granted || !folder.existsSync()) throw LocalFolderMissing(path);
+    return [
+      for (final entity in folder.listSync(recursive: recursive))
+        if (entity is File)
+          (
+            modified: entity.lastModifiedSync(),
+            path: entity.path,
+            sizeInBytes: entity.lengthSync(),
+          ),
+      for (final MapEntry(key: image, value: bytes) in images.entries)
+        if (recursive ? image.startsWith('$path/') : _parent(image) == path)
+          (modified: DateTime(2026), path: image, sizeInBytes: bytes.length),
+    ];
+  }
 
-  /// Picking a folder gives the access to its images.
+  @override
+  Future<bool> hasAccess(String folder) async => granted;
+
+  @override
+  Future<List<File?>> open(List<Uri> urls) async {
+    opened.add(urls);
+    return [
+      for (final url in urls)
+        if (refuses(_pathOf(url))) null else File(_pathOf(url)),
+    ];
+  }
+
+  /// Picking a folder gives its access.
   @override
   Future<String?> pick({String? initialDirectory}) async {
     if (picked != null) granted = true;
@@ -44,13 +82,37 @@ class FakeFolderAccess implements FolderAccess {
   }
 
   @override
-  Future<FolderImageRead> read(Uri image, {String? known}) async {
-    final bytes = files[Uri.decodeComponent(image.pathSegments.last)];
-    if (!granted || bytes == null) throw PlatformException(code: 'unreadable');
+  Future<FolderImageRead> readImage(Uri image, {String? known}) async {
+    final bytes = images[_pathOf(image)];
+    if (!granted || bytes == null) throw PlatformException(code: 'missing');
     final version = '$bytes';
     return (
       bytes: version == known ? null : Uint8List.fromList(bytes),
       version: version,
     );
   }
+
+  @override
+  Future<void> release() async {
+    granted = false;
+    released++;
+  }
+
+  @override
+  Future<void> save(
+    File source,
+    String path, {
+    required String part,
+    required String root,
+  }) async {
+    final target = File(path);
+    if (!granted || refuses(path) || target.existsSync()) {
+      throw PlatformException(code: 'failed');
+    }
+    target.parent.createSync(recursive: true);
+    source.copySync('${target.parent.path}/$part').renameSync(path);
+  }
+
+  @override
+  Uri urlOf(String root, String path) => addressOf(path);
 }

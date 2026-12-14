@@ -29,6 +29,7 @@ import 'src/library/settings.dart';
 import 'src/library/subscriptions.dart';
 import 'src/library/trending_store.dart';
 import 'src/local/folder_access.dart';
+import 'src/local/id3_chapters.dart';
 import 'src/local/local_library.dart';
 import 'src/local/local_scanner.dart';
 import 'src/models/podcast_episode.dart';
@@ -81,10 +82,28 @@ Future<void> main() async {
   final cache = await getApplicationCacheDirectory();
   // The archive saves covers here, and the scan reads them.
   final covers = '${support.path}/covers';
+  const folder = AndroidFolderAccess();
+  late final PodkastAudioHandler playback;
+  final library = LocalLibrary(
+    artworks: artworks,
+    db: db,
+    folderAccess: folder,
+    folderPreference: SharedPreferencesFolderPreference(),
+    history: history,
+    onFilesGone: (audioUrls) => _unqueue(playback, audioUrls),
+    scanner: LocalScanner(
+      artworkCachePath: '${cache.path}/artwork',
+      folder: folder,
+      savedCoversPath: covers,
+    ),
+  );
+  // Before the playback: a headset can start it at once.
+  await library.loadFolder();
   // Downloaded episodes play from their file, so they work offline.
   Uri audioUriFor(PodcastEpisode item) =>
-      downloads.localFileFor(item) ?? item.episode.audioUrl;
-  final playback = await initPlayback(
+      downloads.localFileFor(item) ??
+      library.playableUrl(item.episode.audioUrl);
+  playback = await initPlayback(
     audioUriFor: audioUriFor,
     history: history,
     // The next queued episode, fetched before its turn.
@@ -93,19 +112,6 @@ Future<void> main() async {
     sounds: sounds,
   );
 
-  final library = LocalLibrary(
-    artworks: artworks,
-    db: db,
-    folderPreference: SharedPreferencesFolderPreference(),
-    history: history,
-    onFilesGone: (audioUrls) => _unqueue(playback, audioUrls),
-    permission: AndroidAudioFilesPermission(),
-    scanner: LocalScanner(
-      artworkCachePath: '${cache.path}/artwork',
-      folder: const AndroidFolderAccess(),
-      savedCoversPath: covers,
-    ),
-  );
   // Shows the stored shows, then scans in the background, and again on
   // every return to the app.
   unawaited(library.init());
@@ -120,6 +126,7 @@ Future<void> main() async {
     audioUriFor: audioUriFor,
     db: db,
     fetcher: ChaptersFileClient(),
+    readFile: (audio) => deviceChapters(audio, folder: folder),
   )..follow(playback.nowPlaying, caster: caster);
 
   final feeds = FeedRepository(
@@ -153,6 +160,7 @@ Future<void> main() async {
           PodcastArchive(
             coversDirectory: covers,
             downloads: downloads,
+            folder: folder,
             tempDirectory: '${cache.path}/archive',
           ),
         ),

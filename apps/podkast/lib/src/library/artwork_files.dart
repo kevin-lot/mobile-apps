@@ -51,7 +51,7 @@ class ArtworkSource extends FileService {
       return _ofDevice(await _readFile(File(uri.toFilePath()), known));
     }
     if (uri.isScheme('content')) {
-      return _ofDevice(await _folder.read(uri, known: known));
+      return _ofDevice(await _folder.readImage(uri, known: known));
     }
     final request = http.Request('GET', uri)..headers.addAll(headers ?? {});
     return _OnlineImage(

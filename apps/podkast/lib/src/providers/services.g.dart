@@ -603,17 +603,17 @@ final class FilePathPickerProvider
 
 String _$filePathPickerHash() => r'22d706239849ac95186ec27053f41ad41715ed21';
 
-/// The images of the podcasts folder, once the user picked it.
+/// The podcasts folder, once the user picked it.
 
 @ProviderFor(folderAccess)
 final folderAccessProvider = FolderAccessProvider._();
 
-/// The images of the podcasts folder, once the user picked it.
+/// The podcasts folder, once the user picked it.
 
 final class FolderAccessProvider
     extends $FunctionalProvider<FolderAccess, FolderAccess, FolderAccess>
     with $Provider<FolderAccess> {
-  /// The images of the podcasts folder, once the user picked it.
+  /// The podcasts folder, once the user picked it.
   FolderAccessProvider._()
     : super(
         from: null,

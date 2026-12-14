@@ -13,6 +13,7 @@ import '../models/podcast.dart';
 import '../providers/services.dart';
 import '../providers/state.dart';
 import 'app_logo.dart';
+import 'formatting.dart';
 import 'podcast/podcast_screen.dart';
 import 'podcast_grid.dart';
 import 'settings_screen.dart';
@@ -36,6 +37,12 @@ List<Podcast> libraryPodcasts(
     ..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
 }
 
+/// How to see the audio files of the user.
+String _ownFiles(String? folder) => folder == null
+    ? 'choose a folder of audio files in the settings.'
+    : 'copy audio files into $folder, one subfolder per podcast, then pull '
+          'down.';
+
 /// The podcasts as a grid, with a card when the folder needs something.
 /// Pulling down refreshes all and scans the folder.
 class LibraryScreen extends ConsumerWidget {
@@ -57,7 +64,7 @@ class LibraryScreen extends ConsumerWidget {
               // At least the screen, to centre it; taller with a large font.
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: _Empty(folder: folder.folder ?? ''),
+                child: _Empty(folder: folder.folder),
               ),
             ),
           )
@@ -75,7 +82,7 @@ class LibraryScreen extends ConsumerWidget {
 
     return Column(
       children: [
-        if (_folderCard(context, ref, folder) case final card?)
+        if (_folderCard(context, folder) case final card?)
           Padding(
             padding: const EdgeInsets.fromLTRB(
               screenMargin,
@@ -92,40 +99,22 @@ class LibraryScreen extends ConsumerWidget {
     );
   }
 
-  /// What the folder needs, if anything.
-  Widget? _folderCard(
-    BuildContext context,
-    WidgetRef ref,
-    LocalFolderState state,
-  ) {
-    final library = ref.read(localLibraryProvider);
-    final folder = state.folder ?? '';
-    return switch (state.access) {
-      LocalAccess.unknown => null,
-      LocalAccess.denied => SetupCard(
-        action: 'Allow access',
-        icon: Icons.library_music_outlined,
-        onAction: library.requestAccess,
-        text: 'Podkast needs access to your audio files to read $folder.',
-      ),
-      LocalAccess.permanentlyDenied => SetupCard(
-        action: 'Open settings',
-        icon: Icons.library_music_outlined,
-        onAction: library.requestAccess,
-        text:
-            'Access to audio files was refused. Allow “Music and audio” '
-            'for Podkast in the system settings to read $folder.',
-      ),
-      LocalAccess.granted when state.folderMissing => SetupCard(
-        action: 'Choose folder',
-        icon: Icons.folder_off_outlined,
-        onAction: () =>
-            Navigator.of(context)
-                .push(SettingsScreen.route(target: SettingsScreen.folderLine)),
-        text: 'Folder not found: $folder',
-      ),
-      LocalAccess.granted => null,
-    };
+  /// What the folder needs, if anything. Nothing before the user picks one.
+  Widget? _folderCard(BuildContext context, LocalFolderState state) {
+    final folder = state.folder;
+    final isLost = state.access == LocalAccess.lost;
+    if (folder == null || !isLost && !state.folderMissing) return null;
+    return SetupCard(
+      action: 'Choose folder',
+      icon: Icons.folder_off_outlined,
+      onAction: () =>
+          Navigator.of(context)
+              .push(SettingsScreen.route(target: SettingsScreen.folderLine)),
+      text: isLost
+          ? 'Podkast has no more access to ${folderName(folder)}. Choose the '
+                'folder again to see its podcasts.'
+          : 'Folder not found: $folder',
+    );
   }
 
   void _open(BuildContext context, Podcast podcast) => Navigator.of(context)
@@ -145,7 +134,8 @@ class LibraryScreen extends ConsumerWidget {
 class _Empty extends StatelessWidget {
   const _Empty({required this.folder});
 
-  final String folder;
+  /// Null before the user picks one.
+  final String? folder;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -158,8 +148,7 @@ class _Empty extends StatelessWidget {
           const SizedBox(height: 16),
           Text(
             'No podcasts yet.\n\nTap the search icon to find podcasts and '
-            'subscribe from their page, or copy audio files into $folder, '
-            'one subfolder per podcast, then pull down.',
+            'subscribe from their page, or ${_ownFiles(folder)}',
             textAlign: .center,
           ),
         ],

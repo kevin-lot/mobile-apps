@@ -134,11 +134,6 @@ EpisodeProgress? episodeProgress(Ref ref, PodcastEpisode item) {
   return history.progressOf(item);
 }
 
-/// Whether the app can show the images of [folder].
-@riverpod
-Future<bool> folderImages(Ref ref, String folder) =>
-    ref.watch(folderAccessProvider).canReadImages(folder);
-
 @riverpod
 bool isSubscribed(Ref ref, Uri feedUrl) => ref
     .watch(subscribedPodcastsProvider)

@@ -1,4 +1,4 @@
-/// The podcasts folder on the device, without files or permissions.
+/// The podcasts of the device, without files.
 library;
 
 import 'dart:async';
@@ -10,55 +10,32 @@ import 'package:podkast/src/local/local_library.dart';
 import 'package:podkast/src/local/local_scanner.dart';
 import 'package:podkast/src/playback/listening_history.dart';
 
+import 'fake_folder.dart';
+
 LocalLibrary fakeLibrary({
   required AppDatabase db,
   Artworks? artworks,
   DateTime Function()? clock,
   MemoryFolderPreference? folder,
+  FakeFolderAccess? folderAccess,
   ListeningHistory? history,
   Future<void> Function(Set<Uri> audioUrls)? onFilesGone,
-  FakePermission? permission,
   FakeScanner? scanner,
 }) => LocalLibrary(
   artworks: artworks,
   clock: clock,
   db: db,
-  defaultFolder: () => '/music/Podcasts',
-  folderPreference: folder ?? MemoryFolderPreference(),
+  folderAccess: folderAccess ?? FakeFolderAccess(),
+  folderPreference: folder ?? MemoryFolderPreference('/music/Podcasts'),
   history: history,
   onFilesGone: onFilesGone,
-  permission: permission ?? FakePermission(LocalAccess.granted),
   scanner: scanner ?? FakeScanner(),
 );
-
-class FakePermission implements AudioFilesPermission {
-  FakePermission(this.status, {this.onRequest = LocalAccess.granted});
-
-  var requests = 0;
-  var settingsOpened = 0;
-
-  /// What the user answers to the system dialog.
-  LocalAccess onRequest;
-
-  LocalAccess status;
-
-  @override
-  Future<LocalAccess> check() async => status;
-
-  @override
-  Future<void> openSettings() async => settingsOpened++;
-
-  @override
-  Future<LocalAccess> request() async {
-    requests++;
-    return status = onRequest;
-  }
-}
 
 /// Returns canned shows instead of reading the disk.
 class FakeScanner extends LocalScanner {
   FakeScanner({this.missing = const {}, this.shows = const []})
-    : super(artworkCachePath: '/unused');
+    : super(artworkCachePath: '/unused', folder: FakeFolderAccess());
 
   final scanned = <String>[];
 
@@ -72,6 +49,9 @@ class FakeScanner extends LocalScanner {
   /// Folders that don't exist.
   Set<String> missing;
 
+  /// What a scan of the folder gives before its end.
+  PodcastFeed? part;
+
   List<PodcastFeed> shows;
 
   /// What each scan waits for, with its files already read.
@@ -81,6 +61,7 @@ class FakeScanner extends LocalScanner {
   Future<List<ScannedShow>> scanAll(
     String rootPath, {
     KnownFiles known = const {},
+    Future<void> Function(ScannedShow show)? onPart,
   }) async {
     scanned.add(rootPath);
     knownSeen.add(known);
@@ -91,6 +72,7 @@ class FakeScanner extends LocalScanner {
         if (show.podcast.feedUrl.toString().startsWith(prefix))
           _scanned(show, known),
     ];
+    if (part case final show?) await onPart?.call(_scanned(show, known));
     await slow;
     return found;
   }
@@ -146,5 +128,5 @@ class MemoryFolderPreference implements FolderPreference {
   Future<String?> load() async => path;
 
   @override
-  Future<void> save(String path) async => this.path = path;
+  Future<void> save(String? path) async => this.path = path;
 }

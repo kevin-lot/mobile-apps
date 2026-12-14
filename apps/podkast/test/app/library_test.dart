@@ -4,8 +4,6 @@ library;
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:podkast/src/local/local_library.dart';
-import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/ui/app_logo.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:podkast/src/ui/settings_screen.dart';
@@ -81,27 +79,38 @@ void main() {
     expect(find.byType(MiniPlayer), findsOneWidget);
   });
 
-  testWidgets('asks for access to the folder, then shows its podcasts', (
+  testWidgets('a new install asks nothing, and the settings give the folder', (
     tester,
   ) async {
-    final permission = FakePermission(LocalAccess.denied);
+    final folder = FakeFolderAccess(granted: false)..picked = '/music/Podcasts';
     await pumpApp(
       tester,
+      folderAccess: folder,
       library: (db) => fakeLibrary(
         db: db,
-        permission: permission,
+        folder: MemoryFolderPreference(),
+        folderAccess: folder,
         scanner: FakeScanner(shows: [localShow]),
       ),
     );
-
+    expect(find.byType(SetupCard), findsNothing);
     expect(
-      find.textContaining('needs access to your audio files'),
+      find.textContaining('choose a folder of audio files in the settings'),
       findsOneWidget,
     );
-    await tester.tap(find.text('Allow access'));
-    await tester.pumpAndSettle();
 
-    expect(permission.requests, 1);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Podcasts folder'), 200);
+    expect(find.text('Not chosen'), findsOneWidget);
+    expect(find.text('Stop using this folder'), findsNothing);
+    await tester.tap(find.text('Podcasts folder'));
+    await tester.pumpAndSettle();
+    expect(find.text('/music/Podcasts'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(SetupCard), findsNothing);
     expect(find.text('Archive Talk'), findsWidgets);
   });
 
@@ -161,35 +170,71 @@ void main() {
     expect(scanner.scanned.last, '/music/Elsewhere');
   });
 
-  testWidgets('the same folder again gives its images, and forgets nothing', (
+  testWidgets('the access taken back: a card leads to the folder', (
     tester,
   ) async {
-    const hint = 'Choose this folder once to show its cover images';
     final folder = FakeFolderAccess(granted: false)..picked = '/music/Podcasts';
-    final scanner = FakeScanner(shows: [localShow]);
-    final app = await pumpApp(
+    await pumpApp(
       tester,
       folderAccess: folder,
-      library: (db) => fakeLibrary(db: db, scanner: scanner),
+      library: (db) => fakeLibrary(
+        db: db,
+        folderAccess: folder,
+        scanner: FakeScanner(shows: [localShow]),
+      ),
     );
-    final item = PodcastEpisode(localShow.podcast, localShow.episodes.single);
-    await app.playback.history.record(
-      item,
-      position: const Duration(minutes: 3),
-    );
-    final scans = scanner.scanned.length;
+    expect(find.textContaining('no more access to Podcasts'), findsOneWidget);
+    expect(find.text('Archive Talk'), findsNothing);
 
+    await tester.tap(find.text('Choose folder'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No more access'), findsOneWidget);
+    await tester.tap(find.byKey(SettingsScreen.folderLine).hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No more access'), findsNothing);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(SetupCard), findsNothing);
+    expect(find.text('Archive Talk'), findsWidgets);
+  });
+
+  testWidgets('the user stops using the folder: no podcasts, no card', (
+    tester,
+  ) async {
+    final folder = FakeFolderAccess();
+    await pumpApp(
+      tester,
+      folderAccess: folder,
+      library: (db) => fakeLibrary(
+        db: db,
+        folderAccess: folder,
+        scanner: FakeScanner(shows: [localShow]),
+      ),
+    );
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Podcasts folder'), 200);
-    expect(find.textContaining(hint), findsOneWidget);
+    final line = find.text('Stop using this folder');
+    await tester.scrollUntilVisible(line, 200);
 
-    await tester.tap(find.text('Podcasts folder'));
+    await tester.tap(line);
     await tester.pumpAndSettle();
-    expect(find.textContaining(hint), findsNothing);
-    expect(find.text('/music/Podcasts'), findsOneWidget);
-    expect(scanner.scanned, hasLength(scans + 1));
-    expect(app.playback.history.progressOf(item), isNotNull);
+    await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+    await tester.pumpAndSettle();
+    expect(folder.released, 0);
+
+    await tester.tap(line);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Stop using'));
+    await tester.pumpAndSettle();
+    expect(folder.released, 1);
+    expect(line, findsNothing);
+    expect(find.text('Not chosen'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(SetupCard), findsNothing);
+    expect(find.text('Archive Talk'), findsNothing);
   });
 
   testWidgets('one list: logo, "Podcasts" and search in the bar', (

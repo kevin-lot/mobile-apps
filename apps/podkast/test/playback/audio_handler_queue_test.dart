@@ -315,6 +315,34 @@ void main() {
       expect(File.fromUri(loaded).readAsStringSync(), 'audio');
     });
 
+    test('the next one is in the podcasts folder: nothing to fetch', () async {
+      final url = Uri.parse('content://folder/document/b.mp3');
+      final handler = PodkastAudioHandler(
+        audioUriFor: (item) => item.episode.guid == anEpisode('b').guid
+            ? url
+            : item.episode.audioUrl,
+        history: f.history,
+        player: f.newPlayer(),
+        preloadBefore: const Duration(hours: 1),
+        preloader: NextPreloader(
+          directory: temp.path,
+          httpClient: MockClient((request) async {
+            fetched.add(request.url);
+            return http.Response('audio', 200);
+          }),
+        ),
+      );
+      addTearDown(handler.dispose);
+      await handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
+      await handler.addToQueue(PodcastEpisode(podcast, anEpisode('b')));
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      expect(fetched, isEmpty);
+
+      f.platform.players.last.complete();
+      await pumpEventQueue();
+      expect(f.platform.players.last.loads.last.$1, '$url');
+    });
+
     test('the next one leaves the queue: its fetch stops', () async {
       final body = StreamController<List<int>>();
       addTearDown(body.close);

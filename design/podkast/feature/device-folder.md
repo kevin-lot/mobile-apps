@@ -9,6 +9,26 @@ podcasts, in the same screens as the online podcasts. `LocalLibrary` and
 
 ## Feature
 
+### Access
+- The user picks the folder in the screen of Android, from the settings or
+  before a first save. This gives the app its access, to read and to write.
+  The app asks for no permission: see
+  [decision 0006](../decision/0006-access-to-the-picked-folder.md).
+- Before this choice there is no folder: no card, and no question.
+- The app has one access only. Another folder takes the place of the one
+  before.
+- Android can take the access back, in the settings of the app. Then the
+  podcasts leave the list, and a card leads to the line of the folder, which
+  blinks. The same folder again gives everything back.
+- "Stop using this folder", in the settings, gives the access back to Android.
+  The podcasts leave the list. The files and the progress stay.
+- `PodcastsFolder.kt` opens, lists, reads and writes the files.
+  `FolderAccess` is its interface in Dart.
+- The rows keep the `file:` address of an episode: it is its identity.
+  `LocalLibrary.playableUrl` gives the address that a player opens.
+- The channel of the folder is in `PodkastApplication`, not in the screen: a
+  headset can start the playback alone.
+
 ### Storage
 - The podcasts of the folder are stored like online feeds: `Podcasts` and
   `Episodes` rows under `file:` feed URLs.
@@ -21,17 +41,21 @@ podcasts, in the same screens as the online podcasts. `LocalLibrary` and
   and the folder of a show when its page opens, if the last scan is 10 seconds
   old or more. The rule is the one of the online feeds (`StoredSource`), with
   another age.
-- Another folder, a new permission and a save to the device scan at once.
+- Another folder and a save to the device scan at once.
 - A scan reads only new or changed files: another size or another
   modification time. A pull on the page of a show reads all its files.
+- A long scan stores what it has after each 20 files. Android can stop the app
+  in the background: the next scan reads only the rest.
+- A file that does not open keeps what the app knew, or its name alone. The
+  next scan reads it again.
 - A scan writes only its date when nothing changed, and the pages do not draw
   again.
 - A file gone from the folder is deleted, with its progress and its place
   in the queue.
 - A missing folder changes nothing: the app reports it, and the rows stay.
-  Causes: a card is removed, or the permission is taken back.
-- Another folder forgets the rows of the old folder, but not their
-  progress. Back to the old folder, the episodes resume where they were.
+  Causes: the folder has another name, or the access is taken back.
+- Another folder forgets the rows of the old folder and takes its episodes out
+  of the queue, but keeps their progress. Back to the old folder, the episodes resume where they were.
 
 ### Layout
 - Each subfolder of the root is one show, nested folders included.
@@ -56,27 +80,16 @@ podcasts, in the same screens as the online podcasts. `LocalLibrary` and
   [save](save-to-device.md) kept in the app, the cover in the tags. Then the
   rules are the same as online: see [Artworks](artworks.md).
 
-### Images of the folder
-- The audio permission does not show the images: Android hides them from a
-  plain path. The app reads them with the access that the user gives when they
-  pick the folder in the settings (Storage Access Framework).
-- `PodcastsFolder.kt` opens the picker, keeps the access after a restart, lists
-  the images and reads them. `FolderAccess` is its interface in Dart.
-- The audio files still use the plain path.
-- There is no access before the first pick: the default folder, an update from
-  an older version, a new install. The line of the folder in the settings then
-  asks to choose it. Without it, the other covers show.
-- The same folder again gives the access and scans. Nothing is forgotten.
-- The app keeps one access only: the one of the last folder.
-- Not used: `READ_MEDIA_IMAGES` and `MANAGE_EXTERNAL_STORAGE`. They open all
-  the photos or all the files.
-
 ## Examples
-- Good: the user removes the SD card. The shows stay, and the app tells
-  that the folder is missing.
+- Good: the user opens the app for the first time. It asks nothing. They choose
+  a folder in the settings, and its podcasts show.
+- Good: the user gives the folder another name. The app tells that it is
+  missing, and the progress stays.
 - Good: the user chooses another folder, then the old folder again. The
   episodes resume at their old progress.
 - Good: the tags of three files have `2025`, `2024-03-10` and `2024`. The list
   shows them in this order, and the first one has the date "2025".
+- Bad: the user gives the access to the folder, and the app then asks for the
+  audio files of the phone.
 - Bad: each return to the app reads all the files again, and the scan
   takes many seconds.

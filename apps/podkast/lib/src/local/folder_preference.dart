@@ -6,14 +6,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// The key of the folder in `shared_preferences`. A restore reads it too.
 const localFolderKey = 'local.folder';
 
-/// `Podcasts/` in Android's shared storage: a standard folder that exists
-/// on every device.
-String defaultPodcastsFolder() => '/storage/emulated/0/Podcasts';
-
-/// Remembers which folder holds the local podcasts.
+/// Remembers which folder holds the local podcasts. None before the user picks
+/// one.
 abstract interface class FolderPreference {
   Future<String?> load();
-  Future<void> save(String path);
+
+  /// Null: no folder any more.
+  Future<void> save(String? path);
 }
 
 class SharedPreferencesFolderPreference implements FolderPreference {
@@ -26,6 +25,7 @@ class SharedPreferencesFolderPreference implements FolderPreference {
   Future<String?> load() => _preferences.getString(localFolderKey);
 
   @override
-  Future<void> save(String path) =>
-      _preferences.setString(localFolderKey, path);
+  Future<void> save(String? path) => path == null
+      ? _preferences.remove(localFolderKey)
+      : _preferences.setString(localFolderKey, path);
 }

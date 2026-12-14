@@ -9,13 +9,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <!-- The "Downloading" notification -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Local podcasts: audio files in shared storage (Podcasts/) -->
-    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
-    <!-- Save a podcast into Podcasts/: the app writes its own audio files
-         there without a permission -->
+    <!-- The podcasts folder needs no permission here: the user gives the
+         access when they pick it (PodcastsFolder) -->
     <application
         android:label="${appLabel}"
-        android:name="${applicationName}"
+        android:name=".PodkastApplication"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true">
         <activity

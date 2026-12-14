@@ -7,7 +7,6 @@ import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/backup.dart';
 import 'package:podkast/src/library/settings.dart';
 import 'package:podkast/src/library/subscriptions.dart';
-import 'package:podkast/src/local/folder_preference.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -150,11 +149,6 @@ void main() {
       final choices = await restoreWith(folder.path);
       expect(choices['local.folder'], folder.path);
       expect(choices['episodes.hidePlayed'], isTrue);
-    });
-
-    test('of the backup, when it is the default folder', () async {
-      final choices = await restoreWith(defaultPodcastsFolder());
-      expect(choices['local.folder'], defaultPodcastsFolder());
     });
 
     test('of this device, when the backup\'s is missing', () async {

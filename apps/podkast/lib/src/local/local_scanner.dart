@@ -1,16 +1,17 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math';
 
 import 'package:audio_metadata_reader/audio_metadata_reader.dart';
 import 'package:crypto/crypto.dart';
-import 'package:flutter/foundation.dart' show debugPrint;
 
 import '../models/episode.dart';
 import '../models/podcast.dart';
 import 'folder_access.dart';
 import 'id3_date.dart';
 import 'mp3_duration.dart';
+import 'opened_file.dart';
 import 'scanned_show.dart';
 
 export 'scanned_show.dart';
@@ -62,102 +63,7 @@ File savedCoverFile(String coversPath, String folderPath) => File(
   '$coversPath/${sha1.convert(utf8.encode(_normalize(folderPath)))}.img',
 );
 
-List<ScannedShow> scanAllSync(
-  String rootPath, {
-  required String artworkCachePath,
-  Map<String, Uri> folderCovers = const {},
-  KnownFiles known = const {},
-  String? savedCoversPath,
-}) {
-  final root = Directory(_normalize(rootPath));
-  if (!root.existsSync()) throw LocalFolderMissing(root.path);
-  final started = DateTime.now();
-
-  ScannedShow scan(Directory dir, {bool isRoot = false}) => scanShowSync(
-    dir,
-    artworkCachePath: artworkCachePath,
-    folderCovers: folderCovers,
-    isRoot: isRoot,
-    known: known,
-    savedCoversPath: savedCoversPath,
-  );
-  final shows = [
-    for (final entity in root.listSync(followLinks: false))
-      if (entity is Directory && !_isHidden(entity)) scan(entity),
-    scan(root, isRoot: true),
-  ].where((show) => show.files.isNotEmpty).toList();
-
-  shows.sort(
-    (a, b) =>
-        a.podcast.title.toLowerCase().compareTo(b.podcast.title.toLowerCase()),
-  );
-  _deleteUnusedCovers(artworkCachePath, shows, before: started);
-  return shows;
-}
-
-/// [folderCovers] has the covers that only [FolderAccess] sees, by folder.
-ScannedShow scanShowSync(
-  Directory directory, {
-  required String artworkCachePath,
-  Map<String, Uri> folderCovers = const {},
-  bool isRoot = false,
-  KnownFiles known = const {},
-  String? savedCoversPath,
-}) {
-  final dir = Directory(_normalize(directory.path));
-  if (!dir.existsSync()) throw LocalFolderMissing(dir.path);
-
-  // The root only holds loose files; its subfolders are shows of their own.
-  final entries = dir.listSync(followLinks: false, recursive: !isRoot);
-  final files = [
-    for (final entity in entries)
-      if (entity is File &&
-          !_isHidden(entity) &&
-          audioMimeTypes.containsKey(_extension(entity.path)))
-        entity,
-  ];
-
-  var read = 0;
-  final scanned = <ScannedFile>[];
-  for (final file in files) {
-    final stat = file.statSync();
-    if (known[file.path] case final before?
-        when before.isCurrent(stat.size, stat.modified)) {
-      scanned.add(before);
-      continue;
-    }
-    read++;
-    scanned.add(_readFile(file, stat, artworkCachePath));
-  }
-  scanned.sort(_newestFirst);
-
-  final podcast = Podcast(
-    artworkUrl:
-        folderCovers[dir.path] ??
-        _folderCover(dir) ??
-        _savedCover(savedCoversPath, dir.path) ??
-        scanned.map((f) => f.episode.imageUrl).nonNulls.firstOrNull,
-    author: _mostCommon(scanned.map((f) => f.artist)),
-    feedUrl: Uri.directory(dir.path),
-    title: isRoot ? looseFilesTitle : _basename(dir.path),
-  );
-  return ScannedShow(files: scanned, filesRead: read, podcast: podcast);
-}
-
 String _basename(String path) => _normalize(path).split('/').last;
-
-/// The cover among the [images] of a folder, by file name.
-Uri? _coverAmong(Map<String, Uri> images) {
-  final byName = {
-    for (final MapEntry(key: name, value: url) in images.entries)
-      if (_imageExtensions.contains(_extension(name)))
-        _withoutExtension(name).toLowerCase(): url,
-  };
-  for (final name in _coverNames) {
-    if (byName[name] case final url?) return url;
-  }
-  return null;
-}
 
 DateTime? _dateOf(RegExpMatch? dated) {
   if (dated == null) return null;
@@ -210,12 +116,7 @@ Duration? _duration(File file, AudioMetadata? tags) {
   };
 }
 
-Uri? _embeddedCover(
-  AudioMetadata? tags,
-  File file,
-  FileStat stat,
-  String cachePath,
-) {
+Uri? _embeddedCover(AudioMetadata? tags, FolderFile file, String cachePath) {
   final pictures = tags?.pictures ?? const <Picture>[];
   if (pictures.isEmpty) return null;
   final picture =
@@ -227,7 +128,7 @@ Uri? _embeddedCover(
   final extension = picture.mimetype.contains('png') ? 'png' : 'jpg';
   // Keyed by file identity, so an edited file gets a fresh cover.
   final key = sha1
-      .convert(utf8.encode('${file.path}|${stat.size}|${stat.modified}'))
+      .convert(utf8.encode('${file.path}|${file.sizeInBytes}|${file.modified}'))
       .toString();
   final cached = File('$cachePath/$key.$extension');
   try {
@@ -247,21 +148,10 @@ String _extension(String path) {
   return dot <= 0 ? '' : name.substring(dot).toLowerCase();
 }
 
-Uri? _folderCover(Directory dir) {
-  final List<FileSystemEntity> entries;
-  try {
-    entries = dir.listSync(followLinks: false);
-  } on FileSystemException {
-    return null;
-  }
-  return _coverAmong({
-    for (final entity in entries)
-      if (entity is File) _basename(entity.path): Uri.file(entity.path),
-  });
-}
+bool _isAudio(FolderFile file) =>
+    !_isHidden(file.path) && audioMimeTypes.containsKey(_extension(file.path));
 
-bool _isHidden(FileSystemEntity entity) =>
-    _basename(entity.path).startsWith('.');
+bool _isHidden(String path) => _basename(path).startsWith('.');
 
 String? _mostCommon(Iterable<String?> values) {
   final counts = <String, int>{};
@@ -291,15 +181,18 @@ String _normalize(String path) =>
     ? path.substring(0, path.length - 1)
     : path;
 
+String _parent(String path) => path.substring(0, path.lastIndexOf('/'));
+
 /// The date of an episode: of the tags, or of the file name ([named]) when the
 /// tags have none, or a year only.
 DateTime? _published(DateTime? tagged, DateTime? named) =>
     tagged == null || isYearOnly(tagged) ? named ?? tagged : tagged;
 
-ScannedFile _readFile(File file, FileStat stat, String artworkCachePath) {
+/// What the tags of [file] say, read from [opened].
+ScannedFile _readFile(FolderFile file, File opened, String artworkCachePath) {
   AudioMetadata? tags;
   try {
-    tags = readMetadata(file, getImage: true);
+    tags = readMetadata(opened, getImage: true);
   } catch (_) {
     // Missing or malformed tags (parsers can throw any error on bad input):
     // the file is still playable, so fall back to its name.
@@ -311,16 +204,16 @@ ScannedFile _readFile(File file, FileStat stat, String artworkCachePath) {
     artist: _nonEmpty(tags?.albumArtist) ?? _nonEmpty(tags?.artist),
     episode: Episode(
       audioUrl: Uri.file(file.path),
-      duration: _duration(file, tags),
+      duration: _duration(opened, tags),
       guid: file.path,
-      imageUrl: _embeddedCover(tags, file, stat, artworkCachePath),
+      imageUrl: _embeddedCover(tags, file, artworkCachePath),
       mimeType: audioMimeTypes[_extension(file.path)],
-      publishedAt: _published(_tagDate(file, tags), _dateOf(dated)),
-      sizeInBytes: stat.size,
+      publishedAt: _published(_tagDate(opened, tags), _dateOf(dated)),
+      sizeInBytes: file.sizeInBytes,
       title: _nonEmpty(tags?.title) ?? dated?.namedGroup('title') ?? name,
     ),
-    modified: stat.modified,
-    sizeInBytes: stat.size,
+    modified: file.modified,
+    sizeInBytes: file.sizeInBytes,
   );
 }
 
@@ -328,6 +221,27 @@ Uri? _savedCover(String? coversPath, String folderPath) {
   if (coversPath == null) return null;
   final file = savedCoverFile(coversPath, folderPath);
   return file.existsSync() ? Uri.file(file.path) : null;
+}
+
+ScannedShow _showOf(
+  String path,
+  List<ScannedFile> files, {
+  required Uri? cover,
+  required int filesRead,
+  required bool isRoot,
+}) {
+  files.sort(_newestFirst);
+  return ScannedShow(
+    files: files,
+    filesRead: filesRead,
+    podcast: Podcast(
+      artworkUrl:
+          cover ?? files.map((f) => f.episode.imageUrl).nonNulls.firstOrNull,
+      author: _mostCommon(files.map((f) => f.artist)),
+      feedUrl: Uri.directory(path),
+      title: isRoot ? looseFilesTitle : _basename(path),
+    ),
+  );
 }
 
 /// The date in the tags. `audio_metadata_reader` gives the year 0 when an MP3
@@ -342,6 +256,20 @@ DateTime? _tagDate(File file, AudioMetadata? tags) {
   };
 }
 
+/// A file that did not open: its name only. The old date makes the next scan
+/// read it.
+ScannedFile _unread(FolderFile file) => ScannedFile(
+  episode: Episode(
+    audioUrl: Uri.file(file.path),
+    guid: file.path,
+    mimeType: audioMimeTypes[_extension(file.path)],
+    sizeInBytes: file.sizeInBytes,
+    title: _withoutExtension(_basename(file.path)),
+  ),
+  modified: DateTime.fromMillisecondsSinceEpoch(0),
+  sizeInBytes: file.sizeInBytes,
+);
+
 String _withoutExtension(String name) {
   final dot = name.lastIndexOf('.');
   return dot <= 0 ? name : name.substring(0, dot);
@@ -352,37 +280,54 @@ String _withoutExtension(String name) {
 class LocalScanner {
   const LocalScanner({
     required this.artworkCachePath,
+    required this._folder,
+    this.batch = 20,
     this.savedCoversPath,
-    this._folder,
   });
 
   /// Where embedded cover images are extracted so they can be displayed.
   final String artworkCachePath;
 
+  /// How many files are read before [scanAll] gives what it has.
+  final int batch;
+
   /// Where covers of saved podcasts are kept when their folder refuses
   /// images (see [savedCoverFile]).
   final String? savedCoversPath;
 
-  /// Null: only the images that a plain path shows.
-  final FolderAccess? _folder;
+  final FolderAccess _folder;
 
-  /// Scans every show under [rootPath], sorted by title. Runs in a background
-  /// isolate, because tag parsing reads files.
+  /// Scans every show under [rootPath], sorted by title. [onPart] has a show
+  /// after each [batch] of new files: Android can stop the app at any time.
   Future<List<ScannedShow>> scanAll(
     String rootPath, {
     KnownFiles known = const {},
+    Future<void> Function(ScannedShow show)? onPart,
   }) async {
-    final (cache, covers) = (artworkCachePath, savedCoversPath);
-    final folderCovers = await _coversOf(rootPath, subfolders: true);
-    return Isolate.run(
-      () => scanAllSync(
-        rootPath,
-        artworkCachePath: cache,
-        folderCovers: folderCovers,
-        known: known,
-        savedCoversPath: covers,
+    final root = _normalize(rootPath);
+    final started = DateTime.now();
+    final files = await _folder.files(root, root, recursive: true);
+    final byShow = <String, List<FolderFile>>{};
+    for (final file in files) {
+      final inside = file.path.substring(root.length + 1).split('/');
+      // The root only holds loose files; its subfolders are shows.
+      if (inside.length > 1 && _isHidden(inside.first)) continue;
+      final show = inside.length == 1 ? root : '$root/${inside.first}';
+      (byShow[show] ??= []).add(file);
+    }
+    final shows = [
+      for (final MapEntry(key: path, value: files) in byShow.entries)
+        if (files.any(_isAudio))
+          await _scan(root, path, files, known: known, onPart: onPart),
+    ];
+    shows.sort(
+      (a, b) => a.podcast.title.toLowerCase().compareTo(
+        b.podcast.title.toLowerCase(),
       ),
     );
+    final cache = artworkCachePath;
+    await Isolate.run(() => _deleteUnusedCovers(cache, shows, before: started));
+    return shows;
   }
 
   /// Scans the single show stored in [showPath] under [rootPath].
@@ -391,42 +336,82 @@ class LocalScanner {
     String showPath, {
     KnownFiles known = const {},
   }) async {
-    final (cache, covers) = (artworkCachePath, savedCoversPath);
-    final folderCovers = await _coversOf(showPath, subfolders: false);
-    return Isolate.run(
-      () => scanShowSync(
-        Directory(showPath),
-        artworkCachePath: cache,
-        folderCovers: folderCovers,
-        isRoot: _normalize(showPath) == _normalize(rootPath),
-        known: known,
-        savedCoversPath: covers,
-      ),
-    );
+    final (root, path) = (_normalize(rootPath), _normalize(showPath));
+    final files = await _folder.files(root, path, recursive: path != root);
+    return _scan(root, path, files, known: known);
   }
 
-  /// The cover of each folder. Here, not in the isolate: it has no channel to
-  /// Android.
-  Future<Map<String, Uri>> _coversOf(
-    String path, {
-    required bool subfolders,
-  }) async {
-    final List<FolderImage> images;
-    try {
-      images =
-          await _folder?.images(_normalize(path), subfolders: subfolders) ??
-          const [];
-    } on Exception catch (e) {
-      debugPrint('Images of $path not read: $e');
-      return const {};
-    }
-    final byFolder = <String, Map<String, Uri>>{};
-    for (final (:folder, :name, :url) in images) {
-      (byFolder[folder] ??= {})[name] = url;
-    }
-    return {
-      for (final MapEntry(key: folder, value: found) in byFolder.entries)
-        folder: ?_coverAmong(found),
+  /// The cover among the images directly in the folder at [path].
+  Uri? _folderCover(String root, String path, List<FolderFile> files) {
+    final images = {
+      for (final file in files)
+        if (_parent(file.path) == path &&
+            _imageExtensions.contains(_extension(file.path)))
+          _withoutExtension(_basename(file.path)).toLowerCase(): file.path,
     };
+    for (final name in _coverNames) {
+      if (images[name] case final image?) return _folder.urlOf(root, image);
+    }
+    return null;
+  }
+
+  /// Reads the tags in another isolate, because it takes time. The files are
+  /// opened here: only this isolate can ask Android.
+  Future<List<ScannedFile?>> _read(String root, List<FolderFile> files) async {
+    final opened = await _folder.open([
+      for (final file in files) _folder.urlOf(root, file.path),
+    ]);
+    final cache = artworkCachePath;
+    return Isolate.run(() {
+      try {
+        return [
+          for (final (i, file) in files.indexed)
+            switch (opened[i]) {
+              final audio? => _readFile(file, audio, cache),
+              null => null,
+            },
+        ];
+      } finally {
+        closeOpened(opened);
+      }
+    });
+  }
+
+  Future<ScannedShow> _scan(
+    String root,
+    String path,
+    List<FolderFile> files, {
+    required KnownFiles known,
+    Future<void> Function(ScannedShow show)? onPart,
+  }) async {
+    final cover =
+        _folderCover(root, path, files) ?? _savedCover(savedCoversPath, path);
+    final scanned = <String, ScannedFile>{};
+    final changed = <FolderFile>[];
+    for (final file in files.where(_isAudio)) {
+      final before = known[file.path];
+      // A changed file keeps its old tags in the parts.
+      if (before != null) scanned[file.path] = before;
+      if (before?.isCurrent(file.sizeInBytes, file.modified) ?? false) continue;
+      changed.add(file);
+    }
+    ScannedShow show() => _showOf(
+      path,
+      [...scanned.values],
+      cover: cover,
+      filesRead: changed.length,
+      isRoot: path == root,
+    );
+
+    for (var start = 0; start < changed.length; start += batch) {
+      final end = min(start + batch, changed.length);
+      final files = changed.sublist(start, end);
+      for (final (i, read) in (await _read(root, files)).indexed) {
+        final path = files[i].path;
+        scanned[path] = read ?? scanned[path] ?? _unread(files[i]);
+      }
+      if (end < changed.length) await onPart?.call(show());
+    }
+    return show();
   }
 }
