@@ -22,6 +22,28 @@ void main() {
     expect(find.textContaining('podcasts.apple.com'), findsOneWidget);
   });
 
+  testWidgets('on its side with a large text, the key card scrolls', (
+    tester,
+  ) async {
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(800, 260);
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    final directory = FakeDirectory()
+      ..trendingError = const PodcastIndexKeyMissing();
+    await pumpApp(tester, directory: directory);
+    await tester.tap(find.byTooltip('Find podcasts'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.text('Enter the key'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Enter the key'));
+    await tester.pumpAndSettle();
+    expect(find.text('API secret'), findsOneWidget);
+  });
+
   for (final (name, error, text) in [
     ('no key', const PodcastIndexKeyMissing(), 'Enter your Podcast Index key'),
     (

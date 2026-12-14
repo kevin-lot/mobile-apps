@@ -110,11 +110,10 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
   );
 
   /// Trending needs the key of the user: the search works without it.
-  Widget _keyCard(String text) => Align(
-    alignment: .topCenter,
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-      child: SetupCard(
+  Widget _keyCard(String text) => ListView(
+    padding: const EdgeInsets.fromLTRB(screenMargin, 8, screenMargin, 8),
+    children: [
+      SetupCard(
         action: 'Enter the key',
         icon: Icons.key,
         onAction: () =>
@@ -122,7 +121,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                 .show(context),
         text: text,
       ),
-    ),
+    ],
   );
 
   Widget _list(String title, List<Podcast> podcasts) => ListView.builder(

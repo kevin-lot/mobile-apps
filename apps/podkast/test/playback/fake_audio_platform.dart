@@ -18,6 +18,9 @@ class FakeAudioPlayerPlatform extends AudioPlayerPlatform {
 
   final Duration duration;
 
+  /// When set, a load waits until it completes, as for a streamed episode.
+  Completer<void>? loadGate;
+
   /// When set, a seek buffers until it completes, as for a streamed episode.
   Completer<void>? seekGate;
 
@@ -62,6 +65,10 @@ class FakeAudioPlayerPlatform extends AudioPlayerPlatform {
     loads.add((source.uri, request.initialPosition));
     loadHeaders.add(source.headers);
     _position = request.initialPosition ?? Duration.zero;
+    if (loadGate case final gate?) {
+      _emit(ProcessingStateMessage.loading);
+      await gate.future;
+    }
     _emit(ProcessingStateMessage.ready);
     return LoadResponse(duration: duration);
   }

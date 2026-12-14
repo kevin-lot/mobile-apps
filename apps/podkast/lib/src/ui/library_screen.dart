@@ -5,6 +5,7 @@ library;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/layout.dart';
 import 'package:shared_ui/setup_card.dart';
 
 import '../data/rss_feed.dart';
@@ -100,7 +101,12 @@ class LibraryScreen extends ConsumerWidget {
       children: [
         if (_folderCard(context, ref, folder) case final card?)
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            padding: const EdgeInsets.fromLTRB(
+              screenMargin,
+              8,
+              screenMargin,
+              0,
+            ),
             child: card,
           ),
         Expanded(

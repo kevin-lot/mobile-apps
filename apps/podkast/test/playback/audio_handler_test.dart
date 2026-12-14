@@ -76,6 +76,27 @@ void main() {
     expect(f.handler.status.value.isLoading, isTrue);
   });
 
+  test('a skip to the end does not hide the load of the next one', () async {
+    await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
+    final next = PodcastEpisode(podcast, anEpisode('b'));
+    await f.handler.addToQueue(next);
+
+    // As on Android: the player ends, and the seek stays open.
+    f.platform.player.seekGate = Completer<void>();
+    final load = f.platform.player.loadGate = Completer<void>();
+    unawaited(f.handler.seek(const Duration(minutes: 30)));
+    await pumpEventQueue();
+    f.platform.player.complete();
+    await pumpEventQueue();
+    expect(f.handler.nowPlaying.value, next);
+    expect(f.handler.status.value.isLoading, isTrue);
+
+    load.complete();
+    await pumpEventQueue();
+    expect(f.handler.status.value.phase, PlayerPhase.ready);
+    expect(f.handler.status.value.seeking, isFalse);
+  });
+
   test('saves the position on pause and seek', () async {
     final episode = anEpisode('a');
     await f.handler.playEpisode(PodcastEpisode(podcast, episode));

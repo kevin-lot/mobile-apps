@@ -23,6 +23,8 @@ the screen off or locked. `PodkastAudioHandler` does this.
 - The status then has `seeking`, and `isLoading` is false: the play/pause
   button stays and works. A spinner would blink at each skip.
 - The system still gets "buffering", so its position does not go on.
+- A skip to the end: Android never finishes this seek. The next episode forgets
+  it, and its load shows the spinner.
 - A load of an episode, or a wait for data with no seek, shows the spinner.
 
 ### End of an episode

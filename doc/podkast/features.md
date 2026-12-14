@@ -45,10 +45,10 @@ What the podcast app does, screen by screen.
   first. They go on with the screen off: a "Downloading" notification shows
   while they run.
 - The queue ("Up next"): play next, reorder by drag, remove with the button or
-  with a swipe of the row to the left or to the right. When an episode ends, the next one starts, also with the screen off. In the last 10
-  minutes of an episode, the next one is fetched (unless downloaded): it
-  starts without the network. Only the playing and the next episode are
-  kept in the app's cache.
+  with a swipe of the row to the left or to the right. When an episode ends,
+  the next one starts, also with the screen off. In the last 10 minutes of an
+  episode, the next one is fetched (unless downloaded): it starts without the
+  network. Only the playing and the next episode are kept in the app's cache.
 
 ## Player
 

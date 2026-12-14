@@ -69,13 +69,13 @@ for the one of the next 48 hours,
   rain.
 - The key goes in a header of the request, never in its address.
 - Without the key of the API portal, the maps of +24 h and +48 h show the
-  base only, and under it: "Enter the Météo-France API key to see the rain on the map",
-  in a card with a button to the form of the key.
+  base only, and under it: "Enter the Météo-France API key to see the rain on
+  the map", in a card with a button to the form of the key.
 - The map of Now needs only the key of Rainbow, as its graph.
 - When Météo-France refuses the key (401 or 403), for example after its end
   date, these two maps show the base only, and under it:
-  "Météo-France refused the API key for AROME", in the same card. The app asks again at each new reading of the
-  forecast.
+  "Météo-France refused the API key for AROME", in the same card. The app asks
+  again at each new reading of the forecast.
 - The image of AROME stays 1 hour on the disk, also with a new key. A reading
   after it loads a new one.
   For Now, a new reading loads only the tiles that new data changes, and the
