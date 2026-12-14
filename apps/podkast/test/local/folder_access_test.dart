@@ -52,6 +52,14 @@ void main() {
     );
   });
 
+  test('the storage of another user of the phone', () {
+    const root = '/storage/emulated/10/Podcasts';
+    expect(
+      access.urlOf(root, '$root/a.mp3'),
+      access.urlOf(_root, '$_root/a.mp3'),
+    );
+  });
+
   test('the files of the folder', () async {
     answer(
       'podkast/folder',

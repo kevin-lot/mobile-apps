@@ -2,6 +2,7 @@ package me.kevinlot.podkast
 
 import android.content.ContentResolver
 import android.content.Intent
+import android.database.Cursor
 import android.net.Uri
 import android.os.Environment
 import android.provider.DocumentsContract
@@ -70,6 +71,9 @@ class PodcastsFolder(private val resolver: ContentResolver) {
             -1
         } catch (_: IllegalArgumentException) {
             -1
+        } catch (_: SecurityException) {
+            // The access was taken back.
+            -1
         }
     }
 
@@ -77,7 +81,7 @@ class PodcastsFolder(private val resolver: ContentResolver) {
     fun read(image: Uri, known: String?): Map<String, Any?> {
         val columns = arrayOf(Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED)
         val version = resolver.query(image, columns, null, null, null)?.use {
-            if (it.moveToFirst()) "${it.getLong(0)}-${it.getLong(1)}" else null
+            it.takeIf(Cursor::moveToFirst)?.run { "${getLong(0)}-${getLong(1)}" }
         } ?: throw FileNotFoundException("No image at $image")
         if (version == known) return mapOf("version" to version)
         val bytes = resolver.openInputStream(image)?.use { it.readBytes() }
@@ -95,12 +99,12 @@ class PodcastsFolder(private val resolver: ContentResolver) {
         if (children(tree, folder).any { it.name.equals(name, ignoreCase = true) }) {
             throw IOException("$name is there already")
         }
-        val copy = create(document(tree, folder), typeOf(part), part)
+        var copy = create(document(tree, folder), typeOf(part), part)
         try {
             val output = resolver.openOutputStream(copy, "wt") ?: throw IOException("$part does not open")
             output.use { to -> source.inputStream().use { it.copyTo(to, COPY_BUFFER) } }
-            val saved = DocumentsContract.renameDocument(resolver, copy, name) ?: throw IOException("$name refused")
-            check(nameOf(saved) == name) { "$name was saved as ${nameOf(saved)}" }
+            copy = DocumentsContract.renameDocument(resolver, copy, name) ?: throw IOException("$name refused")
+            check(nameOf(copy) == name) { "$name was saved as ${nameOf(copy)}" }
         } catch (e: Exception) {
             deleteQuietly(copy)
             throw e
@@ -136,7 +140,7 @@ class PodcastsFolder(private val resolver: ContentResolver) {
         try {
             delete(file)
         } catch (_: Exception) {
-            // The next save deletes it: PodcastArchive.deleteParts.
+            // The next save deletes it: PodcastArchive.
         }
     }
 
@@ -170,9 +174,10 @@ class PodcastsFolder(private val resolver: ContentResolver) {
     private fun releaseAllBut(kept: Uri?) {
         for (access in resolver.persistedUriPermissions) {
             if (access.uri == kept) continue
-            val read = if (access.isReadPermission) Intent.FLAG_GRANT_READ_URI_PERMISSION else 0
-            val write = if (access.isWritePermission) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else 0
-            resolver.releasePersistableUriPermission(access.uri, read or write)
+            var flags = 0
+            if (access.isReadPermission) flags = flags or Intent.FLAG_GRANT_READ_URI_PERMISSION
+            if (access.isWritePermission) flags = flags or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            resolver.releasePersistableUriPermission(access.uri, flags)
         }
     }
 

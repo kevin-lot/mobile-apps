@@ -140,8 +140,7 @@ search and for Trending.
 
 The save button, right of Subscribe on a podcast page, copies every
 episode into the podcasts folder, as `<podcast>/<yyyy-mm-dd> - <title>.<ext>`.
-The cover goes with them, or stays in the app when the folder refuses images,
-as `Podcasts/` does. Use it when a podcast is over, to keep it if its server
+The cover goes with them, or stays in the app when the folder refuses it. Use it when a podcast is over, to keep it if its server
 goes away. Before the
 save, the dialog shows the size and warns when the phone has too little
 free space. During the save, the save button becomes Stop, in a ring that

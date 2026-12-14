@@ -145,6 +145,26 @@ void main() {
     expect(await library.watch(localShow.podcast).first, isNull);
   });
 
+  test('stopped while Android answers, the access stays unknown', () async {
+    final gate = Completer<void>();
+    final access = FakeFolderAccess();
+    final library = fakeLibrary(
+      db: db,
+      folderAccess: access,
+      scanner: FakeScanner(shows: [localShow]),
+    );
+    await library.init();
+    access.asking = gate.future;
+    final rescan = library.rescan();
+    await pumpEventQueue();
+    await library.stopUsingFolder();
+    gate.complete();
+    await rescan;
+
+    expect(library.access, LocalAccess.unknown);
+    expect(library.shows, isNull);
+  });
+
   test('a long scan keeps what it read before its end', () async {
     final scanner = FakeScanner(shows: [localShow])..part = localShow;
     final gate = Completer<void>();

@@ -62,7 +62,9 @@ class AndroidFolderAccess implements FolderAccess {
 
   static const _files = MethodChannel('podkast/folder');
   static const _picker = MethodChannel('podkast/folder_picker');
-  static const _storage = '/storage/emulated/0/';
+
+  /// The storage of the user: the first one is 0, a work profile is another.
+  static final _storage = RegExp(r'^/storage/emulated/\d+/');
 
   static String _idOf(String path) => Uri.encodeComponent(
     'primary:${path.replaceFirst(_storage, '').replaceFirst(RegExp(r'/+$'), '')}',
@@ -115,10 +117,9 @@ class AndroidFolderAccess implements FolderAccess {
     });
     return [
       for (final (i, descriptor) in opened!.indexed)
-        if (descriptor < 0)
-          null
-        else
-          OpenedFile('${urls[i]}', descriptor: descriptor),
+        descriptor < 0
+            ? null
+            : OpenedFile('${urls[i]}', descriptor: descriptor),
     ];
   }
 
@@ -126,7 +127,7 @@ class AndroidFolderAccess implements FolderAccess {
   Future<String?> pick({String? initialDirectory}) =>
       _picker.invokeMethod<String>('pick', {
         // A standard folder that exists on every phone.
-        'current': initialDirectory ?? '${_storage}Podcasts',
+        'current': initialDirectory ?? '/storage/emulated/0/Podcasts',
       });
 
   @override

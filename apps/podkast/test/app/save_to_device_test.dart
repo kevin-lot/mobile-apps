@@ -117,6 +117,20 @@ void main() {
     expect(Directory('${root.path}/$folder').listSync(), hasLength(2));
   });
 
+  testWidgets('the folder was renamed: it asks again, and downloads nothing', (
+    tester,
+  ) async {
+    final folder = MemoryFolderPreference('${root.path}/Renamed');
+    await pumpApp(
+      tester,
+      library: (db) => fakeLibrary(db: db, folder: folder),
+    );
+    await openDartWeekly(tester);
+    await tester.tap(find.byTooltip('Save to phone'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextButton, 'Choose folder'), findsOneWidget);
+  });
+
   testWidgets('cancelled: nothing saved', (tester) async {
     await openSaveDialog(tester);
     await tester.tap(find.widgetWithText(TextButton, 'Cancel'));

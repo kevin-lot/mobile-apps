@@ -5,7 +5,6 @@ import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../local/local_library.dart';
 import '../providers/services.dart';
 import 'messages.dart';
 
@@ -24,13 +23,15 @@ Future<String?> pickPodcastsFolder(BuildContext context, WidgetRef ref) async {
   }
 }
 
-/// The podcasts folder, that the user picks first when the app has none.
+/// The podcasts folder, that the user picks first when the app has none, or
+/// cannot open it any more.
 Future<String?> podcastsFolderOrPick(
   BuildContext context,
   WidgetRef ref,
 ) async {
   final library = ref.read(localLibraryProvider);
-  if (library.access == LocalAccess.granted) return library.folder;
+  if (await library.canUseFolder()) return library.folder;
+  if (!context.mounted) return null;
   final go = await showDialog<bool>(
     builder: (context) => AlertDialog(
       actions: [

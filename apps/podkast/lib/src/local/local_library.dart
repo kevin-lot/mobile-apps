@@ -94,6 +94,19 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   /// The stored shows, `null` before the first scan of the folder.
   List<PodcastFeed>? get shows => _shows;
 
+  /// Whether a save can write in the folder: asked now, because the last scan
+  /// can be old.
+  Future<bool> canUseFolder() async {
+    final folder = _folder;
+    if (folder == null) return false;
+    try {
+      await _folderAccess.files(folder, folder, recursive: false);
+      return true;
+    } on LocalFolderMissing {
+      return false;
+    }
+  }
+
   /// Scans the folder at [path], that the user just picked. The same folder
   /// again only gives its access back: nothing is forgotten.
   Future<void> changeFolder(String path) async {
@@ -113,7 +126,7 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     await loadFolder();
     final folder = _folder;
     if (folder == null) return notifyListeners();
-    if (await _checkAccess(folder)) _shows = await _rows.storedShows(folder);
+    if (await _checkAccess(folder)) await _showStored(folder);
     notifyListeners();
     await rescan();
   }
@@ -191,7 +204,9 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
 
   Future<bool> _checkAccess(String folder) async {
     final hasAccess = await _folderAccess.hasAccess(folder);
-    _access = hasAccess ? LocalAccess.granted : LocalAccess.lost;
+    if (folder == _folder) {
+      _access = hasAccess ? LocalAccess.granted : LocalAccess.lost;
+    }
     return hasAccess;
   }
 
@@ -285,9 +300,10 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
       });
       await _forgetGone(found: shows, inFeed: inFolder, known: known);
       await _noteRead(shows);
+      if (folder != _folder) return;
       _scannedAt = now();
-      _shows = await _rows.storedShows(folder);
       _folderMissing = false;
+      await _showStored(folder);
     } on LocalFolderMissing {
       // The folder was renamed, or the access taken back, not a deletion:
       // keep the rows and the history.
@@ -320,6 +336,7 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     } on LocalFolderMissing catch (e) {
       throw FeedException('Folder not found: ${e.path}');
     }
+    if (folder != _folder) return;
     // The scanner names the show from the folder: same URL, normalized.
     final stored = show.podcast.feedUrl.toString();
     final changed = await _db.transaction(() => _rows.store(show));
@@ -330,7 +347,7 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
       inFeed: (feed) => feed == stored,
       known: known,
     );
-    _shows = await _rows.storedShows(folder);
+    await _showStored(folder);
     notifyListeners();
   }
 
@@ -341,12 +358,18 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     }
   }
 
+  /// Nothing when the user left [folder] during the read.
+  Future<void> _showStored(String folder) async {
+    final shows = await _rows.storedShows(folder);
+    if (folder == _folder) _shows = shows;
+  }
+
   /// Keeps what a long scan read so far: the next one reads only the rest, and
   /// the list shows it.
   Future<void> _storePart(String folder, ScannedShow show) async {
     if (folder != _folder) return;
     await _db.transaction(() => _rows.store(show));
-    _shows = await _rows.storedShows(folder);
+    await _showStored(folder);
     notifyListeners();
   }
 }

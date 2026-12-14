@@ -57,8 +57,8 @@ int compareNatural(String a, String b) {
   return ca.length.compareTo(cb.length);
 }
 
-/// Where the cover of a saved podcast is kept: Android's `Podcasts/` takes
-/// only audio. One file for each folder, under [coversPath].
+/// Where the cover of a saved podcast is kept when its folder refuses images.
+/// One file for each folder, under [coversPath].
 File savedCoverFile(String coversPath, String folderPath) => File(
   '$coversPath/${sha1.convert(utf8.encode(_normalize(folderPath)))}.img',
 );
@@ -223,6 +223,13 @@ Uri? _savedCover(String? coversPath, String folderPath) {
   return file.existsSync() ? Uri.file(file.path) : null;
 }
 
+/// The folder of the show that has [file]. The root only holds loose files; its
+/// subfolders are shows.
+String _showPathOf(String root, String file) {
+  final inside = file.substring(root.length + 1).split('/');
+  return inside.length == 1 ? root : '$root/${inside.first}';
+}
+
 ScannedShow _showOf(
   String path,
   List<ScannedFile> files, {
@@ -310,10 +317,8 @@ class LocalScanner {
     final byShow = <String, List<FolderFile>>{};
     for (final file in files) {
       final inside = file.path.substring(root.length + 1).split('/');
-      // The root only holds loose files; its subfolders are shows.
       if (inside.length > 1 && _isHidden(inside.first)) continue;
-      final show = inside.length == 1 ? root : '$root/${inside.first}';
-      (byShow[show] ??= []).add(file);
+      (byShow[_showPathOf(root, file.path)] ??= []).add(file);
     }
     final shows = [
       for (final MapEntry(key: path, value: files) in byShow.entries)
@@ -395,9 +400,17 @@ class LocalScanner {
       if (before?.isCurrent(file.sizeInBytes, file.modified) ?? false) continue;
       changed.add(file);
     }
-    ScannedShow show() => _showOf(
+    // The parts keep them: only the end of the scan tells that they are gone.
+    final present = {for (final file in files) file.path};
+    final gone = [
+      for (final file in known.values)
+        if (_showPathOf(root, file.path) == path &&
+            !present.contains(file.path))
+          file,
+    ];
+    ScannedShow show({List<ScannedFile> and = const []}) => _showOf(
       path,
-      [...scanned.values],
+      [...scanned.values, ...and],
       cover: cover,
       filesRead: changed.length,
       isRoot: path == root,
@@ -410,7 +423,7 @@ class LocalScanner {
         final path = files[i].path;
         scanned[path] = read ?? scanned[path] ?? _unread(files[i]);
       }
-      if (end < changed.length) await onPart?.call(show());
+      if (end < changed.length) await onPart?.call(show(and: gone));
     }
     return show();
   }

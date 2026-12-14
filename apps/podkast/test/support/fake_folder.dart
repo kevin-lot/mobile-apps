@@ -20,6 +20,9 @@ class FakeFolderAccess implements FolderAccess {
   /// Files that Android lists but does not open, or does not write.
   bool Function(String path) refuses = (_) => false;
 
+  /// What [hasAccess] waits for.
+  Future<void>? asking;
+
   var released = 0;
 
   bool granted;
@@ -63,14 +66,16 @@ class FakeFolderAccess implements FolderAccess {
   }
 
   @override
-  Future<bool> hasAccess(String folder) async => granted;
+  Future<bool> hasAccess(String folder) async {
+    await asking;
+    return granted;
+  }
 
   @override
   Future<List<File?>> open(List<Uri> urls) async {
     opened.add(urls);
     return [
-      for (final url in urls)
-        if (refuses(_pathOf(url))) null else File(_pathOf(url)),
+      for (final url in urls) refuses(_pathOf(url)) ? null : File(_pathOf(url)),
     ];
   }
 

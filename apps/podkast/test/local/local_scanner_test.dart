@@ -219,6 +219,27 @@ void main() {
     expect(show.episodes, hasLength(5));
   });
 
+  test('a gone file stays in the parts, until the end of the scan', () async {
+    put(_untagged, 'Show/gone.mp3');
+    final old = await scanShow('Show');
+    File('$root/Show/gone.mp3').deleteSync();
+    for (var i = 1; i <= 3; i++) {
+      put(_untagged, 'Show/ep$i.mp3');
+    }
+
+    List<String> titles(ScannedShow show) => [
+      for (final episode in show.episodes) episode.title,
+    ];
+    final parts = <List<String>>[];
+    final [show] = await scanner(batch: 2).scanAll(
+      root,
+      known: {for (final file in old.files) file.path: file},
+      onPart: (part) async => parts.add(titles(part)),
+    );
+    expect(parts.single, contains('gone'));
+    expect(titles(show), isNot(contains('gone')));
+  });
+
   test('a file that does not open: its name, then read again', () async {
     put(_tagged, 'Show/ep.mp3');
     folder.refuses = (path) => path.endsWith('ep.mp3');

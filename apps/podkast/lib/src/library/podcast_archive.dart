@@ -211,7 +211,7 @@ class PodcastArchive extends ChangeNotifier {
   };
 
   /// The hidden file of a copy: a short name, one for each source. The same
-  /// extension, because Android's Podcasts/ refuses some files.
+  /// extension, because Android adds one to a name that has another type.
   static String _partFor(File source, String path) =>
       '.${_hash('${source.path}\n$path').substring(0, 16)}'
       '.part${_extensionOf(path)}';
