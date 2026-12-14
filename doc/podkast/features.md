@@ -134,8 +134,8 @@ What the podcast app does, screen by screen.
   each podcast.
 
 When the key is missing, or the folder or its access is gone, a card opens
-the settings, and the line to set blinks. The card of the key is in Find podcasts only: the key is for the
-search and for Trending.
+the settings, and the line to set blinks. The card of the key is in Find
+podcasts only: the key is for the search and for Trending.
 
 ## Save to phone
 
