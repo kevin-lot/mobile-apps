@@ -104,6 +104,7 @@ Future<void> main() async {
       downloads.localFileFor(item) ??
       library.playableUrl(item.episode.audioUrl);
   playback = await initPlayback(
+    artworkFile: artworks.fileOf,
     audioUriFor: audioUriFor,
     history: history,
     // The next queued episode, fetched before its turn.

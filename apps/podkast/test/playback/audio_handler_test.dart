@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/data/podcast_index_client.dart';
+import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/audio_handler.dart';
 import 'package:podkast/src/playback/audio_player.dart';
@@ -24,6 +25,57 @@ void main() {
     expect(f.handler.nowPlaying.value?.episode, episode);
     expect(f.handler.status.value.playing, isTrue);
     expect(f.handler.status.value.duration, const Duration(minutes: 30));
+  });
+
+  group('an image of the podcasts folder', () {
+    final ofFolder = Podcast(
+      artworkUrl: Uri.parse('content://folder/cover.jpg'),
+      feedUrl: Uri.parse('file:///music/Show'),
+      title: 'Show',
+    );
+
+    PodkastAudioHandler handlerWith(ArtworkFile artworkFile) {
+      final handler = PodkastAudioHandler(
+        artworkFile: artworkFile,
+        history: f.history,
+        player: f.newPlayer(),
+      );
+      addTearDown(handler.dispose);
+      return handler;
+    }
+
+    test('the system gets the copy of the app', () async {
+      final handler = handlerWith((_) async => '/copies/a.image');
+      await handler.playEpisode(PodcastEpisode(ofFolder, anEpisode('a')));
+      await pumpEventQueue();
+
+      final item = handler.mediaItem.value;
+      expect(item?.artUri, isNull);
+      expect(item?.extras?['artCacheFile'], '/copies/a.image');
+      // The duration, known from the player, stays.
+      expect(item?.duration, const Duration(minutes: 30));
+    });
+
+    test('a late copy does not go on the next episode', () async {
+      final copy = Completer<String?>();
+      final handler = handlerWith((_) => copy.future);
+      await handler.playEpisode(PodcastEpisode(ofFolder, anEpisode('a')));
+      await handler.playEpisode(PodcastEpisode(podcast, anEpisode('b')));
+      copy.complete('/copies/a.image');
+      await pumpEventQueue();
+
+      final item = handler.mediaItem.value;
+      expect(item?.title, 'Episode b');
+      expect(item?.extras, {'guid': 'b'});
+    });
+
+    test('no copy: the episode plays without an image', () async {
+      final handler = handlerWith((_) async => null);
+      await handler.playEpisode(PodcastEpisode(ofFolder, anEpisode('a')));
+      await pumpEventQueue();
+      expect(handler.status.value.playing, isTrue);
+      expect(handler.mediaItem.value?.extras, {'guid': 'a'});
+    });
   });
 
   test('sends the User-Agent natively, without the local proxy', () async {

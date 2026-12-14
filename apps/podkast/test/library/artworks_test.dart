@@ -167,6 +167,23 @@ void main() {
         expect(await images.load(url), [1, 2]);
       });
 
+      test('the file of the copy: made, then checked when old', () async {
+        final (:url, :maxAge, :put, remove: _) = source();
+        final images = artworks();
+        expect(await images.fileOf(url), isNull);
+
+        put([1]);
+        final file = await images.fileOf(url);
+        expect(File(file!).readAsBytesSync(), [1]);
+
+        put([1, 2]);
+        now = now.add(maxAge);
+        final newer = await images.fileOf(url);
+        expect(File(newer!).readAsBytesSync(), [1, 2]);
+        // `audio_service` keeps the image of a path.
+        expect(newer, isNot(file));
+      });
+
       test('the same image: nothing changes', () async {
         final (:url, :maxAge, :put, remove: _) = source();
         final images = artworks();

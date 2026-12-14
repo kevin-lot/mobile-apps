@@ -23,6 +23,9 @@ import 'queue_store.dart';
 import 'remote_volume.dart';
 import 'sleep_timer_control.dart';
 
+/// The file of the app's copy of an image. Null when it does not open.
+typedef ArtworkFile = Future<String?> Function(Uri artwork);
+
 /// Where to play an episode from: a downloaded file, or its URL.
 typedef AudioUriResolver = Uri Function(PodcastEpisode item);
 
@@ -30,6 +33,7 @@ typedef AudioUriResolver = Uri Function(PodcastEpisode item);
 Future<PodkastAudioHandler> initPlayback({
   required ListeningHistory history,
   required PodcastSoundStore sounds,
+  ArtworkFile? artworkFile,
   AudioUriResolver? audioUriFor,
   NextPreloader? preloader,
   QueueStore? queueStore,
@@ -42,6 +46,7 @@ Future<PodkastAudioHandler> initPlayback({
       // Android's loudness enhancer, on the player's audio session.
       final boost = AndroidLoudnessBoost();
       return PodkastAudioHandler(
+        artworkFile: artworkFile,
         audioUriFor: audioUriFor,
         boost: boost,
         history: history,
@@ -85,6 +90,7 @@ class PodkastAudioHandler extends BaseAudioHandler
     QueueStore? queueStore,
     PodcastSoundStore? sounds,
     this.stopAfterPause = const Duration(minutes: 15),
+    this._artworkFile,
     this._preloader,
   }) : sounds = sounds ?? PodcastSoundStore(MemorySettings()),
        _boost = boost ?? const NoLoudnessBoost(),
@@ -142,6 +148,7 @@ class PodkastAudioHandler extends BaseAudioHandler
   /// expects. The episode stays in the mini player.
   final Duration stopAfterPause;
 
+  final ArtworkFile? _artworkFile;
   final AudioUriResolver _audioUriFor;
   final LoudnessBoost _boost;
   Timer? _pauseTimer;
@@ -351,6 +358,7 @@ class PodkastAudioHandler extends BaseAudioHandler
       speed: sounds.of(podcast.feedUrl).speed,
     );
     mediaItem.add(item);
+    unawaited(_addFolderArtwork(next));
 
     final uri = _uriOf(next);
     try {
@@ -371,6 +379,18 @@ class PodkastAudioHandler extends BaseAudioHandler
     }
     await play();
     await recordStart(next, position: resumeAt ?? Duration.zero);
+  }
+
+  /// Gives the system the image of [shown] when it is in the podcasts folder.
+  /// The play does not wait for it.
+  Future<void> _addFolderArtwork(PodcastEpisode shown) async {
+    final artwork = shown.artworkUrl;
+    if (artwork == null || !isOfFolder(artwork)) return;
+    final path = await _artworkFile?.call(artwork);
+    final item = mediaItem.value;
+    // Another episode can be in the player since.
+    if (path == null || item == null || _nowPlaying.value != shown) return;
+    mediaItem.add(withArtworkFile(item, path));
   }
 
   /// [podcast]'s speed and boost, on the player.
@@ -575,6 +595,7 @@ class PodkastAudioHandler extends BaseAudioHandler
       speed: sounds.of(podcast.feedUrl).speed,
     );
     mediaItem.add(mediaItemFor(current));
+    unawaited(_addFolderArtwork(current));
     // Its own speed and boost, shown before it's loaded.
     unawaited(_applySound(podcast));
   }
