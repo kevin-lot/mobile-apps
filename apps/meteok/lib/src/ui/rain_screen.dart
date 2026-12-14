@@ -20,7 +20,6 @@ import '../sun.dart';
 import 'app_logo.dart';
 import 'day_view.dart';
 import 'headline_icon.dart';
-import 'key_forms.dart';
 import 'rain_icons.dart';
 import 'rain_map.dart';
 import 'rain_parts.dart';
@@ -296,8 +295,9 @@ class _RainScreenState extends ConsumerState<RainScreen> {
         SetupCard(
           action: 'Enter the key',
           icon: Icons.key,
-          onAction: () =>
-              rainbowKeyForm(ref.read(rainbowKeyStoreProvider)).show(context),
+          onAction: () => Navigator.of(
+            context,
+          ).push(SettingsScreen.route(target: SettingsScreen.rainbowKeyLine)),
           text: problem(keyProblem),
         ),
       if (error != null && !needsUser(error))

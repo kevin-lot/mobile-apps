@@ -15,7 +15,6 @@ import '../../models/podcast.dart';
 import '../../providers/services.dart';
 import '../../providers/state.dart';
 import '../formatting.dart';
-import '../library_screen.dart' show folderName;
 import '../messages.dart';
 import '../progress_play_button.dart';
 

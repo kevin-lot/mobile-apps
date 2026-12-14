@@ -6,6 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/data/podcast_index_client.dart';
 import 'package:podkast/src/library/podcast_index_key.dart';
+import 'package:podkast/src/ui/settings_screen.dart';
+import 'package:shared_ui/settings.dart';
+import 'package:shared_ui/setup_card.dart';
 
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
@@ -20,6 +23,10 @@ void main() {
     expect(find.text('Sources'), findsOneWidget);
     expect(find.textContaining('podcastindex.org'), findsOneWidget);
     expect(find.textContaining('podcasts.apple.com'), findsOneWidget);
+    // At the end, with only the version under them, as in Meteok.
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+    expect(top('Sources'), greaterThan(top('Podcasts folder')));
+    expect(top('Sources'), lessThan(top('Podkast Dev dev')));
   });
 
   testWidgets('on its side with a large text, the key card scrolls', (
@@ -41,7 +48,35 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Enter the key'));
     await tester.pumpAndSettle();
-    expect(find.text('API secret'), findsOneWidget);
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a Trending list from before does not hide the card', (
+    tester,
+  ) async {
+    final store = PodcastIndexKeyStore(MemorySecretStorage());
+    await store.save(apiKey: 'KEY', apiSecret: 'secret');
+    await pumpApp(tester, podcastIndexKey: store);
+    await tester.tap(find.byTooltip('Find podcasts'));
+    await tester.pumpAndSettle();
+    expect(find.text('Trending Show'), findsOneWidget);
+    expect(find.byType(SetupCard), findsNothing);
+
+    await store.clear();
+    await tester.pumpAndSettle();
+    expect(find.text('Trending Show'), findsOneWidget);
+    expect(find.byType(SetupCard), findsOneWidget);
+
+    // Above the results of a search too, but not on the first page.
+    await tester.enterText(find.byType(TextField), 'dart');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('Results'), findsOneWidget);
+    expect(find.byType(SetupCard), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(SetupCard), findsNothing);
   });
 
   for (final (name, error, text) in [
@@ -53,10 +88,13 @@ void main() {
     ),
   ]) {
     testWidgets(
-      '$name: a card in Trending opens the form, then Trending shows',
+      '$name: a card opens the line of the settings, then Trending shows',
       (tester) async {
         final store = PodcastIndexKeyStore(MemorySecretStorage());
         final directory = FakeDirectory()..trendingError = error;
+        if (error is! PodcastIndexKeyMissing) {
+          await store.save(apiKey: 'OLD', apiSecret: 'old');
+        }
         await pumpApp(tester, directory: directory, podcastIndexKey: store);
         await tester.tap(find.byTooltip('Find podcasts'));
         await tester.pumpAndSettle();
@@ -64,6 +102,13 @@ void main() {
         expect(find.text('Retry'), findsNothing);
 
         await tester.tap(find.text('Enter the key'));
+        await tester.pumpAndSettle();
+        expect(find.text('API secret'), findsNothing);
+        expect(
+          tester.widget<SettingsPage>(find.byType(SettingsPage)).target,
+          SettingsScreen.podcastIndexKeyLine,
+        );
+        await tester.tap(find.byKey(SettingsScreen.podcastIndexKeyLine));
         await tester.pumpAndSettle();
         await tester.enterText(
           find.widgetWithText(TextField, 'API key'),
@@ -76,6 +121,8 @@ void main() {
         await tester.pump();
         directory.trendingError = null;
         await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+        await tester.pageBack();
         await tester.pumpAndSettle();
         expect(find.text('Trending Show'), findsOneWidget);
         expect(find.textContaining(text), findsNothing);

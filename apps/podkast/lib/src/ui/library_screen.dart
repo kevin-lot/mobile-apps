@@ -2,7 +2,6 @@
 /// device. See [LibraryScreen].
 library;
 
-import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/layout.dart';
@@ -14,32 +13,9 @@ import '../models/podcast.dart';
 import '../providers/services.dart';
 import '../providers/state.dart';
 import 'app_logo.dart';
-import 'messages.dart';
 import 'podcast/podcast_screen.dart';
 import 'podcast_grid.dart';
-
-/// Lets the user pick the podcasts folder, then rescans it. Shared by the
-/// settings and the "Folder not found" card.
-Future<void> chooseFolder(BuildContext context, WidgetRef ref) async {
-  final library = ref.read(localLibraryProvider);
-  final pick = ref.read(folderPickerProvider);
-  final messenger = ScaffoldMessenger.of(context);
-  try {
-    final path = await pick(initialDirectory: library.folder);
-    if (path != null) await library.changeFolder(path);
-  } on PlatformException catch (e) {
-    // e.g. a folder on an SD card, which has no plain file path.
-    messenger.say('Can’t use this folder: ${e.message}');
-  }
-}
-
-/// The last part of [folder]'s path: `Podcasts` for
-/// `/storage/emulated/0/Podcasts/`.
-String folderName(String? folder) =>
-    folder
-        ?.split('/')
-        .lastWhere((part) => part.isNotEmpty, orElse: () => '/') ??
-    '';
+import 'settings_screen.dart';
 
 /// How many podcasts [libraryPodcasts] lists, live: the count in the bar.
 int libraryCount(WidgetRef ref) => libraryPodcasts(
@@ -143,7 +119,9 @@ class LibraryScreen extends ConsumerWidget {
       LocalAccess.granted when state.folderMissing => SetupCard(
         action: 'Choose folder',
         icon: Icons.folder_off_outlined,
-        onAction: () => chooseFolder(context, ref),
+        onAction: () =>
+            Navigator.of(context)
+                .push(SettingsScreen.route(target: SettingsScreen.folderLine)),
         text: 'Folder not found: $folder',
       ),
       LocalAccess.granted => null,

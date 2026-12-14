@@ -1,9 +1,10 @@
 /// The settings, opened from the logo: downloads, the Podcast Index key, the
-/// sources, the subscriptions as OPML, the backup, and the podcasts folder.
+/// subscriptions as OPML, the backup, the podcasts folder, and the sources.
 library;
 
 import 'dart:io' show File, FileSystemException;
 
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/app_flavor.dart';
@@ -15,7 +16,6 @@ import '../providers/services.dart';
 import '../providers/state.dart';
 import 'downloads_screen.dart';
 import 'formatting.dart';
-import 'library_screen.dart';
 import 'messages.dart';
 import 'podcast_index_key_tile.dart';
 
@@ -34,6 +34,20 @@ Future<void> _backUp(BuildContext context, WidgetRef ref) async {
     result = 'Backup failed: $e';
   }
   messenger.sayNow(result);
+}
+
+/// Lets the user pick the podcasts folder, then rescans it.
+Future<void> _chooseFolder(BuildContext context, WidgetRef ref) async {
+  final library = ref.read(localLibraryProvider);
+  final pick = ref.read(folderPickerProvider);
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    final path = await pick(initialDirectory: library.folder);
+    if (path != null) await library.changeFolder(path);
+  } on PlatformException catch (e) {
+    // e.g. a folder on an SD card, which has no plain file path.
+    messenger.say('Can’t use this folder: ${e.message}');
+  }
 }
 
 String _episodes(int n) => n == 1 ? '1 episode' : '$n episodes';
@@ -144,10 +158,16 @@ String _savedAt(String folder, File file) =>
     '${folderName(folder)}/${file.uri.pathSegments.last}';
 
 class SettingsScreen extends ConsumerWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.target});
 
-  static Route<void> route() =>
-      MaterialPageRoute(builder: (_) => const SettingsScreen());
+  static const folderLine = ValueKey('podcasts-folder');
+  static const podcastIndexKeyLine = ValueKey('podcast-index-key');
+
+  /// The line that blinks: see [SettingsPage.target].
+  final Key? target;
+
+  static Route<void> route({Key? target}) =>
+      MaterialPageRoute(builder: (_) => SettingsScreen(target: target));
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -156,6 +176,7 @@ class SettingsScreen extends ConsumerWidget {
     final folder = ref.watch(localFolderProvider).folder;
     return SettingsPage(
       app: appTitle('Podkast'),
+      target: target,
       children: [
         const SettingsSection('Online'),
         ListTile(
@@ -169,13 +190,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
           title: const Text('Downloads'),
         ),
-        const PodcastIndexKeyTile(),
-        // Podcast Index asks for the source in its terms.
-        const SourcesTile([
-          'Search and trending: Podcast Index, podcastindex.org',
-          'Search and ratings: Apple Podcasts, podcasts.apple.com',
-          'Episodes, artwork and audio: the servers of each podcast',
-        ]),
+        const PodcastIndexKeyTile(key: podcastIndexKeyLine),
         const SettingsSection('Subscriptions'),
         ListTile(
           leading: const Icon(Icons.upload_file),
@@ -204,11 +219,18 @@ class SettingsScreen extends ConsumerWidget {
         ),
         const SettingsSection('On this device'),
         ListTile(
+          key: folderLine,
           leading: const Icon(Icons.folder_open),
-          onTap: () => chooseFolder(context, ref),
+          onTap: () => _chooseFolder(context, ref),
           subtitle: Text(folder ?? 'None'),
           title: const Text('Podcasts folder'),
         ),
+        // Podcast Index asks for the source in its terms.
+        const SourcesTile([
+          'Search and trending: Podcast Index, podcastindex.org',
+          'Search and ratings: Apple Podcasts, podcasts.apple.com',
+          'Episodes, artwork and audio: the servers of each podcast',
+        ]),
       ],
     );
   }

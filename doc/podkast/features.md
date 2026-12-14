@@ -124,11 +124,15 @@ What the podcast app does, screen by screen.
 - The Podcast Index key and secret (free at
   <https://api.podcastindex.org/signup>). They stay on the device,
   encrypted with a key of the Android Keystore, and are not in the app: anyone with the APK could read them there.
-- The sources of the data: Podcast Index, Apple Podcasts, and the servers of
-  each podcast.
 - Export the subscriptions as an OPML file in `Download/`, or import an OPML
   file from any podcast app.
 - The podcasts folder.
+- The sources of the data: Podcast Index, Apple Podcasts, and the servers of
+  each podcast.
+
+When the key or the folder is missing, a card opens the settings, and the line
+to set blinks. The card of the key is in Find podcasts only: the key is for the
+search and for Trending.
 
 ## Save to phone
 

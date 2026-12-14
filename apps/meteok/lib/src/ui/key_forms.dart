@@ -1,5 +1,4 @@
-/// The forms of the two keys, for the settings and for the cards that ask for
-/// a key.
+/// The forms of the two keys, for the settings.
 library;
 
 import 'package:shared_ui/key_form.dart';

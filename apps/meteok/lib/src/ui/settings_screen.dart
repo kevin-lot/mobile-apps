@@ -13,18 +13,26 @@ import 'key_forms.dart';
 
 /// The keys and the sources. The logo of the rain screen opens it.
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.target});
 
-  static Route<void> route() =>
-      MaterialPageRoute(builder: (_) => const SettingsScreen());
+  static const portalKeyLine = ValueKey('portal-key');
+  static const rainbowKeyLine = ValueKey('rainbow-key');
+
+  /// The line that blinks: see [SettingsPage.target].
+  final Key? target;
+
+  static Route<void> route({Key? target}) =>
+      MaterialPageRoute(builder: (_) => SettingsScreen(target: target));
 
   @override
   Widget build(BuildContext context) => SettingsPage(
     app: appTitle('Meteok'),
+    target: target,
     children: [
       const SettingsSection('Online'),
       _KeyTile(
         form: rainbowKeyForm,
+        key: rainbowKeyLine,
         store: rainbowKeyStoreProvider,
         title: rainbowKeyTitle,
         value: rainbowKeyProvider,
@@ -32,6 +40,7 @@ class SettingsScreen extends StatelessWidget {
       ),
       _KeyTile(
         form: portalKeyForm,
+        key: portalKeyLine,
         store: portalKeyStoreProvider,
         title: portalKeyTitle,
         value: portalKeyProvider,
@@ -52,6 +61,7 @@ class SettingsScreen extends StatelessWidget {
 
 class _KeyTile extends ConsumerWidget {
   const _KeyTile({
+    super.key,
     required this.form,
     required this.store,
     required this.title,

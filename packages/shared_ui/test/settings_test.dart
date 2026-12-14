@@ -34,4 +34,70 @@ void main() {
     expect(find.text('Sources'), findsOneWidget);
     expect(find.text('Rain: a.example\nMap: b.example'), findsOneWidget);
   });
+
+  group('the target', () {
+    const key = ValueKey('target');
+
+    Future<void> open(WidgetTester tester, {bool reduceMotion = false}) =>
+        tester.pumpWidget(
+          MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(disableAnimations: reduceMotion),
+              child: child!,
+            ),
+            home: SettingsPage(
+              app: 'Podmeteo',
+              target: key,
+              children: [
+                for (var i = 0; i < 30; i++) ListTile(title: Text('Line $i')),
+                const ListTile(key: key, title: Text('Folder')),
+              ],
+            ),
+          ),
+        );
+
+    double alpha(WidgetTester tester) => tester
+        .widget<Material>(
+          find
+              .ancestor(matching: find.byType(Material), of: find.byKey(key))
+              .first,
+        )
+        .color!
+        .a;
+
+    testWidgets('the page scrolls to it, and it blinks three times', (
+      tester,
+    ) async {
+      await open(tester);
+      expect(alpha(tester), 0);
+      var blinks = 0;
+      var lit = false;
+      for (var time = 0; time < 3200; time += 20) {
+        await tester.pump(const Duration(milliseconds: 20));
+        final now = alpha(tester) > 0.5;
+        if (now && !lit) blinks++;
+        lit = now;
+      }
+      expect(blinks, 3);
+      expect(alpha(tester), moreOrLessEquals(0));
+      expect(find.byKey(key).hitTestable(), findsOneWidget);
+      // Nothing moves after that.
+      expect(await tester.pumpAndSettle(), 1);
+    });
+
+    testWidgets('with no animations, it stays lit, then goes out', (
+      tester,
+    ) async {
+      await open(tester, reduceMotion: true);
+      await tester.pump();
+      expect(find.byKey(key).hitTestable(), findsOneWidget);
+      for (var i = 0; i < 4; i++) {
+        expect(alpha(tester), 1);
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+      await tester.pump(const Duration(milliseconds: 1500));
+      expect(alpha(tester), 0);
+    });
+  });
 }

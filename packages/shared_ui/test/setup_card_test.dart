@@ -21,6 +21,9 @@ void main() {
     expect(find.byIcon(Icons.place_outlined), findsOneWidget);
     await tester.tap(find.text('Allow access'));
     expect(taps, 1);
+    // The card too.
+    await tester.tap(find.text('The app needs your location.'));
+    expect(taps, 2);
   });
 
   testWidgets('a narrow phone with a large text: the button under the text', (

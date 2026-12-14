@@ -103,7 +103,7 @@ pull of the screen also reads again.
 | The location of the phone is off | Turn on: the settings of Android |
 | The permission is refused | Allow access: the question of Android |
 | The permission is refused for ever | Open settings: the app in Android |
-| No key of Rainbow, or a refused one | Enter the key: its form |
+| No key of Rainbow, or a refused one | Enter the key: the settings, where the line of the key blinks |
 
 The other problems are a text with a button:
 
