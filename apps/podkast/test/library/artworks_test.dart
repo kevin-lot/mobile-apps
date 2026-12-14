@@ -38,6 +38,16 @@ void main() {
   List<int>? online;
   bool sendsVersions = true;
 
+  /// The body stops before its end.
+  var cut = false;
+  var contentType = 'image/jpeg';
+
+  http.StreamedResponse answer(
+    Stream<List<int>> body,
+    int status, {
+    Map<String, String> headers = const {},
+  }) => http.StreamedResponse(body, status, headers: headers);
+
   Artworks artworks() => Artworks(
     clock: () => now,
     copies: CacheManager(
@@ -45,18 +55,23 @@ void main() {
         'test',
         fileService: ArtworkSource(
           clock: () => now,
-          httpClient: MockClient((request) async {
+          httpClient: MockClient.streaming((request, _) async {
             requests.add(request.headers['if-none-match']);
             final bytes = online;
-            if (bytes == null) return http.Response('', 404);
+            if (bytes == null) return answer(const Stream.empty(), 404);
             final version = '"$bytes"';
             if (sendsVersions && requests.last == version) {
-              return http.Response('', 304);
+              return answer(const Stream.empty(), 304);
             }
-            return http.Response.bytes(
-              bytes,
+            return answer(
+              cut
+                  ? Stream.error(const SocketException('cut'))
+                  : Stream.value(bytes),
               200,
-              headers: {if (sendsVersions) 'etag': version},
+              headers: {
+                'content-type': contentType,
+                if (sendsVersions) 'etag': version,
+              },
             );
           }),
         ),
@@ -76,6 +91,8 @@ void main() {
     requests = [];
     online = null;
     sendsVersions = true;
+    cut = false;
+    contentType = 'image/jpeg';
   });
   tearDown(() async {
     await db.close();
@@ -241,6 +258,61 @@ void main() {
     put([1]);
     await Future.wait([images.load(url), images.load(url)]);
     expect(requests, hasLength(1));
+  });
+
+  test('a copy of an old version, valid for one year: checked', () async {
+    final (:url, maxAge: _, :put, remove: _) = server();
+    final images = artworks();
+    put([1]);
+    final today = now;
+    now = today.add(const Duration(days: 365));
+    await images.load(url);
+
+    now = today;
+    put([2]);
+    await images.refresh(url);
+    expect(await images.load(url), [2]);
+  });
+
+  test('a page in place of the image: the copy stays', () async {
+    final (:url, maxAge: _, :put, remove: _) = server();
+    final images = artworks();
+    put([1]);
+    await images.load(url);
+
+    put([2]);
+    contentType = 'text/html; charset=utf-8';
+    await images.refresh(url, force: true);
+    expect(await images.load(url), [1]);
+  });
+
+  test('a download that stops, with another type: the copy stays', () async {
+    final (:url, maxAge: _, :put, remove: _) = server();
+    final images = artworks();
+    put([1]);
+    await images.load(url);
+
+    put([2]);
+    contentType = 'image/png';
+    cut = true;
+    await images.refresh(url, force: true);
+    expect(await images.load(url), [1]);
+  });
+
+  test('the system deleted the copy: the colour is read again', () async {
+    final (:url, maxAge: _, :put, remove: _) = server();
+    put([1]);
+    await seeds.save(url, 0xFF336699);
+    final images = artworks();
+    await images.load(url);
+    expect(images.revisionOf(url), 1);
+    expect((await CoverSeeds.load(db))[url], isNull);
+  });
+
+  test('a file that does not open leaves nothing in the cache', () async {
+    final folder = Directory('${temp.path}/cover.jpg')..createSync();
+    await expectLater(artworks().load(folder.uri), throwsException);
+    expect(Directory('${temp.path}/copies').listSync(), isEmpty);
   });
 
   test('an image never shown is not checked', () async {

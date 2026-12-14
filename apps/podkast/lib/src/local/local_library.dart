@@ -254,6 +254,7 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
       // Possibly an unmounted card or a revoked permission, not a deletion:
       // keep the rows and the history.
       _shows = const [];
+      _scannedAt = null;
       _folderMissing = true;
     }
   }

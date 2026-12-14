@@ -3,12 +3,17 @@
 library;
 
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:http/http.dart' as http;
 
 import '../data/http_client.dart';
 import 'freshness.dart';
+
+/// The same for each copy: the cache library deletes the old file before the
+/// download when the extension changes.
+const _extension = '.image';
 
 /// The copies on the disk: the covers show at once, and offline.
 BaseCacheManager artworkCopies() => CacheManager(
@@ -36,15 +41,7 @@ class ArtworkSource extends FileService {
     Map<String, String>? headers,
   }) async {
     final uri = Uri.parse(url);
-    if (uri.isScheme('file')) {
-      final file = File(uri.toFilePath());
-      return _DeviceImage(
-        file,
-        await file.stat(),
-        known: headers?[HttpHeaders.ifNoneMatchHeader],
-        validTill: _clock().add(MaxAge.device),
-      );
-    }
+    if (uri.isScheme('file')) return _read(File(uri.toFilePath()), headers);
     final request = http.Request('GET', uri)..headers.addAll(headers ?? {});
     return _OnlineImage(
       await _http.send(request),
@@ -52,50 +49,71 @@ class ArtworkSource extends FileService {
       validTill: _clock().add(MaxAge.onlineArtwork),
     );
   }
+
+  /// Reads [file] before the answer: a file that does not open leaves no
+  /// broken copy.
+  Future<FileServiceResponse> _read(
+    File file,
+    Map<String, String>? headers,
+  ) async {
+    final stat = await file.stat();
+    final version = '${stat.size}-${stat.modified.millisecondsSinceEpoch}';
+    final known = headers?[HttpHeaders.ifNoneMatchHeader];
+    return _DeviceImage(
+      eTag: version,
+      validTill: _clock().add(MaxAge.device),
+      bytes: known == version ? null : await file.readAsBytes(),
+    );
+  }
 }
 
 class _DeviceImage implements FileServiceResponse {
-  _DeviceImage(
-    this._file,
-    this._stat, {
+  _DeviceImage({
+    required this.eTag,
     required this.validTill,
-    required this._known,
+    required this._bytes,
   });
+
+  @override
+  final String eTag;
 
   @override
   final DateTime validTill;
 
-  final File _file;
-
-  /// The version of the copy.
-  final String? _known;
-
-  final FileStat _stat;
+  /// Null: the copy has this version.
+  final Uint8List? _bytes;
 
   @override
-  Stream<List<int>> get content => _file.openRead();
+  Stream<List<int>> get content => Stream.value(_bytes ?? const []);
 
   @override
-  int? get contentLength => _stat.size;
+  int? get contentLength => _bytes?.length;
 
   @override
-  String get eTag => '${_stat.size}-${_stat.modified.millisecondsSinceEpoch}';
+  String get fileExtension => _extension;
 
   @override
-  String get fileExtension => '.image';
-
-  @override
-  int get statusCode => switch (_stat.type) {
-    FileSystemEntityType.notFound => HttpStatus.notFound,
-    _ when _known == eTag => HttpStatus.notModified,
-    _ => HttpStatus.ok,
-  };
+  int get statusCode => _bytes == null ? HttpStatus.notModified : HttpStatus.ok;
 }
 
 /// Checked after [MaxAge.onlineArtwork], whatever the server says.
 class _OnlineImage extends HttpGetResponse {
-  _OnlineImage(super._response, super._uri, {required this.validTill});
+  _OnlineImage(this._response, Uri uri, {required this.validTill})
+    : super(_response, uri);
 
   @override
   final DateTime validTill;
+
+  final http.StreamedResponse _response;
+
+  @override
+  String get fileExtension => _extension;
+
+  /// A page, as a network with a login gives, is not an image: the copy stays.
+  @override
+  int get statusCode {
+    final type = _response.headers[HttpHeaders.contentTypeHeader] ?? '';
+    if (type.startsWith('text/')) return HttpStatus.unsupportedMediaType;
+    return super.statusCode;
+  }
 }

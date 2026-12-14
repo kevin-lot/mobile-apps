@@ -8,6 +8,7 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
 import 'artwork_files.dart';
 import 'cover_seeds.dart';
+import 'freshness.dart';
 
 /// Keeps one copy of each artwork, and shows only the copy. A check replaces it
 /// when the image changed. Rules: design/podkast/feature/artworks.md.
@@ -47,7 +48,7 @@ class Artworks extends ChangeNotifier {
     final copy = await _copies.getFileFromCache('$url');
     // Never shown: [load] makes the copy.
     if (copy == null) return;
-    if (!force && copy.validTill.isAfter(_clock())) return;
+    if (!force && _isFresh(copy)) return;
     await (_checking[url] ??= _check(url).whenComplete(() {
       _checking.remove(url);
     }));
@@ -58,9 +59,7 @@ class Artworks extends ChangeNotifier {
 
   Future<void> _check(Uri url) async {
     if (!await _replaceCopy(url)) return;
-    await _seeds.forget(url);
-    _revisions[url] = revisionOf(url) + 1;
-    notifyListeners();
+    await _noteChange(url);
   }
 
   Future<Uint8List> _firstCopy(Uri url) =>
@@ -68,11 +67,26 @@ class Artworks extends ChangeNotifier {
         _copying.remove(url);
       });
 
+  /// Never fresh for longer than [MaxAge.onlineArtwork]: the copies of the old
+  /// versions have the date of the server, often in one year.
+  bool _isFresh(FileInfo copy) {
+    final left = copy.validTill.difference(_clock());
+    return left > Duration.zero && left <= MaxAge.onlineArtwork;
+  }
+
   Future<Uint8List> _makeCopy(Uri url) async {
     final copy = await _copies.downloadFile('$url');
+    final bytes = await copy.file.readAsBytes();
     // The system can empty the cache: the image may have changed since.
+    if (_seeds[url] != null) await _noteChange(url);
+    return bytes;
+  }
+
+  /// The revision first: a read of the old colour then stores nothing.
+  Future<void> _noteChange(Uri url) async {
+    _revisions[url] = revisionOf(url) + 1;
     await _seeds.forget(url);
-    return copy.file.readAsBytes();
+    notifyListeners();
   }
 
   /// Asks the source for the image. Whether another image is in the copy now.

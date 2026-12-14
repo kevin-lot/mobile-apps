@@ -261,6 +261,19 @@ void main() {
       },
     );
 
+    test('the folder was missing: the next return to the app scans', () async {
+      final scanner = FakeScanner(shows: [localShow]);
+      final library = fakeLibrary(clock: () => now, db: db, scanner: scanner);
+      await library.init();
+      scanner.missing = {'/music/Podcasts'};
+      await library.rescan();
+      expect(library.folderMissing, isTrue);
+
+      scanner.missing = {};
+      await library.rescanIfStale();
+      expect(library.folderMissing, isFalse);
+    });
+
     test(
       'each scan checks the cover, also when no audio file changed',
       () async {

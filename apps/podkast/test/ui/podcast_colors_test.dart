@@ -115,6 +115,17 @@ void main() {
     );
   });
 
+  testWidgets('the cover changes during the read: nothing stored', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final read = container.read(coverSeedProvider(cover, 0).future);
+      artworks.change(cover);
+      await read;
+    });
+    expect(container.read(coverSeedsProvider)[cover], isNull);
+  });
+
   testWidgets('the cover changes: the old colour stays until the new one', (
     tester,
   ) async {
