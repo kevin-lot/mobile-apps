@@ -48,7 +48,7 @@ class SettingsScreen extends StatelessWidget {
       ),
       // Rainbow and the Licence Ouverte ask for the source. Plan IGN may use
       // OpenStreetMap out of France: IGN does not tell.
-      const SourcesTile([
+      const SourcesSection([
         'Powered by Rainbow.ai, rainbow.ai',
         'Maps of +24 h and +48 h: Météo-France, meteofrance.fr',
         'Names of the places: geo.api.gouv.fr',

@@ -262,7 +262,7 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('Stop using this folder'),
           ),
         // Podcast Index asks for the source in its terms.
-        const SourcesTile([
+        const SourcesSection([
           'Search and trending: Podcast Index, podcastindex.org',
           'Search and ratings: Apple Podcasts, podcasts.apple.com',
           'Episodes, artwork and audio: the servers of each podcast',
