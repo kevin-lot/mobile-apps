@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/ui/artwork.dart';
@@ -25,12 +26,14 @@ void main() {
     const size = 56.0;
     final inner = ProgressOutline.innerSide(size, 2);
     await tester.pumpWidget(
-      MaterialApp(
-        home: Center(
-          child: ProgressOutline(
-            fraction: 0.3,
-            size: size,
-            child: Artwork(size: inner, url: null),
+      ProviderScope(
+        child: MaterialApp(
+          home: Center(
+            child: ProgressOutline(
+              fraction: 0.3,
+              size: size,
+              child: Artwork(size: inner, url: null),
+            ),
           ),
         ),
       ),

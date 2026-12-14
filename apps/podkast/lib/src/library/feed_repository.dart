@@ -7,43 +7,51 @@ import 'dart:async';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
-import '../data/episode_source.dart';
 import '../data/rss_feed.dart';
 import '../db/database.dart';
 import '../models/podcast.dart';
 import '../models/podcast_episode.dart';
+import 'artworks.dart';
+import 'freshness.dart';
 import 'podcast_stats.dart';
 import 'stored_feeds.dart';
+import 'stored_source.dart';
 
 /// Stores online feeds as rows and keeps them up to date. The merge rules are
 /// in design/podkast/feature/feeds.md.
-class FeedRepository implements EpisodeSource {
+class FeedRepository with StoredSource {
   FeedRepository({
     required this._db,
     required this._fetcher,
+    this.artworks,
     DateTime Function()? clock,
     this.concurrency = 4,
-    this.openMaxAge = const Duration(hours: 1),
-    this.startMaxAge = const Duration(hours: 6),
+    this.openMaxAge = MaxAge.feedOnOpen,
+    this.startMaxAge = MaxAge.feedAtStart,
   }) : _clock = clock ?? DateTime.now,
-       _stored = StoredFeeds(_db);
+       stored = StoredFeeds(_db);
 
   /// Refreshes in flight, shared by concurrent callers.
   final _inFlight = <Uri, Future<void>>{};
 
+  @override
+  final Artworks? artworks;
+
   /// Feeds downloaded at once by [refreshStale].
   final int concurrency;
 
-  /// Opening a podcast's page refreshes it when older than this.
+  @override
   final Duration openMaxAge;
 
   /// Starting or resuming the app refreshes subscriptions older than this.
   final Duration startMaxAge;
 
+  @override
+  final StoredFeeds stored;
+
   final DateTime Function() _clock;
   final AppDatabase _db;
   final FeedFetcher _fetcher;
-  final StoredFeeds _stored;
 
   /// What the feed says about the episode, place in the feed aside.
   static bool _sameContent(EpisodeRow before, EpisodesCompanion after) =>
@@ -70,7 +78,7 @@ class FeedRepository implements EpisodeSource {
   Future<void> forget(Uri feedUrl) => forgetAll([feedUrl]);
 
   Future<void> forgetAll(Iterable<Uri> feedUrls) =>
-      _stored.forgetFeeds(feedUrls);
+      stored.forgetFeeds(feedUrls);
 
   /// Its page is open: the episodes stored so far are no longer new.
   Future<void> markSeen(Uri feedUrl) =>
@@ -78,26 +86,29 @@ class FeedRepository implements EpisodeSource {
             ..where((p) => p.feedUrl.equals(feedUrl.toString())))
           .write(PodcastsCompanion(seenAt: Value(_clock())));
 
+  @override
+  DateTime now() => _clock();
+
   /// The stored feed, or null when never read.
-  Future<PodcastFeed?> read(Uri feedUrl) => _stored.read(feedUrl);
+  Future<PodcastFeed?> read(Uri feedUrl) => stored.read(feedUrl);
 
   @override
-  Future<void> refresh(Podcast podcast, {bool force = false}) async {
-    if (!force && !await _isStale(podcast.feedUrl, openMaxAge)) return;
-    return _refresh(podcast);
+  Future<void> readSource(Podcast podcast, {required bool force}) async {
+    await _refresh(podcast);
+    await checkArtworks([podcast.feedUrl], force: force);
   }
 
   /// Refreshes every one of [podcasts], whatever their age (a pull on the
   /// podcast list), [concurrency] at a time. Failures are logged.
   Future<void> refreshAll(Iterable<Podcast> podcasts) =>
-      _refreshEach(podcasts.toList());
+      _refreshEach(podcasts.toList(), force: true);
 
   /// Refreshes those of [podcasts] older than [startMaxAge], [concurrency]
   /// at a time. Failures are logged, not thrown: the others carry on.
   Future<void> refreshStale(Iterable<Podcast> podcasts) async => _refreshEach([
     for (final podcast in podcasts)
-      if (await _isStale(podcast.feedUrl, startMaxAge)) podcast,
-  ]);
+      if (await isFeedStale(podcast.feedUrl, startMaxAge)) podcast,
+  ], force: false);
 
   /// Every stored feed URL.
   Future<List<Uri>> storedFeeds() async => [
@@ -105,20 +116,13 @@ class FeedRepository implements EpisodeSource {
       Uri.parse(row.feedUrl),
   ];
 
-  @override
-  Stream<PodcastFeed?> watch(Podcast podcast) => _stored.watch(podcast.feedUrl);
-
   /// Started and unplayed episodes, by podcast: every stored podcast, the
   /// device folder's included (see [StoredFeeds.watchCounts]).
-  Stream<Map<Uri, ListeningCounts>> watchCounts() => _stored.watchCounts();
+  Stream<Map<Uri, ListeningCounts>> watchCounts() => stored.watchCounts();
 
   /// The latest episodes of the subscriptions (see
   /// [StoredFeeds.watchLatest]).
-  Stream<List<PodcastEpisode>> watchLatest() => _stored.watchLatest();
-
-  @override
-  Stream<PodcastStats> watchStats(Podcast podcast) =>
-      _stored.watchStats(podcast.feedUrl);
+  Stream<List<PodcastEpisode>> watchLatest() => stored.watchLatest();
 
   Future<void> _fetchAndMerge(Podcast known) async {
     final url = known.feedUrl.toString();
@@ -163,16 +167,6 @@ class FeedRepository implements EpisodeSource {
         )
         .get();
     return {for (final row in rows) row.read<String>('k')};
-  }
-
-  Future<bool> _isStale(Uri feedUrl, Duration maxAge) async {
-    final row =
-        await (_db.selectOnly(_db.podcasts)
-              ..addColumns([_db.podcasts.fetchedAt])
-              ..where(_db.podcasts.feedUrl.equals(feedUrl.toString())))
-            .getSingleOrNull();
-    final fetchedAt = row?.read(_db.podcasts.fetchedAt);
-    return fetchedAt == null || _clock().difference(fetchedAt) >= maxAge;
   }
 
   Future<void> _merge(
@@ -279,13 +273,16 @@ class FeedRepository implements EpisodeSource {
     });
   }
 
-  Future<void> _refreshEach(List<Podcast> podcasts) async {
+  Future<void> _refreshEach(
+    List<Podcast> podcasts, {
+    required bool force,
+  }) async {
     final pending = podcasts.iterator;
     Future<void> worker() async {
       while (pending.moveNext()) {
         final podcast = pending.current;
         try {
-          await _refresh(podcast);
+          await readSource(podcast, force: force);
         } on Exception catch (e) {
           debugPrint('Refresh of ${podcast.title} failed: $e');
         }

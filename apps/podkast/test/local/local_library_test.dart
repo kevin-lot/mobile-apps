@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/data/rss_feed.dart';
 import 'package:podkast/src/db/database.dart';
+import 'package:podkast/src/library/freshness.dart';
 import 'package:podkast/src/library/subscriptions.dart';
 import 'package:podkast/src/local/local_library.dart';
 import 'package:podkast/src/models/episode.dart';
@@ -12,12 +13,17 @@ import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/listening_history.dart';
 import 'package:podkast/src/playback/queue_store.dart';
 
+import '../support/fake_artworks.dart';
 import '../support/fakes.dart';
 
 void main() {
   late AppDatabase db;
+  late DateTime now;
 
-  setUp(() => db = memoryDatabase());
+  setUp(() {
+    db = memoryDatabase();
+    now = DateTime(2026, 12, 14, 20);
+  });
   tearDown(() => db.close());
 
   test('scans the default folder when access is already granted', () async {
@@ -121,7 +127,7 @@ void main() {
 
     test('a show opens from its rows, and refreshing rescans it', () async {
       final scanner = FakeScanner(shows: [localShow]);
-      final library = fakeLibrary(db: db, scanner: scanner);
+      final library = fakeLibrary(clock: () => now, db: db, scanner: scanner);
       await library.init();
       expect(await library.watch(localShow.podcast).first, sameFeed(localShow));
 
@@ -136,6 +142,7 @@ void main() {
           podcast: localShow.podcast,
         ),
       ];
+      now = now.add(MaxAge.device);
       await library.refresh(localShow.podcast);
 
       final feed = await library.watch(localShow.podcast).first;
@@ -225,13 +232,84 @@ void main() {
       expect(await library.watch(localShow.podcast).first, isNull);
     });
 
+    test(
+      'a fresh show or folder is not scanned again, except on a pull',
+      () async {
+        final scanner = FakeScanner(shows: [localShow]);
+        final library = fakeLibrary(clock: () => now, db: db, scanner: scanner);
+        await library.init();
+        int scans() => scanner.knownSeen.length;
+        expect(scans(), 1);
+
+        now = now.add(MaxAge.device - const Duration(seconds: 1));
+        await library.refresh(localShow.podcast);
+        await library.rescanIfStale();
+        expect(scans(), 1);
+        await library.refresh(localShow.podcast, force: true);
+        expect(scans(), 2);
+
+        // The show was just read, but not the whole folder.
+        now = now.add(const Duration(seconds: 1));
+        await library.refresh(localShow.podcast);
+        expect(scans(), 2);
+        await library.rescanIfStale();
+        expect(scans(), 3);
+
+        now = now.add(MaxAge.device);
+        await library.refresh(localShow.podcast);
+        expect(scans(), 4);
+      },
+    );
+
+    test('the folder was missing: the next return to the app scans', () async {
+      final scanner = FakeScanner(shows: [localShow]);
+      final library = fakeLibrary(clock: () => now, db: db, scanner: scanner);
+      await library.init();
+      scanner.missing = {'/music/Podcasts'};
+      await library.rescan();
+      expect(library.folderMissing, isTrue);
+
+      scanner.missing = {};
+      await library.rescanIfStale();
+      expect(library.folderMissing, isFalse);
+    });
+
+    test(
+      'each scan checks the cover, also when no audio file changed',
+      () async {
+        final cover = Uri.file('/music/Podcasts/Archive Talk/cover.jpg');
+        final show = PodcastFeed(
+          episodes: localShow.episodes,
+          podcast: Podcast(
+            artworkUrl: cover,
+            feedUrl: localShow.podcast.feedUrl,
+            title: localShow.podcast.title,
+          ),
+        );
+        final artworks = FakeArtworks();
+        final library = fakeLibrary(
+          artworks: artworks,
+          db: db,
+          scanner: FakeScanner(shows: [show]),
+        );
+        await library.init();
+        expect(artworks.checks, [(cover, force: true)]);
+        await library.refresh(show.podcast, force: true);
+        expect(artworks.checks, hasLength(2));
+      },
+    );
+
     test('only a forced refresh reads the known files again', () async {
       final scanner = FakeScanner(shows: [localShow]);
-      final library = fakeLibrary(db: db, scanner: scanner);
+      final library = fakeLibrary(clock: () => now, db: db, scanner: scanner);
       await library.init();
+      now = now.add(MaxAge.device);
 
       // The page opens, then a pull comes before the end of its scan.
+      final gate = Completer<void>();
+      scanner.slow = gate.future;
       final opened = library.refresh(localShow.podcast);
+      await pumpEventQueue();
       final episode = localShow.episodes.single;
       scanner.shows = [
         PodcastFeed(
@@ -246,7 +324,10 @@ void main() {
           podcast: localShow.podcast,
         ),
       ];
-      await (opened, library.refresh(localShow.podcast, force: true)).wait;
+      final pull = library.refresh(localShow.podcast, force: true);
+      await pumpEventQueue();
+      gate.complete();
+      await (opened, pull).wait;
 
       expect(scanner.knownSeen.sublist(1).map((known) => known.length), [1, 0]);
       final feed = await library.watch(localShow.podcast).first;

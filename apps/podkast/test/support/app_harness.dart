@@ -29,6 +29,7 @@ import 'package:podkast/src/providers/provider_scope.dart';
 import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ratings/apple_ratings.dart';
 
+import 'fake_artworks.dart';
 import 'fakes.dart';
 
 /// Searches "dart" and opens Dart Weekly. With [subscribe], subscribes and
@@ -156,6 +157,7 @@ Future<TestApp> pumpApp(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        artworksProvider.overrideWithValue(FakeArtworks()),
         playbackProvider.overrideWithValue(playback),
         podcastIndexKeyProvider.overrideWithValue(
           podcastIndexKey ?? PodcastIndexKeyStore(MemorySecretStorage()),

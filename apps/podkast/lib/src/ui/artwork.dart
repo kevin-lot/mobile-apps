@@ -1,22 +1,23 @@
-import 'dart:io';
+import 'dart:async';
+import 'dart:ui' as ui;
 
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'artwork_cache.dart';
+import '../library/artworks.dart';
+import '../providers/services.dart';
+import '../providers/state.dart';
 
-/// The image behind a cover URL: a file on the device (folder images and
-/// extracted tag art), or an online cover, cached on disk.
-ImageProvider artworkImage(Uri url) => url.isScheme('file')
-    ? FileImage(File(url.toFilePath()))
-    : CachedNetworkImageProvider(
-        url.toString(),
-        cacheManager: ArtworkCacheManager.instance,
-      );
+/// The image at [url]. The widget builds again when the image changes.
+ImageProvider artworkImage(WidgetRef ref, Uri url) {
+  ref.watch(artworkRevisionProvider(url));
+  return ArtworkImage(ref.watch(artworksProvider), url);
+}
 
 /// Square podcast artwork with rounded corners. Without an image, shows
 /// [fallbackTitle] on a colour, or a podcast icon.
-class Artwork extends StatefulWidget {
+class Artwork extends ConsumerStatefulWidget {
   const Artwork({
     super.key,
     required this.url,
@@ -34,7 +35,41 @@ class Artwork extends StatefulWidget {
   static double radiusOf(double size) => size / 8;
 
   @override
-  State<Artwork> createState() => _ArtworkState();
+  ConsumerState<Artwork> createState() => _ArtworkState();
+}
+
+/// The image at [url], from the app's copy. When the image changes, the
+/// revision makes it another image, so it loads again.
+@immutable
+class ArtworkImage extends ImageProvider<ArtworkImage> {
+  ArtworkImage(this._artworks, this.url)
+    : _revision = _artworks.revisionOf(url);
+
+  final Uri url;
+  final Artworks _artworks;
+  final int _revision;
+
+  @override
+  int get hashCode => Object.hash(url, _revision);
+
+  @override
+  ImageStreamCompleter loadImage(
+    ArtworkImage key,
+    ImageDecoderCallback decode,
+  ) => MultiFrameImageStreamCompleter(codec: _load(key, decode), scale: 1);
+
+  @override
+  Future<ArtworkImage> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture(this);
+
+  @override
+  bool operator ==(Object other) =>
+      other is ArtworkImage && other.url == url && other._revision == _revision;
+
+  Future<ui.Codec> _load(ArtworkImage key, ImageDecoderCallback decode) async {
+    final bytes = await _artworks.load(url);
+    return decode(await ui.ImmutableBuffer.fromUint8List(bytes));
+  }
 }
 
 /// A podcast's title on a coloured square, for podcasts without artwork. The
@@ -84,7 +119,7 @@ class TitleArtwork extends StatelessWidget {
   }
 }
 
-class _ArtworkState extends State<Artwork> {
+class _ArtworkState extends ConsumerState<Artwork> {
   /// The image has been on screen: a reload (see `gaplessPlayback`) doesn't
   /// fade it in again.
   var _shown = false;
@@ -133,7 +168,7 @@ class _ArtworkState extends State<Artwork> {
                 // return, keep the old frame while it reloads: no flash.
                 gaplessPlayback: true,
                 // Decoded at display size.
-                image: ResizeImage(artworkImage(url), width: cacheWidth),
+                image: ResizeImage(artworkImage(ref, url), width: cacheWidth),
               ),
       ),
     );

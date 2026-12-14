@@ -5,18 +5,23 @@ import 'dart:async';
 
 import 'package:podkast/src/data/rss_feed.dart';
 import 'package:podkast/src/db/database.dart';
+import 'package:podkast/src/library/artworks.dart';
 import 'package:podkast/src/local/local_library.dart';
 import 'package:podkast/src/local/local_scanner.dart';
 import 'package:podkast/src/playback/listening_history.dart';
 
 LocalLibrary fakeLibrary({
   required AppDatabase db,
+  Artworks? artworks,
+  DateTime Function()? clock,
   MemoryFolderPreference? folder,
   ListeningHistory? history,
   Future<void> Function(Set<Uri> audioUrls)? onFilesGone,
   FakePermission? permission,
   FakeScanner? scanner,
 }) => LocalLibrary(
+  artworks: artworks,
+  clock: clock,
   db: db,
   defaultFolder: () => '/music/Podcasts',
   folderPreference: folder ?? MemoryFolderPreference(),
@@ -69,7 +74,7 @@ class FakeScanner extends LocalScanner {
 
   List<PodcastFeed> shows;
 
-  /// What [scanAll] waits for, with its files already read.
+  /// What each scan waits for, with its files already read.
   Future<void>? slow;
 
   @override
@@ -101,7 +106,9 @@ class FakeScanner extends LocalScanner {
     final show = shows.firstWhere(
       (show) => show.podcast.feedUrl == Uri.directory(showPath),
     );
-    return _scanned(show, known);
+    final found = _scanned(show, known);
+    await slow;
+    return found;
   }
 
   ScannedShow _scanned(PodcastFeed show, KnownFiles known) {

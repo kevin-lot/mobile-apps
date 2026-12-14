@@ -61,8 +61,8 @@ class Podcasts extends Table {
   TextColumn get etag => text().nullable()();
   TextColumn get lastModified => text().nullable()();
 
-  /// Last successful read of the feed (200 or 304), and last time its
-  /// content changed.
+  /// Last successful read of the source (200, 304 or a scan of the folder),
+  /// and last time the content of an online feed changed.
   DateTimeColumn get fetchedAt => dateTime().nullable()();
   DateTimeColumn get changedAt => dateTime().nullable()();
 

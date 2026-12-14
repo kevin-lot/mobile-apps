@@ -29,6 +29,7 @@
 - [podkast/decision/0004-android-only.md](podkast/decision/0004-android-only.md)
 - [podkast/decision/0005-android-15-minimum.md](podkast/decision/0005-android-15-minimum.md)
 - [podkast/development.md](podkast/development.md)
+- [podkast/feature/artworks.md](podkast/feature/artworks.md)
 - [podkast/feature/background-downloads.md](podkast/feature/background-downloads.md)
 - [podkast/feature/cast.md](podkast/feature/cast.md)
 - [podkast/feature/chapters.md](podkast/feature/chapters.md)

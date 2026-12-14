@@ -120,6 +120,91 @@ final class ArchiveProgressFamily extends $Family
   String toString() => r'archiveProgressProvider';
 }
 
+/// How many times the image at [url] changed: what shows it watches this.
+
+@ProviderFor(artworkRevision)
+final artworkRevisionProvider = ArtworkRevisionFamily._();
+
+/// How many times the image at [url] changed: what shows it watches this.
+
+final class ArtworkRevisionProvider extends $FunctionalProvider<int, int, int>
+    with $Provider<int> {
+  /// How many times the image at [url] changed: what shows it watches this.
+  ArtworkRevisionProvider._({
+    required ArtworkRevisionFamily super.from,
+    required Uri super.argument,
+  }) : super(
+         retry: null,
+         name: r'artworkRevisionProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$artworkRevisionHash();
+
+  @override
+  String toString() {
+    return r'artworkRevisionProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $ProviderElement<int> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  int create(Ref ref) {
+    final argument = this.argument as Uri;
+    return artworkRevision(ref, argument);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(int value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<int>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is ArtworkRevisionProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$artworkRevisionHash() => r'c5c91bbede49a8607fec2e03648e3340a3ed301f';
+
+/// How many times the image at [url] changed: what shows it watches this.
+
+final class ArtworkRevisionFamily extends $Family
+    with $FunctionalFamilyOverride<int, Uri> {
+  ArtworkRevisionFamily._()
+    : super(
+        retry: null,
+        name: r'artworkRevisionProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// How many times the image at [url] changed: what shows it watches this.
+
+  ArtworkRevisionProvider call(Uri url) =>
+      ArtworkRevisionProvider._(argument: url, from: this);
+
+  @override
+  String toString() => r'artworkRevisionProvider';
+}
+
 @ProviderFor(castState)
 final castStateProvider = CastStateProvider._();
 

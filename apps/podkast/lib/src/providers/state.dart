@@ -59,6 +59,14 @@ archiveProgress(Ref ref, Podcast podcast) {
   };
 }
 
+/// How many times the image at [url] changed: what shows it watches this.
+@riverpod
+int artworkRevision(Ref ref, Uri url) {
+  final artworks = ref.watch(artworksProvider);
+  _follow(ref, artworks);
+  return artworks.revisionOf(url);
+}
+
 @riverpod
 CastState castState(Ref ref) {
   final caster = ref.watch(casterProvider);

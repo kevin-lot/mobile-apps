@@ -3,11 +3,12 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 
-import '../data/episode_source.dart';
 import '../data/rss_feed.dart';
 import '../db/database.dart';
-import '../library/podcast_stats.dart';
+import '../library/artworks.dart';
+import '../library/freshness.dart';
 import '../library/stored_feeds.dart';
+import '../library/stored_source.dart';
 import '../models/podcast.dart';
 import '../playback/listening_history.dart';
 import 'audio_files_permission.dart';
@@ -20,17 +21,20 @@ export 'folder_preference.dart';
 
 /// The podcasts of a folder of audio files. They are rows like online feeds,
 /// so they open in the same screen. Rules: design/podkast/feature/device-folder.md.
-class LocalLibrary extends ChangeNotifier implements EpisodeSource {
+class LocalLibrary extends ChangeNotifier with StoredSource {
   LocalLibrary({
     required this._db,
     required this._folderPreference,
     required this._permission,
     required this._scanner,
+    this.artworks,
     DateTime Function()? clock,
+    this.openMaxAge = MaxAge.device,
     this._defaultFolder = defaultPodcastsFolder,
     this._history,
     this._onFilesGone,
-  }) : _stored = StoredFeeds(_db),
+  }) : _clock = clock ?? DateTime.now,
+       stored = StoredFeeds(_db),
        _rows = LocalShowStore(_db, clock: clock);
 
   LocalAccess _access = LocalAccess.unknown;
@@ -40,6 +44,17 @@ class LocalLibrary extends ChangeNotifier implements EpisodeSource {
   /// Single-show scans in flight, shared by concurrent callers.
   final _inFlight = <Uri, Future<void>>{};
 
+  @override
+  final Artworks? artworks;
+
+  /// Also the age from which a return to the app rescans the folder.
+  @override
+  final Duration openMaxAge;
+
+  @override
+  final StoredFeeds stored;
+
+  final DateTime Function() _clock;
   final AppDatabase _db;
   final String Function() _defaultFolder;
   String? _folder;
@@ -61,9 +76,12 @@ class LocalLibrary extends ChangeNotifier implements EpisodeSource {
   Future<void>? _rescanning;
 
   final LocalShowStore _rows;
+
+  /// When the whole folder was last scanned: a new show has no date yet.
+  DateTime? _scannedAt;
+
   final LocalScanner _scanner;
   List<PodcastFeed>? _shows;
-  final StoredFeeds _stored;
 
   LocalAccess get access => _access;
 
@@ -110,10 +128,13 @@ class LocalLibrary extends ChangeNotifier implements EpisodeSource {
     await rescan();
   }
 
+  @override
+  DateTime now() => _clock();
+
   /// Rescans the show's folder: only its new or changed files, or all with
   /// [force].
   @override
-  Future<void> refresh(Podcast podcast, {bool force = false}) =>
+  Future<void> readSource(Podcast podcast, {required bool force}) =>
       scanShow(podcast.feedUrl, force: force);
 
   Future<void> requestAccess() async {
@@ -132,9 +153,14 @@ class LocalLibrary extends ChangeNotifier implements EpisodeSource {
     }));
   }
 
-  /// Rescans the folder each time the app comes back to the foreground.
+  /// Rescans the whole folder when its last scan is stale.
+  Future<void> rescanIfStale() async {
+    if (isStale(_scannedAt, openMaxAge, now: now())) await rescan();
+  }
+
+  /// Rescans the folder when the app comes back to the foreground.
   void rescanOnResume() {
-    _lifecycle ??= AppLifecycleListener(onResume: rescan);
+    _lifecycle ??= AppLifecycleListener(onResume: rescanIfStale);
   }
 
   /// Scans one show's folder and stores it. With [force], reads all its files,
@@ -152,13 +178,6 @@ class LocalLibrary extends ChangeNotifier implements EpisodeSource {
       if (identical(_inFlight[feedUrl], scan)) _inFlight.remove(feedUrl);
     });
   }
-
-  @override
-  Stream<PodcastFeed?> watch(Podcast podcast) => _stored.watch(podcast.feedUrl);
-
-  @override
-  Stream<PodcastStats> watchStats(Podcast podcast) =>
-      _stored.watchStats(podcast.feedUrl);
 
   /// Opens the settings: the user may come back having granted the access.
   Future<LocalAccess> _accessFromSettings() async {
@@ -185,6 +204,13 @@ class LocalLibrary extends ChangeNotifier implements EpisodeSource {
         if (!present.contains(file.path)) file.episode.audioUrl,
     };
     if (gone.isNotEmpty) await _onFilesGone?.call(gone);
+  }
+
+  /// [shows] are fresh. Their images are files: checking them costs nothing.
+  Future<void> _noteRead(List<ScannedShow> shows) async {
+    final urls = [for (final show in shows) show.podcast.feedUrl];
+    await stored.markScanned(urls, now());
+    await checkArtworks(urls, force: true);
   }
 
   Future<void> _rescan() async {
@@ -220,12 +246,15 @@ class LocalLibrary extends ChangeNotifier implements EpisodeSource {
         await _rows.delete((feed) => inFolder(feed) && !found.contains(feed));
       });
       await _forgetGone(found: shows, inFeed: inFolder, known: known);
+      await _noteRead(shows);
+      _scannedAt = now();
       _shows = await _rows.storedShows(folder);
       _folderMissing = false;
     } on LocalFolderMissing {
       // Possibly an unmounted card or a revoked permission, not a deletion:
       // keep the rows and the history.
       _shows = const [];
+      _scannedAt = null;
       _folderMissing = true;
     }
   }
@@ -254,7 +283,9 @@ class LocalLibrary extends ChangeNotifier implements EpisodeSource {
     }
     // The scanner names the show from the folder: same URL, normalized.
     final stored = show.podcast.feedUrl.toString();
-    if (!await _db.transaction(() => _rows.store(show))) return;
+    final changed = await _db.transaction(() => _rows.store(show));
+    await _noteRead([show]);
+    if (!changed) return;
     await _forgetGone(
       found: [show],
       inFeed: (feed) => feed == stored,

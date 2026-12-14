@@ -17,11 +17,15 @@ podcasts, in the same screens as the online podcasts. `LocalLibrary` and
 
 ### Scan
 - The stored shows show at once. Then the app scans the folder.
-- The app scans at start, on each return to the app, and on a pull. It
-  scans the folder of a show when its page opens.
+- The app scans at start and on a pull. It also scans on a return to the app,
+  and the folder of a show when its page opens, if the last scan is 10 seconds
+  old or more. The rule is the one of the online feeds (`StoredSource`), with
+  another age.
+- Another folder, a new permission and a save to the device scan at once.
 - A scan reads only new or changed files: another size or another
   modification time. A pull on the page of a show reads all its files.
-- A scan writes only when something changed.
+- A scan writes only its date when nothing changed, and the pages do not draw
+  again.
 - A file gone from the folder is deleted, with its progress and its place
   in the queue.
 - A missing folder changes nothing: the app reports it, and the rows stay.
@@ -49,7 +53,8 @@ podcasts, in the same screens as the online podcasts. `LocalLibrary` and
   [MP3 duration](mp3-duration.md).
 - The cover of a show is the first of these: an image of its folder (`cover`,
   `folder`, `artwork` or `front`), the cover that a
-  [save](save-to-device.md) kept in the app, the cover in the tags.
+  [save](save-to-device.md) kept in the app, the cover in the tags. Then the
+  rules are the same as online: see [Artworks](artworks.md).
 
 ## Examples
 - Good: the user removes the SD card. The shows stay, and the app tells

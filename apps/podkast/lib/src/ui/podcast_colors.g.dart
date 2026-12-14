@@ -8,23 +8,23 @@ part of 'podcast_colors.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// The dominant colour of the cover, read at 48 px. [CoverSeeds] keeps it, so
-/// later starts do not read the cover again.
+/// The dominant colour of the cover at its [revision], read at 48 px.
+/// [CoverSeeds] keeps it, so later starts do not read the cover again.
 
 @ProviderFor(coverSeed)
 final coverSeedProvider = CoverSeedFamily._();
 
-/// The dominant colour of the cover, read at 48 px. [CoverSeeds] keeps it, so
-/// later starts do not read the cover again.
+/// The dominant colour of the cover at its [revision], read at 48 px.
+/// [CoverSeeds] keeps it, so later starts do not read the cover again.
 
 final class CoverSeedProvider
     extends $FunctionalProvider<AsyncValue<int>, int, FutureOr<int>>
     with $FutureModifier<int>, $FutureProvider<int> {
-  /// The dominant colour of the cover, read at 48 px. [CoverSeeds] keeps it, so
-  /// later starts do not read the cover again.
+  /// The dominant colour of the cover at its [revision], read at 48 px.
+  /// [CoverSeeds] keeps it, so later starts do not read the cover again.
   CoverSeedProvider._({
     required CoverSeedFamily super.from,
-    required Uri super.argument,
+    required (Uri, int) super.argument,
   }) : super(
          retry: null,
          name: r'coverSeedProvider',
@@ -40,7 +40,7 @@ final class CoverSeedProvider
   String toString() {
     return r'coverSeedProvider'
         ''
-        '($argument)';
+        '$argument';
   }
 
   @$internal
@@ -50,8 +50,8 @@ final class CoverSeedProvider
 
   @override
   FutureOr<int> create(Ref ref) {
-    final argument = this.argument as Uri;
-    return coverSeed(ref, argument);
+    final argument = this.argument as (Uri, int);
+    return coverSeed(ref, argument.$1, argument.$2);
   }
 
   @override
@@ -65,13 +65,13 @@ final class CoverSeedProvider
   }
 }
 
-String _$coverSeedHash() => r'89693f132993f6e13f5ee8bfa0f5969c7e12aea7';
+String _$coverSeedHash() => r'e76ac39e08f5cdbf2f4f6187dc10a76e75d6cf39';
 
-/// The dominant colour of the cover, read at 48 px. [CoverSeeds] keeps it, so
-/// later starts do not read the cover again.
+/// The dominant colour of the cover at its [revision], read at 48 px.
+/// [CoverSeeds] keeps it, so later starts do not read the cover again.
 
 final class CoverSeedFamily extends $Family
-    with $FunctionalFamilyOverride<FutureOr<int>, Uri> {
+    with $FunctionalFamilyOverride<FutureOr<int>, (Uri, int)> {
   CoverSeedFamily._()
     : super(
         retry: null,
@@ -81,11 +81,11 @@ final class CoverSeedFamily extends $Family
         isAutoDispose: false,
       );
 
-  /// The dominant colour of the cover, read at 48 px. [CoverSeeds] keeps it, so
-  /// later starts do not read the cover again.
+  /// The dominant colour of the cover at its [revision], read at 48 px.
+  /// [CoverSeeds] keeps it, so later starts do not read the cover again.
 
-  CoverSeedProvider call(Uri artworkUrl) =>
-      CoverSeedProvider._(argument: artworkUrl, from: this);
+  CoverSeedProvider call(Uri artworkUrl, int revision) =>
+      CoverSeedProvider._(argument: (artworkUrl, revision), from: this);
 
   @override
   String toString() => r'coverSeedProvider';
