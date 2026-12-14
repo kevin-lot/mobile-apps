@@ -98,7 +98,10 @@ class EpisodeTile extends ConsumerWidget {
     };
     final meta = [
       if (showPodcast) podcast.title,
-      if (episode.publishedAt case final date?) formatDate(date),
+      if (episode.publishedAt case final date?)
+        podcast.feedUrl.isScheme('file')
+            ? formatFileDate(date)
+            : formatDate(date),
       ?length,
     ].join(' · ');
 

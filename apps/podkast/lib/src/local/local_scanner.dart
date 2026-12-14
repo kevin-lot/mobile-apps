@@ -7,6 +7,7 @@ import 'package:crypto/crypto.dart';
 
 import '../models/episode.dart';
 import '../models/podcast.dart';
+import 'id3_date.dart';
 import 'mp3_duration.dart';
 import 'scanned_show.dart';
 
@@ -244,11 +245,6 @@ Uri? _folderCover(Directory dir) {
   return null;
 }
 
-/// Tags often only store a year, which the reader turns into 1 January.
-/// Showing "1 Jan 2024" would be wrong, so drop dates that look year-only.
-DateTime? _fullDate(DateTime? date) =>
-    date == null || (date.month == 1 && date.day == 1) ? null : date;
-
 bool _isHidden(FileSystemEntity entity) =>
     _basename(entity.path).startsWith('.');
 
@@ -280,6 +276,11 @@ String _normalize(String path) =>
     ? path.substring(0, path.length - 1)
     : path;
 
+/// The date of an episode: of the tags, or of the file name ([named]) when the
+/// tags have none, or a year only.
+DateTime? _published(DateTime? tagged, DateTime? named) =>
+    tagged == null || isYearOnly(tagged) ? named ?? tagged : tagged;
+
 ScannedFile _readFile(File file, FileStat stat, String artworkCachePath) {
   AudioMetadata? tags;
   try {
@@ -299,7 +300,7 @@ ScannedFile _readFile(File file, FileStat stat, String artworkCachePath) {
       guid: file.path,
       imageUrl: _embeddedCover(tags, file, stat, artworkCachePath),
       mimeType: audioMimeTypes[_extension(file.path)],
-      publishedAt: _fullDate(tags?.year) ?? _dateOf(dated),
+      publishedAt: _published(_tagDate(file, tags), _dateOf(dated)),
       sizeInBytes: stat.size,
       title: _nonEmpty(tags?.title) ?? dated?.namedGroup('title') ?? name,
     ),
@@ -312,6 +313,18 @@ Uri? _savedCover(String? coversPath, String folderPath) {
   if (coversPath == null) return null;
   final file = savedCoverFile(coversPath, folderPath);
   return file.existsSync() ? Uri.file(file.path) : null;
+}
+
+/// The date in the tags. `audio_metadata_reader` gives the year 0 when an MP3
+/// file has none.
+DateTime? _tagDate(File file, AudioMetadata? tags) {
+  if (_extension(file.path) == '.mp3') {
+    if (id3Date(file) case final date?) return date;
+  }
+  return switch (tags?.year) {
+    final date? when date.year > 0 => date,
+    _ => null,
+  };
 }
 
 String _withoutExtension(String name) {

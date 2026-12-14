@@ -162,6 +162,37 @@ void main() {
       expect(known.isCurrent(0, DateTime(2026)), isTrue);
     });
 
+    test('only a forced refresh reads the known files again', () async {
+      final scanner = FakeScanner(shows: [localShow]);
+      final library = fakeLibrary(db: db, scanner: scanner);
+      await library.init();
+
+      // The page opens, then a pull comes before the end of its scan.
+      final opened = library.refresh(localShow.podcast);
+      final episode = localShow.episodes.single;
+      scanner.shows = [
+        PodcastFeed(
+          episodes: [
+            Episode(
+              audioUrl: episode.audioUrl,
+              guid: episode.guid,
+              publishedAt: DateTime(2024, 3, 10),
+              title: episode.title,
+            ),
+          ],
+          podcast: localShow.podcast,
+        ),
+      ];
+      await (opened, library.refresh(localShow.podcast, force: true)).wait;
+
+      expect(scanner.knownSeen.sublist(1).map((known) => known.length), [1, 0]);
+      final feed = await library.watch(localShow.podcast).first;
+      expect(
+        feed?.episodes.single.publishedAt?.toLocal(),
+        DateTime(2024, 3, 10),
+      );
+    });
+
     test('an unchanged rescan writes nothing', () async {
       final library = fakeLibrary(
         db: db,

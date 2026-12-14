@@ -47,6 +47,15 @@ String formatDuration(Duration duration) {
   return '${duration.inSeconds} s';
 }
 
+/// The date of a file on the device: [formatDate], or `2026` for 1 January,
+/// which is most often a tag with only a year.
+String formatFileDate(DateTime date) {
+  final local = date.toLocal();
+  return local.month == 1 && local.day == 1
+      ? '${local.year}'
+      : formatDate(local);
+}
+
 /// Clock-style position: `1:02:03` or `2:03`.
 String formatPosition(Duration position) {
   final hours = position.inHours;

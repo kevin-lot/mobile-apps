@@ -104,10 +104,11 @@ class LocalLibrary extends ChangeNotifier implements EpisodeSource {
     await rescan();
   }
 
-  /// Rescans the show's folder: cheap, only new or changed files are read.
+  /// Rescans the show's folder: only its new or changed files, or all with
+  /// [force].
   @override
   Future<void> refresh(Podcast podcast, {bool force = false}) =>
-      scanShow(podcast.feedUrl);
+      scanShow(podcast.feedUrl, force: force);
 
   Future<void> requestAccess() async {
     _access = _access == LocalAccess.permanentlyDenied
@@ -154,12 +155,15 @@ class LocalLibrary extends ChangeNotifier implements EpisodeSource {
     _lifecycle ??= AppLifecycleListener(onResume: rescan);
   }
 
-  /// Scans one show's folder and stores it.
-  Future<void> scanShow(Uri feedUrl) {
-    // A block body: `remove` returns this very future, and `whenComplete`
-    // would wait for it, forever.
-    return _inFlight[feedUrl] ??= _scanShow(feedUrl).whenComplete(() {
-      _inFlight.remove(feedUrl);
+  /// Scans one show's folder and stores it. With [force], reads all its files,
+  /// after the scan in flight: that one can store what it knew.
+  Future<void> scanShow(Uri feedUrl, {bool force = false}) {
+    final running = _inFlight[feedUrl];
+    if (running != null && !force) return running;
+    final scan = _scanShow(feedUrl, after: running, force: force);
+    _inFlight[feedUrl] = scan;
+    return scan.whenComplete(() {
+      if (identical(_inFlight[feedUrl], scan)) _inFlight.remove(feedUrl);
     });
   }
 
@@ -197,7 +201,12 @@ class LocalLibrary extends ChangeNotifier implements EpisodeSource {
     if (gone.isNotEmpty) await _onFilesGone?.call(gone);
   }
 
-  Future<void> _scanShow(Uri feedUrl) async {
+  Future<void> _scanShow(
+    Uri feedUrl, {
+    required Future<void>? after,
+    required bool force,
+  }) async {
+    await after?.catchError((Object _) {});
     final folder = _folder;
     if (folder == null || !feedUrl.isScheme('file')) {
       throw FeedException('Not a local podcast: $feedUrl');
@@ -209,7 +218,7 @@ class LocalLibrary extends ChangeNotifier implements EpisodeSource {
       show = await _scanner.scanShow(
         folder,
         feedUrl.toFilePath(),
-        known: known,
+        known: force ? const {} : known,
       );
     } on LocalFolderMissing catch (e) {
       throw FeedException('Folder not found: ${e.path}');

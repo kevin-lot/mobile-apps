@@ -333,7 +333,8 @@ class StoredFeeds {
         )
         .getSingleOrNull();
     final seconds = row?.read<int>('gap');
-    return seconds == null ? null : Duration(seconds: seconds);
+    // Files with the same year only: no rhythm.
+    return seconds == null || seconds == 0 ? null : Duration(seconds: seconds);
   }
 
   Future<PodcastFeed> _feedOf(PodcastRow row) async {
