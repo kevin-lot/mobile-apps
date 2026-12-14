@@ -25,6 +25,7 @@ import 'feed_sources.dart';
 import 'podcast_header.dart';
 import 'podcast_stats.dart';
 import 'save_to_device.dart';
+import 'scroll_to_row.dart';
 import 'selection_bar.dart';
 
 /// The feed's details, completed with what the directory knew (artwork,
@@ -96,6 +97,15 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
   /// [initState], as [dispose] can't use `ref`.
   late final Future<void> Function() _markSeen;
 
+  /// What the player had when the page opened: the page scrolls to it. Null: it
+  /// stays at the top.
+  late final PodcastEpisode? _opening;
+
+  final _scroll = ScrollToRow();
+
+  /// The first list is on the screen: no more scroll after it.
+  var _opened = false;
+
   /// The episode touched last while selecting: where a range starts.
   Episode? _anchor;
 
@@ -125,6 +135,11 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
               if (!played.contains(e.guid)) e,
           ]
         : all;
+    if (!_opened && items.isNotEmpty) {
+      _opened = true;
+      final index = items.indexWhere((e) => e.guid == _opening?.episode.guid);
+      if (index >= 0) _scrollTo(index, items.length);
+    }
     // The colours of the podcast's tile.
     final look = widget.podcast.artworkUrl == null ? podcast : widget.podcast;
     final local = podcast.feedUrl.isScheme('file');
@@ -167,6 +182,7 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
         itemBuilder: (_, i) {
           final episode = items[i];
           return Entrance(
+            key: episode.guid == _opening?.episode.guid ? _scroll.rowKey : null,
             index: i,
             child: EpisodeTile(
               item: PodcastEpisode(podcast, episode),
@@ -183,6 +199,7 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
           );
         },
         itemCount: items.length,
+        key: _scroll.listKey,
         separatorBuilder: (_, _) => const ListDivider(),
       );
     }
@@ -220,39 +237,46 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
             child: PodcastColors(
               podcast: look,
               child: EntranceStagger(
-                child: CustomScrollView(
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: PodcastHeader(
-                        // A copy to keep, for online podcasts. A read-only
-                        // page downloads nothing.
-                        onSave: all.isNotEmpty && !local && !widget.readOnly
-                            ? () => saveToDevice(context, ref, podcast, all)
-                            : null,
-                        podcast: podcast,
-                        saveEnabled: selection == null,
-                      ),
-                    ),
-                    // Online podcasts only: a local folder is on the phone.
-                    if (feed != null && !local)
+                child: Listener(
+                  onPointerDown: (_) => _scroll.stop(),
+                  child: CustomScrollView(
+                    controller: _scroll.controller,
+                    // A pull works on a short list too: not the default with a
+                    // controller.
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: [
                       SliverToBoxAdapter(
-                        child: FeedSources(
-                          episodes: all,
-                          feedUrl: podcast.feedUrl,
+                        child: PodcastHeader(
+                          // A copy to keep, for online podcasts. A read-only
+                          // page downloads nothing.
+                          onSave: all.isNotEmpty && !local && !widget.readOnly
+                              ? () => saveToDevice(context, ref, podcast, all)
+                              : null,
+                          podcast: podcast,
+                          saveEnabled: selection == null,
                         ),
                       ),
-                    if (all.isNotEmpty)
-                      SliverToBoxAdapter(
-                        child: PodcastStatsCard(podcast: podcast),
-                      ),
-                    if (feed?.cachedAt case final savedAt? when refreshFailed)
-                      SliverToBoxAdapter(
-                        child: _OfflineBanner(savedAt: savedAt),
-                      ),
-                    if (widget.readOnly)
-                      const SliverToBoxAdapter(child: _ReadOnlyHint()),
-                    episodes(),
-                  ],
+                      // Online podcasts only: a local folder is on the phone.
+                      if (feed != null && !local)
+                        SliverToBoxAdapter(
+                          child: FeedSources(
+                            episodes: all,
+                            feedUrl: podcast.feedUrl,
+                          ),
+                        ),
+                      if (all.isNotEmpty)
+                        SliverToBoxAdapter(
+                          child: PodcastStatsCard(podcast: podcast),
+                        ),
+                      if (feed?.cachedAt case final savedAt? when refreshFailed)
+                        SliverToBoxAdapter(
+                          child: _OfflineBanner(savedAt: savedAt),
+                        ),
+                      if (widget.readOnly)
+                        const SliverToBoxAdapter(child: _ReadOnlyHint()),
+                      episodes(),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -267,12 +291,16 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
   void dispose() {
     // Episodes that arrived while the page was open were seen too.
     unawaited(_markSeen());
+    _scroll.dispose();
     super.dispose();
   }
 
   @override
   void initState() {
     super.initState();
+    final playing = ref.read(nowPlayingProvider);
+    final here = playing?.podcast.feedUrl == widget.podcast.feedUrl;
+    _opening = here && !widget.readOnly ? playing : null;
     final feeds = ref.read(feedsProvider);
     final url = widget.podcast.feedUrl;
     _markSeen = url.isScheme('file') ? () async {} : () => feeds.markSeen(url);
@@ -295,6 +323,13 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
     ref.invalidate(podcastFeedProvider(widget.podcast));
     _refresher.refresh();
   }
+
+  /// After the frame: the list must be laid out.
+  void _scrollTo(int index, int count) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        unawaited(_scroll.show(context, count: count, index: index));
+      });
 
   void _select(Episode episode) => setState(() {
     _anchor = episode;

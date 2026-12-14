@@ -28,6 +28,8 @@ What the podcast app does, screen by screen.
 - A podcast's colours come from its cover.
 - The page of a podcast shows its episodes at once from the database, then
   reads the feed again in the background. Offline, an "Offline" banner shows.
+- When an episode of the podcast is in the player, the page opens on it. It
+  stays at the top when this episode is hidden, or already on the screen.
 - Under the header: the feed server and the audio server (the one that keeps
   the files), past tracking redirects such as Podtrac.
 - A listening summary: played / total, time left, episodes offline,
