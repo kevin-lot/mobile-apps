@@ -38,7 +38,8 @@ back.
   top of the artwork, while the sheet comes from the left, looks like a zoom
   from the top-left corner.
 - "Up next" is a sheet from the left too, with the same frame, above the
-  full player. A swipe to the left closes it, back to the full player.
+  full player. A swipe to the left closes it, back to the full player. On a
+  queued episode, a swipe to either side removes this episode instead.
 - The sheet has the frame of the bottom sheet, turned a quarter:
   - the rounded corners and the drag handle are on its right edge;
   - a gap of 24 px stays between the sheet and the right edge of the screen;

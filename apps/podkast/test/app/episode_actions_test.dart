@@ -423,7 +423,7 @@ void main() {
       expect(playback.calls.last, 'removeFromQueue 0');
       expect(find.textContaining('Nothing queued'), findsOneWidget);
 
-      // No swipe to remove: the button does it.
+      // A swipe removes it too.
       await playback.addToQueue(PodcastEpisode(dartPodcast, olderEpisode));
       await settle(tester);
       await tester.drag(
@@ -431,10 +431,8 @@ void main() {
         const Offset(-500, 0),
       );
       await settle(tester);
-      expect(playback.calls.last, startsWith('addToQueue'));
-      expect(inQueue(find.text('Records and patterns')), findsOneWidget);
-      await tester.tap(find.byTooltip('Remove from queue'));
-      await settle(tester);
+      expect(playback.calls.last, 'removeFromQueue 0');
+      expect(find.textContaining('Nothing queued'), findsOneWidget);
       await playback.addToQueue(PodcastEpisode(dartPodcast, olderEpisode));
       await settle(tester);
 
