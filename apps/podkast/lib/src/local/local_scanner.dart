@@ -223,13 +223,6 @@ Uri? _savedCover(String? coversPath, String folderPath) {
   return file.existsSync() ? Uri.file(file.path) : null;
 }
 
-/// The folder of the show that has [file]. The root only holds loose files; its
-/// subfolders are shows.
-String _showPathOf(String root, String file) {
-  final inside = file.substring(root.length + 1).split('/');
-  return inside.length == 1 ? root : '$root/${inside.first}';
-}
-
 ScannedShow _showOf(
   String path,
   List<ScannedFile> files, {
@@ -249,6 +242,13 @@ ScannedShow _showOf(
       title: isRoot ? looseFilesTitle : _basename(path),
     ),
   );
+}
+
+/// The folder of the show that has [file]. The root only holds loose files; its
+/// subfolders are shows.
+String _showPathOf(String root, String file) {
+  final inside = file.substring(root.length + 1).split('/');
+  return inside.length == 1 ? root : '$root/${inside.first}';
 }
 
 /// The date in the tags. `audio_metadata_reader` gives the year 0 when an MP3

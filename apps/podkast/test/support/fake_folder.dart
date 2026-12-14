@@ -20,15 +20,15 @@ class FakeFolderAccess implements FolderAccess {
   /// Files that Android lists but does not open, or does not write.
   bool Function(String path) refuses = (_) => false;
 
-  /// What [hasAccess] waits for.
-  Future<void>? asking;
-
   var released = 0;
-
-  bool granted;
 
   /// An access to read only, that an old version took.
   var readOnly = false;
+
+  /// What [hasAccess] waits for.
+  Future<void>? asking;
+
+  bool granted;
 
   /// What the user picks; null: they cancel.
   String? picked;
