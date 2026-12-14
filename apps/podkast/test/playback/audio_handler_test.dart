@@ -1,6 +1,8 @@
 /// The player: loading, progress, and the episode kept across runs.
 library;
 
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/data/podcast_index_client.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
@@ -46,6 +48,76 @@ void main() {
     );
     await f.handler.rewind();
     expect(f.handler.position.value, around(const Duration(minutes: 5)));
+  });
+
+  test('a skip that buffers is not a loading: the play button stays', () async {
+    await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
+    await pumpEventQueue();
+    final loadings = <bool>[];
+    f.handler.status.addListener(
+      () => loadings.add(f.handler.status.value.isLoading),
+    );
+
+    final gate = f.platform.player.seekGate = Completer<void>();
+    final skips = [f.handler.fastForward(), f.handler.fastForward()];
+    await pumpEventQueue();
+    expect(f.handler.status.value.phase, PlayerPhase.loading);
+    expect(f.handler.status.value.playing, isTrue);
+
+    gate.complete();
+    await Future.wait(skips);
+    await pumpEventQueue();
+    expect(f.handler.status.value.phase, PlayerPhase.ready);
+    expect(loadings, isNot(contains(true)));
+
+    // A wait for data with no skip still shows.
+    f.platform.player.buffer();
+    await pumpEventQueue();
+    expect(f.handler.status.value.isLoading, isTrue);
+  });
+
+  test('a skip back from the end is not a loading', () async {
+    await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
+    await f.handler.addToQueue(PodcastEpisode(podcast, anEpisode('b')));
+    // The sleep timer keeps the episode in the player, at its end.
+    f.handler.setSleepTimerToEndOfEpisode();
+    f.platform.player.complete();
+    await pumpEventQueue();
+    expect(f.handler.status.value.phase, PlayerPhase.completed);
+    final loadings = <bool>[];
+    f.handler.status.addListener(
+      () => loadings.add(f.handler.status.value.isLoading),
+    );
+
+    final gate = f.platform.player.seekGate = Completer<void>();
+    final skip = f.handler.rewind();
+    await pumpEventQueue();
+    expect(f.handler.status.value.phase, PlayerPhase.loading);
+    gate.complete();
+    await skip;
+    await pumpEventQueue();
+    expect(loadings, isNot(contains(true)));
+  });
+
+  test('a skip to the end does not hide the load of the next one', () async {
+    await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
+    final next = PodcastEpisode(podcast, anEpisode('b'));
+    await f.handler.addToQueue(next);
+
+    // As on Android: the player ends, and the seek stays open.
+    f.platform.player.seekGate = Completer<void>();
+    final load = f.platform.player.loadGate = Completer<void>();
+    unawaited(f.handler.seek(const Duration(minutes: 30)));
+    await pumpEventQueue();
+    f.platform.player.complete();
+    await pumpEventQueue();
+    expect(f.handler.nowPlaying.value, next);
+    expect(f.handler.status.value.isLoading, isTrue);
+
+    load.complete();
+    await pumpEventQueue();
+    expect(f.handler.status.value.phase, PlayerPhase.ready);
+    expect(f.handler.status.value.seeking, isFalse);
   });
 
   test('saves the position on pause and seek', () async {

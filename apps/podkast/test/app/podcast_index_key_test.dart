@@ -4,12 +4,84 @@ library;
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:podkast/src/data/podcast_index_client.dart';
 import 'package:podkast/src/library/podcast_index_key.dart';
 
 import '../support/app_harness.dart';
+import '../support/fakes.dart';
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+
+  testWidgets('the settings show the sources of the data', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sources'), findsOneWidget);
+    expect(find.textContaining('podcastindex.org'), findsOneWidget);
+    expect(find.textContaining('podcasts.apple.com'), findsOneWidget);
+  });
+
+  testWidgets('on its side with a large text, the key card scrolls', (
+    tester,
+  ) async {
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(800, 260);
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    final directory = FakeDirectory()
+      ..trendingError = const PodcastIndexKeyMissing();
+    await pumpApp(tester, directory: directory);
+    await tester.tap(find.byTooltip('Find podcasts'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.text('Enter the key'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Enter the key'));
+    await tester.pumpAndSettle();
+    expect(find.text('API secret'), findsOneWidget);
+  });
+
+  for (final (name, error, text) in [
+    ('no key', const PodcastIndexKeyMissing(), 'Enter your Podcast Index key'),
+    (
+      'a refused key',
+      const PodcastIndexException('Unauthorized', statusCode: 401),
+      'Podcast Index refused your key',
+    ),
+  ]) {
+    testWidgets(
+      '$name: a card in Trending opens the form, then Trending shows',
+      (tester) async {
+        final store = PodcastIndexKeyStore(MemorySecretStorage());
+        final directory = FakeDirectory()..trendingError = error;
+        await pumpApp(tester, directory: directory, podcastIndexKey: store);
+        await tester.tap(find.byTooltip('Find podcasts'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining(text), findsOneWidget);
+        expect(find.text('Retry'), findsNothing);
+
+        await tester.tap(find.text('Enter the key'));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.widgetWithText(TextField, 'API key'),
+          'KEY',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextField, 'API secret'),
+          'secret',
+        );
+        await tester.pump();
+        directory.trendingError = null;
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+        expect(find.text('Trending Show'), findsOneWidget);
+        expect(find.textContaining(text), findsNothing);
+      },
+    );
+  }
 
   testWidgets('entered in the settings, then removed', (tester) async {
     final storage = MemorySecretStorage();

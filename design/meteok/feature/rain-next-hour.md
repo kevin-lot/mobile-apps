@@ -24,7 +24,7 @@ is. The bar at the bottom shows the other views
 ### Forecast
 - The source is the minute forecast of Rainbow for a point
   ([decision 0008](../decision/0008-rain-from-rainbow.md)). It needs a key,
-  that the user enters in the settings.
+  that the user enters in the settings, or from its card.
 - The forecast starts at the minute of the reading. The app uses 60 minutes
   of the 240 that Rainbow gives.
 - Each minute has a level, from its rain in mm/h: dry under 0.1, light to
@@ -93,16 +93,24 @@ is. The bar at the bottom shows the other views
     rain until 14:50".
 
 ### Problems
-The screen tells what happened, then what to do.
+The screen tells what happened, then what to do. What only the user can set
+has a card (`SetupCard`, the same as in Podkast). The cards show all together:
+one for the location, one for the key. Each one goes when its thing is set. A
+pull of the screen also reads again.
 
-| Problem | Buttons |
+| Card | Button |
 |---|---|
-| The location of the phone is off | Open settings, Try again |
+| The location of the phone is off | Turn on: the settings of Android |
+| The permission is refused | Allow access: the question of Android |
+| The permission is refused for ever | Open settings: the app in Android |
+| No key of Rainbow, or a refused one | Enter the key: its form |
+
+The other problems are a text with a button:
+
+| Problem | Button |
+|---|---|
 | No position in time, for example indoors | Try again |
-| The permission is refused | Try again |
-| The permission is refused for ever | Open settings, Try again |
 | No forecast at this place | Try again |
-| No key of Rainbow, or a refused one | Open settings, Try again |
 | The free requests of Rainbow are used | Try again |
 | No connection, or an error of the API | Try again |
 

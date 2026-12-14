@@ -119,8 +119,8 @@ class _NowPlayingHeader extends ConsumerWidget {
   }
 }
 
-/// A row of the queue that unfolds when [unfolds] (an episode just added),
-/// and folds away before [onRemove] when its remove button is pressed.
+/// A row of the queue that unfolds when [unfolds] (an episode just added). Its
+/// button, or a swipe to either side, folds it away before [onRemove].
 class _QueueRow extends StatefulWidget {
   const _QueueRow({
     super.key,
@@ -130,6 +130,9 @@ class _QueueRow extends StatefulWidget {
   });
 
   static const duration = Duration(milliseconds: 250);
+
+  /// For a swiped row to leave the screen, or to come back.
+  static const swipeDuration = Duration(milliseconds: 200);
 
   /// The row, given the action of its remove button.
   final Widget Function(VoidCallback remove) builder;
@@ -157,7 +160,21 @@ class _QueueRowState extends State<_QueueRow>
   @override
   Widget build(BuildContext context) => SizeTransition(
     sizeFactor: _curve,
-    child: FadeTransition(opacity: _curve, child: widget.builder(_remove)),
+    child: FadeTransition(
+      opacity: _curve,
+      child: Dismissible(
+        background: const _RemoveBackground(alignment: Alignment.centerLeft),
+        key: const ValueKey('swipe-to-remove'),
+        movementDuration: motionDuration(context, _QueueRow.swipeDuration),
+        onDismissed: (_) => _remove(),
+        // The row folds itself away.
+        resizeDuration: null,
+        secondaryBackground: const _RemoveBackground(
+          alignment: Alignment.centerRight,
+        ),
+        child: widget.builder(_remove),
+      ),
+    ),
   );
 
   @override
@@ -177,8 +194,13 @@ class _QueueRowState extends State<_QueueRow>
   Future<void> _remove() async {
     if (_removing) return;
     _removing = true;
-    await _controller.reverse();
-    await widget.onRemove();
+    final onRemove = widget.onRemove;
+    try {
+      await _controller.reverse().orCancel;
+    } on TickerCanceled {
+      // The page closed during the fold: the episode still goes.
+    }
+    await onRemove();
   }
 }
 
@@ -253,9 +275,10 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
                     ],
                   ),
                   key: key,
-                  // Its place when it has folded: the queue may have moved.
+                  // Its place when it has folded: the queue may have moved. No
+                  // ref: the page may be closed.
                   onRemove: () async {
-                    final now = ref.read(upNextProvider).indexOf(item);
+                    final now = playback.upNext.value.indexOf(item);
                     if (now >= 0) await playback.removeFromQueue(now);
                   },
                   unfolds: before != null && !before.contains(key),
@@ -265,6 +288,32 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
               // Indexes already adjusted for the removed item.
               onReorderItem: playback.moveInQueue,
             ),
+    );
+  }
+}
+
+/// What a swiped row uncovers: the icon of the remove button, on the side that
+/// the row leaves.
+class _RemoveBackground extends StatelessWidget {
+  const _RemoveBackground({required this.alignment});
+
+  final Alignment alignment;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return ColoredBox(
+      color: colors.errorContainer,
+      child: Align(
+        alignment: alignment,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Icon(
+            Icons.remove_circle_outline,
+            color: colors.onErrorContainer,
+          ),
+        ),
+      ),
     );
   }
 }

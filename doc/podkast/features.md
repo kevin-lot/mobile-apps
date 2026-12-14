@@ -8,7 +8,7 @@ What the podcast app does, screen by screen.
   [iTunes Search API](https://performance-partners.apple.com/search-api)
   (French catalog). Trending shows come from Podcast Index.
 - Podcast Index needs your own free key: enter it in the settings. Without
-  it, search uses Apple only, and Trending asks for the key.
+  it, search uses Apple only, and a card in Trending asks for the key.
 - Results from both are merged: titles with the typed text first, Apple's
   results first in each group. A show found by both is listed once.
 - Each result shows its episode count, last episode date and feed host, and
@@ -44,11 +44,11 @@ What the podcast app does, screen by screen.
 - Downloads go to the app's storage, 3 at a time. The app checks free space
   first. They go on with the screen off: a "Downloading" notification shows
   while they run.
-- The queue ("Up next"): play next, reorder by drag, remove. When an episode
-  ends, the next one starts, also with the screen off. In the last 10
-  minutes of an episode, the next one is fetched (unless downloaded): it
-  starts without the network. Only the playing and the next episode are
-  kept in the app's cache.
+- The queue ("Up next"): play next, reorder by drag, remove with the button or
+  with a swipe of the row to the left or to the right. When an episode ends,
+  the next one starts, also with the screen off. In the last 10 minutes of an
+  episode, the next one is fetched (unless downloaded): it starts without the
+  network. Only the playing and the next episode are kept in the app's cache.
 
 ## Player
 
@@ -94,7 +94,8 @@ What the podcast app does, screen by screen.
 - The rings of progress (listening, downloading) glide to their new value.
   At the end of a download, the ring gives way to a check that pops in.
 - In the full player, the artwork is a little smaller in pause and springs
-  back when it plays. The thumb of the seek bar glides on ±10 s.
+  back when it plays. The thumb of the seek bar glides on ±10 s, and the
+  play/pause button does not move.
 - The chapter line unfolds over the seek bar when the chapters come. At
   each new chapter, its title rises into place as the old one fades.
 - Between screens, the new one fades in from the right (Android 14's
@@ -122,6 +123,8 @@ What the podcast app does, screen by screen.
 - The Podcast Index key and secret (free at
   <https://api.podcastindex.org/signup>). They stay on the device,
   encrypted with a key of the Android Keystore, and are not in the app: anyone with the APK could read them there.
+- The sources of the data: Podcast Index, Apple Podcasts, and the servers of
+  each podcast.
 - Export the subscriptions as an OPML file in `Download/`, or import an OPML
   file from any podcast app.
 - The podcasts folder.

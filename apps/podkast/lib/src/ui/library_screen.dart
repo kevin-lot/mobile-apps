@@ -5,6 +5,8 @@ library;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/layout.dart';
+import 'package:shared_ui/setup_card.dart';
 
 import '../data/rss_feed.dart';
 import '../local/local_library.dart';
@@ -17,7 +19,7 @@ import 'podcast/podcast_screen.dart';
 import 'podcast_grid.dart';
 
 /// Lets the user pick the podcasts folder, then rescans it. Shared by the
-/// settings and the "Folder not found" banner.
+/// settings and the "Folder not found" card.
 Future<void> chooseFolder(BuildContext context, WidgetRef ref) async {
   final library = ref.read(localLibraryProvider);
   final pick = ref.read(folderPickerProvider);
@@ -58,7 +60,7 @@ List<Podcast> libraryPodcasts(
     ..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
 }
 
-/// The podcasts as a grid, with a banner when the folder needs something.
+/// The podcasts as a grid, with a card when the folder needs something.
 /// Pulling down refreshes all and scans the folder.
 class LibraryScreen extends ConsumerWidget {
   const LibraryScreen({super.key});
@@ -97,7 +99,16 @@ class LibraryScreen extends ConsumerWidget {
 
     return Column(
       children: [
-        ?_banner(context, ref, folder),
+        if (_folderCard(context, ref, folder) case final card?)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              screenMargin,
+              8,
+              screenMargin,
+              0,
+            ),
+            child: card,
+          ),
         Expanded(
           child: LogoRefresh(onRefresh: () => _refresh(ref), child: content),
         ),
@@ -106,18 +117,22 @@ class LibraryScreen extends ConsumerWidget {
   }
 
   /// What the folder needs, if anything.
-  Widget? _banner(BuildContext context, WidgetRef ref, LocalFolderState state) {
+  Widget? _folderCard(
+    BuildContext context,
+    WidgetRef ref,
+    LocalFolderState state,
+  ) {
     final library = ref.read(localLibraryProvider);
     final folder = state.folder ?? '';
     return switch (state.access) {
       LocalAccess.unknown => null,
-      LocalAccess.denied => _FolderBanner(
+      LocalAccess.denied => SetupCard(
         action: 'Allow access',
         icon: Icons.library_music_outlined,
         onAction: library.requestAccess,
         text: 'Podkast needs access to your audio files to read $folder.',
       ),
-      LocalAccess.permanentlyDenied => _FolderBanner(
+      LocalAccess.permanentlyDenied => SetupCard(
         action: 'Open settings',
         icon: Icons.library_music_outlined,
         onAction: library.requestAccess,
@@ -125,7 +140,7 @@ class LibraryScreen extends ConsumerWidget {
             'Access to audio files was refused. Allow “Music and audio” '
             'for Podkast in the system settings to read $folder.',
       ),
-      LocalAccess.granted when state.folderMissing => _FolderBanner(
+      LocalAccess.granted when state.folderMissing => SetupCard(
         action: 'Choose folder',
         icon: Icons.folder_off_outlined,
         onAction: () => chooseFolder(context, ref),
@@ -173,46 +188,4 @@ class _Empty extends StatelessWidget {
       ),
     ),
   );
-}
-
-/// About the podcasts folder, above the grid.
-class _FolderBanner extends StatelessWidget {
-  const _FolderBanner({
-    required this.action,
-    required this.icon,
-    required this.onAction,
-    required this.text,
-  });
-
-  final String action;
-  final IconData icon;
-  final VoidCallback onAction;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        color: colors.secondaryContainer,
-      ),
-      key: const ValueKey('folder-banner'),
-      margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-      child: Row(
-        children: [
-          Icon(icon, color: colors.onSecondaryContainer),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(color: colors.onSecondaryContainer),
-            ),
-          ),
-          TextButton(onPressed: onAction, child: Text(action)),
-        ],
-      ),
-    );
-  }
 }

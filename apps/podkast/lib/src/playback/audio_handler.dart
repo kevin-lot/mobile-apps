@@ -149,6 +149,10 @@ class PodkastAudioHandler extends BaseAudioHandler
   /// Fetches the next queued episode before its turn, if set.
   final NextPreloader? _preloader;
 
+  /// The last seek in the loaded episode, until the player has done it. Null
+  /// for a new episode: at the end of one, Android never finishes its seek.
+  Object? _seek;
+
   /// Where play starts after a seek before load: near the end, the saved
   /// progress would count as played and start over.
   Duration? _seekedBeforeLoad;
@@ -196,10 +200,12 @@ class PodkastAudioHandler extends BaseAudioHandler
   void fail(String message) {
     // Play tries to load it again.
     _needsLoad = _nowPlaying.value != null;
+    _seek = null;
     _status.value = _status.value.copyWith(
       error: message,
       phase: PlayerPhase.idle,
       playing: false,
+      seeking: false,
     );
     playbackState.add(
       playbackState.value.copyWith(
@@ -274,7 +280,7 @@ class PodkastAudioHandler extends BaseAudioHandler
   @override
   Future<void> seek(Duration position) async {
     if (_needsLoad) return _seekBeforeLoad(position);
-    await _player.seek(position);
+    await _seekLoaded(position);
     await saveProgress();
   }
 
@@ -337,6 +343,7 @@ class PodkastAudioHandler extends BaseAudioHandler
     unawaited(queueStore.saveCurrent(next));
     clearCompletion();
     _position.value = resumeAt ?? Duration.zero;
+    _seek = null;
     _status.value = PlaybackStatus(
       duration: episode.duration,
       phase: PlayerPhase.loading,
@@ -387,6 +394,11 @@ class PodkastAudioHandler extends BaseAudioHandler
       clearError: phase != PlayerPhase.idle,
       phase: phase,
       playing: _player.playing,
+      seeking: switch (phase) {
+        PlayerPhase.loading => _status.value.seeking,
+        PlayerPhase.completed || PlayerPhase.ready => _seek != null,
+        PlayerPhase.idle => false,
+      },
       speed: _player.speed,
     );
     if (phase == PlayerPhase.completed) unawaited(_onCompleted());
@@ -431,6 +443,7 @@ class PodkastAudioHandler extends BaseAudioHandler
     _nowPlaying.value = null;
     await queueStore.saveCurrent(null);
     _position.value = Duration.zero;
+    _seek = null;
     _status.value = PlaybackStatus(speed: _player.speed);
     mediaItem.add(null);
     await super.stop();
@@ -527,6 +540,27 @@ class PodkastAudioHandler extends BaseAudioHandler
     await history.record(current, duration: duration, position: position);
   }
 
+  /// Seeks in the loaded episode. The status says so until the player is ready
+  /// again, unless the episode was already loading.
+  Future<void> _seekLoaded(Duration position) async {
+    final seek = _seek = Object();
+    if (!_status.value.isLoading) {
+      _status.value = _status.value.copyWith(seeking: true);
+    }
+    try {
+      await _player.seek(position);
+    } finally {
+      // Not the last one: a newer seek, or a new episode, has the status now.
+      if (identical(_seek, seek)) {
+        _seek = null;
+        // Still buffering: the next event of the player clears it.
+        if (_status.value.phase != PlayerPhase.loading) {
+          _status.value = _status.value.copyWith(seeking: false);
+        }
+      }
+    }
+  }
+
   /// [current] shown, paused at its saved position, not loaded yet.
   void _showPaused(PodcastEpisode current) {
     final PodcastEpisode(:podcast, :episode) = current;
@@ -534,6 +568,7 @@ class PodkastAudioHandler extends BaseAudioHandler
     _needsLoad = true;
     _seekedBeforeLoad = null;
     _position.value = progress?.resumePosition ?? Duration.zero;
+    _seek = null;
     _status.value = PlaybackStatus(
       duration: progress?.duration ?? episode.duration,
       speed: sounds.of(podcast.feedUrl).speed,

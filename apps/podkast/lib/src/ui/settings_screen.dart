@@ -1,5 +1,5 @@
-/// The settings, opened from the logo: downloads, the Podcast Index key,
-/// the subscriptions as OPML, the backup, and the podcasts folder.
+/// The settings, opened from the logo: downloads, the Podcast Index key, the
+/// sources, the subscriptions as OPML, the backup, and the podcasts folder.
 library;
 
 import 'dart:io' show File, FileSystemException;
@@ -170,6 +170,12 @@ class SettingsScreen extends ConsumerWidget {
           title: const Text('Downloads'),
         ),
         const PodcastIndexKeyTile(),
+        // Podcast Index asks for the source in its terms.
+        const SourcesTile([
+          'Search and trending: Podcast Index, podcastindex.org',
+          'Search and ratings: Apple Podcasts, podcasts.apple.com',
+          'Episodes, artwork and audio: the servers of each podcast',
+        ]),
         const SettingsSection('Subscriptions'),
         ListTile(
           leading: const Icon(Icons.upload_file),

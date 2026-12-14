@@ -198,6 +198,61 @@ void main() {
       expect(find.text('A1'), findsNothing);
     });
 
+    for (final (side, dx) in [('left', -1.0), ('right', 1.0)]) {
+      for (final (place, size) in [
+        ('portrait', const Size(400, 800)),
+        ('landscape', const Size(800, 400)),
+      ]) {
+        testWidgets('a swipe to the $side removes the row ($place)', (
+          tester,
+        ) async {
+          tester.view
+            ..devicePixelRatio = 1
+            ..physicalSize = size;
+          addTearDown(tester.view.reset);
+          final playback = await open(tester);
+          final row = find.text('A2');
+
+          // Too short: the row comes back.
+          await tester.timedDrag(
+            row,
+            Offset(dx * size.width * 0.2, 0),
+            Durations.long4,
+          );
+          await tester.pumpAndSettle();
+          expect(playback.calls, isEmpty);
+          expect(row, findsOneWidget);
+
+          await tester.timedDrag(
+            row,
+            Offset(dx * size.width * 0.6, 0),
+            Durations.long4,
+          );
+          await tester.pumpAndSettle();
+          expect(playback.calls, ['removeFromQueue 1']);
+          expect(row, findsNothing);
+          expect(find.text('A1'), findsOneWidget);
+          // The sheet from the left closes on a swipe, but not on a row.
+          expect(find.byType(QueueScreen), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+
+    testWidgets('the page closes while a row folds: it is still removed', (
+      tester,
+    ) async {
+      final playback = await open(tester);
+      await tester.tap(find.byTooltip('Remove from queue').first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(playback.calls, isEmpty);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      expect(playback.calls, ['removeFromQueue 0']);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('without animations, a removed row leaves at once', (
       tester,
     ) async {
