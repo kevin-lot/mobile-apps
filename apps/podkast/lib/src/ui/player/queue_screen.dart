@@ -37,6 +37,20 @@ class QueueScreen extends ConsumerStatefulWidget {
   ConsumerState<QueueScreen> createState() => _QueueScreenState();
 }
 
+/// Under the "Up next" heading when nothing is queued: how to use the queue.
+class _EmptyQueue extends StatelessWidget {
+  const _EmptyQueue();
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.fromLTRB(screenMargin, 8, screenMargin, screenMargin),
+    child: Text(
+      'Nothing queued.\n\nUse “Play next” in an episode’s menu. Then drag to '
+      'reorder, or swipe to remove.',
+    ),
+  );
+}
+
 /// A row of [item] in its podcast's colours (from the [Theme] above it): a
 /// strip on the left, and its icons.
 class _EpisodeRow extends StatelessWidget {
@@ -77,7 +91,7 @@ class _EpisodeRow extends StatelessWidget {
 }
 
 /// The episode playing, above the queue: tapping a queued one swaps them.
-/// Then the "Up next" heading, with the button that clears the queue.
+/// Then the "Up next" heading, with the button that clears a queue not empty.
 class _NowPlayingHeader extends ConsumerWidget {
   const _NowPlayingHeader({required this.playback});
 
@@ -107,9 +121,16 @@ class _NowPlayingHeader extends ConsumerWidget {
           child: Row(
             children: [
               Expanded(child: Text('Up next', style: heading)),
-              TextButton(
-                onPressed: playback.clearQueue,
-                child: const Text('Clear'),
+              // Hidden, it keeps its place: the heading does not move.
+              Visibility(
+                maintainAnimation: true,
+                maintainSize: true,
+                maintainState: true,
+                visible: ref.watch(upNextProvider).isNotEmpty,
+                child: TextButton(
+                  onPressed: playback.clearQueue,
+                  child: const Text('Clear'),
+                ),
               ),
             ],
           ),
@@ -119,12 +140,12 @@ class _NowPlayingHeader extends ConsumerWidget {
   }
 }
 
-/// A row of the queue that unfolds when [unfolds] (an episode just added). Its
-/// button, or a swipe to either side, folds it away before [onRemove].
+/// A row of the queue that unfolds when [unfolds] (an episode just added). A
+/// swipe to either side folds it away before [onRemove].
 class _QueueRow extends StatefulWidget {
   const _QueueRow({
     super.key,
-    required this.builder,
+    required this.child,
     required this.onRemove,
     required this.unfolds,
   });
@@ -134,9 +155,7 @@ class _QueueRow extends StatefulWidget {
   /// For a swiped row to leave the screen, or to come back.
   static const swipeDuration = Duration(milliseconds: 200);
 
-  /// The row, given the action of its remove button.
-  final Widget Function(VoidCallback remove) builder;
-
+  final Widget child;
   final Future<void> Function() onRemove;
   final bool unfolds;
 
@@ -172,7 +191,7 @@ class _QueueRowState extends State<_QueueRow>
         secondaryBackground: const _RemoveBackground(
           alignment: Alignment.centerRight,
         ),
-        child: widget.builder(_remove),
+        child: widget.child,
       ),
     ),
   );
@@ -220,80 +239,57 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
     // No title bar: the sheet's handle is on top, and the headings of the
     // list say what is under them.
     return Scaffold(
-      body: queue.isEmpty
-          ? const Center(
-              child: Padding(
-                padding: EdgeInsets.all(32),
-                child: Text(
-                  'Nothing queued.\n\nUse “Play next” in an episode’s menu, '
-                  'then reorder here: queued episodes play one after '
-                  'another.',
-                  textAlign: .center,
-                ),
-              ),
-            )
-          : ReorderableListView.builder(
-              header: _NowPlayingHeader(playback: playback),
-              // Clear of the status bar and the gesture bar; the screen's
-              // colour goes under them.
-              padding: MediaQuery.paddingOf(context),
-              itemBuilder: (context, index) {
-                final item = queue[index];
-                final key = _keyOf(item);
-                return _QueueRow(
-                  builder: (remove) => Column(
-                    mainAxisSize: .min,
-                    children: [
-                      PodcastColors(
-                        podcast: item.podcast,
-                        child: _EpisodeRow(
-                          item: item,
-                          // Plays it now; the current episode goes first in
-                          // line.
-                          onTap: () => playback.playFromQueue(index),
-                          trailing: Row(
-                            mainAxisSize: .min,
-                            children: [
-                              IconButton(
-                                icon: const Icon(Icons.remove_circle_outline),
-                                onPressed: remove,
-                                tooltip: 'Remove from queue',
-                              ),
-                              ReorderableDragStartListener(
-                                index: index,
-                                child: const Padding(
-                                  padding: EdgeInsets.all(8),
-                                  child: Icon(Icons.drag_handle),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+      body: ReorderableListView.builder(
+        footer: queue.isEmpty ? const _EmptyQueue() : null,
+        header: _NowPlayingHeader(playback: playback),
+        // Clear of the status bar and the gesture bar; the screen's colour
+        // goes under them.
+        padding: MediaQuery.paddingOf(context),
+        itemBuilder: (context, index) {
+          final item = queue[index];
+          final key = _keyOf(item);
+          return _QueueRow(
+            key: key,
+            // Its place when it has folded: the queue may have moved. No ref:
+            // the page may be closed.
+            onRemove: () async {
+              final now = playback.upNext.value.indexOf(item);
+              if (now >= 0) await playback.removeFromQueue(now);
+            },
+            unfolds: before != null && !before.contains(key),
+            child: Column(
+              mainAxisSize: .min,
+              children: [
+                PodcastColors(
+                  podcast: item.podcast,
+                  child: _EpisodeRow(
+                    item: item,
+                    // Plays it now; the current episode goes first in line.
+                    onTap: () => playback.playFromQueue(index),
+                    trailing: ReorderableDragStartListener(
+                      index: index,
+                      child: const Padding(
+                        padding: EdgeInsets.all(8),
+                        child: Icon(Icons.drag_handle),
                       ),
-                      // Same separators as the episode lists.
-                      if (index < queue.length - 1) const ListDivider(),
-                    ],
+                    ),
                   ),
-                  key: key,
-                  // Its place when it has folded: the queue may have moved. No
-                  // ref: the page may be closed.
-                  onRemove: () async {
-                    final now = playback.upNext.value.indexOf(item);
-                    if (now >= 0) await playback.removeFromQueue(now);
-                  },
-                  unfolds: before != null && !before.contains(key),
-                );
-              },
-              itemCount: queue.length,
-              // Indexes already adjusted for the removed item.
-              onReorderItem: playback.moveInQueue,
+                ),
+                // Same separators as the episode lists.
+                if (index < queue.length - 1) const ListDivider(),
+              ],
             ),
+          );
+        },
+        itemCount: queue.length,
+        // Indexes already adjusted for the removed item.
+        onReorderItem: playback.moveInQueue,
+      ),
     );
   }
 }
 
-/// What a swiped row uncovers: the icon of the remove button, on the side that
-/// the row leaves.
+/// What a swiped row uncovers: a remove icon, on the side that the row leaves.
 class _RemoveBackground extends StatelessWidget {
   const _RemoveBackground({required this.alignment});
 

@@ -414,18 +414,11 @@ void main() {
 
       // The current episode is shown above the queue.
       expect(find.text('Now playing'), findsOneWidget);
-      // No play button in the rows; a remove button and a drag handle.
+      // No button in the rows: a drag handle only.
       expect(find.byTooltip('Play now'), findsNothing);
       expect(find.byIcon(Icons.drag_handle), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Remove from queue'));
-      await settle(tester);
-      expect(playback.calls.last, 'removeFromQueue 0');
-      expect(find.textContaining('Nothing queued'), findsOneWidget);
-
-      // A swipe removes it too.
-      await playback.addToQueue(PodcastEpisode(dartPodcast, olderEpisode));
-      await settle(tester);
+      // A swipe removes it. The current episode stays on the page.
       await tester.drag(
         inQueue(find.text('Records and patterns')),
         const Offset(-500, 0),
@@ -433,6 +426,7 @@ void main() {
       await settle(tester);
       expect(playback.calls.last, 'removeFromQueue 0');
       expect(find.textContaining('Nothing queued'), findsOneWidget);
+      expect(find.text('Now playing'), findsOneWidget);
       await playback.addToQueue(PodcastEpisode(dartPodcast, olderEpisode));
       await settle(tester);
 
