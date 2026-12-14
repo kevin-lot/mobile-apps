@@ -10,6 +10,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../cast/caster.dart';
 import '../data/episode_source.dart';
 import '../data/podcast_index_client.dart';
+import '../library/artworks.dart';
 import '../library/backup.dart';
 import '../library/cover_seeds.dart';
 import '../library/downloads.dart';
@@ -50,6 +51,10 @@ AppExit appExit(Ref ref) =>
 /// Saves whole podcasts into the device folder.
 @Riverpod(keepAlive: true)
 PodcastArchive archive(Ref ref) => _notOverridden('archive');
+
+/// The copies of the artworks. `main` gives the ones that the refreshes check.
+@Riverpod(keepAlive: true)
+Artworks artworks(Ref ref) => Artworks(seeds: ref.watch(coverSeedsProvider));
 
 /// The backup of all the data, and its restore.
 @Riverpod(keepAlive: true)

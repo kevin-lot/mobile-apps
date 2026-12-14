@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,10 +10,19 @@ import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ui/artwork.dart';
 import 'package:podkast/src/ui/podcast_colors.dart';
 
+import '../support/fake_artworks.dart';
+
 void main() {
+  late FakeArtworks artworks;
   late ProviderContainer container;
 
-  setUp(() => container = ProviderContainer(retry: noRetry));
+  setUp(() {
+    artworks = FakeArtworks();
+    container = ProviderContainer(
+      overrides: [artworksProvider.overrideWithValue(artworks)],
+      retry: noRetry,
+    );
+  });
   tearDown(() => container.dispose());
 
   ColorScheme fromTitle() => ColorScheme.fromSeed(
@@ -57,7 +67,7 @@ void main() {
       // test's fake time.
       await tester.runAsync(
         () => container
-            .read(coverSeedProvider(artworkUrl).future)
+            .read(coverSeedProvider(artworkUrl, 0).future)
             .then((_) {}, onError: (_) {}),
       );
     }
@@ -103,6 +113,33 @@ void main() {
       shown,
       container.read(seedColorsProvider(seed, Brightness.light)).primary,
     );
+  });
+
+  testWidgets('the cover changes: the old colour stays until the new one', (
+    tester,
+  ) async {
+    final old = Colors.teal.toARGB32();
+    final read = Completer<int>();
+    container.dispose();
+    container = ProviderContainer(
+      overrides: [
+        artworksProvider.overrideWithValue(artworks),
+        coverSeedProvider(cover, 1).overrideWith((_) => read.future),
+      ],
+    );
+    await container.read(coverSeedsProvider).save(cover, old);
+    Color primaryOf(int seed) =>
+        container.read(seedColorsProvider(seed, Brightness.light)).primary;
+    expect(await pumpShown(tester, cover), primaryOf(old));
+
+    artworks.change(cover);
+    await tester.pump();
+    expect(await pumpShown(tester, cover), primaryOf(old));
+
+    final seed = Colors.orange.toARGB32();
+    read.complete(seed);
+    await tester.pumpAndSettle();
+    expect(await pumpShown(tester, cover), primaryOf(seed));
   });
 
   testWidgets('without a cover, or an unreadable one: the title tile colour', (

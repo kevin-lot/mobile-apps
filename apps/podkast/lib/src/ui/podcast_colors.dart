@@ -19,13 +19,12 @@ import 'motion.dart';
 
 part 'podcast_colors.g.dart';
 
-/// The dominant colour of the cover, read at 48 px. [CoverSeeds] keeps it, so
-/// later starts do not read the cover again.
+/// The dominant colour of the cover at its [revision], read at 48 px.
+/// [CoverSeeds] keeps it, so later starts do not read the cover again.
 @Riverpod(keepAlive: true)
-Future<int> coverSeed(Ref ref, Uri artworkUrl) async {
-  final image = await _decode(
-    ResizeImage(artworkImage(artworkUrl), height: 48, width: 48),
-  );
+Future<int> coverSeed(Ref ref, Uri artworkUrl, int revision) async {
+  final cover = ArtworkImage(ref.watch(artworksProvider), artworkUrl);
+  final image = await _decode(ResizeImage(cover, height: 48, width: 48));
   try {
     final bytes = await image.toByteData();
     if (bytes == null) throw StateError('No pixels in $artworkUrl');
@@ -102,13 +101,15 @@ int? _seedOf(WidgetRef ref, Podcast podcast) {
   final fromTitle = TitleArtwork.colorOf(podcast.title).toARGB32();
   final url = podcast.artworkUrl;
   if (url == null) return fromTitle;
+  final revision = ref.watch(artworkRevisionProvider(url));
   // Read, not watched: a new colour comes through coverSeedProvider.
   final stored = ref.read(coverSeedsProvider)[url];
-  if (stored != null) return stored;
-  return switch (ref.watch(coverSeedProvider(url))) {
+  if (stored != null && revision == 0) return stored;
+  // The old colour stays while the new one is read.
+  return switch (ref.watch(coverSeedProvider(url, revision))) {
     AsyncData(:final value) => value,
-    AsyncError() => fromTitle,
-    _ => null,
+    AsyncError() => stored ?? fromTitle,
+    _ => stored,
   };
 }
 

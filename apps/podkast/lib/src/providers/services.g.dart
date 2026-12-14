@@ -100,6 +100,52 @@ final class ArchiveProvider
 
 String _$archiveHash() => r'2babad0097e58d17114815f1d34e51ae61eeaeb0';
 
+/// The copies of the artworks. `main` gives the ones that the refreshes check.
+
+@ProviderFor(artworks)
+final artworksProvider = ArtworksProvider._();
+
+/// The copies of the artworks. `main` gives the ones that the refreshes check.
+
+final class ArtworksProvider
+    extends $FunctionalProvider<Artworks, Artworks, Artworks>
+    with $Provider<Artworks> {
+  /// The copies of the artworks. `main` gives the ones that the refreshes check.
+  ArtworksProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'artworksProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$artworksHash();
+
+  @$internal
+  @override
+  $ProviderElement<Artworks> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  Artworks create(Ref ref) {
+    return artworks(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Artworks value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Artworks>(value),
+    );
+  }
+}
+
+String _$artworksHash() => r'56975158798a0d4fcbe9cb262b68d1cdc392013a';
+
 /// The backup of all the data, and its restore.
 
 @ProviderFor(backups)

@@ -28,6 +28,16 @@ class CoverSeeds {
     });
   }
 
+  /// The cover at [artworkUrl] changed: its colour is read again. The old one
+  /// stays in memory until then.
+  Future<void> forget(Uri artworkUrl) async {
+    final db = _db;
+    if (db == null) return;
+    await (db.delete(
+      db.coverColors,
+    )..where((c) => c.artworkUrl.equals('$artworkUrl'))).go();
+  }
+
   /// Keeps the colour of the cover at [artworkUrl].
   Future<void> save(Uri artworkUrl, int seed) async {
     _seeds[artworkUrl.toString()] = seed;

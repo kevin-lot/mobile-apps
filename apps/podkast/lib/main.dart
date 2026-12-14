@@ -16,6 +16,7 @@ import 'src/data/podcast_index_client.dart';
 import 'src/data/rss_feed.dart';
 import 'src/data/typeahead_directory.dart';
 import 'src/db/database.dart';
+import 'src/library/artworks.dart';
 import 'src/library/backup.dart';
 import 'src/library/cover_seeds.dart';
 import 'src/library/download_keep_alive.dart';
@@ -70,6 +71,7 @@ Future<void> main() async {
     subscriptions.load(),
   ]);
   final coverSeeds = await seeds;
+  final artworks = Artworks(seeds: coverSeeds);
   // The backup has no audio files: the newer ones have no row any more.
   if (restored) await downloads.deleteUnlisted();
 
@@ -91,6 +93,7 @@ Future<void> main() async {
   );
 
   final library = LocalLibrary(
+    artworks: artworks,
     db: db,
     folderPreference: SharedPreferencesFolderPreference(),
     history: history,
@@ -117,7 +120,11 @@ Future<void> main() async {
     fetcher: ChaptersFileClient(),
   )..follow(playback.nowPlaying, caster: caster);
 
-  final feeds = FeedRepository(db: db, fetcher: RssFeedClient());
+  final feeds = FeedRepository(
+    artworks: artworks,
+    db: db,
+    fetcher: RssFeedClient(),
+  );
   // Subscriptions older than 6 hours: now, and on every return to the app.
   FeedRefresher(feeds: feeds, subscriptions: subscriptions).start();
   final podcastIndex = PodcastIndexClient(
@@ -132,6 +139,7 @@ Future<void> main() async {
     ProviderScope(
       overrides: [
         playbackProvider.overrideWithValue(playback),
+        artworksProvider.overrideWithValue(artworks),
         coverSeedsProvider.overrideWithValue(coverSeeds),
         podcastIndexKeyProvider.overrideWithValue(podcastIndexKey),
         subscriptionsProvider.overrideWithValue(subscriptions),

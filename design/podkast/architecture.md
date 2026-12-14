@@ -56,6 +56,12 @@ All data is in SQLite (drift), in `podkast.sqlite` in the app's data folder.
   pull, and at start and on each return to the app for subscriptions older
   than 6 hours. Requests send
   `ETag` / `Last-Modified`: an unchanged feed costs a 304.
+- **One refresh for all the podcasts**: `StoredSource` is the way to refresh,
+  online or on the device. Pages read the database, and a source is read again
+  when its date (`podcasts.fetched_at`) is too old. `MaxAge` has all the ages.
+  Only the read of the source is different: the feed, or the folder.
+- **Artworks**: one copy for each, with the same rule: see
+  [Artworks](feature/artworks.md).
 - **An episode's key** is `feedUrl#id`. The id is the feed's `<guid>`, or
   if it has none, `h1:` + a SHA-1 of the audio URL and the date. Progress,
   downloads and the queue use this key.

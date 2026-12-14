@@ -97,6 +97,18 @@ class StoredFeeds {
     for (final url in urls) Variable<String>(url.toString()),
   ];
 
+  /// The artworks of the stored podcasts among [feedUrls].
+  Future<Set<Uri>> artworksOf(Iterable<Uri> feedUrls) async {
+    final rows = await (_db.select(
+      _db.podcasts,
+    )..where((p) => p.feedUrl.isIn([for (final u in feedUrls) '$u']))).get();
+    return {for (final row in rows) ?_uri(row.artworkUrl)};
+  }
+
+  /// When the podcast was last read from its source; null: never.
+  Future<DateTime?> fetchedAt(Uri feedUrl) async =>
+      (await _row(feedUrl.toString()))?.fetchedAt;
+
   /// Deletes the feeds of [feedUrls] and their episodes. What the queue, the
   /// player or a download points at stays.
   Future<void> forgetFeeds(Iterable<Uri> feedUrls) async {
@@ -183,6 +195,19 @@ class StoredFeeds {
         Variable<int>(podcast.id),
         Variable<int>(podcast.itunesId),
       ],
+    );
+  }
+
+  /// Notes that shows of the device were read at [date]. No page shows this
+  /// date, so nothing is told to the pages: an unchanged scan redraws nothing.
+  Future<void> markScanned(Iterable<Uri> feedUrls, DateTime date) async {
+    final urls = _variables(feedUrls);
+    if (urls.isEmpty) return;
+    await _db.customUpdate(
+      'UPDATE podcasts SET fetched_at = ? WHERE feed_url IN (${_marks(urls)})',
+      updateKind: UpdateKind.update,
+      updates: const {},
+      variables: [Variable<DateTime>(date), ...urls],
     );
   }
 

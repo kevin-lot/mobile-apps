@@ -10,6 +10,7 @@ import 'package:podkast/src/ui/podcast_colors.dart';
 import 'package:podkast/src/ui/podcast_grid.dart';
 import 'package:podkast/src/ui/podcast_tile_marks.dart';
 
+import '../support/fake_artworks.dart';
 import '../support/fakes.dart';
 
 void main() {
@@ -249,14 +250,17 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          artworksProvider.overrideWithValue(FakeArtworks()),
           playbackProvider.overrideWithValue(playback),
           listeningCountsProvider.overrideWith(
             (_) => Stream.value({
               podcast.feedUrl: (started: 1, unplayed: 3, fresh: 0),
             }),
           ),
-          coverSeedProvider(cover)
-              .overrideWith((_) async => Colors.orange.toARGB32()),
+          coverSeedProvider(
+            cover,
+            0,
+          ).overrideWith((_) async => Colors.orange.toARGB32()),
         ],
         child: MaterialApp(
           home: Scaffold(

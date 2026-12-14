@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import '../data/http_client.dart';
 import '../data/podcast_index_client.dart';
 import '../db/database.dart';
+import '../library/freshness.dart';
 import '../models/podcast.dart';
 
 /// The rating of [itunesId] in an Apple Podcasts page (other shows on the
@@ -85,7 +86,7 @@ class AppleRatings {
     required this._lookup,
     required this._source,
     DateTime Function()? clock,
-    this.maxAge = const Duration(days: 3),
+    this.maxAge = MaxAge.appleRating,
   }) : _clock = clock ?? DateTime.now;
 
   final Duration maxAge;
@@ -110,7 +111,7 @@ class AppleRatings {
     final cached = await (_db.select(
       _db.appleRatingCache,
     )..where((r) => r.feedUrl.equals(key))).getSingleOrNull();
-    if (cached != null && _clock().difference(cached.fetchedAt) < maxAge) {
+    if (!isStale(cached?.fetchedAt, maxAge, now: _clock())) {
       return _ratingOf(cached);
     }
     try {

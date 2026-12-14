@@ -1,19 +1,44 @@
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ui/artwork.dart';
+
+import '../support/fake_artworks.dart';
 
 void main() {
   final cover = Uri.file(File('test/fixtures/cover.png').absolute.path);
 
+  late FakeArtworks artworks;
+  late ProviderContainer container;
+  setUp(() {
+    artworks = FakeArtworks();
+    container = ProviderContainer(
+      overrides: [artworksProvider.overrideWithValue(artworks)],
+    );
+  });
+  tearDown(() {
+    container.dispose();
+    // A load left in the fake time of a test would never end in the next one.
+    imageCache
+      ..clear()
+      ..clearLiveImages();
+  });
+
+  Widget withArtworks(Widget child) =>
+      UncontrolledProviderScope(container: container, child: child);
+
   /// [changed] flips an inherited value the image depends on, as the app
   /// coming back to the foreground does: it resolves the image again.
-  Widget app({bool changed = false}) => MaterialApp(
-    home: Builder(
-      builder: (context) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(invertColors: changed),
-        child: Center(child: Artwork(size: 100, url: cover)),
+  Widget app({bool changed = false}) => withArtworks(
+    MaterialApp(
+      home: Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(invertColors: changed),
+          child: Center(child: Artwork(size: 100, url: cover)),
+        ),
       ),
     ),
   );
@@ -51,15 +76,36 @@ void main() {
     expect(find.byType(AnimatedOpacity), findsNothing);
   });
 
+  testWidgets('another image at the same address: it loads again', (
+    tester,
+  ) async {
+    ImageProvider shown() =>
+        (tester.widget<Image>(find.byType(Image)).image as ResizeImage)
+            .imageProvider;
+    await tester.pumpWidget(app());
+    await loadInRealTime(tester);
+    expect(raw(tester).image, isNotNull);
+    final before = shown();
+
+    artworks.change(cover);
+    await tester.pump();
+    expect(shown(), isNot(before));
+    // The old image stays on the screen until the new one is there.
+    expect(raw(tester).image, isNotNull);
+    expect(find.byIcon(Icons.podcasts), findsNothing);
+  });
+
   group('without a URL', () {
     Future<void> pump(WidgetTester tester, {String? fallbackTitle}) =>
         tester.pumpWidget(
-          MaterialApp(
-            home: Center(
-              child: Artwork(
-                fallbackTitle: fallbackTitle,
-                size: 100,
-                url: null,
+          withArtworks(
+            MaterialApp(
+              home: Center(
+                child: Artwork(
+                  fallbackTitle: fallbackTitle,
+                  size: 100,
+                  url: null,
+                ),
               ),
             ),
           ),

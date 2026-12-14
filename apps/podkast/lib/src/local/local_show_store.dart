@@ -109,7 +109,6 @@ class LocalShowStore {
         .into(_db.podcasts)
         .insertOnConflictUpdate(
           PodcastsCompanion.insert(
-            // No fetch dates: nothing to show as "offline, as of".
             artworkUrl: Value(podcast.artworkUrl?.toString()),
             author: Value(podcast.author),
             feedUrl: url,

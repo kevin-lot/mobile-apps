@@ -8,6 +8,7 @@ import 'package:drift/drift.dart';
 import '../data/podcast_index_client.dart';
 import '../db/database.dart';
 import '../models/podcast.dart';
+import 'freshness.dart';
 
 /// The last "Trending" list: shown at once (even offline) by Find podcasts,
 /// then refreshed when older than [maxAge].
@@ -16,7 +17,7 @@ class TrendingStore {
     required this._db,
     required this._directory,
     DateTime Function()? clock,
-    this.maxAge = const Duration(hours: 1),
+    this.maxAge = MaxAge.trending,
   }) : _clock = clock ?? DateTime.now;
 
   final Duration maxAge;
@@ -68,6 +69,6 @@ class TrendingStore {
               ..limit(1))
             .getSingleOrNull();
     final fetchedAt = row?.read(_db.trendingPodcasts.fetchedAt);
-    return fetchedAt == null || _clock().difference(fetchedAt) >= maxAge;
+    return isStale(fetchedAt, maxAge, now: _clock());
   }
 }

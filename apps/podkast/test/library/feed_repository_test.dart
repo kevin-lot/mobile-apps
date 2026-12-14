@@ -13,6 +13,7 @@ import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 
+import '../support/fake_artworks.dart';
 import '../support/fakes.dart';
 
 void main() {
@@ -50,6 +51,39 @@ void main() {
     expect(feed.episodes.first.duration, const Duration(minutes: 42));
     expect(feed.episodes.first.publishedAt, nullSafetyEpisode.publishedAt);
     expect(feed.cachedAt!.toUtc(), now);
+  });
+
+  test('each read checks the artwork, also after a 304', () async {
+    final cover = Uri.parse('https://example.com/cover.jpg');
+    network.feed = PodcastFeed(
+      episodes: [nullSafetyEpisode],
+      podcast: Podcast(
+        artworkUrl: cover,
+        feedUrl: dartPodcast.feedUrl,
+        title: 'Dart Weekly',
+      ),
+    );
+    final artworks = FakeArtworks();
+    final repo = FeedRepository(
+      artworks: artworks,
+      clock: () => now,
+      db: db,
+      fetcher: network,
+    );
+    await repo.refresh(dartPodcast);
+    expect(artworks.checks, [(cover, force: false)]);
+
+    // Fresh: not read, so not checked.
+    await repo.refresh(dartPodcast);
+    expect(artworks.checks, hasLength(1));
+
+    await repo.refresh(dartPodcast, force: true);
+    await repo.refreshAll([dartPodcast]);
+    expect(artworks.checks.skip(1), [
+      (cover, force: true),
+      (cover, force: true),
+    ]);
+    expect(network.requests, hasLength(3));
   });
 
   test('stores the chapters of the feed; another chapters file clears the '
