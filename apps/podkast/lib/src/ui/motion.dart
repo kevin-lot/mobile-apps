@@ -288,7 +288,7 @@ class _EntranceState extends State<Entrance>
         ?.stagger;
     if (stagger == null) return;
     _stagger = stagger..addListener(_enter);
-    _enter();
+    if (!_hasScrolled()) _enter();
   }
 
   @override
@@ -310,6 +310,13 @@ class _EntranceState extends State<Entrance>
     _wait = Timer(Entrance.step * stagger.stepsOf(widget.index), () {
       if (mounted) _controller.forward();
     });
+  }
+
+  /// Whether the list has left its top: the item then shows at once. The
+  /// position, not "is scrolling": a scroll in steps rests between two steps.
+  bool _hasScrolled() {
+    final position = Scrollable.maybeOf(context)?.position;
+    return position != null && position.hasPixels && position.pixels > 0;
   }
 }
 

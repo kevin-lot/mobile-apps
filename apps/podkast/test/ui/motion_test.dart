@@ -321,6 +321,17 @@ void main() {
       expect(opacityOf(tester, 2), 1);
     });
 
+    testWidgets('an item reached by a scroll shows at once', (tester) async {
+      await tester.pumpWidget(list(200));
+      tester
+          .state<ScrollableState>(find.byType(Scrollable))
+          .position
+          .jumpTo(2000);
+      await tester.pump();
+      // In the window, where the items at the top still wait.
+      expect(opacityOf(tester, 55), 1);
+    });
+
     /// The app goes to the background, then comes back.
     Future<void> backAndForth(WidgetTester tester) async {
       // One state after the other, as the platform sends them.
