@@ -1,0 +1,56 @@
+# Design system
+
+The roles of the texts and controls of the apps, and the component of each
+role. The rules: [decision 0006](decision/0006-design-system.md). The common
+values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-the-apps.md).
+
+## Roles
+
+| Role | Component | Style |
+|---|---|---|
+| Section title | `SectionHeading` | `titleSmall`, color of the app |
+| Action of a section | `SectionHeading.action`, a `TextLink` | Underlined `labelLarge`, at the right of the title |
+| Action that deletes | `TextLink(destructive: true)` | Underlined, red (`error`) |
+| Action that is off | `TextLink(onPressed: null)` | Grey, as a Material control that is off |
+| Remove a row of a list | `SwipeToRemove` (Podkast) | Swipe to either side; the row folds away |
+| Group of settings | `SectionHeading` in a `SettingsPage` | As a section title |
+
+## Colors
+
+- The color of the app: `AppColors.brand`, from its seed. The theme keeps it
+  under the colors of a podcast, for the section titles.
+- The colors of a podcast: `PodcastColors` (Podkast), from its cover. The
+  rows, their icons and the player take them.
+- Red (`error`): the actions that delete, and a download that failed.
+
+## Components
+
+### `packages/shared_ui`
+
+| Component | File | What it is |
+|---|---|---|
+| `appTheme`, `AppColors` | `app_theme.dart` | The theme from a seed, and the color of the app |
+| `SectionHeading` | `section_heading.dart` | A section title, with an action at its right |
+| `TextLink` | `text_link.dart` | An underlined link, red when it deletes |
+| `SettingsPage` | `settings.dart` | The settings, then the name and the version |
+| `homeBar` | `home_bar.dart` | The top bar of the first screen |
+| `SpinningRefresh` | `spinning_refresh.dart` | Pull to refresh |
+| `SetupCard` | `setup_card.dart` | A card that asks for a setup step |
+
+### Podkast (`apps/podkast/lib/src/ui`)
+
+| Component | File | What it is |
+|---|---|---|
+| `EpisodeRow` | `episode_row.dart` | An episode in the colors of its podcast: strip, cover, titles |
+| `SwipeToRemove` | `swipe_to_remove.dart` | A row that a swipe removes, and that unfolds when it comes |
+| `EpisodeTile` | `podcast/episode_tile.dart` | An episode of a podcast page: badges, progress, play, menu |
+| `DownloadBadge` | `podcast/episode_tile.dart` | The state of a download: ring, check, red icon |
+| `PodcastColors` | `podcast_colors.dart` | The colors of a podcast for a part of a page |
+
+## Lists
+
+| List | Row | Tap | Remove |
+|---|---|---|---|
+| Episodes of a podcast | `EpisodeTile` | Plays or pauses | Menu |
+| Queue | `EpisodeRow` | Plays it | `SwipeToRemove` |
+| Downloads | `EpisodeRow` with a `DownloadBadge` | Nothing | `SwipeToRemove`: stops the download, deletes the file |

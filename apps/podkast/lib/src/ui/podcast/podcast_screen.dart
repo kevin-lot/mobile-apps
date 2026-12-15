@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/layout.dart';
 import 'package:shared_ui/spinning_refresh.dart';
+import 'package:shared_ui/text_link.dart';
 
 import '../../models/episode.dart';
 import '../../models/podcast.dart';
@@ -170,9 +171,9 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
             mainAxisSize: .min,
             children: [
               const Text('Every episode is played.'),
-              TextButton(
+              TextLink(
+                'Show $playedCount played',
                 onPressed: ref.read(hidePlayedProvider.notifier).toggle,
-                child: Text('Show $playedCount played'),
               ),
             ],
           ),

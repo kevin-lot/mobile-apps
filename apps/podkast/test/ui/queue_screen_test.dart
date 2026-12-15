@@ -6,6 +6,8 @@ import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ui/player/queue_screen.dart';
+import 'package:shared_ui/section_heading.dart';
+import 'package:shared_ui/text_link.dart';
 
 import '../support/fakes.dart';
 
@@ -109,6 +111,14 @@ void main() {
     final clear = tester.getRect(find.text('Clear'));
     expect(clear.center.dy, moreOrLessEquals(heading.center.dy, epsilon: 1));
     expect(clear.left, greaterThan(heading.right));
+    // The roles of the design system: section titles, and a red link.
+    for (final title in ['Now playing', 'Up next']) {
+      expect(find.widgetWithText(SectionHeading, title), findsOneWidget);
+    }
+    expect(
+      tester.widget<TextLink>(find.widgetWithText(TextLink, 'Clear')),
+      isA<TextLink>().having((link) => link.destructive, 'destructive', true),
+    );
   });
 
   group('rows that fold and unfold', () {

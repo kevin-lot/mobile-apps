@@ -1,6 +1,7 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/settings.dart';
 
 void main() {
@@ -12,7 +13,7 @@ void main() {
         home: SettingsPage(
           app: 'Podmeteo',
           children: [
-            SettingsSection('Online'),
+            SectionHeading('Online'),
             ListTile(title: Text('Key')),
           ],
         ),
@@ -32,7 +33,7 @@ void main() {
           home: SettingsPage(
             app: 'Podmeteo',
             children: [
-              SettingsSection('Online'),
+              SectionHeading('Online'),
               ListTile(
                 leading: Icon(Icons.key),
                 subtitle: Text('Saved'),

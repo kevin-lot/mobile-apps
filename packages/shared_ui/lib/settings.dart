@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app_version.dart';
 import 'layout.dart';
 import 'motion.dart';
+import 'section_heading.dart';
 
 /// The page of the settings: [children], then the name and the version of
 /// the app.
@@ -57,23 +58,6 @@ class SettingsPage extends StatelessWidget {
   );
 }
 
-/// The title of a group of settings.
-class SettingsSection extends StatelessWidget {
-  const SettingsSection(this.title, {super.key});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const .fromLTRB(screenMargin, 16, screenMargin, 4),
-    child: Text(
-      title,
-      style: TextTheme.of(context).titleSmall
-          ?.copyWith(color: ColorScheme.of(context).primary),
-    ),
-  );
-}
-
 /// Where the data of the app comes from: [lines], each with what the app takes
 /// from a service and its site. Some licences ask for this text.
 class SourcesSection extends StatelessWidget {
@@ -85,7 +69,7 @@ class SourcesSection extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: .stretch,
     children: [
-      const SettingsSection('Sources'),
+      const SectionHeading('Sources'),
       ListTile(
         leading: const Icon(Icons.info_outline),
         // As the second line of the other settings.

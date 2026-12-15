@@ -5,6 +5,7 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/layout.dart';
+import 'package:shared_ui/text_link.dart';
 
 import '../../library/podcast_stats.dart';
 import '../../models/podcast.dart';
@@ -135,10 +136,6 @@ class _StatsView extends StatelessWidget {
     final theme = Theme.of(context);
     final text = theme.textTheme;
     final allPlayed = stats.played == stats.total;
-    // Greyed as a Material control that is off.
-    final linkColor = stats.played > 0
-        ? theme.colorScheme.primary
-        : theme.colorScheme.onSurface.withValues(alpha: 0.38);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(screenMargin, 0, screenMargin, 12),
@@ -168,27 +165,9 @@ class _StatsView extends StatelessWidget {
               // Next to played / total: hide or show them. There, so nothing
               // moves; off with none played. A read-only page plays nothing.
               if (!readOnly || stats.played > 0)
-                Semantics(
-                  button: true,
-                  enabled: stats.played > 0,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(4),
-                    onTap: stats.played > 0 ? onTogglePlayed : null,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 6,
-                      ),
-                      child: Text(
-                        hidePlayed ? 'Show played' : 'Hide played',
-                        style: text.labelLarge?.copyWith(
-                          color: linkColor,
-                          decoration: TextDecoration.underline,
-                          decorationColor: linkColor,
-                        ),
-                      ),
-                    ),
-                  ),
+                TextLink(
+                  hidePlayed ? 'Show played' : 'Hide played',
+                  onPressed: stats.played > 0 ? onTogglePlayed : null,
                 ),
             ],
           ),
