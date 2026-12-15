@@ -165,8 +165,8 @@ class _StatsView extends StatelessWidget {
                   style: text.titleSmall,
                 ),
               ),
-              // Next to played / total: hide them, or show them again. Always
-              // there, so the summary does not move; off with nothing played.
+              // Next to played / total: hide or show them. There, so nothing
+              // moves; off with none played. A read-only page plays nothing.
               if (!readOnly || stats.played > 0)
                 Semantics(
                   button: true,
