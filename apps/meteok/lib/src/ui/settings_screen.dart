@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/app_flavor.dart';
 import 'package:shared_ui/key_form.dart';
+import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/settings.dart';
 
 import '../api_key.dart';
@@ -29,7 +30,7 @@ class SettingsScreen extends StatelessWidget {
     app: appTitle('Meteok'),
     target: target,
     children: [
-      const SettingsSection('Online'),
+      const SectionHeading('Online'),
       _KeyTile(
         form: rainbowKeyForm,
         key: rainbowKeyLine,

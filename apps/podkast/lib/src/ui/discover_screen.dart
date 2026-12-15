@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/layout.dart';
+import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/setup_card.dart';
 
 import '../data/podcast_index_client.dart';
@@ -165,11 +166,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
 
   Widget _list(String title, List<Podcast> podcasts) => SliverList.builder(
     itemBuilder: (context, index) {
-      if (index == 0) {
-        return ListTile(
-          title: Text(title, style: Theme.of(context).textTheme.titleMedium),
-        );
-      }
+      if (index == 0) return SectionHeading(title);
       final podcast = podcasts[index - 1];
       return ListTile(
         isThreeLine: podcast.author != null,

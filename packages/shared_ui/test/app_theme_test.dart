@@ -15,7 +15,26 @@ void main() {
       expect(theme.tooltipTheme, tooltips);
       expect(theme.bottomSheetTheme, sheetTheme);
       expect(theme.navigationBarTheme.height, bottomBarHeight);
+      // A value: two themes of one seed are equal.
+      expect(theme, appTheme(brightness: brightness, seed: Colors.teal));
     }
+  });
+
+  testWidgets('the color of the app stays under other colors', (tester) async {
+    final theme = appTheme(brightness: .light, seed: Colors.teal);
+    late Color brand;
+    await tester.pumpWidget(
+      Theme(
+        data: theme.copyWith(colorScheme: .fromSeed(seedColor: Colors.orange)),
+        child: Builder(
+          builder: (context) {
+            brand = AppColors.of(context).brand;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    expect(brand, theme.colorScheme.primary);
   });
 
   group('page transitions', () {

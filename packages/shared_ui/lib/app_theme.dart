@@ -30,14 +30,49 @@ const sheetTheme = BottomSheetThemeData(
 const tooltips = TooltipThemeData(preferBelow: false, verticalOffset: 32);
 
 /// The theme of an app, with its own color: [seed].
-ThemeData appTheme({required Brightness brightness, required Color seed}) =>
-    ThemeData(
-      bottomSheetTheme: sheetTheme,
-      colorScheme: .fromSeed(brightness: brightness, seedColor: seed),
-      navigationBarTheme: const NavigationBarThemeData(height: bottomBarHeight),
-      pageTransitionsTheme: pageTransitions,
-      tooltipTheme: tooltips,
-    );
+ThemeData appTheme({required Brightness brightness, required Color seed}) {
+  final colors = ColorScheme.fromSeed(brightness: brightness, seedColor: seed);
+  return ThemeData(
+    bottomSheetTheme: sheetTheme,
+    colorScheme: colors,
+    extensions: [AppColors(brand: colors.primary)],
+    navigationBarTheme: const NavigationBarThemeData(height: bottomBarHeight),
+    pageTransitionsTheme: pageTransitions,
+    tooltipTheme: tooltips,
+  );
+}
+
+/// The colors of the app. They stay when a part of a page takes other colors,
+/// for example the ones of a podcast: design/decision/0006-design-system.md.
+@immutable
+class AppColors extends ThemeExtension<AppColors> {
+  const AppColors({required this.brand});
+
+  /// The primary color of the app, from its seed: the section titles.
+  final Color brand;
+
+  @override
+  int get hashCode => brand.hashCode;
+
+  /// The colors of the app around [context]. Without [appTheme]: the primary
+  /// color of the theme.
+  static AppColors of(BuildContext context) {
+    final theme = Theme.of(context);
+    return theme.extension<AppColors>() ??
+        AppColors(brand: theme.colorScheme.primary);
+  }
+
+  @override
+  AppColors copyWith({Color? brand}) => AppColors(brand: brand ?? this.brand);
+
+  @override
+  AppColors lerp(AppColors? other, double t) => other == null
+      ? this
+      : AppColors(brand: Color.lerp(brand, other.brand, t)!);
+
+  @override
+  bool operator ==(Object other) => other is AppColors && other.brand == brand;
+}
 
 /// [inner]'s transitions, none when the system removes animations.
 class ReducibleTransitions extends PageTransitionsBuilder {

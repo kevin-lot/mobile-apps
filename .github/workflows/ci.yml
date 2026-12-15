@@ -88,8 +88,30 @@ jobs:
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           cache: false
+      # Gradle files for a pull request: its own cache, or the one of main. A release reads no
+      # cache (decision 0007). Maven Central refuses too many downloads from the runners (429).
+      - if: ${{ !inputs.release }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: gradle-${{ hashFiles('**/*.gradle.kts', '**/gradle-wrapper.properties', 'mise.lock', 'pubspec.lock') }}
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          restore-keys: gradle-
       - name: Package
         run: mise run local:package
+      # Gradle copies its cache safely only when no Gradle runs: the daemon of the build stops.
+      # flutter build made this wrapper; the two apps have one Gradle version.
+      - name: Stop Gradle
+        run: apps/podkast/android/gradlew --stop
+      # A release writes the Gradle files that it downloaded, for the pull requests.
+      - if: ${{ inputs.release }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: gradle-${{ hashFiles('**/*.gradle.kts', '**/gradle-wrapper.properties', 'mise.lock', 'pubspec.lock') }}
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
       # Not `dist-*`: sign-apk signs these APKs, and the release has only the signed ones.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

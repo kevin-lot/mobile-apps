@@ -13,7 +13,9 @@ import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:podkast/src/ui/player/player_screen.dart';
+import 'package:podkast/src/ui/podcast/episode_tile.dart';
 import 'package:podkast/src/ui/progress_play_button.dart';
+import 'package:shared_ui/text_link.dart';
 
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
@@ -135,20 +137,61 @@ void main() {
 
       // No compact player here, as in the settings.
       expect(find.byType(MiniPlayer), findsNothing);
+      // The state of each one, and no trash button.
+      expect(find.byType(DownloadBadge), findsNWidgets(2));
+      expect(find.byTooltip('Delete download'), findsNothing);
 
-      // Tap plays the downloaded episode, in the full player.
+      // A tap plays nothing: the list is to free up space.
+      final calls = playback.calls.length;
       await tester.tap(find.text('Records and patterns'));
       await tester.pumpAndSettle();
-      expect(playback.calls.last, 'playEpisode 0');
-      expect(find.byType(PlayerScreen), findsOneWidget);
-      Navigator.of(tester.element(find.byType(PlayerScreen))).pop();
-      await tester.pumpAndSettle();
+      expect(playback.calls, hasLength(calls));
+      expect(find.byType(PlayerScreen), findsNothing);
 
-      // Delete one (file deletion runs in real time).
-      await tester.tap(find.byTooltip('Delete download').first);
+      // A swipe deletes one (file deletion runs in real time).
+      await tester.drag(
+        find.text('Records and patterns'),
+        const Offset(-500, 0),
+      );
       await settleIo(tester, () => app.downloads.all.length == 1);
       expect(app.downloads.all, hasLength(1));
       expect(find.text('1 episode · 1 KB on this device'), findsOneWidget);
+    });
+
+    testWidgets('a swipe on a running download stops it, then deletes it', (
+      tester,
+    ) async {
+      final body = StreamController<List<int>>();
+      final app = await pumpApp(
+        tester,
+        downloadClient: MockClient.streaming(
+          (_, _) async =>
+              http.StreamedResponse(body.stream, 200, contentLength: 2048),
+        ),
+      );
+      final item = PodcastEpisode(dartPodcast, nullSafetyEpisode);
+      await tester.runAsync(() async {
+        unawaited(app.downloads.download(item));
+      });
+      await tester.runAsync(() async => body.add(List.filled(1024, 7)));
+      await settleIo(
+        tester,
+        () => (app.downloads.infoFor(item)?.progress ?? 0) > 0,
+      );
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Downloads'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Downloading · 50 %'), findsOneWidget);
+
+      await tester.drag(
+        find.text('Null safety deep dive'),
+        const Offset(500, 0),
+      );
+      await settleIo(tester, () => app.downloads.all.isEmpty);
+      expect(app.downloads.all, isEmpty);
+      expect(find.textContaining('No downloads.'), findsOneWidget);
+      await tester.runAsync(() => body.close());
     });
 
     testWidgets('delete all asks first, and deletes nothing on cancel', (
@@ -161,6 +204,15 @@ void main() {
       expect(find.text('1 episode · 1 KB on this device'), findsOneWidget);
       await tester.tap(find.text('Downloads'));
       await tester.pumpAndSettle();
+      // On the line of the title of the list, not in the top bar.
+      final title = tester.getRect(
+        find.text('1 episode · 1 KB on this device'),
+      );
+      expect(
+        tester.getRect(find.text('Delete all')).center.dy,
+        closeTo(title.center.dy, 1),
+      );
+      expect(find.widgetWithText(TextLink, 'Delete all'), findsOneWidget);
 
       await tester.tap(find.text('Delete all'));
       await tester.pumpAndSettle();

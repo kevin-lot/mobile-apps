@@ -7,6 +7,7 @@ import 'dart:io' show File, FileSystemException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/app_flavor.dart';
+import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/settings.dart';
 
 import '../library/backup.dart';
@@ -203,7 +204,7 @@ class SettingsScreen extends ConsumerWidget {
       app: appTitle('Podkast'),
       target: target,
       children: [
-        const SettingsSection('Online'),
+        const SectionHeading('Online'),
         ListTile(
           leading: const Icon(Icons.download_for_offline_outlined),
           onTap: () => Navigator.of(context).push(DownloadsScreen.route()),
@@ -216,7 +217,7 @@ class SettingsScreen extends ConsumerWidget {
           title: const Text('Downloads'),
         ),
         const PodcastIndexKeyTile(key: podcastIndexKeyLine),
-        const SettingsSection('Subscriptions'),
+        const SectionHeading('Subscriptions'),
         ListTile(
           leading: const Icon(Icons.upload_file),
           onTap: () => _export(context, ref),
@@ -229,7 +230,7 @@ class SettingsScreen extends ConsumerWidget {
           subtitle: const Text('From an OPML file of any podcast app'),
           title: const Text('Import subscriptions'),
         ),
-        const SettingsSection('Backup'),
+        const SectionHeading('Backup'),
         ListTile(
           leading: const Icon(Icons.save_outlined),
           onTap: () => _backUp(context, ref),
@@ -242,7 +243,7 @@ class SettingsScreen extends ConsumerWidget {
           subtitle: const Text('Replaces all the data on this device'),
           title: const Text('Restore a backup'),
         ),
-        const SettingsSection('On this device'),
+        const SectionHeading('On this device'),
         ListTile(
           key: folderLine,
           leading: const Icon(Icons.folder_open),

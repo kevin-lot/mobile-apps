@@ -44,7 +44,6 @@ back.
   - the rounded corners and the drag handle are on its right edge;
   - a gap of 24 px stays between the sheet and the right edge of the screen;
   - the screen under it is darker. A tap on that screen closes the sheet.
-- The downloads screen opens the full player in the same way.
 - A swipe to the left closes the sheet. The sheet follows the finger.
 
 | Release of the swipe | Result |
