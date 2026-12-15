@@ -80,7 +80,9 @@ is. The bar at the bottom shows the other views
     14:40".
   - A wait of less than 1 minute shows "1 min".
 - The headline is on one line: a long one is smaller. All the parts above
-  the map have the same height in each view, so the map does not move.
+  the map have the same height in each view, so the map does not move. A card
+  at the top comes first: when one shows in a view only, for example the key
+  of the API portal, the parts under it go down.
 - Under the headline: a graph with one slot for each step. It must be clear
   at a glance, so it has no legend and no list of the hours.
   - A slot is 5 minutes, with the strongest level of its minutes. The
@@ -94,9 +96,10 @@ is. The bar at the bottom shows the other views
 
 ### Problems
 The screen tells what happened, then what to do. What only the user can set
-has a card (`SetupCard`, the same as in Podkast). The cards show all together:
-one for the location, one for the key. Each one goes when its thing is set. A
-pull of the screen also reads again.
+has a card (`SetupCard`, the same as in Podkast). The cards show all together,
+at the top of the screen, under the bar of the title: one for the location, one
+for each key. Each one goes when its thing is set. A pull of the screen also
+reads again.
 
 | Card | Button |
 |---|---|
@@ -104,6 +107,7 @@ pull of the screen also reads again.
 | The permission is refused | Allow access: the question of Android |
 | The permission is refused for ever | Open settings: the app in Android |
 | No key of Rainbow, or a refused one | Enter the key: the settings, where the line of the key blinks |
+| +24 h and +48 h: no key of the API portal, or a refused one | Enter the key: the same, for the key of the portal |
 
 The other problems are a text with a button:
 

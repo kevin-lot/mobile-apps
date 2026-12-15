@@ -3,8 +3,8 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
-/// A thing that the user must set before the app works. The button, or a tap on
-/// the card, sets it or opens its line in the settings.
+/// A thing that the user must set, at the top of the screen with the other
+/// cards. The button, or a tap on the card, sets it or opens its settings line.
 class SetupCard extends StatelessWidget {
   const SetupCard({
     super.key,

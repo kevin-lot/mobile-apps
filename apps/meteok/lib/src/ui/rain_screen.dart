@@ -278,6 +278,15 @@ class _RainScreenState extends ConsumerState<RainScreen> {
       LocationRefused() => ('Allow access', _reload),
       _ => null,
     };
+    final isLater = _view.period != null;
+    // Not value: it keeps the answer for the old key.
+    final refused =
+        isLater &&
+        switch (ref.watch(portalKeyRefusedProvider)) {
+          AsyncData(:final value) => value,
+          _ => false,
+        };
+    final noPortalKey = isLater && ref.watch(aromeProvider) == null;
     final keyProblem = switch (error) {
       _ when !hasKey => const NoRainbowKey(),
       SourceError(statusCode: 401 || 403) => error,
@@ -299,6 +308,17 @@ class _RainScreenState extends ConsumerState<RainScreen> {
             context,
           ).push(SettingsScreen.route(target: SettingsScreen.rainbowKeyLine)),
           text: problem(keyProblem),
+        ),
+      // The maps of +24 h and +48 h need the key of the API portal.
+      if (noPortalKey || refused)
+        SetupCard(
+          action: 'Enter the key',
+          icon: Icons.key,
+          onAction: () => Navigator.of(context)
+              .push(SettingsScreen.route(target: SettingsScreen.portalKeyLine)),
+          text: refused
+              ? 'Météo-France refused the API key for AROME.'
+              : 'Enter the Météo-France API key to see the rain on the map.',
         ),
       if (error != null && !needsUser(error))
         _Problem(error: error, onRetry: _reload),
