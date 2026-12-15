@@ -125,6 +125,10 @@ class _StatsView extends StatelessWidget {
     final theme = Theme.of(context);
     final text = theme.textTheme;
     final allPlayed = stats.played == stats.total;
+    // Greyed as a Material control that is off.
+    final linkColor = stats.played > 0
+        ? theme.colorScheme.primary
+        : theme.colorScheme.onSurface.withValues(alpha: 0.38);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(screenMargin, 0, screenMargin, 12),
@@ -151,11 +155,14 @@ class _StatsView extends StatelessWidget {
                   style: text.titleSmall,
                 ),
               ),
-              // Next to played / total: hide them, or show them again.
-              if (stats.played > 0)
-                InkWell(
+              // Next to played / total: hide them, or show them again. Always
+              // there, so the summary does not move; off with nothing played.
+              Semantics(
+                button: true,
+                enabled: stats.played > 0,
+                child: InkWell(
                   borderRadius: BorderRadius.circular(4),
-                  onTap: onTogglePlayed,
+                  onTap: stats.played > 0 ? onTogglePlayed : null,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 4,
@@ -164,13 +171,14 @@ class _StatsView extends StatelessWidget {
                     child: Text(
                       hidePlayed ? 'Show played' : 'Hide played',
                       style: text.labelLarge?.copyWith(
-                        color: theme.colorScheme.primary,
+                        color: linkColor,
                         decoration: TextDecoration.underline,
-                        decorationColor: theme.colorScheme.primary,
+                        decorationColor: linkColor,
                       ),
                     ),
                   ),
                 ),
+              ),
             ],
           ),
           const SizedBox(height: 6),
