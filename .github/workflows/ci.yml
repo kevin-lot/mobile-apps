@@ -100,6 +100,10 @@ jobs:
           restore-keys: gradle-
       - name: Package
         run: mise run local:package
+      # Gradle copies its cache safely only when no Gradle runs: the daemon of the build stops.
+      # flutter build made this wrapper; the two apps have one Gradle version.
+      - name: Stop Gradle
+        run: apps/podkast/android/gradlew --stop
       # A release writes the Gradle files that it downloaded, for the pull requests.
       - if: ${{ inputs.release }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
