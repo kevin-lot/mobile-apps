@@ -25,9 +25,16 @@ String formatCadence(Duration cadence) {
 /// The summary under a podcast's header, live: updated as episodes are
 /// played or downloaded.
 class PodcastStatsCard extends ConsumerWidget {
-  const PodcastStatsCard({super.key, required this.podcast});
+  const PodcastStatsCard({
+    super.key,
+    required this.podcast,
+    this.readOnly = false,
+  });
 
   final Podcast podcast;
+
+  /// The page plays nothing: a button of played that is off stays away.
+  final bool readOnly;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) =>
@@ -35,6 +42,7 @@ class PodcastStatsCard extends ConsumerWidget {
         final stats? when stats.total > 0 => _StatsView(
           hidePlayed: ref.watch(hidePlayedProvider),
           onTogglePlayed: ref.read(hidePlayedProvider.notifier).toggle,
+          readOnly: readOnly,
           stats: stats,
         ),
         _ => const SizedBox.shrink(),
@@ -110,6 +118,7 @@ class _StatsView extends StatelessWidget {
   const _StatsView({
     required this.hidePlayed,
     required this.onTogglePlayed,
+    required this.readOnly,
     required this.stats,
   });
 
@@ -118,6 +127,7 @@ class _StatsView extends StatelessWidget {
   final bool hidePlayed;
 
   final VoidCallback onTogglePlayed;
+  final bool readOnly;
   final PodcastStats stats;
 
   @override
@@ -157,28 +167,29 @@ class _StatsView extends StatelessWidget {
               ),
               // Next to played / total: hide them, or show them again. Always
               // there, so the summary does not move; off with nothing played.
-              Semantics(
-                button: true,
-                enabled: stats.played > 0,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(4),
-                  onTap: stats.played > 0 ? onTogglePlayed : null,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 6,
-                    ),
-                    child: Text(
-                      hidePlayed ? 'Show played' : 'Hide played',
-                      style: text.labelLarge?.copyWith(
-                        color: linkColor,
-                        decoration: TextDecoration.underline,
-                        decorationColor: linkColor,
+              if (!readOnly || stats.played > 0)
+                Semantics(
+                  button: true,
+                  enabled: stats.played > 0,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(4),
+                    onTap: stats.played > 0 ? onTogglePlayed : null,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 6,
+                      ),
+                      child: Text(
+                        hidePlayed ? 'Show played' : 'Hide played',
+                        style: text.labelLarge?.copyWith(
+                          color: linkColor,
+                          decoration: TextDecoration.underline,
+                          decorationColor: linkColor,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
             ],
           ),
           const SizedBox(height: 6),

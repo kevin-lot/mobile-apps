@@ -35,7 +35,9 @@ What the podcast app does, screen by screen.
 - A listening summary: played / total, time left, episodes offline,
   publishing rhythm. The Apple rating, read from the Apple Podcasts page.
 - "Hide played" hides the played episodes, for every podcast. It is always
-  there, greyed while no episode of the podcast is played.
+  there, greyed while no episode of the podcast is played. A podcast opened
+  from "Find podcasts" plays nothing: there, the button shows only with
+  played episodes.
 - A podcast opened from "Find podcasts" is read only: no play, queue or
   download.
 

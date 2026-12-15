@@ -230,6 +230,8 @@ void main() {
       expect(find.byTooltip('More'), findsNothing);
       // Not even an empty one, which could take a row.
       expect(find.byType(SaveButton), findsNothing);
+      // Nothing gets played here: no button of played that stays off.
+      expect(find.text('Hide played'), findsNothing);
       await tester.tap(find.text('Null safety deep dive'));
       await tester.pumpAndSettle();
       expect(playback.calls, isEmpty);
@@ -252,6 +254,7 @@ void main() {
       expect(find.byTooltip('Play'), findsNWidgets(2));
       expect(find.byTooltip('More'), findsNWidgets(2));
       expect(find.byTooltip('Save to phone'), findsOneWidget);
+      expect(find.text('Hide played'), findsOneWidget);
 
       // Unsubscribing from this page keeps the actions here.
       await tester.tap(find.widgetWithText(OutlinedButton, 'Subscribed'));
