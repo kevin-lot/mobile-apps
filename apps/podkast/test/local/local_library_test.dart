@@ -131,6 +131,24 @@ void main() {
     expect(library.shows, isNull);
   });
 
+  test('two stops at once give the access back one time', () async {
+    final access = FakeFolderAccess()..kept = '/music/Podcasts';
+    final library = fakeLibrary(
+      db: db,
+      folderAccess: access,
+      scanner: FakeScanner(shows: [localShow]),
+    );
+    await library.init();
+
+    final first = library.stopUsingFolder();
+    final second = library.stopUsingFolder();
+    await library.findPicked();
+    await Future.wait([first, second]);
+
+    expect(access.released, 1);
+    expect(library.folder, isNull);
+  });
+
   test('a start that finds a picked folder scans it one time', () async {
     final scanner = FakeScanner(shows: [localShow]);
     final library = fakeLibrary(
