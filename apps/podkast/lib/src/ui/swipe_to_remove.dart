@@ -1,16 +1,18 @@
 /// A row that a swipe removes: see design/design-system.md.
 library;
 
+import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'motion.dart';
 
-/// A row of a list that unfolds when [unfolds] (a row just added). A swipe to
-/// either side folds it away before [onRemove].
+/// A row that unfolds when [unfolds] (just added). A swipe to either side, or
+/// the action [label] of a screen reader, folds it away before [onRemove].
 class SwipeToRemove extends StatefulWidget {
   const SwipeToRemove({
     super.key,
     required this.child,
+    required this.label,
     required this.onRemove,
     this.unfolds = false,
   });
@@ -21,6 +23,7 @@ class SwipeToRemove extends StatefulWidget {
   static const swipeDuration = Duration(milliseconds: 200);
 
   final Widget child;
+  final String label;
   final Future<void> Function() onRemove;
   final bool unfolds;
 
@@ -71,17 +74,26 @@ class _SwipeToRemoveState extends State<SwipeToRemove>
     sizeFactor: _curve,
     child: FadeTransition(
       opacity: _curve,
-      child: Dismissible(
-        background: const _RemoveBackground(alignment: Alignment.centerLeft),
-        key: const ValueKey('swipe-to-remove'),
-        movementDuration: motionDuration(context, SwipeToRemove.swipeDuration),
-        onDismissed: (_) => _remove(),
-        // The row folds itself away.
-        resizeDuration: null,
-        secondaryBackground: const _RemoveBackground(
-          alignment: Alignment.centerRight,
+      // A screen reader does not swipe: it gets the same removal as an action.
+      child: Semantics(
+        customSemanticsActions: {
+          CustomSemanticsAction(label: widget.label): _remove,
+        },
+        child: Dismissible(
+          background: const _RemoveBackground(alignment: Alignment.centerLeft),
+          key: const ValueKey('swipe-to-remove'),
+          movementDuration: motionDuration(
+            context,
+            SwipeToRemove.swipeDuration,
+          ),
+          onDismissed: (_) => _remove(),
+          // The row folds itself away.
+          resizeDuration: null,
+          secondaryBackground: const _RemoveBackground(
+            alignment: Alignment.centerRight,
+          ),
+          child: widget.child,
         ),
-        child: widget.child,
       ),
     ),
   );

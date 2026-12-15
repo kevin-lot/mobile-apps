@@ -38,6 +38,14 @@ void main() {
     expect(taps, 1);
   });
 
+  testWidgets('a touch target of 48 dp, as Android asks', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pump(tester, TextLink('Clear', destructive: true, onPressed: () {}));
+    expect(tester.getSize(find.byType(TextLink)).height, 48);
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    handle.dispose();
+  });
+
   testWidgets('red when it deletes', (tester) async {
     final style = await pump(
       tester,

@@ -57,6 +57,7 @@ class DownloadsScreen extends ConsumerWidget {
                 final info = items[index - 1];
                 return SwipeToRemove(
                   key: ValueKey(info.item.key),
+                  label: 'Delete download',
                   // No ref: the page may be closed.
                   onRemove: () => downloads.delete(info.item),
                   child: Column(

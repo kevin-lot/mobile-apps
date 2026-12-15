@@ -35,14 +35,24 @@ class TextLink extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(4),
         onTap: onPressed,
-        child: Padding(
-          padding: const .symmetric(horizontal: inset, vertical: 6),
-          child: Text(
-            label,
-            style: TextTheme.of(context).labelLarge?.copyWith(
-              color: color,
-              decoration: TextDecoration.underline,
-              decorationColor: color,
+        // The touch target of Android: 48 dp high, the text in the middle.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: kMinInteractiveDimension,
+          ),
+          child: Align(
+            heightFactor: 1,
+            widthFactor: 1,
+            child: Padding(
+              padding: const .symmetric(horizontal: inset),
+              child: Text(
+                label,
+                style: TextTheme.of(context).labelLarge?.copyWith(
+                  color: color,
+                  decoration: TextDecoration.underline,
+                  decorationColor: color,
+                ),
+              ),
             ),
           ),
         ),

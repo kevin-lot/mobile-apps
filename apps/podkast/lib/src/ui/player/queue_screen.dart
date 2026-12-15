@@ -117,6 +117,7 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
           final key = _keyOf(item);
           return SwipeToRemove(
             key: key,
+            label: 'Remove from queue',
             // Its place when it has folded: the queue may have moved. No ref:
             // the page may be closed.
             onRemove: () async {
