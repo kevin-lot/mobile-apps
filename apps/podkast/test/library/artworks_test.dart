@@ -16,6 +16,7 @@ import 'package:podkast/src/library/artworks.dart';
 import 'package:podkast/src/library/cover_seeds.dart';
 import 'package:podkast/src/library/freshness.dart';
 
+import '../support/fake_folder.dart';
 import '../support/fake_storage.dart';
 
 /// An image that can change or go away: on a server, or in the folder.
@@ -32,6 +33,7 @@ void main() {
   late DateTime now;
   late AppDatabase db;
   late CoverSeeds seeds;
+  late FakeFolderAccess podcasts;
 
   /// The requests to the server, with their `If-None-Match`.
   late List<String?> requests;
@@ -55,6 +57,7 @@ void main() {
         'test',
         fileService: ArtworkSource(
           clock: () => now,
+          folder: podcasts,
           httpClient: MockClient.streaming((request, _) async {
             requests.add(request.headers['if-none-match']);
             final bytes = online;
@@ -88,6 +91,7 @@ void main() {
     now = DateTime(2026, 12, 14, 20);
     db = memoryDatabase();
     seeds = await CoverSeeds.load(db);
+    podcasts = FakeFolderAccess();
     requests = [];
     online = null;
     sendsVersions = true;
@@ -116,7 +120,21 @@ void main() {
     );
   }
 
-  for (final (name, source) in [('online', server), ('device', device)]) {
+  _Source folder() {
+    const path = '/music/Show/cover.jpg';
+    return (
+      url: FakeFolderAccess.addressOf(path),
+      maxAge: MaxAge.device,
+      put: (bytes) => podcasts.images[path] = bytes,
+      remove: () => podcasts.images.remove(path),
+    );
+  }
+
+  for (final (name, source) in [
+    ('online', server),
+    ('device', device),
+    ('podcasts folder', folder),
+  ]) {
     group(name, () {
       test('the copy shows while it is fresh, then a new image', () async {
         final (:url, :maxAge, :put, remove: _) = source();
@@ -147,6 +165,23 @@ void main() {
         put([1, 2]);
         await images.refresh(url, force: true);
         expect(await images.load(url), [1, 2]);
+      });
+
+      test('the file of the copy: made, then checked when old', () async {
+        final (:url, :maxAge, :put, remove: _) = source();
+        final images = artworks();
+        expect(await images.fileOf(url), isNull);
+
+        put([1]);
+        final file = await images.fileOf(url);
+        expect(File(file!).readAsBytesSync(), [1]);
+
+        put([1, 2]);
+        now = now.add(maxAge);
+        final newer = await images.fileOf(url);
+        expect(File(newer!).readAsBytesSync(), [1, 2]);
+        // `audio_service` keeps the image of a path.
+        expect(newer, isNot(file));
       });
 
       test('the same image: nothing changes', () async {

@@ -14,6 +14,7 @@ import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 
+import '../support/fake_folder.dart';
 import '../support/fakes.dart';
 
 final _podcast = Podcast(
@@ -39,6 +40,7 @@ void main() {
   late AppDatabase db;
   late DownloadManager downloads;
   late List<Uri> fetched;
+  late FakeFolderAccess access;
 
   /// Serves each URL's path as its content; 404 for paths with "missing".
   http.Client server() => MockClient((request) async {
@@ -53,6 +55,7 @@ void main() {
   }) => PodcastArchive(
     coversDirectory: '${temp.path}/covers',
     downloads: downloads,
+    folder: access,
     fetcher: PoliteFetcher(
       httpClient: client ?? server(),
       pause: Duration.zero,
@@ -73,6 +76,7 @@ void main() {
     temp = Directory.systemTemp.createTempSync('podkast_archive_');
     root = '${temp.path}/Podcasts';
     fetched = [];
+    access = FakeFolderAccess();
     db = memoryDatabase();
     downloads = DownloadManager(
       db: db,
@@ -167,21 +171,17 @@ void main() {
   test('a folder refusing images: the cover is kept in the app, and the '
       'scanner finds it there', () async {
     final covers = '${temp.path}/covers';
-    // As Android's Podcasts/: cover.png can't be created (a directory of
-    // that name is in the way).
-    final blocker = Directory('${folder()}/cover.png')
-      ..createSync(recursive: true);
+    access.refuses = (path) => path.endsWith('cover.png');
 
     await archive().save(_podcast, [_episode('1')], root: root);
-    blocker.deleteSync();
 
     final kept = savedCoverFile(covers, folder());
     expect(kept.readAsStringSync(), '/art.png');
-    final show = scanShowSync(
-      Directory(folder()),
+    final show = await LocalScanner(
       artworkCachePath: '${temp.path}/cache',
+      folder: access,
       savedCoversPath: covers,
-    );
+    ).scanShow(root, folder());
     expect(show.podcast.artworkUrl, Uri.file(kept.path));
   });
 
@@ -191,7 +191,7 @@ void main() {
     await archive().save(_podcast, [first], root: root);
     fetched.clear();
 
-    expect(PodcastArchive.missing(root, _podcast, [first, second]), [second]);
+    expect(await archive().missing(root, _podcast, [first, second]), [second]);
     final job = await archive().save(_podcast, [first, second], root: root);
 
     expect((job.total, job.saved), (1, 1));
@@ -209,18 +209,24 @@ void main() {
     expect(names(), ['2026-01-01 - Episode 1.m4a', 'cover.png']);
   });
 
-  test('a copy that fails leaves no file, not even its hidden part', () async {
+  test('an episode that the folder refuses is counted', () async {
     final episode = _episode('1', date: DateTime(2026, 1, 1));
-    await downloads.download(PodcastEpisode(_podcast, episode));
-    // A folder in the way: the copy can't take the episode's name.
-    final blocker = Directory('${folder()}/2026-01-01 - Episode 1.m4a');
-    File('${blocker.path}/x').createSync(recursive: true);
+    access.refuses = (path) => path.endsWith('.m4a');
 
     final job = await archive().save(_podcast, [episode], root: root);
 
-    expect(job.failed, 1);
-    expect(names().where((name) => name.startsWith('.')), isEmpty);
-    expect(blocker.listSync().map((f) => f.uri.pathSegments.last), ['x']);
+    expect((job.saved, job.failed), (0, 1));
+    expect(names(), ['cover.png']);
+    expect(Directory('${temp.path}/tmp').listSync(), isEmpty);
+  });
+
+  test('without the access to the folder, every episode fails', () async {
+    access.granted = false;
+    final job = await archive().save(_podcast, [
+      _episode('1'),
+      _episode('2'),
+    ], root: root);
+    expect((job.saved, job.failed), (0, 2));
   });
 
   test('holds the download service while it saves', () async {

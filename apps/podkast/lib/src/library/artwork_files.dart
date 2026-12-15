@@ -1,5 +1,5 @@
 /// Where the copies of the artworks are, and how an image is read: from its
-/// server, or from a file of the device.
+/// server, from a file of the app, or from the podcasts folder.
 library;
 
 import 'dart:io';
@@ -9,6 +9,7 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:http/http.dart' as http;
 
 import '../data/http_client.dart';
+import '../local/folder_access.dart';
 import 'freshness.dart';
 
 /// The same for each copy: the cache library deletes the old file before the
@@ -28,11 +29,15 @@ BaseCacheManager artworkCopies() => CacheManager(
 /// Reads an image for its copy. A file answers as a server does: with a
 /// version, and 304 when the copy has this version.
 class ArtworkSource extends FileService {
-  ArtworkSource({DateTime Function()? clock, http.Client? httpClient})
-    : _clock = clock ?? DateTime.now,
-      _http = httpClient ?? newHttpClient();
+  ArtworkSource({
+    DateTime Function()? clock,
+    http.Client? httpClient,
+    this._folder = const AndroidFolderAccess(),
+  }) : _clock = clock ?? DateTime.now,
+       _http = httpClient ?? newHttpClient();
 
   final DateTime Function() _clock;
+  final FolderAccess _folder;
   final http.Client _http;
 
   @override
@@ -41,7 +46,13 @@ class ArtworkSource extends FileService {
     Map<String, String>? headers,
   }) async {
     final uri = Uri.parse(url);
-    if (uri.isScheme('file')) return _read(File(uri.toFilePath()), headers);
+    final known = headers?[HttpHeaders.ifNoneMatchHeader];
+    if (uri.isScheme('file')) {
+      return _ofDevice(await _readFile(File(uri.toFilePath()), known));
+    }
+    if (uri.isScheme('content')) {
+      return _ofDevice(await _folder.readImage(uri, known: known));
+    }
     final request = http.Request('GET', uri)..headers.addAll(headers ?? {});
     return _OnlineImage(
       await _http.send(request),
@@ -50,19 +61,20 @@ class ArtworkSource extends FileService {
     );
   }
 
-  /// Reads [file] before the answer: a file that does not open leaves no
+  /// The image is read before the answer: one that does not open leaves no
   /// broken copy.
-  Future<FileServiceResponse> _read(
-    File file,
-    Map<String, String>? headers,
-  ) async {
+  FileServiceResponse _ofDevice(FolderImageRead image) => _DeviceImage(
+    eTag: image.version,
+    validTill: _clock().add(MaxAge.device),
+    bytes: image.bytes,
+  );
+
+  Future<FolderImageRead> _readFile(File file, String? known) async {
     final stat = await file.stat();
     final version = '${stat.size}-${stat.modified.millisecondsSinceEpoch}';
-    final known = headers?[HttpHeaders.ifNoneMatchHeader];
-    return _DeviceImage(
-      eTag: version,
-      validTill: _clock().add(MaxAge.device),
+    return (
       bytes: known == version ? null : await file.readAsBytes(),
+      version: version,
     );
   }
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/settings.dart';
@@ -23,17 +24,45 @@ void main() {
     expect(top('Key'), lessThan(top('Podmeteo dev')));
   });
 
-  testWidgets('the sources, one on each line', (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: SourcesTile(['Rain: a.example', 'Map: b.example']),
+  testWidgets(
+    'the sources: a section, then one on each line, as the settings',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: SettingsPage(
+            app: 'Podmeteo',
+            children: [
+              SettingsSection('Online'),
+              ListTile(
+                leading: Icon(Icons.key),
+                subtitle: Text('Saved'),
+                title: Text('Key'),
+              ),
+              SourcesSection(['Rain: a.example', 'Map: b.example']),
+            ],
+          ),
         ),
-      ),
-    );
-    expect(find.text('Sources'), findsOneWidget);
-    expect(find.text('Rain: a.example\nMap: b.example'), findsOneWidget);
-  });
+      );
+      final sources = find.text('Rain: a.example\nMap: b.example');
+      expect(
+        tester.getTopLeft(find.text('Sources')).dx,
+        tester.getTopLeft(find.text('Online')).dx,
+      );
+      expect(
+        tester.getTopLeft(sources).dx,
+        tester.getTopLeft(find.text('Saved')).dx,
+      );
+      TextStyle styleOf(Finder text) => tester
+          .renderObject<RenderParagraph>(
+            find.descendant(matching: find.byType(RichText), of: text),
+          )
+          .text
+          .style!;
+      final line = styleOf(sources);
+      final second = styleOf(find.text('Saved'));
+      expect((line.color, line.fontSize), (second.color, second.fontSize));
+    },
+  );
 
   group('the target', () {
     const key = ValueKey('target');

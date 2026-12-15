@@ -38,6 +38,14 @@ class ScannedFile {
   final DateTime modified;
   final int sizeInBytes;
 
+  /// The same file, that the next scan reads again.
+  ScannedFile get outdated => ScannedFile(
+    artist: artist,
+    episode: episode,
+    modified: DateTime.fromMillisecondsSinceEpoch(0),
+    sizeInBytes: sizeInBytes,
+  );
+
   String get path => episode.guid;
 
   /// The file on disk is still the one that was read.

@@ -22,6 +22,7 @@ import 'package:podkast/src/library/settings.dart';
 import 'package:podkast/src/library/storage_space.dart';
 import 'package:podkast/src/library/subscriptions.dart';
 import 'package:podkast/src/library/trending_store.dart';
+import 'package:podkast/src/local/id3_chapters.dart';
 import 'package:podkast/src/local/local_library.dart';
 import 'package:podkast/src/playback/listening_history.dart';
 import 'package:podkast/src/playback/player_chapters.dart';
@@ -30,6 +31,7 @@ import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ratings/apple_ratings.dart';
 
 import 'fake_artworks.dart';
+import 'fake_folder.dart';
 import 'fakes.dart';
 
 /// Searches "dart" and opens Dart Weekly. With [subscribe], subscribes and
@@ -95,6 +97,7 @@ Future<TestApp> pumpApp(
   AppExit? exitApp,
   ExportFolder? exportFolder,
   FakeFeedFetcher? feedFetcher,
+  FakeFolderAccess? folderAccess,
   ListeningHistory? history,
   LocalLibrary Function(AppDatabase db)? library,
   FilePathPicker? pickFile,
@@ -120,7 +123,9 @@ Future<TestApp> pumpApp(
   final progress = history ?? ListeningHistory(DatabaseProgressStore(db));
   await seedProgress?.call(progress);
   final playback = FakePlayback(history: progress);
-  final localLibrary = (library ?? (db) => fakeLibrary(db: db))(db);
+  final access = folderAccess ?? FakeFolderAccess();
+  final localLibrary =
+      (library ?? (db) => fakeLibrary(db: db, folderAccess: access))(db);
   await localLibrary.init();
   final subscriptions = SubscriptionStore(db);
   final downloadDir = Directory.systemTemp.createTempSync('podkast_app_');
@@ -135,6 +140,7 @@ Future<TestApp> pumpApp(
   final archive = PodcastArchive(
     coversDirectory: '${downloadDir.path}/covers',
     downloads: downloads,
+    folder: access,
     fetcher: PoliteFetcher(
       httpClient:
           downloadClient ?? MockClient((_) async => http.Response('', 404)),
@@ -149,6 +155,7 @@ Future<TestApp> pumpApp(
         downloads.localFileFor(item) ?? item.episode.audioUrl,
     db: db,
     fetcher: chaptersFetcher ?? FakeChaptersFetcher(),
+    readFile: (audio) => deviceChapters(audio, folder: access),
   )..follow(playback.nowPlaying, caster: speaker);
   final podcastDirectory = directory ?? FakeDirectory();
   final settings = MemorySettings();
@@ -158,6 +165,7 @@ Future<TestApp> pumpApp(
     ProviderScope(
       overrides: [
         artworksProvider.overrideWithValue(FakeArtworks()),
+        folderAccessProvider.overrideWithValue(access),
         playbackProvider.overrideWithValue(playback),
         podcastIndexKeyProvider.overrideWithValue(
           podcastIndexKey ?? PodcastIndexKeyStore(MemorySecretStorage()),

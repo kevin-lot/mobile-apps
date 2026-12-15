@@ -1,5 +1,7 @@
 package me.kevinlot.podkast
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.os.StatFs
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -8,6 +10,8 @@ import io.flutter.plugin.common.MethodChannel
 // Shares the FlutterEngine with audio_service so playback survives
 // the activity being destroyed.
 class MainActivity : AudioServiceActivity() {
+    private val folder by lazy { PodcastsFolder(applicationContext.contentResolver) }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         // Free space where downloads are saved (DeviceStorageSpace).
@@ -42,6 +46,36 @@ class MainActivity : AudioServiceActivity() {
                 result.error("refused", e.message, null)
             }
         }
+        // The folder picker needs the screen (AndroidFolderAccess.pick).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "podkast/folder_picker").setMethodCallHandler { call, result ->
+            if (call.method != "pick") {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+            pickFolder(call.argument<String>("current")!!, result)
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode != PICK_FOLDER) {
+            super.onActivityResult(requestCode, resultCode, data)
+            return
+        }
+        val result = picking ?: return
+        picking = null
+        val tree = data?.data
+        if (resultCode != RESULT_OK || tree == null) {
+            result.success(null)
+            return
+        }
+        try {
+            result.success(folder.keep(tree))
+        } catch (e: IllegalArgumentException) {
+            result.error("unsupported", e.message, null)
+        } catch (e: SecurityException) {
+            result.error("refused", e.message, null)
+        }
     }
 
     // The folder may not exist yet: its parent is on the same disk.
@@ -49,5 +83,26 @@ class MainActivity : AudioServiceActivity() {
         var file = java.io.File(path)
         while (!file.exists() && file.parentFile != null) file = file.parentFile!!
         return file.path
+    }
+
+    private fun pickFolder(current: String, result: MethodChannel.Result) {
+        // A picker that never answered.
+        picking?.success(null)
+        picking = result
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(folder.pickIntent(current), PICK_FOLDER)
+        } catch (e: ActivityNotFoundException) {
+            picking = null
+            result.error("unavailable", e.message, null)
+        }
+    }
+
+    private companion object {
+        const val PICK_FOLDER = 4201
+
+        // Waits for the folder that the user picks. Not in the activity: Android
+        // can make another one behind the picker, and the engine stays.
+        var picking: MethodChannel.Result? = null
     }
 }

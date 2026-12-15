@@ -26,6 +26,20 @@ void main() {
     expect(item.extras, {'guid': 'ep-1'});
   });
 
+  test('an image of the podcasts folder: no address for the system', () {
+    final item = mediaItemFor(
+      PodcastEpisode(
+        _podcast,
+        _episode(imageUrl: Uri.parse('content://folder/cover.jpg')),
+      ),
+    );
+    expect(item.artUri, isNull);
+    expect(withArtworkFile(item, '/copies/a.image').extras, {
+      'artCacheFile': '/copies/a.image',
+      'guid': 'ep-1',
+    });
+  });
+
   test('episode artwork wins over show artwork', () {
     final nowPlaying = PodcastEpisode(
       _podcast,

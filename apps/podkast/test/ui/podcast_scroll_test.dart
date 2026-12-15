@@ -8,6 +8,7 @@ import 'package:podkast/src/data/rss_feed.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
+import 'package:podkast/src/ui/motion.dart';
 
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
@@ -114,6 +115,24 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(offset(tester), before);
+  });
+
+  testWidgets('the episodes show during the scroll', (tester) async {
+    await pumpHome(tester, playing: 150);
+    await tester.tap(find.text('Long Talk').first);
+    while (row(150).evaluate().isEmpty) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final entrance = find.ancestor(
+      matching: find.byType(Entrance),
+      of: row(150),
+    );
+    final fade = find.descendant(
+      matching: find.byType(FadeTransition),
+      of: entrance,
+    );
+    expect(tester.widget<FadeTransition>(fade.first).opacity.value, 1);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('a finger on the page stops the scroll', (tester) async {

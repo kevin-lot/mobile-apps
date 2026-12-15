@@ -38,8 +38,8 @@ void main() {
     audioUriFor: (item) => downloaded ?? item.episode.audioUrl,
     db: db,
     fetcher: network,
-    readFile: (file) async {
-      filesRead.add(file.path);
+    readFile: (audio) async {
+      filesRead.add(audio.toFilePath());
       return inFile;
     },
   );

@@ -76,16 +76,27 @@ class SettingsSection extends StatelessWidget {
 
 /// Where the data of the app comes from: [lines], each with what the app takes
 /// from a service and its site. Some licences ask for this text.
-class SourcesTile extends StatelessWidget {
-  const SourcesTile(this.lines, {super.key});
+class SourcesSection extends StatelessWidget {
+  const SourcesSection(this.lines, {super.key});
 
   final List<String> lines;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    leading: const Icon(Icons.info_outline),
-    subtitle: Text(lines.join('\n')),
-    title: const Text('Sources'),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: .stretch,
+    children: [
+      const SettingsSection('Sources'),
+      ListTile(
+        leading: const Icon(Icons.info_outline),
+        // As the second line of the other settings.
+        title: Text(
+          lines.join('\n'),
+          style: TextTheme.of(context).bodyMedium
+              ?.copyWith(color: ColorScheme.of(context).onSurfaceVariant),
+        ),
+        titleAlignment: .top,
+      ),
+    ],
   );
 }
 

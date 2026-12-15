@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_chrome_cast/flutter_chrome_cast.dart';
 
+import '../models/on_device.dart';
 import '../models/podcast_episode.dart';
 import 'caster.dart';
 
@@ -100,7 +101,7 @@ class GoogleCaster extends Caster {
           duration: episode.duration,
           metadata: GoogleCastGenericMediaMetadata(
             images: [
-              if (item.artworkUrl case final art? when !art.isScheme('file'))
+              if (item.artworkUrl case final art? when !isOnDevice(art))
                 GoogleCastImage(url: art),
             ],
             subtitle: podcast.title,

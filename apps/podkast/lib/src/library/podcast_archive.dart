@@ -8,7 +8,9 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
-import '../local/local_scanner.dart' show audioMimeTypes, savedCoverFile;
+import '../local/folder_access.dart';
+import '../local/local_scanner.dart'
+    show LocalFolderMissing, audioMimeTypes, savedCoverFile;
 import '../models/episode.dart';
 import '../models/podcast.dart';
 import '../models/podcast_episode.dart';
@@ -32,8 +34,8 @@ class ArchiveJob {
   /// worth saving again later.
   int limited = 0;
 
-  /// Episodes to save (those not in the folder yet).
-  final int total;
+  /// Episodes to save: those not in the folder yet, once it is read.
+  int total;
 
   /// While a busy server is waited for: when the next try goes.
   DateTime? waitingUntil;
@@ -52,6 +54,7 @@ class PodcastArchive extends ChangeNotifier {
   PodcastArchive({
     required this._coversDirectory,
     required this._downloads,
+    required this._folder,
     required this._tempDirectory,
     PoliteFetcher? fetcher,
   }) : _fetcher = fetcher ?? PoliteFetcher();
@@ -64,6 +67,7 @@ class PodcastArchive extends ChangeNotifier {
 
   final DownloadManager _downloads;
   final PoliteFetcher _fetcher;
+  final FolderAccess _folder;
   final String _tempDirectory;
 
   /// Deletes the hidden copies that an app killed during a save left. A
@@ -106,16 +110,6 @@ class PodcastArchive extends ChangeNotifier {
   /// Where [podcast] goes under [root].
   static String folderFor(String root, Podcast podcast) =>
       '${_withoutSlash(root)}/${safeFileName(podcast.title)}';
-
-  /// The episodes of [podcast] not in the folder yet.
-  static List<Episode> missing(
-    String root,
-    Podcast podcast,
-    List<Episode> episodes,
-  ) => [
-    for (final (episode, path) in targets(root, podcast, episodes))
-      if (!File(path).existsSync()) episode,
-  ];
 
   /// [name] without what file systems refuse (`/ \ : * ? " < > |`, control
   /// characters, trailing dots), at most 100 characters and [maxBytes].
@@ -175,15 +169,7 @@ class PodcastArchive extends ChangeNotifier {
   /// Copies [source] to [path] through a hidden file in the same folder:
   /// a copy cut short never has the final name. The scanner skips it.
   static Future<void> _copyInto(File source, String path) async {
-    final slash = path.lastIndexOf('/');
-    final name = path.substring(slash + 1);
-    // Short, and one for each source; an audio extension, because
-    // Android's Podcasts/ refuses other files.
-    final part = File(
-      '${path.substring(0, slash)}/'
-      '.${_hash('${source.path}\n$path').substring(0, 16)}'
-      '.part${_extensionOf(name)}',
-    );
+    final part = File('${File(path).parent.path}/${_partFor(source, path)}');
     try {
       await source.copy(part.path);
       await part.rename(path);
@@ -217,6 +203,19 @@ class PodcastArchive extends ChangeNotifier {
   static bool _isPart(String name) =>
       name.startsWith('.') && name.contains('.part.');
 
+  /// A name in a folder, where `A.mp3` and `a.mp3` are the same file.
+  static String _nameKey(String path) => path.split('/').last.toLowerCase();
+
+  static Set<String> _namesOf(List<FolderFile> files) => {
+    for (final file in files) _nameKey(file.path),
+  };
+
+  /// The hidden file of a copy: a short name, one for each source. The same
+  /// extension, because Android adds one to a name that has another type.
+  static String _partFor(File source, String path) =>
+      '.${_hash('${source.path}\n$path').substring(0, 16)}'
+      '.part${_extensionOf(path)}';
+
   static String _unique(String name, Set<String> used) {
     if (used.add(name.toLowerCase())) return name;
     final dot = name.lastIndexOf('.');
@@ -244,6 +243,19 @@ class PodcastArchive extends ChangeNotifier {
   /// The save of [podcast] in progress, if any.
   ArchiveJob? jobFor(Podcast podcast) => _jobs[podcast.feedUrl];
 
+  /// The episodes of [podcast] not in the folder yet.
+  Future<List<Episode>> missing(
+    String root,
+    Podcast podcast,
+    List<Episode> episodes,
+  ) async {
+    final there = _namesOf(await _filesOf(root, podcast));
+    return [
+      for (final (episode, path) in targets(root, podcast, episodes))
+        if (!there.contains(_nameKey(path))) episode,
+    ];
+  }
+
   /// Saves the [episodes] of [podcast] not in [root] yet; resolves when
   /// done or cancelled, with the job's counts.
   Future<ArchiveJob> save(
@@ -252,10 +264,6 @@ class PodcastArchive extends ChangeNotifier {
     required String root,
   }) async {
     if (_jobs[podcast.feedUrl] case final running?) return running;
-    final todo = [
-      for (final (episode, path) in targets(root, podcast, episodes))
-        if (!File(path).existsSync()) (episode, path),
-    ];
     late final ArchiveJob job;
     final session = _fetcher.session(
       onWait: (until) {
@@ -263,20 +271,26 @@ class PodcastArchive extends ChangeNotifier {
         notifyListeners();
       },
     );
-    job = _jobs[podcast.feedUrl] = ArchiveJob._(todo.length, session);
+    job = _jobs[podcast.feedUrl] = ArchiveJob._(episodes.length, session);
     notifyListeners();
     try {
+      final files = await _filesOf(root, podcast);
+      final there = _namesOf(files);
+      final todo = [
+        for (final (episode, path) in targets(root, podcast, episodes))
+          if (!there.contains(_nameKey(path))) (episode, path),
+      ];
+      job.total = todo.length;
+      notifyListeners();
       // A save fetches for minutes: the screen may go off.
       _downloads.keepAliveFor(job, job.total);
-      final folder = Directory(folderFor(root, podcast));
-      await folder.create(recursive: true);
-      await deleteParts(folder);
       await deleteParts(Directory(_coversDirectory));
-      await _saveCover(session, podcast, folder.path);
+      await _deleteFolderParts(root, files);
+      await _saveCover(session, podcast, root: root, there: there);
       for (final (episode, path) in todo) {
         if (job.cancelled) break;
         try {
-          await _saveEpisode(session, podcast, episode, path);
+          await _saveEpisode(session, podcast, episode, path, root: root);
           job.saved++;
         } on FetchCancelled {
           break;
@@ -288,7 +302,7 @@ class PodcastArchive extends ChangeNotifier {
         notifyListeners();
         _downloads.keepAliveFor(job, job.total - job.handled);
       }
-    } on FileSystemException catch (e) {
+    } on Exception catch (e) {
       // The folder itself can't be written: every episode fails.
       debugPrint('Saving ${podcast.title} failed: $e');
       job.failed = job.total - job.saved;
@@ -300,23 +314,46 @@ class PodcastArchive extends ChangeNotifier {
     return job;
   }
 
-  /// Moves the fetched [temp] file to [path]: a rename when both are on
-  /// the same disk, a copy when not. Both are whole or not at all.
-  Future<void> _moveInto(File temp, String path) async {
-    try {
-      await temp.rename(path);
-    } on FileSystemException {
-      await _copyInto(temp, path);
+  /// Copies [source] to [path] in the podcasts folder, through a hidden file.
+  Future<void> _copyToFolder(
+    File source,
+    String path, {
+    required String root,
+  }) => _folder.save(source, path, part: _partFor(source, path), root: root);
+
+  /// Deletes the hidden copies among [files] that a killed save left. A file
+  /// that it cannot delete stays.
+  Future<void> _deleteFolderParts(String root, List<FolderFile> files) async {
+    final staleBefore = DateTime.now().subtract(_partStaleAfter);
+    for (final file in files) {
+      if (!_isPart(file.path.split('/').last)) continue;
+      if (file.modified.isAfter(staleBefore)) continue;
+      try {
+        await _folder.delete(root, file.path);
+      } on Exception catch (e) {
+        debugPrint('Part file not deleted: $e');
+      }
     }
   }
 
-  /// `cover.jpg`, unless one is there. Android's `Podcasts/` refuses images,
-  /// so the app keeps it then. A failure is fine: embedded covers show.
+  /// What the folder of [podcast] has: nothing before its first save.
+  Future<List<FolderFile>> _filesOf(String root, Podcast podcast) async {
+    final path = folderFor(root, podcast);
+    try {
+      return await _folder.files(root, path, recursive: false);
+    } on LocalFolderMissing {
+      return const [];
+    }
+  }
+
+  /// `cover.jpg`, unless one is [there]. The app keeps it when the folder
+  /// refuses it. A failure is fine: embedded covers show.
   Future<void> _saveCover(
     FetchSession session,
-    Podcast podcast,
-    String folder,
-  ) async {
+    Podcast podcast, {
+    required String root,
+    required Set<String> there,
+  }) async {
     final artwork = podcast.artworkUrl;
     if (artwork == null) return;
     final extension = switch (_extensionOf(artwork.path)) {
@@ -324,9 +361,10 @@ class PodcastArchive extends ChangeNotifier {
       '.webp' => '.webp',
       _ => '.jpg',
     };
-    final inFolder = File('$folder/cover$extension');
+    final folder = folderFor(root, podcast);
+    final inFolder = '$folder/cover$extension';
     final inApp = savedCoverFile(_coversDirectory, folder);
-    if (inFolder.existsSync() || inApp.existsSync()) return;
+    if (there.contains(_nameKey(inFolder)) || inApp.existsSync()) return;
     // One for each podcast: two titles can give one folder.
     final key = _hash('${podcast.feedUrl}\n$folder');
     final temp = File('$_tempDirectory/cover-$key.tmp');
@@ -334,8 +372,9 @@ class PodcastArchive extends ChangeNotifier {
       await temp.parent.create(recursive: true);
       await session.fetchOnce(artwork, temp);
       try {
-        await _copyInto(temp, inFolder.path);
-      } on FileSystemException {
+        await _copyToFolder(temp, inFolder, root: root);
+      } on Exception catch (e) {
+        debugPrint('The folder refused the cover: $e');
         await inApp.parent.create(recursive: true);
         await _copyInto(temp, inApp.path);
       }
@@ -350,11 +389,12 @@ class PodcastArchive extends ChangeNotifier {
     FetchSession session,
     Podcast podcast,
     Episode episode,
-    String path,
-  ) async {
+    String path, {
+    required String root,
+  }) async {
     if (_downloads.localFileFor(PodcastEpisode(podcast, episode))
         case final file?) {
-      await _copyInto(File.fromUri(file), path);
+      await _copyToFolder(File.fromUri(file), path, root: root);
       return;
     }
     final key = _hash('${podcast.feedUrl}\n$path');
@@ -362,11 +402,7 @@ class PodcastArchive extends ChangeNotifier {
     try {
       await temp.parent.create(recursive: true);
       await session.fetch(episode.audioUrl, temp);
-      await _moveInto(temp, path);
-    } on Exception {
-      // Never a file cut short in the folder.
-      if (File(path).existsSync()) await File(path).delete();
-      rethrow;
+      await _copyToFolder(temp, path, root: root);
     } finally {
       if (temp.existsSync()) await temp.delete();
     }

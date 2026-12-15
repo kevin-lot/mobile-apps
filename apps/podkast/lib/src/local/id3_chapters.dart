@@ -8,7 +8,26 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import '../models/chapter.dart';
+import 'folder_access.dart';
 import 'id3_tag.dart';
+import 'opened_file.dart';
+
+/// The chapters of the file at [audio]: of the app, or of the podcasts folder.
+Future<List<Chapter>> deviceChapters(
+  Uri audio, {
+  required FolderAccess folder,
+}) async {
+  if (audio.isScheme('file')) return id3Chapters(File.fromUri(audio));
+  final opened = await folder.open([audio]);
+  try {
+    return switch (opened.single) {
+      final file? => await id3Chapters(file),
+      null => const [],
+    };
+  } finally {
+    closeOpened(opened);
+  }
+}
 
 /// The chapters of [file]. Empty when it has no ID3v2.3 or v2.4 tag, or
 /// no chapters, or cannot be read.

@@ -11,6 +11,8 @@ by hand, to keep it. `PodcastArchive` does this.
 - Before the save, a dialog shows the number of episodes and their size.
   When the phone has too little free space, it says so, and the button
   becomes "Save anyway".
+- Without a folder, or when the app cannot open it any more, the app first asks
+  for one. Then the save goes on. A refusal stops it.
 - Saving again adds only the missing episodes: the names are the same each
   time.
 - The layout is read back by `LocalScanner`:
@@ -18,14 +20,13 @@ by hand, to keep it. `PodcastArchive` does this.
     (`cover.jpg`, `.png` or `.webp`);
   - each episode is `<yyyy-mm-dd> - <episode title>.<ext>`, or
     `<episode title>.<ext>` when the feed gives no date.
-- Android's `Podcasts/` refuses images: the cover then stays in the covers
-  folder of the app.
+- When the folder refuses the cover, it stays in the covers folder of the app.
 - A downloaded episode is copied.
-- The other episodes are fetched into a temporary folder, then moved.
+- The other episodes are fetched into a temporary folder, then copied.
 - A copy goes to a hidden file in the podcast folder, then takes its name.
   So a file cut short never gets into the folder under an episode name.
-  The hidden file keeps an audio extension, for the same reason. The cover is
-  copied in the same way.
+  The hidden file keeps the extension, because Android adds one to a name that
+  does not match its type. The cover is copied in the same way.
 - A save first deletes the hidden files that a killed save left, in the
   podcast folder and in the covers folder of the app. It keeps the files
   of the last 5 minutes: another save may still write them. A file that
@@ -39,7 +40,7 @@ by hand, to keep it. `PodcastArchive` does this.
 - " (2)" after a long name still fits in 255 bytes: the title is cut more.
 - The save holds the download service (`DownloadKeepAlive`): it goes on
   with the screen off. The notification counts the episodes left.
-- The app writes its own audio files without a permission.
+- The app writes with the access to the [folder](device-folder.md).
 - The episodes are saved one at a time. A failed episode is counted, and
   the others go on.
 - Servers limit downloads, so fetches go through a `PoliteFetcher`:

@@ -46,12 +46,14 @@ class PodcastHeader extends ConsumerWidget {
             children: [
               // Flies from the tile of the grid. The same square as there,
               // the title in it, when there is no artwork.
-              ArtworkHero(
-                feedUrl: podcast.feedUrl,
-                child: Artwork(
-                  fallbackTitle: podcast.title,
-                  size: 112,
-                  url: podcast.artworkUrl,
+              FliesWhenVisible(
+                child: ArtworkHero(
+                  feedUrl: podcast.feedUrl,
+                  child: Artwork(
+                    fallbackTitle: podcast.title,
+                    size: 112,
+                    url: podcast.artworkUrl,
+                  ),
                 ),
               ),
               const SizedBox(width: 16),

@@ -4,7 +4,6 @@ library;
 
 import 'dart:io' show File, FileSystemException;
 
-import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/app_flavor.dart';
@@ -12,9 +11,11 @@ import 'package:shared_ui/settings.dart';
 
 import '../library/backup.dart';
 import '../library/subscriptions_transfer.dart';
+import '../local/local_library.dart';
 import '../providers/services.dart';
 import '../providers/state.dart';
 import 'downloads_screen.dart';
+import 'folder_choice.dart';
 import 'formatting.dart';
 import 'messages.dart';
 import 'podcast_index_key_tile.dart';
@@ -39,15 +40,8 @@ Future<void> _backUp(BuildContext context, WidgetRef ref) async {
 /// Lets the user pick the podcasts folder, then rescans it.
 Future<void> _chooseFolder(BuildContext context, WidgetRef ref) async {
   final library = ref.read(localLibraryProvider);
-  final pick = ref.read(folderPickerProvider);
-  final messenger = ScaffoldMessenger.of(context);
-  try {
-    final path = await pick(initialDirectory: library.folder);
-    if (path != null) await library.changeFolder(path);
-  } on PlatformException catch (e) {
-    // e.g. a folder on an SD card, which has no plain file path.
-    messenger.say('Can’t use this folder: ${e.message}');
-  }
+  final path = await pickPodcastsFolder(context, ref);
+  if (path != null) await library.changeFolder(path);
 }
 
 String _episodes(int n) => n == 1 ? '1 episode' : '$n episodes';
@@ -157,6 +151,36 @@ Future<void> _restore(BuildContext context, WidgetRef ref) async {
 String _savedAt(String folder, File file) =>
     '${folderName(folder)}/${file.uri.pathSegments.last}';
 
+Future<void> _stopUsingFolder(
+  BuildContext context,
+  WidgetRef ref,
+  String folder,
+) async {
+  final library = ref.read(localLibraryProvider);
+  final sure = await showDialog<bool>(
+    builder: (context) => AlertDialog(
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('Stop using'),
+        ),
+      ],
+      content: Text(
+        'Podkast gives up its access to ${folderName(folder)}, and its podcasts '
+        'leave the list. Your files stay on the phone. Choose the folder again '
+        'to resume where you were.',
+      ),
+      title: const Text('Stop using this folder?'),
+    ),
+    context: context,
+  );
+  if (sure == true) await library.stopUsingFolder();
+}
+
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key, this.target});
 
@@ -173,7 +197,8 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final (:all, :bytesOnDisk) = ref.watch(downloadListProvider);
     final doneCount = all.where((d) => d.isDone).length;
-    final folder = ref.watch(localFolderProvider).folder;
+    final (:access, :folder, folderMissing: _, isScanning: _, shows: _) = ref
+        .watch(localFolderProvider);
     return SettingsPage(
       app: appTitle('Podkast'),
       target: target,
@@ -222,11 +247,22 @@ class SettingsScreen extends ConsumerWidget {
           key: folderLine,
           leading: const Icon(Icons.folder_open),
           onTap: () => _chooseFolder(context, ref),
-          subtitle: Text(folder ?? 'None'),
+          subtitle: Text(
+            access == LocalAccess.lost
+                ? '$folder\nNo more access: choose the folder again'
+                : folder ?? 'Not chosen',
+          ),
           title: const Text('Podcasts folder'),
         ),
+        if (folder != null)
+          ListTile(
+            leading: const Icon(Icons.folder_off_outlined),
+            onTap: () => _stopUsingFolder(context, ref, folder),
+            subtitle: const Text('Your files stay on the phone'),
+            title: const Text('Stop using this folder'),
+          ),
         // Podcast Index asks for the source in its terms.
-        const SourcesTile([
+        const SourcesSection([
           'Search and trending: Podcast Index, podcastindex.org',
           'Search and ratings: Apple Podcasts, podcasts.apple.com',
           'Episodes, artwork and audio: the servers of each podcast',

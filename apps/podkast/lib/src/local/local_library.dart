@@ -11,26 +11,28 @@ import '../library/stored_feeds.dart';
 import '../library/stored_source.dart';
 import '../models/podcast.dart';
 import '../playback/listening_history.dart';
-import 'audio_files_permission.dart';
+import 'folder_access.dart';
 import 'folder_preference.dart';
 import 'local_scanner.dart';
 import 'local_show_store.dart';
 
-export 'audio_files_permission.dart';
 export 'folder_preference.dart';
+
+/// Whether the app may read and write the folder that the user picked. [lost]:
+/// the access was taken back in the settings of Android.
+enum LocalAccess { unknown, granted, lost }
 
 /// The podcasts of a folder of audio files. They are rows like online feeds,
 /// so they open in the same screen. Rules: design/podkast/feature/device-folder.md.
 class LocalLibrary extends ChangeNotifier with StoredSource {
   LocalLibrary({
     required this._db,
+    required this._folderAccess,
     required this._folderPreference,
-    required this._permission,
     required this._scanner,
     this.artworks,
     DateTime Function()? clock,
     this.openMaxAge = MaxAge.device,
-    this._defaultFolder = defaultPodcastsFolder,
     this._history,
     this._onFilesGone,
   }) : _clock = clock ?? DateTime.now,
@@ -56,8 +58,8 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
 
   final DateTime Function() _clock;
   final AppDatabase _db;
-  final String Function() _defaultFolder;
   String? _folder;
+  final FolderAccess _folderAccess;
   final FolderPreference _folderPreference;
 
   /// When set, progress saved for files that disappeared from the folder is
@@ -69,8 +71,6 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   /// Told the audio files that disappeared from the folder (to drop them
   /// from the queue).
   final Future<void> Function(Set<Uri> audioUrls)? _onFilesGone;
-
-  final AudioFilesPermission _permission;
 
   /// The rescan of the whole folder that runs.
   Future<void>? _rescanning;
@@ -85,7 +85,7 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
 
   LocalAccess get access => _access;
 
-  /// The scanned folder; `null` until [init] has run.
+  /// The folder that the user picked, if any; `null` until [init] has run.
   String? get folder => _folder;
 
   bool get folderMissing => _folderMissing;
@@ -94,21 +94,24 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   /// The stored shows, `null` before the first scan of the folder.
   List<PodcastFeed>? get shows => _shows;
 
-  Future<void> changeFolder(String path) async {
-    final before = _folder;
-    // First: a scan that runs then stores nothing more for the old folder.
-    _folder = path;
-    if (before case final old?) {
-      final prefix = folderUrl(old);
-      // Its files are still there: what's queued or playing stays.
-      await _db.transaction(
-        () => _rows.delete((feed) => feed.startsWith(prefix), keepInUse: true),
-      );
+  /// Whether a save can write in the folder: asked now, because the last scan
+  /// can be old.
+  Future<bool> canUseFolder() async {
+    final folder = _folder;
+    if (folder == null || !await _folderAccess.hasAccess(folder)) return false;
+    try {
+      await _folderAccess.files(folder, folder, recursive: false);
+      return true;
+    } on LocalFolderMissing {
+      return false;
     }
-    _shows = null;
-    notifyListeners();
-    await _folderPreference.save(path);
-    await rescan();
+  }
+
+  /// Scans the folder at [path], that the user just picked. The same folder
+  /// again only gives its access back: nothing is forgotten.
+  Future<void> changeFolder(String path) async {
+    if (path != _folder) await _moveTo(path);
+    await rescanAfterChange();
   }
 
   @override
@@ -117,19 +120,33 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     super.dispose();
   }
 
-  /// Loads the folder setting and, if access is already granted, the stored
-  /// shows, then scans the folder.
+  /// Loads the folder setting and, with the access, the stored shows, then
+  /// scans the folder. Nothing to do before the user picks one.
   Future<void> init() async {
-    final folder = _folder = await _folderPreference.load() ?? _defaultFolder();
-    _access = await _permission.check();
-    if (_access != LocalAccess.granted) return notifyListeners();
-    _shows = await _rows.storedShows(folder);
+    await loadFolder();
+    final folder = _folder;
+    if (folder == null) return notifyListeners();
+    if (await _checkAccess(folder)) await _showStored(folder);
     notifyListeners();
     await rescan();
   }
 
+  /// Loads only the folder setting: [playableUrl] needs it. The playback can
+  /// start before the end of [init].
+  Future<void> loadFolder() async => _folder ??= await _folderPreference.load();
+
   @override
   DateTime now() => _clock();
+
+  /// The address that a player opens for the [audio] of an episode.
+  Uri playableUrl(Uri audio) {
+    final folder = _folder;
+    final isInFolder =
+        folder != null &&
+        audio.isScheme('file') &&
+        '$audio'.startsWith(folderUrl(folder));
+    return isInFolder ? _folderAccess.urlOf(folder, audio.toFilePath()) : audio;
+  }
 
   /// Rescans the show's folder: only its new or changed files, or all with
   /// [force].
@@ -137,20 +154,19 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   Future<void> readSource(Podcast podcast, {required bool force}) =>
       scanShow(podcast.feedUrl, force: force);
 
-  Future<void> requestAccess() async {
-    _access = _access == LocalAccess.permanentlyDenied
-        ? await _accessFromSettings()
-        : await _permission.request();
-    notifyListeners();
-    if (_access == LocalAccess.granted) await rescan();
-  }
-
   /// Rescans the whole folder, or joins the rescan that runs.
   Future<void> rescan() async {
-    if (_folder == null || _access != LocalAccess.granted) return;
+    if (_folder == null) return;
     await (_rescanning ??= _rescan().whenComplete(() {
       _rescanning = null;
     }));
+  }
+
+  /// Rescans the whole folder after the scan that runs: it can have missed the
+  /// last change.
+  Future<void> rescanAfterChange() async {
+    await _settled([?_rescanning]);
+    await rescan();
   }
 
   /// Rescans the whole folder when its last scan is stale.
@@ -179,10 +195,19 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     });
   }
 
-  /// Opens the settings: the user may come back having granted the access.
-  Future<LocalAccess> _accessFromSettings() async {
-    await _permission.openSettings();
-    return _permission.check();
+  /// Gives the access to the folder back to Android, and takes its podcasts out
+  /// of the app. The files and the progress stay.
+  Future<void> stopUsingFolder() async {
+    await _moveTo(null);
+    await _folderAccess.release();
+  }
+
+  Future<bool> _checkAccess(String folder) async {
+    final hasAccess = await _folderAccess.hasAccess(folder);
+    if (folder == _folder) {
+      _access = hasAccess ? LocalAccess.granted : LocalAccess.lost;
+    }
+    return hasAccess;
   }
 
   /// Forgets the progress of files the scan did not find, and tells
@@ -206,6 +231,29 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     if (gone.isNotEmpty) await _onFilesGone?.call(gone);
   }
 
+  /// Forgets the rows of the folder before: the app has no access to it any
+  /// more. Only the episode in the player stays.
+  Future<void> _moveTo(String? path) async {
+    final before = _folder;
+    // First: a scan that runs then stores nothing more for the old folder.
+    _folder = path;
+    _access = path == null ? LocalAccess.unknown : LocalAccess.granted;
+    _folderMissing = false;
+    _scannedAt = null;
+    _shows = null;
+    if (before != null) {
+      final prefix = folderUrl(before);
+      bool inFolder(String feed) => feed.startsWith(prefix);
+      final files = await _rows.knownFiles(inFolder);
+      await _onFilesGone?.call({
+        for (final file in files.values) file.episode.audioUrl,
+      });
+      await _db.transaction(() => _rows.delete(inFolder, keepInUse: true));
+    }
+    notifyListeners();
+    await _folderPreference.save(path);
+  }
+
   /// [shows] are fresh. Their images are files: checking them costs nothing.
   Future<void> _noteRead(List<ScannedShow> shows) async {
     final urls = [for (final show in shows) show.podcast.feedUrl];
@@ -221,7 +269,7 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
       await _settled([..._inFlight.values]);
       String? scanned;
       // Again when the user picks another folder during the scan.
-      while (scanned != _folder) {
+      while (_folder != null && scanned != _folder) {
         scanned = _folder;
         await _scanFolder(scanned!);
       }
@@ -235,8 +283,13 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     final prefix = folderUrl(folder);
     bool inFolder(String feed) => feed.startsWith(prefix);
     try {
+      if (!await _checkAccess(folder)) throw LocalFolderMissing(folder);
       final known = await _rows.knownFiles(inFolder);
-      final shows = await _scanner.scanAll(folder, known: known);
+      final shows = await _scanner.scanAll(
+        folder,
+        known: known,
+        onPart: (show) => _storePart(folder, show),
+      );
       if (folder != _folder) return;
       await _db.transaction(() async {
         for (final show in shows) {
@@ -247,15 +300,17 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
       });
       await _forgetGone(found: shows, inFeed: inFolder, known: known);
       await _noteRead(shows);
+      if (folder != _folder) return;
       _scannedAt = now();
-      _shows = await _rows.storedShows(folder);
       _folderMissing = false;
+      await _showStored(folder);
     } on LocalFolderMissing {
-      // Possibly an unmounted card or a revoked permission, not a deletion:
+      // The folder was renamed, or the access taken back, not a deletion:
       // keep the rows and the history.
+      if (folder != _folder) return;
       _shows = const [];
       _scannedAt = null;
-      _folderMissing = true;
+      _folderMissing = _access == LocalAccess.granted;
     }
   }
 
@@ -276,11 +331,14 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
       show = await _scanner.scanShow(
         folder,
         feedUrl.toFilePath(),
-        known: force ? const {} : known,
+        known: force
+            ? known.map((path, file) => MapEntry(path, file.outdated))
+            : known,
       );
     } on LocalFolderMissing catch (e) {
       throw FeedException('Folder not found: ${e.path}');
     }
+    if (folder != _folder) return;
     // The scanner names the show from the folder: same URL, normalized.
     final stored = show.podcast.feedUrl.toString();
     final changed = await _db.transaction(() => _rows.store(show));
@@ -291,7 +349,7 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
       inFeed: (feed) => feed == stored,
       known: known,
     );
-    _shows = await _rows.storedShows(folder);
+    await _showStored(folder);
     notifyListeners();
   }
 
@@ -300,5 +358,20 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     for (final scan in scans) {
       await scan.catchError((Object _) {});
     }
+  }
+
+  /// Nothing when the user left [folder] during the read.
+  Future<void> _showStored(String folder) async {
+    final shows = await _rows.storedShows(folder);
+    if (folder == _folder) _shows = shows;
+  }
+
+  /// Keeps what a long scan read so far: the next one reads only the rest, and
+  /// the list shows it.
+  Future<void> _storePart(String folder, ScannedShow show) async {
+    if (folder != _folder) return;
+    await _db.transaction(() => _rows.store(show));
+    await _showStored(folder);
+    notifyListeners();
   }
 }

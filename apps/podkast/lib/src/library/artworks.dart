@@ -32,6 +32,19 @@ class Artworks extends ChangeNotifier {
   final BaseCacheManager _copies;
   final CoverSeeds _seeds;
 
+  /// The file of the copy of [url], checked first when it is old. Null when the
+  /// image does not open.
+  Future<String?> fileOf(Uri url) async {
+    await refresh(url);
+    try {
+      if (await _copies.getFileFromCache('$url') == null) await _firstCopy(url);
+    } on Exception catch (e) {
+      debugPrint('Artwork not copied: $e');
+      return null;
+    }
+    return (await _copies.getFileFromCache('$url'))?.file.path;
+  }
+
   /// The image at [url], from the copy: made now when there is none. An old
   /// copy is checked after, so it shows at once.
   Future<Uint8List> load(Uri url) async {

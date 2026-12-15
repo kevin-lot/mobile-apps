@@ -603,6 +603,52 @@ final class FilePathPickerProvider
 
 String _$filePathPickerHash() => r'22d706239849ac95186ec27053f41ad41715ed21';
 
+/// The podcasts folder, once the user picked it.
+
+@ProviderFor(folderAccess)
+final folderAccessProvider = FolderAccessProvider._();
+
+/// The podcasts folder, once the user picked it.
+
+final class FolderAccessProvider
+    extends $FunctionalProvider<FolderAccess, FolderAccess, FolderAccess>
+    with $Provider<FolderAccess> {
+  /// The podcasts folder, once the user picked it.
+  FolderAccessProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'folderAccessProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$folderAccessHash();
+
+  @$internal
+  @override
+  $ProviderElement<FolderAccess> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  FolderAccess create(Ref ref) {
+    return folderAccess(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(FolderAccess value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<FolderAccess>(value),
+    );
+  }
+}
+
+String _$folderAccessHash() => r'767c7f11c819c228d333305ca23169378806f33c';
+
 @ProviderFor(folderPicker)
 final folderPickerProvider = FolderPickerProvider._();
 
@@ -642,7 +688,7 @@ final class FolderPickerProvider
   }
 }
 
-String _$folderPickerHash() => r'd952bbe1000c258ee449dcfda5bc37a1c6d67372';
+String _$folderPickerHash() => r'872a4cf86116f8ce93194e0c5fe3f928a939f7dd';
 
 /// Saved listening progress (the player's).
 
