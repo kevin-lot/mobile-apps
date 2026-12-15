@@ -48,7 +48,7 @@ keeps it in `AppColors`.
 
 ## Consequences
 - `SettingsSection` becomes `SectionHeading`, with an action: Settings, the
-  queue and Downloads use it.
+  queue, Downloads and Find podcasts use it.
 - `TextLink` is the underlined link: "Hide played", "Show played", "Clear",
   "Delete all".
 - A new role, or a new component of a role, goes first in

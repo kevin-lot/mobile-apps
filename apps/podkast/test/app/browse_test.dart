@@ -10,6 +10,7 @@ import 'package:podkast/src/data/podcast_index_client.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/ui/app_logo.dart';
 import 'package:podkast/src/ui/artwork.dart';
+import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/spinning_refresh.dart';
 
 import '../support/app_harness.dart';
@@ -25,7 +26,8 @@ void main() {
     await pumpApp(tester, directory: directory);
     await openFindPodcasts(tester);
 
-    expect(find.text('Trending'), findsOneWidget);
+    // A section title of the design system.
+    expect(find.widgetWithText(SectionHeading, 'Trending'), findsOneWidget);
     expect(find.text('Trending Show'), findsOneWidget);
     // Nothing is playing yet, so there is no mini player.
     expect(find.byType(LinearProgressIndicator), findsNothing);
