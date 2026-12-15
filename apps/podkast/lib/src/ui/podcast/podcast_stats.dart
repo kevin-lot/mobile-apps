@@ -25,9 +25,16 @@ String formatCadence(Duration cadence) {
 /// The summary under a podcast's header, live: updated as episodes are
 /// played or downloaded.
 class PodcastStatsCard extends ConsumerWidget {
-  const PodcastStatsCard({super.key, required this.podcast});
+  const PodcastStatsCard({
+    super.key,
+    required this.podcast,
+    this.readOnly = false,
+  });
 
   final Podcast podcast;
+
+  /// The page plays nothing: a button of played that is off stays away.
+  final bool readOnly;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) =>
@@ -35,6 +42,7 @@ class PodcastStatsCard extends ConsumerWidget {
         final stats? when stats.total > 0 => _StatsView(
           hidePlayed: ref.watch(hidePlayedProvider),
           onTogglePlayed: ref.read(hidePlayedProvider.notifier).toggle,
+          readOnly: readOnly,
           stats: stats,
         ),
         _ => const SizedBox.shrink(),
@@ -110,6 +118,7 @@ class _StatsView extends StatelessWidget {
   const _StatsView({
     required this.hidePlayed,
     required this.onTogglePlayed,
+    required this.readOnly,
     required this.stats,
   });
 
@@ -118,6 +127,7 @@ class _StatsView extends StatelessWidget {
   final bool hidePlayed;
 
   final VoidCallback onTogglePlayed;
+  final bool readOnly;
   final PodcastStats stats;
 
   @override
@@ -125,6 +135,10 @@ class _StatsView extends StatelessWidget {
     final theme = Theme.of(context);
     final text = theme.textTheme;
     final allPlayed = stats.played == stats.total;
+    // Greyed as a Material control that is off.
+    final linkColor = stats.played > 0
+        ? theme.colorScheme.primary
+        : theme.colorScheme.onSurface.withValues(alpha: 0.38);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(screenMargin, 0, screenMargin, 12),
@@ -151,22 +165,27 @@ class _StatsView extends StatelessWidget {
                   style: text.titleSmall,
                 ),
               ),
-              // Next to played / total: hide them, or show them again.
-              if (stats.played > 0)
-                InkWell(
-                  borderRadius: BorderRadius.circular(4),
-                  onTap: onTogglePlayed,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 6,
-                    ),
-                    child: Text(
-                      hidePlayed ? 'Show played' : 'Hide played',
-                      style: text.labelLarge?.copyWith(
-                        color: theme.colorScheme.primary,
-                        decoration: TextDecoration.underline,
-                        decorationColor: theme.colorScheme.primary,
+              // Next to played / total: hide or show them. There, so nothing
+              // moves; off with none played. A read-only page plays nothing.
+              if (!readOnly || stats.played > 0)
+                Semantics(
+                  button: true,
+                  enabled: stats.played > 0,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(4),
+                    onTap: stats.played > 0 ? onTogglePlayed : null,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 6,
+                      ),
+                      child: Text(
+                        hidePlayed ? 'Show played' : 'Hide played',
+                        style: text.labelLarge?.copyWith(
+                          color: linkColor,
+                          decoration: TextDecoration.underline,
+                          decorationColor: linkColor,
+                        ),
                       ),
                     ),
                   ),

@@ -266,7 +266,10 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
                         ),
                       if (all.isNotEmpty)
                         SliverToBoxAdapter(
-                          child: PodcastStatsCard(podcast: podcast),
+                          child: PodcastStatsCard(
+                            podcast: podcast,
+                            readOnly: widget.readOnly,
+                          ),
                         ),
                       if (feed?.cachedAt case final savedAt?
                           when refreshFailed && !local)

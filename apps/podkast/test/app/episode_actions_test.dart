@@ -259,10 +259,19 @@ void main() {
       final app = await pumpApp(tester);
       final playback = app.playback;
       await openDartWeekly(tester);
+      // With nothing played, the button is there but off.
+      final strip = find.bySemanticsLabel(RegExp('episodes played'));
+      final top = tester.getTopLeft(strip).dy;
+      await tester.tap(find.text('Hide played'));
+      await settle(tester);
+      expect(find.text('Records and patterns'), findsOneWidget);
+      expect(find.text('Hide played'), findsOneWidget);
       await playback.history.markPlayed(
         PodcastEpisode(dartPodcast, olderEpisode),
       );
       await settle(tester);
+      // The summary does not move when the button turns on.
+      expect(tester.getTopLeft(strip).dy, top);
 
       // Next to played / total in the summary.
       await tester.tap(find.text('Hide played'));
