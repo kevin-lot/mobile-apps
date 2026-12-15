@@ -21,13 +21,16 @@ import 'package:material_ui/material_ui.dart'
         CustomPaint,
         DecoratedBox,
         Icons,
+        ListView,
         Material,
         MaterialApp,
         MediaQuery,
         NavigationBar,
         Offset,
+        PageView,
         Scaffold,
         ScrollableState,
+        ScrollPosition,
         Scrollable,
         Size,
         SizedBox,
@@ -332,6 +335,96 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No rain for 23 h'), findsOneWidget);
     expect(find.text('Try again'), findsNothing);
+  });
+
+  testWidgets(
+    'a slide of the finger changes the view, in the order of the bar',
+    (tester) async {
+      await tester.pumpWidget(app(hours: dryDays));
+      await tester.pumpAndSettle();
+      RainView shown() => tester.widget<RainMap>(find.byType(RainMap)).view;
+      int selected() => tester
+          .widget<NavigationBar>(find.byType(NavigationBar))
+          .selectedIndex;
+      Future<void> slide(double dx) async {
+        await tester.fling(find.byType(PageView), Offset(dx, 0), 1000);
+        await tester.pumpAndSettle();
+      }
+
+      for (final (dx, view) in [
+        (-300.0, RainView.plus24),
+        (-300.0, RainView.plus48),
+        // The last view: nothing after it.
+        (-300.0, RainView.plus48),
+        (300.0, RainView.plus24),
+        (300.0, RainView.now),
+        (300.0, RainView.now),
+      ]) {
+        await slide(dx);
+        expect(shown(), view);
+        expect(selected(), view.index);
+      }
+    },
+  );
+
+  testWidgets('a tap on the bar: the bar shows the end view at once', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app(hours: dryDays));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('+48 h'));
+    // The page of +24 h passes by, while the bar stays on +48 h.
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(
+        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+        RainView.plus48.index,
+      );
+    }
+    await tester.pumpAndSettle();
+    expect(tester.widget<RainMap>(find.byType(RainMap)).view, RainView.plus48);
+  });
+
+  testWidgets('with no animations, a tap on the bar jumps to the view', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.pumpWidget(app(hours: dryDays));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('+48 h'));
+    await tester.pump();
+    final pages = tester.widget<PageView>(find.byType(PageView)).controller!;
+    expect(pages.page, RainView.plus48.index);
+  });
+
+  testWidgets('a view that the finger leaves comes back at its top', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(400, 300);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app(hours: dryDays));
+    await tester.pumpAndSettle();
+    ScrollPosition list() => tester
+        .state<ScrollableState>(
+          find.descendant(
+            matching: find.byType(Scrollable),
+            of: find.byType(ListView),
+          ),
+        )
+        .position;
+    list().jumpTo(200);
+    await tester.pumpAndSettle();
+    expect(list().pixels, 200);
+    await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+    await tester.pumpAndSettle();
+    await tester.fling(find.byType(PageView), const Offset(300, 0), 1000);
+    await tester.pumpAndSettle();
+    final pages = tester.widget<PageView>(find.byType(PageView)).controller!;
+    expect(pages.page, RainView.now.index);
+    expect(list().pixels, 0);
   });
 
   testWidgets('the map is at the same place in each view', (tester) async {
@@ -1082,7 +1175,13 @@ void main() {
       ),
     );
     await pumpMap(tester);
-    final list = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    // The list of the page, in the pages of the views.
+    final list = tester.state<ScrollableState>(
+      find.descendant(
+        matching: find.byType(Scrollable),
+        of: find.byType(ListView),
+      ),
+    );
     Future<void> scrollTo(double pixels) async {
       list.position.jumpTo(pixels);
       await pumpMap(tester);

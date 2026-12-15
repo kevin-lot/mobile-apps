@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/home_bar.dart';
 import 'package:shared_ui/layout.dart';
+import 'package:shared_ui/motion.dart';
 import 'package:shared_ui/setup_card.dart';
 import 'package:shared_ui/spinning_refresh.dart';
 
@@ -31,7 +32,8 @@ import 'settings_screen.dart';
 /// new data each 10 minutes, and this reading finds them soon after.
 const refreshPeriod = Duration(minutes: 5);
 
-/// The rain now or of a period of 24 hours: the bar at the bottom changes the view.
+/// The rain now or of a period of 24 hours: the bar at the bottom, or a slide
+/// of the finger, changes the view.
 class RainScreen extends ConsumerStatefulWidget {
   const RainScreen({super.key});
 
@@ -146,75 +148,52 @@ class _Problem extends StatelessWidget {
 class _RainScreenState extends ConsumerState<RainScreen> {
   late final AppLifecycleListener _lifecycle;
 
-  final _scroll = ScrollController();
+  final _pages = PageController();
 
   var _view = RainView.now;
+
+  /// The view of a tap on the bar, while the pages slide to it.
+  RainView? _going;
 
   Timer? _refresh;
 
   Timer? _tick;
 
-  /// The forecast of the view.
-  FutureProvider<Object> get _forecast =>
-      _view.period == null ? rainProvider : hourlyProvider;
-
   @override
-  Widget build(BuildContext context) {
-    final forecast = ref.watch(_forecast);
-    final now = ref.watch(clockProvider)();
-    final notices = _notices(forecast.error);
-    return Scaffold(
-      appBar: homeBar(
-        context,
-        logo: (size) => AppLogo(size: size),
-        onSettings: _openSettings,
-        title: const Text('Rain'),
-      ),
-      bottomNavigationBar: NavigationBar(
-        destinations: [
-          for (final view in RainView.values)
-            _Destination(icon: view.icon, label: view.label),
-        ],
-        onDestinationSelected: (index) => _open(RainView.values[index]),
-        selectedIndex: _view.index,
-      ),
-      body: SafeArea(
-        child: SpinningRefresh(
-          // The icon fills the disc: its gradient reaches the edge.
-          color: AppLogo.color,
-          mark: const AppLogo(size: SpinningRefresh.size),
-          onRefresh: _pull,
-          refreshing: forecast.isLoading,
-          child: ListView(
-            controller: _scroll,
-            // Pull-to-refresh needs it scrollable even when it fits.
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const .fromLTRB(screenMargin, 16, screenMargin, 24),
-            children: [
-              // Above the old forecast: the user must know it is not new.
-              for (final (index, notice) in notices.indexed)
-                Padding(
-                  padding: .only(
-                    bottom: index + 1 < notices.length
-                        ? 8
-                        : forecast.hasValue
-                        ? 32
-                        : 0,
-                  ),
-                  child: notice,
-                ),
-              ..._content(forecast.value, now),
-            ],
-          ),
+  Widget build(BuildContext context) => Scaffold(
+    appBar: homeBar(
+      context,
+      logo: (size) => AppLogo(size: size),
+      onSettings: _openSettings,
+      title: const Text('Rain'),
+    ),
+    bottomNavigationBar: NavigationBar(
+      destinations: [
+        for (final view in RainView.values)
+          _Destination(icon: view.icon, label: view.label),
+      ],
+      onDestinationSelected: (index) => _open(RainView.values[index]),
+      selectedIndex: _view.index,
+    ),
+    body: SafeArea(
+      // The finger slides the views, in the order of the bar.
+      child: PageView.builder(
+        controller: _pages,
+        itemBuilder: (context, index) => _ViewPage(
+          onReload: _reload,
+          pages: _pages,
+          view: RainView.values[index],
         ),
+        itemCount: RainView.values.length,
+        onPageChanged: _onPage,
       ),
-    );
-  }
+    ),
+  );
 
   @override
   void dispose() {
     _lifecycle.dispose();
-    _scroll.dispose();
+    _pages.dispose();
     _stopTimers();
     super.dispose();
   }
@@ -227,13 +206,156 @@ class _RainScreenState extends ConsumerState<RainScreen> {
     _startTimers();
   }
 
+  void _onPage(int index) {
+    // The pages between pass by: the bar shows the end at once.
+    if (_going != null) return;
+    setState(() => _view = RainView.values[index]);
+  }
+
+  Future<void> _open(RainView view) async {
+    if (view == _view) return;
+    setState(() => _view = _going = view);
+    final duration = motionDuration(context, Durations.medium4);
+    if (duration == Duration.zero) _pages.jumpToPage(view.index);
+    if (duration > Duration.zero) {
+      await _pages.animateToPage(
+        view.index,
+        curve: Easing.standard,
+        duration: duration,
+      );
+    }
+    if (_going == view) _going = null;
+  }
+
+  Future<void> _openSettings() =>
+      Navigator.of(context).push(SettingsScreen.route());
+
+  // The phone can move: a new forecast also needs a new place.
+  void _reload() {
+    // Before the new place: the name of the old one is there, or failed.
+    final place = ref.read(placeProvider).value;
+    if (place != null) {
+      final name = placeNameProvider(roundedPlace(place));
+      if (ref.read(name).hasError) ref.invalidate(name);
+    }
+    ref.invalidate(placeProvider);
+    ref.invalidate(snapshotProvider);
+    // A key of the portal can expire. The images of AROME follow this reading.
+    ref.invalidate(portalKeyRefusedProvider);
+  }
+
+  void _show() {
+    _reload();
+    _startTimers();
+  }
+
+  void _startTimers() {
+    _stopTimers();
+    _refresh = Timer.periodic(refreshPeriod, (_) => _reload());
+    // The minutes of the headline change while the forecast stays.
+    _tick = Timer.periodic(const Duration(seconds: 30), (_) => setState(() {}));
+  }
+
+  void _stopTimers() {
+    _refresh?.cancel();
+    _tick?.cancel();
+  }
+}
+
+/// The page of [view]. It keeps its map while the app is open, and goes back
+/// to its top when it leaves the screen.
+class _ViewPage extends ConsumerStatefulWidget {
+  const _ViewPage({
+    required this.onReload,
+    required this.pages,
+    required this.view,
+  });
+
+  /// Reads the place and the forecast again.
+  final VoidCallback onReload;
+
+  /// The pages of the views: this one moves only while it is on the screen.
+  final PageController pages;
+
+  final RainView view;
+
+  @override
+  ConsumerState<_ViewPage> createState() => _ViewPageState();
+}
+
+class _ViewPageState extends ConsumerState<_ViewPage>
+    with AutomaticKeepAliveClientMixin {
+  final _scroll = ScrollController();
+
+  /// A part of the page is on the screen.
+  var _shown = true;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  /// The forecast of the view.
+  FutureProvider<Object> get _forecast =>
+      widget.view.period == null ? rainProvider : hourlyProvider;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final forecast = ref.watch(_forecast);
+    final now = ref.watch(clockProvider)();
+    final notices = _notices(forecast.error);
+    return TickerMode(
+      enabled: _shown,
+      child: SpinningRefresh(
+        // The icon fills the disc: its gradient reaches the edge.
+        color: AppLogo.color,
+        mark: const AppLogo(size: SpinningRefresh.size),
+        onRefresh: _pull,
+        refreshing: forecast.isLoading,
+        child: ListView(
+          controller: _scroll,
+          // Pull-to-refresh needs it scrollable even when it fits.
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const .fromLTRB(screenMargin, 16, screenMargin, 24),
+          children: [
+            // Above the old forecast: the user must know it is not new.
+            for (final (index, notice) in notices.indexed)
+              Padding(
+                padding: .only(
+                  bottom: index + 1 < notices.length
+                      ? 8
+                      : forecast.hasValue
+                      ? 32
+                      : 0,
+                ),
+                child: notice,
+              ),
+            ..._content(forecast.value, now),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    widget.pages.removeListener(_follow);
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    widget.pages.addListener(_follow);
+  }
+
   List<Widget> _content(Object? forecast, DateTime now) {
     final place = ref.watch(placeProvider).value;
     final name = place == null
         ? null
         : ref.watch(placeNameProvider(roundedPlace(place))).value;
     final isDay = place == null || sunIsUp(place, now);
-    final graph = switch ((forecast, _view.period)) {
+    final graph = switch ((forecast, widget.view.period)) {
       (final RainForecast forecast, _) => _Forecast(
         forecast: forecast,
         now: now,
@@ -260,10 +382,20 @@ class _RainScreenState extends ConsumerState<RainScreen> {
           offstage: graph == null,
           child: Padding(
             padding: const .only(top: 24),
-            child: RainMap(place: place, view: _view),
+            child: RainMap(place: place, view: widget.view),
           ),
         ),
     ];
+  }
+
+  void _follow() {
+    final page = widget.pages.page;
+    if (page == null) return;
+    final shown = (page - widget.view.index).abs() < 1;
+    if (shown == _shown) return;
+    // Out of the screen: it comes back at its top.
+    if (!shown && _scroll.hasClients) _scroll.jumpTo(0);
+    setState(() => _shown = shown);
   }
 
   /// What the user must set, all together, then the problem of [error] if a card
@@ -275,10 +407,10 @@ class _RainScreenState extends ConsumerState<RainScreen> {
       LocationOff() => ('Turn on', openLocationSettings),
       LocationRefused(forever: true) => ('Open settings', openAppSettings),
       // A new reading shows the question of Android again.
-      LocationRefused() => ('Allow access', _reload),
+      LocationRefused() => ('Allow access', widget.onReload),
       _ => null,
     };
-    final isLater = _view.period != null;
+    final isLater = widget.view.period != null;
     // Not value: it keeps the answer for the old key.
     final refused =
         isLater &&
@@ -321,54 +453,13 @@ class _RainScreenState extends ConsumerState<RainScreen> {
               : 'Enter the Météo-France API key to see the rain on the map.',
         ),
       if (error != null && !needsUser(error))
-        _Problem(error: error, onRetry: _reload),
+        _Problem(error: error, onRetry: widget.onReload),
     ];
   }
 
-  void _open(RainView view) {
-    if (view == _view) return;
-    setState(() => _view = view);
-    // Each view starts at its top.
-    _scroll.jumpTo(0);
-  }
-
-  Future<void> _openSettings() =>
-      Navigator.of(context).push(SettingsScreen.route());
-
   Future<void> _pull() async {
-    _reload();
+    widget.onReload();
     // The screen shows the error: the indicator only waits.
     await ref.read(_forecast.future).then<void>((_) {}, onError: (_) {});
-  }
-
-  // The phone can move: a new forecast also needs a new place.
-  void _reload() {
-    // Before the new place: the name of the old one is there, or failed.
-    final place = ref.read(placeProvider).value;
-    if (place != null) {
-      final name = placeNameProvider(roundedPlace(place));
-      if (ref.read(name).hasError) ref.invalidate(name);
-    }
-    ref.invalidate(placeProvider);
-    ref.invalidate(snapshotProvider);
-    // A key of the portal can expire. The images of AROME follow this reading.
-    ref.invalidate(portalKeyRefusedProvider);
-  }
-
-  void _show() {
-    _reload();
-    _startTimers();
-  }
-
-  void _startTimers() {
-    _stopTimers();
-    _refresh = Timer.periodic(refreshPeriod, (_) => _reload());
-    // The minutes of the headline change while the forecast stays.
-    _tick = Timer.periodic(const Duration(seconds: 30), (_) => setState(() {}));
-  }
-
-  void _stopTimers() {
-    _refresh?.cancel();
-    _tick?.cancel();
   }
 }

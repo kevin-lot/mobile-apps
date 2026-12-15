@@ -46,9 +46,9 @@ class RainFrames extends StatefulWidget {
   State<RainFrames> createState() => _RainFramesState();
 }
 
-/// The map of the rain around [place], in its middle. The finger does not
-/// move it: the place is where the phone is.
-class RainMap extends StatefulWidget {
+/// The map of the rain of [view] around [place], in its middle. The finger
+/// does not move it: the place is where the phone is.
+class RainMap extends StatelessWidget {
   const RainMap({super.key, required this.place, required this.view});
 
   static const height = 280.0;
@@ -58,7 +58,11 @@ class RainMap extends StatefulWidget {
   final RainView view;
 
   @override
-  State<RainMap> createState() => _RainMapState();
+  Widget build(BuildContext context) => _ViewMap(
+    // To about 1 km: the noise of the position does not move the map.
+    center: LatLng(_rounded(place.latitude), _rounded(place.longitude)),
+    view: view,
+  );
 }
 
 /// The time that goes on: a line for each of the [count] frames, full to the
@@ -213,39 +217,6 @@ class _RainFramesState extends State<RainFrames> {
   void _stop() {
     _timer?.cancel();
     _timer = null;
-  }
-}
-
-class _RainMapState extends State<RainMap> {
-  /// The views that the user opened. Their maps stay: one that comes back
-  /// shows its tiles at once, and not the base then the rain.
-  final _opened = <RainView>{};
-
-  @override
-  Widget build(BuildContext context) {
-    _opened.add(widget.view);
-    return Column(
-      children: [
-        for (final view in RainView.values)
-          if (_opened.contains(view))
-            Offstage(
-              key: ValueKey(view),
-              offstage: view != widget.view,
-              child: TickerMode(
-                enabled: view == widget.view,
-                child: _ViewMap(
-                  // To about 1 km: the noise of the position does not move
-                  // the map.
-                  center: LatLng(
-                    _rounded(widget.place.latitude),
-                    _rounded(widget.place.longitude),
-                  ),
-                  view: view,
-                ),
-              ),
-            ),
-      ],
-    );
   }
 }
 
