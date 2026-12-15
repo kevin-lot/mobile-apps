@@ -9,5 +9,6 @@ environment:
 workspace:
   - apps/meteok
   - apps/podkast
+  - apps/podkast/plugins/download_service
   - apps/podkast/plugins/podcasts_folder
   - packages/shared_ui

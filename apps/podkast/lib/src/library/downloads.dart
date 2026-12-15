@@ -307,6 +307,8 @@ class DownloadManager extends ChangeNotifier {
   /// Loads downloads; ones cut short by the app closing become failed, and
   /// finished ones whose file disappeared are forgotten.
   Future<void> load() async {
+    // Nothing runs yet: a service that a destroyed engine held must stop.
+    unawaited(_keepAlive.release());
     final rows = await _db.select(_db.downloads).get();
     final items = await _stored.itemsOf([
       for (final row in rows) EpisodeKey.stored(row.episodeKey),

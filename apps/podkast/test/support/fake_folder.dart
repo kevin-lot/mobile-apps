@@ -30,6 +30,10 @@ class FakeFolderAccess implements FolderAccess {
 
   bool granted;
 
+  /// The folder of the access that Android keeps, when the app lost the
+  /// answer of the picker.
+  String? kept;
+
   /// What the user picks; null: they cancel.
   String? picked;
 
@@ -67,6 +71,9 @@ class FakeFolderAccess implements FolderAccess {
           (modified: DateTime(2026), path: image, sizeInBytes: bytes.length),
     ];
   }
+
+  @override
+  Future<String?> grantedFolder() async => granted ? kept : null;
 
   @override
   Future<bool> hasAccess(String folder) async {

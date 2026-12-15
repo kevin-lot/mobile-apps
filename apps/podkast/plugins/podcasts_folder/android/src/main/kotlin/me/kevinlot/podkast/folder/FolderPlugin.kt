@@ -36,6 +36,7 @@ class FolderPlugin : FlutterPlugin {
             when (call.method) {
                 "delete" -> result.success(folder.delete(Uri.parse(text("url"))))
                 "files" -> result.success(folder.files(text("root"), text("path"), call.argument<Boolean>("recursive")!!))
+                "granted" -> result.success(folder.granted())
                 "hasAccess" -> result.success(folder.hasAccess(text("folder")))
                 "open" -> result.success(folder.open(call.argument<List<String>>("urls")!!.map(Uri::parse)))
                 "read" -> result.success(folder.read(Uri.parse(text("url")), call.argument<String>("known")))

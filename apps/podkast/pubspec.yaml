@@ -26,6 +26,8 @@ dependencies:
   audio_service: ^0.18.19
   audio_session: ^0.2.4
   crypto: ^3.0.8
+  download_service:
+    path: plugins/download_service
   drift: ^2.35.4
   drift_flutter: ^0.3.1
   file_selector: ^1.1.0

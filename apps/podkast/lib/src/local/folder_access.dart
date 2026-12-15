@@ -28,6 +28,10 @@ abstract interface class FolderAccess {
     required bool recursive,
   });
 
+  /// The folder of the access that Android keeps for the app, if any. A pick
+  /// whose answer did not come back gives one: see `LocalLibrary.findPicked`.
+  Future<String?> grantedFolder();
+
   Future<bool> hasAccess(String folder);
 
   /// Opens the files at these addresses of [urlOf], for an isolate too: see
@@ -105,6 +109,9 @@ class AndroidFolderAccess implements FolderAccess {
         ),
     ];
   }
+
+  @override
+  Future<String?> grantedFolder() => _files.invokeMethod<String>('granted');
 
   @override
   Future<bool> hasAccess(String folder) async =>

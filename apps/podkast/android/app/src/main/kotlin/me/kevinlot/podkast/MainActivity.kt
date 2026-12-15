@@ -2,7 +2,9 @@ package me.kevinlot.podkast
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.os.Bundle
 import android.os.StatFs
+import android.window.OnBackInvokedDispatcher
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -28,25 +30,6 @@ class MainActivity : AudioServiceActivity() {
                 result.error("unavailable", e.message, null)
             }
         }
-        // The foreground service while episodes download (DownloadKeepAlive).
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "podkast/downloads").setMethodCallHandler { call, result ->
-            if (call.method == "release") {
-                DownloadService.release(applicationContext)
-                result.success(null)
-                return@setMethodCallHandler
-            }
-            if (call.method != "hold") {
-                result.notImplemented()
-                return@setMethodCallHandler
-            }
-            try {
-                DownloadService.hold(applicationContext, call.argument<Int>("count") ?: 1)
-                result.success(null)
-            } catch (e: IllegalStateException) {
-                // ForegroundServiceStartNotAllowedException: in the background.
-                result.error("refused", e.message, null)
-            }
-        }
         // The folder picker needs the screen (AndroidFolderAccess.pick).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "podkast/folder_picker").setMethodCallHandler { call, result ->
             if (call.method != "pick") {
@@ -57,25 +40,36 @@ class MainActivity : AudioServiceActivity() {
         }
     }
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Back on the first page sends the app to the background: the engine stays (decision 0008).
+        // Before Flutter: its callback, more recent, has Back while a page can go back.
+        onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) {
+            moveTaskToBack(true)
+        }
+        super.onCreate(savedInstanceState)
+    }
+
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (requestCode != PICK_FOLDER) {
             super.onActivityResult(requestCode, resultCode, data)
             return
         }
-        val result = picking ?: return
+        // Null, or the result of an engine that went: the access is kept all
+        // the same, and LocalLibrary.findPicked finds it.
+        val result = picking
         picking = null
         val tree = data?.data
         if (resultCode != RESULT_OK || tree == null) {
-            result.success(null)
+            result?.success(null)
             return
         }
         try {
-            result.success(folder.keep(tree))
+            result?.success(folder.keep(tree))
         } catch (e: IllegalArgumentException) {
-            result.error("unsupported", e.message, null)
+            result?.error("unsupported", e.message, null)
         } catch (e: SecurityException) {
-            result.error("refused", e.message, null)
+            result?.error("refused", e.message, null)
         }
     }
 

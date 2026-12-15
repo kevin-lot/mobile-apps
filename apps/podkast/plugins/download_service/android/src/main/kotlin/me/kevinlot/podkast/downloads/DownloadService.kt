@@ -1,4 +1,4 @@
-package me.kevinlot.podkast
+package me.kevinlot.podkast.downloads
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -54,7 +54,9 @@ class DownloadService : Service() {
             context: Context,
             count: Int,
         ): Notification {
-            val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+            // The screen of the app: the plugin does not know MainActivity.
+            val screen = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            val open = PendingIntent.getActivity(context, 0, screen, PendingIntent.FLAG_IMMUTABLE)
             createChannel(context)
             return Notification
                 .Builder(context, CHANNEL_ID)

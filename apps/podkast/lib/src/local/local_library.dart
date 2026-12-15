@@ -120,10 +120,20 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     super.dispose();
   }
 
+  /// Takes the folder of the access that Android keeps, when the app has none:
+  /// the answer of a pick can go with the engine that asked for it.
+  Future<void> findPicked() async {
+    if (_folder != null) return;
+    final path = await _folderAccess.grantedFolder();
+    if (path == null || _folder != null) return;
+    await changeFolder(path);
+  }
+
   /// Loads the folder setting and, with the access, the stored shows, then
   /// scans the folder. Nothing to do before the user picks one.
   Future<void> init() async {
     await loadFolder();
+    await findPicked();
     final folder = _folder;
     if (folder == null) return notifyListeners();
     if (await _checkAccess(folder)) await _showStored(folder);
@@ -174,9 +184,15 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     if (isStale(_scannedAt, openMaxAge, now: now())) await rescan();
   }
 
-  /// Rescans the folder when the app comes back to the foreground.
+  /// Rescans the folder when the app comes back to the foreground, and takes a
+  /// folder picked while the app was away.
   void rescanOnResume() {
-    _lifecycle ??= AppLifecycleListener(onResume: rescanIfStale);
+    _lifecycle ??= AppLifecycleListener(
+      onResume: () async {
+        await findPicked();
+        await rescanIfStale();
+      },
+    );
   }
 
   /// Scans one show's folder and stores it. With [force], reads all its files,

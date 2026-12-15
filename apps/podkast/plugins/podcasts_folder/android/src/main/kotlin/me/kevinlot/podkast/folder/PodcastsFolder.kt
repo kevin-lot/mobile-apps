@@ -33,6 +33,13 @@ class PodcastsFolder(private val resolver: ContentResolver) {
         return path
     }
 
+    // The path of the folder that the app has the access to, if any: keep()
+    // leaves one only.
+    fun granted(): String? =
+        resolver.persistedUriPermissions
+            .filter { it.isReadPermission && it.isWritePermission && DocumentsContract.isTreeUri(it.uri) }
+            .firstNotNullOfOrNull { pathOf(it.uri) }
+
     fun hasAccess(folder: String): Boolean {
         val tree = treeOf(folder) ?: return false
         return resolver.persistedUriPermissions.any { it.uri == tree && it.isReadPermission && it.isWritePermission }

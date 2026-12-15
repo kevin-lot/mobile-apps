@@ -57,7 +57,7 @@
         </receiver>
         <!-- Downloads with the screen off: the network stays on -->
         <service
-            android:name=".DownloadService"
+            android:name="me.kevinlot.podkast.downloads.DownloadService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
         <!-- Google Cast (flutter_chrome_cast) -->
