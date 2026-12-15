@@ -9,10 +9,10 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 | Role | Component | Style |
 |---|---|---|
 | Section title | `SectionHeading` | `titleSmall`, color of the app |
-| Action of a section | `SectionHeading.action`, a `TextLink` | Underlined `labelLarge`, at the right of the title |
+| Action of a section | `SectionHeading.action`, a `TextLink` | Underlined `labelLarge`, at the right of the title; a touch target of 48 dp |
 | Action that deletes | `TextLink(destructive: true)` | Underlined, red (`error`) |
 | Action that is off | `TextLink(onPressed: null)` | Grey, as a Material control that is off |
-| Remove a row of a list | `SwipeToRemove` (Podkast) | Swipe to either side; the row folds away |
+| Remove a row of a list | `SwipeToRemove` (Podkast) | Swipe to either side, or the action of a screen reader; the row folds away |
 | Group of settings | `SectionHeading` in a `SettingsPage` | As a section title |
 
 ## Colors

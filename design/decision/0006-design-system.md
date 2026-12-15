@@ -25,9 +25,9 @@ screen uses the component. It does not copy its style.
 | Role | Style |
 |---|---|
 | Section title | `titleSmall`, in the color of the app |
-| Action of a section, on the line of its title | Underlined link, `labelLarge` |
+| Action of a section, on the line of its title | Underlined link, `labelLarge`, 48 dp high to touch |
 | Action that deletes | The same link, red (`error`) |
-| Remove a row of a list | Swipe to either side, no button |
+| Remove a row of a list | Swipe to either side, no button; an action for a screen reader |
 
 The color of the app stays on a page in the colors of a podcast: the theme
 keeps it in `AppColors`.
