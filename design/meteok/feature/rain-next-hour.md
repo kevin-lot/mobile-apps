@@ -80,7 +80,9 @@ is. The bar at the bottom shows the other views
     14:40".
   - A wait of less than 1 minute shows "1 min".
 - The headline is on one line: a long one is smaller. All the parts above
-  the map have the same height in each view, so the map does not move.
+  the map have the same height in each view, so the map does not move. A card
+  at the top comes first: when one shows in a view only, for example the key
+  of the API portal, the parts under it go down.
 - Under the headline: a graph with one slot for each step. It must be clear
   at a glance, so it has no legend and no list of the hours.
   - A slot is 5 minutes, with the strongest level of its minutes. The
