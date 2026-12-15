@@ -1,4 +1,4 @@
-package me.kevinlot.podkast
+package me.kevinlot.podkast.folder
 
 import android.content.ContentResolver
 import android.content.Intent

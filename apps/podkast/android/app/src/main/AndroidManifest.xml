@@ -13,7 +13,6 @@
          access when they pick it (PodcastsFolder) -->
     <application
         android:label="${appLabel}"
-        android:name=".PodkastApplication"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true">
         <activity

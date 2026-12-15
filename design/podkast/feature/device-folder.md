@@ -26,8 +26,10 @@ podcasts, in the same screens as the online podcasts. `LocalLibrary` and
   `FolderAccess` is its interface in Dart.
 - The rows keep the `file:` address of an episode: it is its identity.
   `LocalLibrary.playableUrl` gives the address that a player opens.
-- The channel of the folder is in `PodkastApplication`, not in the screen: a
-  headset can start the playback alone.
+- The channel of the folder is a Flutter plugin, `podcasts_folder`: Flutter
+  adds it to each engine. A headset can start the playback alone, and
+  `audio_service` can make a new engine
+  ([decision 0007](../decision/0007-folder-plugin.md)).
 
 ### Storage
 - The podcasts of the folder are stored like online feeds: `Podcasts` and

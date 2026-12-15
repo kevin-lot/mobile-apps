@@ -6,6 +6,7 @@ import android.os.StatFs
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import me.kevinlot.podkast.folder.PodcastsFolder
 
 // Shares the FlutterEngine with audio_service so playback survives
 // the activity being destroyed.

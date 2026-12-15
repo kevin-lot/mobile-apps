@@ -1,4 +1,4 @@
-package me.kevinlot.podkast
+package me.kevinlot.podkast.folder
 
 import android.net.Uri
 import io.flutter.embedding.engine.plugins.FlutterPlugin
@@ -9,8 +9,8 @@ import io.flutter.plugin.common.StandardMethodCodec
 import java.io.File
 import java.io.FileNotFoundException
 
-// The files of the podcasts folder, for AndroidFolderAccess in Dart. Not in
-// MainActivity: a headset can start the playback without a screen.
+// The files of the podcasts folder, for AndroidFolderAccess in Dart. A plugin:
+// Flutter adds it to each engine, also to the new one of audio_service.
 class FolderPlugin : FlutterPlugin {
     private var channel: MethodChannel? = null
 
