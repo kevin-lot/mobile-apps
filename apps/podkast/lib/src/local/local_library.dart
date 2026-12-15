@@ -41,6 +41,10 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
 
   LocalAccess _access = LocalAccess.unknown;
   bool _scanning = false;
+
+  /// How many stops started: a stop during [findPicked] cancels it.
+  int _stops = 0;
+
   bool _folderMissing = false;
 
   /// Single-show scans in flight, shared by concurrent callers.
@@ -83,6 +87,9 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   final LocalScanner _scanner;
   List<PodcastFeed>? _shows;
 
+  /// The stop of [stopUsingFolder] that runs, shared by concurrent callers.
+  Future<void>? _stopping;
+
   LocalAccess get access => _access;
 
   /// The folder that the user picked, if any; `null` until [init] has run.
@@ -120,12 +127,27 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     super.dispose();
   }
 
+  /// Takes the folder of the access that Android keeps, when the app has none:
+  /// the answer of a pick can go with the engine that asked for it.
+  Future<void> findPicked() async {
+    if (_folder != null || _stopping != null) return;
+    final stops = _stops;
+    final path = await _folderAccess.grantedFolder();
+    // A stop gives this access back: its folder must not come back.
+    if (path == null || _folder != null || stops != _stops) return;
+    await changeFolder(path);
+  }
+
   /// Loads the folder setting and, with the access, the stored shows, then
   /// scans the folder. Nothing to do before the user picks one.
   Future<void> init() async {
     await loadFolder();
     final folder = _folder;
-    if (folder == null) return notifyListeners();
+    if (folder == null) {
+      // changeFolder scans the folder that it finds.
+      await findPicked();
+      return notifyListeners();
+    }
     if (await _checkAccess(folder)) await _showStored(folder);
     notifyListeners();
     await rescan();
@@ -174,9 +196,15 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     if (isStale(_scannedAt, openMaxAge, now: now())) await rescan();
   }
 
-  /// Rescans the folder when the app comes back to the foreground.
+  /// Rescans the folder when the app comes back to the foreground, and takes a
+  /// folder picked while the app was away.
   void rescanOnResume() {
-    _lifecycle ??= AppLifecycleListener(onResume: rescanIfStale);
+    _lifecycle ??= AppLifecycleListener(
+      onResume: () async {
+        await findPicked();
+        await rescanIfStale();
+      },
+    );
   }
 
   /// Scans one show's folder and stores it. With [force], reads all its files,
@@ -197,10 +225,8 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
 
   /// Gives the access to the folder back to Android, and takes its podcasts out
   /// of the app. The files and the progress stay.
-  Future<void> stopUsingFolder() async {
-    await _moveTo(null);
-    await _folderAccess.release();
-  }
+  Future<void> stopUsingFolder() =>
+      _stopping ??= _stop().whenComplete(() => _stopping = null);
 
   Future<bool> _checkAccess(String folder) async {
     final hasAccess = await _folderAccess.hasAccess(folder);
@@ -364,6 +390,12 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   Future<void> _showStored(String folder) async {
     final shows = await _rows.storedShows(folder);
     if (folder == _folder) _shows = shows;
+  }
+
+  Future<void> _stop() async {
+    _stops++;
+    await _moveTo(null);
+    await _folderAccess.release();
   }
 
   /// Keeps what a long scan read so far: the next one reads only the rest, and

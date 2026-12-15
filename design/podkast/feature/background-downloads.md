@@ -12,6 +12,11 @@ the screen is off. Without a foreground service, the downloads fail.
 - The Android service only shows "Downloading 3 episodes", and keeps the
   app in the foreground.
 - Dart starts and stops the service (`DownloadKeepAlive`).
+- The downloads run in the engine of `audio_service`. Back on the first screen
+  sends the app to the background and keeps this engine
+  ([decision 0008](../decision/0008-back-keeps-the-app.md)).
+- At its start, an engine stops the service: a service that an engine held
+  before it went shows downloads that no longer run.
 - A new count of a running service only updates its notification: Android
   can refuse a new start from the background.
 - A [save of a podcast](save-to-device.md) holds the service too

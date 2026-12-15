@@ -72,6 +72,112 @@ void main() {
     expect(library.shows, sameFeeds([localShow]));
   });
 
+  test(
+    'a pick whose answer went with its engine: the start finds it',
+    () async {
+      final scanner = FakeScanner(shows: [localShow]);
+      final folder = MemoryFolderPreference();
+      final library = fakeLibrary(
+        db: db,
+        folder: folder,
+        folderAccess: FakeFolderAccess()..kept = '/music/Podcasts',
+        scanner: scanner,
+      );
+
+      await library.init();
+
+      expect(library.folder, '/music/Podcasts');
+      expect(folder.path, '/music/Podcasts');
+      expect(library.access, LocalAccess.granted);
+      expect(library.shows, sameFeeds([localShow]));
+    },
+  );
+
+  test(
+    'a pick that ends after the start: a return to the app finds it',
+    () async {
+      final access = FakeFolderAccess();
+      final library = fakeLibrary(
+        db: db,
+        folder: MemoryFolderPreference(),
+        folderAccess: access,
+        scanner: FakeScanner(shows: [localShow]),
+      );
+      await library.init();
+      expect(library.folder, isNull);
+
+      access.kept = '/music/Podcasts';
+      await library.findPicked();
+
+      expect(library.folder, '/music/Podcasts');
+      expect(library.shows, sameFeeds([localShow]));
+    },
+  );
+
+  test('a return to the app during a stop keeps the folder away', () async {
+    final library = fakeLibrary(
+      db: db,
+      folderAccess: FakeFolderAccess()..kept = '/music/Podcasts',
+      scanner: FakeScanner(shows: [localShow]),
+    );
+    await library.init();
+
+    final stop = library.stopUsingFolder();
+    await library.findPicked();
+    await stop;
+    await library.findPicked();
+
+    expect(library.folder, isNull);
+    expect(library.shows, isNull);
+  });
+
+  test('two stops at once give the access back one time', () async {
+    final access = FakeFolderAccess()..kept = '/music/Podcasts';
+    final library = fakeLibrary(
+      db: db,
+      folderAccess: access,
+      scanner: FakeScanner(shows: [localShow]),
+    );
+    await library.init();
+
+    final first = library.stopUsingFolder();
+    final second = library.stopUsingFolder();
+    await library.findPicked();
+    await Future.wait([first, second]);
+
+    expect(access.released, 1);
+    expect(library.folder, isNull);
+  });
+
+  test('a start that finds a picked folder scans it one time', () async {
+    final scanner = FakeScanner(shows: [localShow]);
+    final library = fakeLibrary(
+      db: db,
+      folder: MemoryFolderPreference(),
+      folderAccess: FakeFolderAccess()..kept = '/music/Podcasts',
+      scanner: scanner,
+    );
+
+    await library.init();
+
+    expect(scanner.scanned, ['/music/Podcasts']);
+  });
+
+  test('a folder in use is not replaced by the access of Android', () async {
+    final scanner = FakeScanner();
+    final library = fakeLibrary(
+      db: db,
+      folderAccess: FakeFolderAccess()..kept = '/sdcard/Other',
+      scanner: scanner,
+    );
+
+    await library.init();
+    await library.findPicked();
+
+    expect(library.folder, '/music/Podcasts');
+    expect(scanner.scanned, ['/music/Podcasts']);
+  });
+
   test('the access taken back hides the shows, and they come back', () async {
     final access = FakeFolderAccess();
     final history = ListeningHistory(InMemoryProgressStore());

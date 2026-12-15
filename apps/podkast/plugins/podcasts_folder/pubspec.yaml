@@ -1,0 +1,24 @@
+# The podcasts folder for Android, as a Flutter plugin: Flutter adds it to
+# each engine that it makes. design/podkast/decision/0007-folder-plugin.md.
+name: podcasts_folder
+description: "The podcasts folder of Podkast, read and written on Android."
+publish_to: none
+version: 0.0.0
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.3.0"
+
+# A member of the pub workspace of the repository (pubspec.yaml at the root).
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: me.kevinlot.podkast.folder
+        pluginClass: FolderPlugin

@@ -17,6 +17,10 @@ podcasts, in the same screens as the online podcasts. `LocalLibrary` and
 - Before this choice there is no folder: no card, and no question.
 - The app has one access only. Another folder takes the place of the one
   before.
+- Android can close the app while its picker shows, and the answer of the pick
+  then has no one to go to. Android keeps the access all the same. At start,
+  and on each return to the app, an app with no folder takes the folder of
+  this access (`LocalLibrary.findPicked`).
 - Android can take the access back, in the settings of the app. Then the
   podcasts leave the list, and a card leads to the line of the folder, which
   blinks. The same folder again gives everything back.
@@ -26,8 +30,10 @@ podcasts, in the same screens as the online podcasts. `LocalLibrary` and
   `FolderAccess` is its interface in Dart.
 - The rows keep the `file:` address of an episode: it is its identity.
   `LocalLibrary.playableUrl` gives the address that a player opens.
-- The channel of the folder is in `PodkastApplication`, not in the screen: a
-  headset can start the playback alone.
+- The channel of the folder is a Flutter plugin, `podcasts_folder`: Flutter
+  adds it to each engine. A headset can start the playback alone, and
+  `audio_service` can make a new engine
+  ([decision 0007](../decision/0007-folder-plugin.md)).
 
 ### Storage
 - The podcasts of the folder are stored like online feeds: `Podcasts` and
@@ -90,6 +96,8 @@ podcasts, in the same screens as the online podcasts. `LocalLibrary` and
   episodes resume at their old progress.
 - Good: the tags of three files have `2025`, `2024-03-10` and `2024`. The list
   shows them in this order, and the first one has the date "2025".
+- Good: Android closes the app behind its picker. The user taps "Allow", and
+  the app opens on the podcasts of the folder.
 - Bad: the user gives the access to the folder, and the app then asks for the
   audio files of the phone.
 - Bad: each return to the app reads all the files again, and the scan

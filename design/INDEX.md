@@ -29,6 +29,8 @@
 - [podkast/decision/0004-android-only.md](podkast/decision/0004-android-only.md)
 - [podkast/decision/0005-android-15-minimum.md](podkast/decision/0005-android-15-minimum.md)
 - [podkast/decision/0006-access-to-the-picked-folder.md](podkast/decision/0006-access-to-the-picked-folder.md)
+- [podkast/decision/0007-folder-plugin.md](podkast/decision/0007-folder-plugin.md)
+- [podkast/decision/0008-back-keeps-the-app.md](podkast/decision/0008-back-keeps-the-app.md)
 - [podkast/development.md](podkast/development.md)
 - [podkast/feature/artworks.md](podkast/feature/artworks.md)
 - [podkast/feature/background-downloads.md](podkast/feature/background-downloads.md)

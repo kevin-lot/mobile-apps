@@ -246,6 +246,30 @@ void main() {
     expect(await db.select(db.downloads).get(), isEmpty);
   });
 
+  test('on load: the service that a closed app held stops', () async {
+    final gate = Completer<void>();
+    final keepAlive = RecordingKeepAlive();
+    final first = DownloadManager(
+      db: db,
+      directory: dir.path,
+      httpClient: server(gate: gate),
+      keepAlive: keepAlive,
+    );
+    unawaited(first.download(PodcastEpisode(_show, _episode)));
+    await pumpEventQueue();
+    expect(keepAlive.calls, ['hold 1']);
+
+    // The engine of the app goes, with `first`: a new one loads.
+    final next = DownloadManager(
+      db: db,
+      directory: dir.path,
+      httpClient: server(),
+      keepAlive: keepAlive,
+    );
+    await next.load();
+    expect(keepAlive.calls, ['hold 1', 'release']);
+  });
+
   test(
     'on load: interrupted downloads fail, vanished files are forgotten',
     () async {
