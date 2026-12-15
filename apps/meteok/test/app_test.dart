@@ -17,6 +17,7 @@ import 'package:material_ui/material_ui.dart'
         ColorScheme,
         Brightness,
         ColorFiltered,
+        Column,
         CustomPaint,
         DecoratedBox,
         Icons,
@@ -65,6 +66,12 @@ import 'package:shared_ui/spinning_refresh.dart';
 
 import 'blank_tiles.dart';
 import 'forecasts.dart';
+
+/// All the cards are at the top of the screen, above the forecast.
+void expectAboveTheForecast(WidgetTester tester, Finder card) => expect(
+  tester.getBottomLeft(card).dy,
+  lessThan(tester.getTopLeft(find.byType(DayView)).dy),
+);
 
 /// The settings are open, with no form, and the line [target] blinks.
 void expectTarget(WidgetTester tester, ValueKey<String> target) {
@@ -358,6 +365,8 @@ void main() {
               200,
             ),
             names: () => http.Response(names, 200),
+            // No card of the key: it would be above the map.
+            portalKey: 'a-portal-key',
             rain: rain,
           ),
         );
@@ -796,6 +805,8 @@ void main() {
     await pumpMap(tester);
     expect(rainTime, findsNothing);
     expect(find.textContaining('Enter the Météo-France API key'), findsOne);
+    expectAboveTheForecast(tester, find.byType(SetupCard));
+    expect(find.text('The rain on the map is not available now.'), findsOne);
     final enter = find.text('Enter the key');
     await tester.ensureVisible(enter);
     await tester.pumpAndSettle();
@@ -861,6 +872,7 @@ void main() {
     await pumpMap(tester);
     expect(rainTime, findsNothing);
     expect(find.textContaining('refused the API key'), findsOneWidget);
+    expectAboveTheForecast(tester, find.byType(SetupCard));
     final enter = find.text('Enter the key');
     await tester.ensureVisible(enter);
     await tester.pumpAndSettle();
@@ -1201,21 +1213,33 @@ void main() {
           rainProgramProvider.overrideWithValue(rainProgram),
         ],
         retry: noRetry,
-        child: const MaterialApp(
+        child: MaterialApp(
           home: Scaffold(
-            body: RainMap(place: bordeaux, view: .plus24),
+            body: Column(
+              children: [
+                // What the card of the key shows, at the top of the screen.
+                Consumer(
+                  builder: (context, ref, _) =>
+                      Text(switch (ref.watch(portalKeyRefusedProvider)) {
+                        AsyncData(value: true) => 'refused',
+                        _ => 'accepted',
+                      }),
+                ),
+                const RainMap(place: bordeaux, view: .plus24),
+              ],
+            ),
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('refused the API key'), findsOneWidget);
+    expect(find.text('refused'), findsOneWidget);
     await keys.save('a-new-key');
     await tester.pumpAndSettle();
     // The new tries of the client.
     await tester.pump(const Duration(seconds: 5));
     await tester.pump(const Duration(seconds: 5));
-    expect(find.textContaining('refused the API key'), findsNothing);
+    expect(find.text('accepted'), findsOneWidget);
   });
 
   testWidgets('the key field keeps only what a header accepts', (tester) async {

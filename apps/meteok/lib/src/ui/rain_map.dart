@@ -8,7 +8,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/motion.dart';
-import 'package:shared_ui/setup_card.dart';
 
 import '../place.dart';
 import '../providers.dart';
@@ -17,7 +16,6 @@ import '../rain/rainbow_client.dart';
 import 'arome_layer.dart';
 import 'rain_colors.dart';
 import 'rain_view.dart';
-import 'settings_screen.dart';
 
 /// The tiles of Plan IGN, for the whole of France, with no key.
 const _planIgn =
@@ -439,23 +437,11 @@ class _ViewMapState extends ConsumerState<_ViewMap> {
             ),
           ),
         ),
-        // Without a word, a map with no rain looks like dry weather.
-        if (failed) ...[
+        // Without a word, a map with no rain looks like dry weather. The card
+        // of the key is at the top of the screen.
+        if (failed || !isNow && (arome == null || refused)) ...[
           const SizedBox(height: 8),
           Text('The rain on the map is not available now.', style: style),
-        ],
-        if (!isNow && (arome == null || refused)) ...[
-          const SizedBox(height: 8),
-          SetupCard(
-            action: 'Enter the key',
-            icon: Icons.key,
-            onAction: () => Navigator.of(
-              context,
-            ).push(SettingsScreen.route(target: SettingsScreen.portalKeyLine)),
-            text: refused
-                ? 'Météo-France refused the API key for AROME.'
-                : 'Enter the Météo-France API key to see the rain on the map.',
-          ),
         ],
       ],
     );

@@ -94,9 +94,10 @@ is. The bar at the bottom shows the other views
 
 ### Problems
 The screen tells what happened, then what to do. What only the user can set
-has a card (`SetupCard`, the same as in Podkast). The cards show all together:
-one for the location, one for the key. Each one goes when its thing is set. A
-pull of the screen also reads again.
+has a card (`SetupCard`, the same as in Podkast). The cards show all together,
+at the top of the screen, under the bar of the title: one for the location, one
+for each key. Each one goes when its thing is set. A pull of the screen also
+reads again.
 
 | Card | Button |
 |---|---|
@@ -104,6 +105,7 @@ pull of the screen also reads again.
 | The permission is refused | Allow access: the question of Android |
 | The permission is refused for ever | Open settings: the app in Android |
 | No key of Rainbow, or a refused one | Enter the key: the settings, where the line of the key blinks |
+| +24 h and +48 h: no key of the API portal, or a refused one | Enter the key: the same, for the key of the portal |
 
 The other problems are a text with a button:
 
