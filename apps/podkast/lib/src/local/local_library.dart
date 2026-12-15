@@ -41,6 +41,10 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
 
   LocalAccess _access = LocalAccess.unknown;
   bool _scanning = false;
+  bool _stopping = false;
+
+  /// How many stops started: a stop during [findPicked] cancels it.
+  int _stops = 0;
   bool _folderMissing = false;
 
   /// Single-show scans in flight, shared by concurrent callers.
@@ -123,9 +127,11 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   /// Takes the folder of the access that Android keeps, when the app has none:
   /// the answer of a pick can go with the engine that asked for it.
   Future<void> findPicked() async {
-    if (_folder != null) return;
+    if (_folder != null || _stopping) return;
+    final stops = _stops;
     final path = await _folderAccess.grantedFolder();
-    if (path == null || _folder != null) return;
+    // A stop gives this access back: its folder must not come back.
+    if (path == null || _folder != null || _stopping || stops != _stops) return;
     await changeFolder(path);
   }
 
@@ -133,9 +139,12 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   /// scans the folder. Nothing to do before the user picks one.
   Future<void> init() async {
     await loadFolder();
-    await findPicked();
     final folder = _folder;
-    if (folder == null) return notifyListeners();
+    if (folder == null) {
+      // changeFolder scans the folder that it finds.
+      await findPicked();
+      return notifyListeners();
+    }
     if (await _checkAccess(folder)) await _showStored(folder);
     notifyListeners();
     await rescan();
@@ -214,8 +223,14 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   /// Gives the access to the folder back to Android, and takes its podcasts out
   /// of the app. The files and the progress stay.
   Future<void> stopUsingFolder() async {
-    await _moveTo(null);
-    await _folderAccess.release();
+    _stopping = true;
+    _stops++;
+    try {
+      await _moveTo(null);
+      await _folderAccess.release();
+    } finally {
+      _stopping = false;
+    }
   }
 
   Future<bool> _checkAccess(String folder) async {

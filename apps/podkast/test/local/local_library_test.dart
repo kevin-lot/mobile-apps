@@ -114,6 +114,37 @@ void main() {
     },
   );
 
+  test('a return to the app during a stop keeps the folder away', () async {
+    final library = fakeLibrary(
+      db: db,
+      folderAccess: FakeFolderAccess()..kept = '/music/Podcasts',
+      scanner: FakeScanner(shows: [localShow]),
+    );
+    await library.init();
+
+    final stop = library.stopUsingFolder();
+    await library.findPicked();
+    await stop;
+    await library.findPicked();
+
+    expect(library.folder, isNull);
+    expect(library.shows, isNull);
+  });
+
+  test('a start that finds a picked folder scans it one time', () async {
+    final scanner = FakeScanner(shows: [localShow]);
+    final library = fakeLibrary(
+      db: db,
+      folder: MemoryFolderPreference(),
+      folderAccess: FakeFolderAccess()..kept = '/music/Podcasts',
+      scanner: scanner,
+    );
+
+    await library.init();
+
+    expect(scanner.scanned, ['/music/Podcasts']);
+  });
+
   test('a folder in use is not replaced by the access of Android', () async {
     final scanner = FakeScanner();
     final library = fakeLibrary(

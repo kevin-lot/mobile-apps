@@ -3,8 +3,9 @@
 - Status: accepted
 
 ## Context
-On a Back from the first page, Flutter gives Back to Android, and Android 16+
-closes the screen (`finish`).
+On a Back from the first page, Flutter gives Back to Android, and Android
+closes the screen (`finish`). The cause is predictive back, the default for an
+app that targets Android 16.
 `audio_service` then destroys its engine when nothing plays
 ([decision 0007](0007-folder-plugin.md)). All the Dart work stopped with it:
 the downloads in progress, and the save of a podcast. Their notification
@@ -29,7 +30,7 @@ next start made a new engine, also for an app opened from the launcher.
 
 ## Other options
 - Override `popSystemNavigator`: Flutter does not call it when Android has
-  Back (predictive back, the default since Android 16).
+  Back (predictive back). Tried on the emulator: Back still closed the screen.
 - `android:enableOnBackInvokedCallback="false"`: Flutter then calls
   `popSystemNavigator`, but the app loses predictive back.
 - Keep the engine for ever in `audio_service`: it has no option for this, and
