@@ -224,7 +224,12 @@ class _RainScreenState extends ConsumerState<RainScreen> {
         duration: duration,
       );
     }
-    if (_going == view) _going = null;
+    if (_going != view) return;
+    _going = null;
+    // A finger can stop the slide on a page before the end.
+    final page = _pages.hasClients ? _pages.page?.round() : null;
+    if (!mounted || page == null || page == _view.index) return;
+    setState(() => _view = RainView.values[page]);
   }
 
   Future<void> _openSettings() =>
@@ -287,6 +292,9 @@ class _ViewPageState extends ConsumerState<_ViewPage>
     with AutomaticKeepAliveClientMixin {
   final _scroll = ScrollController();
 
+  /// The last forecast: a page out of the screen reads none.
+  AsyncValue<Object> _last = const AsyncLoading();
+
   /// A part of the page is on the screen.
   var _shown = true;
 
@@ -300,7 +308,8 @@ class _ViewPageState extends ConsumerState<_ViewPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final forecast = ref.watch(_forecast);
+    if (_shown) _last = ref.watch(_forecast);
+    final forecast = _last;
     final now = ref.watch(clockProvider)();
     final notices = _notices(forecast.error);
     return TickerMode(
