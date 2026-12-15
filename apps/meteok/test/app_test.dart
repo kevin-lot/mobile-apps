@@ -21,13 +21,16 @@ import 'package:material_ui/material_ui.dart'
         CustomPaint,
         DecoratedBox,
         Icons,
+        ListView,
         Material,
         MaterialApp,
         MediaQuery,
         NavigationBar,
         Offset,
+        PageView,
         Scaffold,
         ScrollableState,
+        ScrollPosition,
         Scrollable,
         Size,
         SizedBox,
@@ -332,6 +335,150 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No rain for 23 h'), findsOneWidget);
     expect(find.text('Try again'), findsNothing);
+  });
+
+  testWidgets(
+    'a slide of the finger changes the view, in the order of the bar',
+    (tester) async {
+      await tester.pumpWidget(app(hours: dryDays));
+      await tester.pumpAndSettle();
+      RainView shown() => tester.widget<RainMap>(find.byType(RainMap)).view;
+      int selected() => tester
+          .widget<NavigationBar>(find.byType(NavigationBar))
+          .selectedIndex;
+      Future<void> slide(double dx) async {
+        await tester.fling(find.byType(PageView), Offset(dx, 0), 1000);
+        await tester.pumpAndSettle();
+      }
+
+      for (final (dx, view) in [
+        (-300.0, RainView.plus24),
+        (-300.0, RainView.plus48),
+        // The last view: nothing after it.
+        (-300.0, RainView.plus48),
+        (300.0, RainView.plus24),
+        (300.0, RainView.now),
+        (300.0, RainView.now),
+      ]) {
+        await slide(dx);
+        expect(shown(), view);
+        expect(selected(), view.index);
+      }
+    },
+  );
+
+  testWidgets('a tap on the bar: the bar shows the end view at once', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app(animations: true, hours: dryDays));
+    await pumpMoving(tester);
+    final pages = tester.widget<PageView>(find.byType(PageView)).controller!;
+    await tester.tap(find.text('+48 h'));
+    // The page of +24 h passes by, while the bar stays on +48 h.
+    final passed = <int>{};
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      passed.add(pages.page!.round());
+      expect(
+        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+        RainView.plus48.index,
+      );
+    }
+    expect(passed, contains(RainView.plus24.index));
+    await pumpMoving(tester);
+    expect(pages.page, RainView.plus48.index);
+  });
+
+  testWidgets('a finger that stops the slide of a tap: the bar follows it', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app(animations: true, hours: dryDays));
+    await pumpMoving(tester);
+    final pages = tester.widget<PageView>(find.byType(PageView)).controller!;
+    await tester.tap(find.text('+48 h'));
+    while (pages.page! < 0.8) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    // The finger holds the pages near +24 h, then goes.
+    final finger = await tester.startGesture(
+      tester.getCenter(find.byType(PageView)),
+    );
+    await tester.pump();
+    await finger.up();
+    await pumpMoving(tester);
+    expect(pages.page, RainView.plus24.index);
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      RainView.plus24.index,
+    );
+  });
+
+  testWidgets('a view out of the screen does not read its forecast', (
+    tester,
+  ) async {
+    var hours = 0;
+    await tester.pumpWidget(
+      app(
+        hours: () {
+          hours++;
+          return dryDays();
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('+24 h'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Now'));
+    await tester.pumpAndSettle();
+    final read = hours;
+    // The reading of each 5 minutes, on Now.
+    await tester.pump(refreshPeriod);
+    await tester.pumpAndSettle();
+    expect(hours, read);
+    // Back on +24 h, it reads it again.
+    await tester.tap(find.text('+24 h'));
+    await tester.pumpAndSettle();
+    expect(hours, greaterThan(read));
+  });
+
+  testWidgets('with no animations, a tap on the bar jumps to the view', (
+    tester,
+  ) async {
+    // The app of the tests has no animations.
+    await tester.pumpWidget(app(hours: dryDays));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('+48 h'));
+    await tester.pump();
+    final pages = tester.widget<PageView>(find.byType(PageView)).controller!;
+    expect(pages.page, RainView.plus48.index);
+  });
+
+  testWidgets('a view that the finger leaves comes back at its top', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(400, 300);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app(hours: dryDays));
+    await tester.pumpAndSettle();
+    ScrollPosition list() => tester
+        .state<ScrollableState>(
+          find.descendant(
+            matching: find.byType(Scrollable),
+            of: find.byType(ListView),
+          ),
+        )
+        .position;
+    list().jumpTo(200);
+    await tester.pumpAndSettle();
+    expect(list().pixels, 200);
+    await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+    await tester.pumpAndSettle();
+    await tester.fling(find.byType(PageView), const Offset(300, 0), 1000);
+    await tester.pumpAndSettle();
+    final pages = tester.widget<PageView>(find.byType(PageView)).controller!;
+    expect(pages.page, RainView.now.index);
+    expect(list().pixels, 0);
   });
 
   testWidgets('the map is at the same place in each view', (tester) async {
@@ -1082,7 +1229,13 @@ void main() {
       ),
     );
     await pumpMap(tester);
-    final list = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    // The list of the page, in the pages of the views.
+    final list = tester.state<ScrollableState>(
+      find.descendant(
+        matching: find.byType(Scrollable),
+        of: find.byType(ListView),
+      ),
+    );
     Future<void> scrollTo(double pixels) async {
       list.position.jumpTo(pixels);
       await pumpMap(tester);

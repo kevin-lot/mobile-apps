@@ -22,6 +22,16 @@ A bar at the bottom of the screen has three buttons:
 The first period starts at the hour of now: 22:00 at 22:35. The second one
 starts 24 hours later: a view does not repeat the hours of another one.
 
+### Change of view
+- A tap on a button, or a slide of the finger. The views are pages in the
+  order of the bar: a slide to the left shows the next one, a slide to the
+  right the one before. Nothing comes after +48 h or before Now.
+- The page follows the finger. After a tap, the pages slide to the view,
+  and the bar shows the end view at once. Without animations (setting of
+  Android), the view changes at once.
+- A view that leaves the screen comes back at its top.
+- Each page keeps its loader and its pull: a pull reads the forecast again.
+
 ### Forecast
 - The source is the hourly forecast of Rainbow
   ([decision 0008](../decision/0008-rain-from-rainbow.md)).
@@ -31,9 +41,10 @@ starts 24 hours later: a view does not repeat the hours of another one.
   strongest level of their minutes, as in Now. The two forecasts are made
   apart: without this, Now can show rain and +24 h a dry day. With no minute
   forecast, the hours stay as they are.
-- The app reads it at the first look at +24 h or +48 h. Then it reads the
-  forecast of the view on the screen at the same times as for the next
-  hour. The problems and their buttons are also the same.
+- The app reads it at the first look at +24 h or +48 h, also when a slide
+  of the finger starts to show it. Then it reads the forecast of the view on
+  the screen at the same times as for the next hour. The problems and their
+  buttons are also the same.
 - The level of an hour comes from its rain: dry under 0.1 mm, light to
   2.5 mm, moderate to 7.6 mm, then heavy. The snow counts as rain.
 
