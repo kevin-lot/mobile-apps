@@ -40,25 +40,25 @@ void main() {
 
   testWidgets('a touch target of 48 dp, as Android asks', (tester) async {
     final handle = tester.ensureSemantics();
-    await pump(tester, TextLink('Clear', destructive: true, onPressed: () {}));
+    await pump(tester, TextLink('Clear', neutral: true, onPressed: () {}));
     expect(tester.getSize(find.byType(TextLink)).height, 48);
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     handle.dispose();
   });
 
-  testWidgets('red when it deletes', (tester) async {
+  testWidgets('neutral: the color of the titles, not red', (tester) async {
     final style = await pump(
       tester,
-      TextLink('Delete all', destructive: true, onPressed: () {}),
+      TextLink('Delete all', neutral: true, onPressed: () {}),
     );
-    expect(style.color, colors.error);
+    expect(style.color, colors.onSurface);
     expect(style.decoration, TextDecoration.underline);
   });
 
   testWidgets('grey and off with no action', (tester) async {
     final style = await pump(
       tester,
-      const TextLink('Delete all', destructive: true, onPressed: null),
+      const TextLink('Delete all', neutral: true, onPressed: null),
     );
     expect(style.color, colors.onSurface.withValues(alpha: 0.38));
     expect(

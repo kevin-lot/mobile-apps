@@ -41,15 +41,13 @@ class _RemoveBackground extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return ColoredBox(
-      color: colors.errorContainer,
+      // Grey: only the icon is red, the gesture stays clear without a big red area.
+      color: colors.surfaceContainerHighest,
       child: Align(
         alignment: alignment,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Icon(
-            Icons.remove_circle_outline,
-            color: colors.onErrorContainer,
-          ),
+          child: Icon(Icons.remove_circle_outline, color: colors.error),
         ),
       ),
     );

@@ -48,7 +48,7 @@ void main() {
       page(
         SectionHeading(
           'Up next',
-          action: TextLink('Clear', destructive: true, onPressed: () {}),
+          action: TextLink('Clear', neutral: true, onPressed: () {}),
         ),
       ),
     );

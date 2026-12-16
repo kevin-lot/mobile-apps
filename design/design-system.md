@@ -10,9 +10,9 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 |---|---|---|
 | Section title | `SectionHeading` | `titleSmall`, color of the app |
 | Action of a section | `SectionHeading.action`, a `TextLink` | Underlined `labelLarge`, at the right of the title; a touch target of 48 dp |
-| Action that deletes | `TextLink(destructive: true)` | Underlined, red (`error`) |
+| Action of a list that deletes | `TextLink(neutral: true)` | Underlined, in the color of the titles (`onSurface`) |
 | Action that is off | `TextLink(onPressed: null)` | Grey, as a Material control that is off |
-| Remove a row of a list | `SwipeToRemove` (Podkast) | Swipe to either side, or the action of a screen reader; the row folds away |
+| Remove a row of a list | `SwipeToRemove` (Podkast) | Swipe to either side, or the action of a screen reader; a grey area with a red icon, and the row folds away |
 | Group of settings | `SectionHeading` in a `SettingsPage` | As a section title |
 
 ## Colors
@@ -21,7 +21,8 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
   under the colors of a podcast, for the section titles.
 - The colors of a podcast: `PodcastColors` (Podkast), from its cover. The
   rows, their icons and the player take them.
-- Red (`error`): the actions that delete, and a download that failed.
+- Red (`error`): the icon of a swipe that removes, and a download that failed.
+  Not a whole area, not a link: [decision 0008](decision/0008-softer-delete-colors.md).
 
 ## Components
 
@@ -31,7 +32,7 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 |---|---|---|
 | `appTheme`, `AppColors` | `app_theme.dart` | The theme from a seed, and the color of the app |
 | `SectionHeading` | `section_heading.dart` | A section title, with an action at its right |
-| `TextLink` | `text_link.dart` | An underlined link, red when it deletes |
+| `TextLink` | `text_link.dart` | An underlined link, in the color of the titles when neutral |
 | `SettingsPage` | `settings.dart` | The settings, then the name and the version |
 | `homeBar` | `home_bar.dart` | The top bar of the first screen |
 | `SpinningRefresh` | `spinning_refresh.dart` | Pull to refresh |

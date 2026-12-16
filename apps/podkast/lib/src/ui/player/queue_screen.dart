@@ -80,7 +80,7 @@ class _NowPlayingHeader extends ConsumerWidget {
             visible: ref.watch(upNextProvider).isNotEmpty,
             child: TextLink(
               'Clear',
-              destructive: true,
+              neutral: true,
               onPressed: playback.clearQueue,
             ),
           ),

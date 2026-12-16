@@ -37,4 +37,38 @@ void main() {
     expect(removed, 1);
     handle.dispose();
   });
+
+  testWidgets('a swipe uncovers a grey area with a red icon', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SwipeToRemove(
+            label: 'Delete download',
+            onRemove: () async {},
+            child: const ListTile(title: Text('Episode')),
+          ),
+        ),
+      ),
+    );
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Episode')),
+    );
+    await gesture.moveBy(const Offset(-200, 0));
+    await tester.pump();
+
+    final colors = Theme.of(tester.element(find.text('Episode'))).colorScheme;
+    final icon = tester.widget<Icon>(find.byIcon(Icons.remove_circle_outline));
+    expect(icon.color, colors.error);
+    final area = tester.widget<ColoredBox>(
+      find
+          .ancestor(
+            matching: find.byType(ColoredBox),
+            of: find.byIcon(Icons.remove_circle_outline),
+          )
+          .first,
+    );
+    expect(area.color, colors.surfaceContainerHighest);
+    await gesture.up();
+    await tester.pumpAndSettle();
+  });
 }
