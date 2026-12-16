@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/library/library_order.dart';
 import 'package:podkast/src/ui/app_logo.dart';
+import 'package:podkast/src/ui/motion.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:podkast/src/ui/settings_screen.dart';
 import 'package:shared_ui/app_theme.dart';
@@ -69,6 +70,8 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await tester.binding.handlePopRoute();
+    // Every tile came in: a tile that waits for its turn has no semantics.
+    await tester.pump(EntranceStagger.window);
     await tester.pumpAndSettle();
     expect(gridTitles(tester), ['Archive Talk', 'Dart Weekly']);
 

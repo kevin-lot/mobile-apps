@@ -8,6 +8,7 @@ import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/providers/feeds.dart';
 import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ui/artwork.dart';
+import 'package:podkast/src/ui/motion.dart';
 import 'package:podkast/src/ui/podcast_colors.dart';
 import 'package:podkast/src/ui/podcast_grid.dart';
 import 'package:podkast/src/ui/podcast_tile_marks.dart';
@@ -49,7 +50,7 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await waitForEntrance(tester);
     return moves;
   }
 
@@ -116,7 +117,7 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await waitForEntrance(tester);
     final last = tester.getCenter(tile(5));
 
     final gesture = await tester.startGesture(tester.getCenter(tile(0)));
@@ -170,7 +171,7 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await waitForEntrance(tester);
 
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(ValueKey(many.first.feedUrl))),
@@ -558,4 +559,11 @@ void main() {
       });
     }
   });
+}
+
+/// Waits until every tile came in: a tile that waits for its turn is not
+/// seen, and has no semantics. pumpAndSettle does not wait for its timer.
+Future<void> waitForEntrance(WidgetTester tester) async {
+  await tester.pump(EntranceStagger.window);
+  await tester.pumpAndSettle();
 }
