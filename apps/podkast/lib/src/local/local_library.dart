@@ -62,6 +62,13 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   /// The feed that `.podkast.json` names, by folder URL: see [folderOf].
   Map<String, Uri> _links = const {};
 
+  /// [linkedFolders], until [_links] changes.
+  Map<Uri, Uri>? _linked;
+
+  /// The links that downloads wrote during the full scan that runs: it listed
+  /// the folder before them.
+  Map<String, Uri>? _linksDuringScan;
+
   @override
   final Artworks? artworks;
 
@@ -129,13 +136,13 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   bool get isScanning => _scanning;
 
   /// The folder of each feed that a folder names: the first by path.
-  Map<Uri, Uri> get linkedFolders {
+  Map<Uri, Uri> get linkedFolders => _linked ??= () {
     final linked = <Uri, Uri>{};
     for (final folder in _links.keys.toList()..sort()) {
       linked.putIfAbsent(_links[folder]!, () => Uri.parse(folder));
     }
     return linked;
-  }
+  }();
 
   /// The stored shows, `null` before the first scan of the folder.
   List<PodcastFeed>? get shows => _shows;
@@ -150,7 +157,8 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
         .insertOnConflictUpdate(
           FolderLinksCompanion.insert(feedUrl: '$feed', folderUrl: url),
         );
-    _links = {..._links, url: feed};
+    _linksDuringScan?[url] = feed;
+    _setLinks({..._links, url: feed});
     notifyListeners();
   }
 
@@ -175,20 +183,20 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   }
 
   /// Deletes the audio files at [paths] in the folder, then scans their
-  /// shows once.
+  /// shows once. A file that does not delete (gone already) stays out.
   Future<void> deleteFiles(Iterable<String> paths) async {
     final folder = _folder;
     if (folder == null) throw LocalFolderMissing(paths.firstOrNull ?? '');
-    final shows = <Uri>{};
+    final shows = <String>{};
     for (final path in paths) {
-      await _folderAccess.delete(folder, path);
-      shows.add(Uri.directory(showPathOf(folder, path)));
+      try {
+        await _folderAccess.delete(folder, path);
+      } on Exception catch (e) {
+        debugPrint('Not deleted: $path: $e');
+      }
+      shows.add(showPathOf(folder, path));
     }
-    for (final show in shows) {
-      // A scan that runs may have listed the files before the delete.
-      await _settled([?_inFlight[show]]);
-      await scanShow(show);
-    }
+    await scanChanged(shows);
   }
 
   @override
@@ -209,6 +217,16 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     final folder = linkedFolders[item.podcast.feedUrl];
     if (folder == null) return null;
     return _namesOf(folder)[episodeFileName(item.episode).toLowerCase()];
+  }
+
+  /// Scans the shows at [paths] that the app just changed, after the scans
+  /// that run: they listed the folder before the change.
+  Future<void> scanChanged(Iterable<String> paths) async {
+    for (final path in paths) {
+      final show = Uri.directory(path);
+      await _settled([?_rescanning, ?_inFlight[show]]);
+      await scanShow(show);
+    }
   }
 
   /// Takes the folder of the access that Android keeps, when the app has none:
@@ -381,7 +399,7 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
         await _rows.deleteLinks(inFolder);
       });
     }
-    _links = const {};
+    _setLinks(const {});
     notifyListeners();
     await _folderPreference.save(path);
   }
@@ -430,6 +448,7 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
       if (!await _checkAccess(folder)) throw LocalFolderMissing(folder);
       final known = await _rows.knownFiles(inFolder);
       var links = const <String, Uri>{};
+      _linksDuringScan = {};
       final shows = await _scanner.scanAll(
         folder,
         known: known,
@@ -442,7 +461,7 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
           await _rows.store(show);
         }
         await _rows.deleteLinks(inFolder);
-        await _rows.storeLinks(links);
+        await _rows.storeLinks({...links, ...?_linksDuringScan});
         final found = {for (final s in shows) s.podcast.feedUrl.toString()};
         await _rows.delete((feed) => inFolder(feed) && !found.contains(feed));
       });
@@ -460,6 +479,8 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
       _filesByName = null;
       _scannedAt = null;
       _folderMissing = _access == LocalAccess.granted;
+    } finally {
+      _linksDuringScan = null;
     }
   }
 
@@ -517,9 +538,14 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     final known = await _rows.knownFiles((feed) => feed.startsWith(prefix));
     if (folder != _folder) return;
     _shows = shows;
-    _links = links;
+    _setLinks(links);
     _known = known;
     _filesByName = null;
+  }
+
+  void _setLinks(Map<String, Uri> links) {
+    _links = links;
+    _linked = null;
   }
 
   Future<void> _stop() async {

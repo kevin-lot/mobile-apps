@@ -469,6 +469,77 @@ void main() {
     await manager(server(), keepAlive: keepAlive).load();
     expect(keepAlive.calls, ['release']);
   });
+  test('a download that ends during a full scan keeps its link and its '
+      'file', () async {
+    final gate = Completer<void>();
+    final scanner = _GatedScanner(
+      artworkCachePath: '${dir.path}/art',
+      folder: access,
+    );
+    library = fakeLibrary(
+      db: db,
+      folder: MemoryFolderPreference(root),
+      folderAccess: access,
+      scanner: scanner,
+    );
+    await library.init();
+    final downloads = manager(server());
+
+    // The scan lists the empty folder, then waits.
+    scanner.gate = gate.future;
+    final scan = library.rescan();
+    await pumpEventQueue();
+    final download = downloads.download(_item);
+    await pumpEventQueue(times: 50);
+    gate.complete();
+    await Future.wait([scan, download]);
+
+    expect(library.folderOf(_show.feedUrl), Uri.directory('$root/Show'));
+    expect(downloads.infoFor(_item)!.isDone, isTrue);
+  });
+
+  test('a delete goes on when one file is gone already', () async {
+    final downloads = manager(server());
+    final other = PodcastEpisode(_show, _numbered(2));
+    await downloads.download(_item);
+    await downloads.download(other);
+    File('$root/Show/Episode 1.mp3').deleteSync();
+
+    await downloads.deleteAll([_item, other]);
+
+    expect(filesIn('$root/Show'), ['.podkast.json', 'cover.png']);
+    expect(downloads.all, isEmpty);
+  });
+
+  test('a cancel during the copy into the folder leaves no file', () async {
+    final copying = Completer<void>();
+    final copied = Completer<void>();
+    access = _GatedFolderAccess(copying, copied.future);
+    library = fakeLibrary(
+      db: db,
+      folder: MemoryFolderPreference(root),
+      folderAccess: access,
+      scanner: LocalScanner(
+        artworkCachePath: '${dir.path}/art',
+        folder: access,
+      ),
+    );
+    await library.init();
+    final downloads = manager(server());
+
+    final running = downloads.download(_item);
+    await copying.future;
+    await downloads.cancel(_item);
+    copied.complete();
+    await running;
+
+    expect(filesIn('$root/Show'), isNot(contains('Episode 1.mp3')));
+    expect(downloads.all, isEmpty);
+  });
+
+  test('the linked folders stay the same map while the links do', () {
+    expect(identical(library.linkedFolders, library.linkedFolders), isTrue);
+  });
 }
 
 Episode _numbered(int i) => Episode(
@@ -476,3 +547,49 @@ Episode _numbered(int i) => Episode(
   guid: 'ep-$i',
   title: 'Episode $i',
 );
+
+/// Waits for [copied] before it copies an episode, after it tells [copying].
+class _GatedFolderAccess extends FakeFolderAccess {
+  _GatedFolderAccess(this.copying, this.copied);
+
+  final Future<void> copied;
+  final Completer<void> copying;
+
+  @override
+  Future<void> save(
+    File source,
+    String path, {
+    required String part,
+    required String root,
+  }) async {
+    if (path.endsWith('.mp3')) {
+      if (!copying.isCompleted) copying.complete();
+      await copied;
+    }
+    return super.save(source, path, part: part, root: root);
+  }
+}
+
+/// A scanner whose full scan waits for [gate] after it listed the folder.
+class _GatedScanner extends LocalScanner {
+  _GatedScanner({required super.artworkCachePath, required super.folder});
+
+  Future<void>? gate;
+
+  @override
+  Future<List<ScannedShow>> scanAll(
+    String rootPath, {
+    KnownFiles known = const {},
+    Future<void> Function(Map<String, Uri> links)? onLinks,
+    Future<void> Function(ScannedShow show)? onPart,
+  }) async {
+    final shows = await super.scanAll(
+      rootPath,
+      known: known,
+      onLinks: onLinks,
+      onPart: onPart,
+    );
+    await gate;
+    return shows;
+  }
+}

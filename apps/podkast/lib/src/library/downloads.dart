@@ -254,8 +254,10 @@ class DownloadManager extends ChangeNotifier {
       if (root == null) throw const LocalFolderMissing('');
       final path = await _folders.save(root, item, part);
       await _deleteIfExists(part.path);
+      // Cancelled during the copy: the file must not stay.
+      if (transfer.cancelled) return await _library.deleteFiles([path]);
       // The file is the truth now: the row goes once the scan has it.
-      await _library.scanShow(Uri.directory(showPathOf(root, path)));
+      await _library.scanChanged([showPathOf(root, path)]);
       if (transfer.cancelled) return;
       _byKey.remove(key);
       await _deleteRow(key);
