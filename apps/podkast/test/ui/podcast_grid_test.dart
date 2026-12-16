@@ -86,6 +86,54 @@ void main() {
     expect(moves, [(0, 2)]);
   });
 
+  testWidgets('new tiles during a drag (a refresh): no move, no error', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final moves = <(int, int)>[];
+    final shown = ValueNotifier(shows);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          playbackProvider.overrideWithValue(FakePlayback()),
+          listeningCountsProvider.overrideWith((_) => Stream.value({})),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: ValueListenableBuilder(
+              builder: (context, podcasts, _) => PodcastGrid(
+                onMove: (from, to) => moves.add((from, to)),
+                tiles: [
+                  for (final podcast in podcasts)
+                    PodcastTileData(onTap: () {}, podcast: podcast),
+                ],
+              ),
+              valueListenable: shown,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final last = tester.getCenter(tile(5));
+
+    final gesture = await tester.startGesture(tester.getCenter(tile(0)));
+    await tester.pump(kLongPressTimeout + const Duration(milliseconds: 100));
+    await gesture.moveTo(last);
+    await tester.pump();
+    shown.value = shows.take(2).toList();
+    await tester.pump();
+    await gesture.moveBy(const Offset(4, 4));
+    await tester.pump();
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(moves, isEmpty);
+  });
+
   testWidgets('a drop at its own place moves nothing', (tester) async {
     final moves = await pumpMovable(tester);
 

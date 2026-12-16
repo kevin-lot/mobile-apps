@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
@@ -122,9 +123,13 @@ class _PodcastGridState extends State<PodcastGrid> {
           controller: _scroll,
           // The lifted tile keeps its state at its new place.
           findChildIndexCallback: (key) => switch (key) {
-            ValueKey<Uri>(:final value) => order.indexWhere(
+            ValueKey<Uri>(:final value) => switch (order.indexWhere(
               (i) => widget.tiles[i].podcast.feedUrl == value,
-            ),
+            )) {
+              // A podcast gone from the grid: no index, not -1.
+              -1 => null,
+              final place => place,
+            },
             _ => null,
           },
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -160,6 +165,20 @@ class _PodcastGridState extends State<PodcastGrid> {
         );
       },
     );
+  }
+
+  @override
+  void didUpdateWidget(PodcastGrid oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // New tiles during a drag (a refresh): the places of the drag are wrong.
+    List<Uri> feeds(PodcastGrid grid) => [
+      for (final tile in grid.tiles) tile.podcast.feedUrl,
+    ];
+    if (_from == null || listEquals(feeds(oldWidget), feeds(widget))) return;
+    _stopScroll();
+    _dragAt = null;
+    _from = null;
+    _to = null;
   }
 
   @override
