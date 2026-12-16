@@ -49,7 +49,7 @@ class DownloadsScreen extends ConsumerWidget {
                     '${formatBytes(bytesOnDisk)} on this device',
                     action: TextLink(
                       'Delete all',
-                      neutral: true,
+                      brand: true,
                       onPressed: () => _deleteAll(context, downloads),
                     ),
                   );

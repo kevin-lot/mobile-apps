@@ -10,15 +10,15 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 |---|---|---|
 | Section title | `SectionHeading` | `titleSmall`, color of the app |
 | Action of a section | `SectionHeading.action`, a `TextLink` | Underlined `labelLarge`, at the right of the title; a touch target of 48 dp |
-| Action of a list that deletes | `TextLink(neutral: true)` | Underlined, in the color of the titles (`onSurface`) |
+| Action of a list ("Clear", "Delete all") | `TextLink(brand: true)` | Underlined, in the violet of the app (`AppColors.brand`), as its title |
 | Action that is off | `TextLink(onPressed: null)` | Grey, as a Material control that is off |
 | Remove a row of a list | `SwipeToRemove` (Podkast) | Swipe to either side, or the action of a screen reader; a grey area with a red icon, and the row folds away |
 | Group of settings | `SectionHeading` in a `SettingsPage` | As a section title |
 
 ## Colors
 
-- The color of the app: `AppColors.brand`, from its seed. The theme keeps it
-  under the colors of a podcast, for the section titles.
+- The color of the app: `AppColors.brand`, from its seed: the section titles and
+  their actions. The theme keeps it under the colors of a podcast.
 - The colors of a podcast: `PodcastColors` (Podkast), from its cover. The
   rows, their icons and the player take them.
 - Red (`error`): the icon of a swipe that removes, and a download that failed.
@@ -32,7 +32,7 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 |---|---|---|
 | `appTheme`, `AppColors` | `app_theme.dart` | The theme from a seed, and the color of the app |
 | `SectionHeading` | `section_heading.dart` | A section title, with an action at its right |
-| `TextLink` | `text_link.dart` | An underlined link, in the color of the titles when neutral |
+| `TextLink` | `text_link.dart` | An underlined link, in the violet of the app with `brand` |
 | `SettingsPage` | `settings.dart` | The settings, then the name and the version |
 | `homeBar` | `home_bar.dart` | The top bar of the first screen |
 | `SpinningRefresh` | `spinning_refresh.dart` | Pull to refresh |
