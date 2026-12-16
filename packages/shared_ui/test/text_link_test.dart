@@ -40,25 +40,45 @@ void main() {
 
   testWidgets('a touch target of 48 dp, as Android asks', (tester) async {
     final handle = tester.ensureSemantics();
-    await pump(tester, TextLink('Clear', neutral: true, onPressed: () {}));
+    await pump(tester, TextLink('Clear', brand: true, onPressed: () {}));
     expect(tester.getSize(find.byType(TextLink)).height, 48);
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     handle.dispose();
   });
 
-  testWidgets('neutral: the color of the titles, not red', (tester) async {
-    final style = await pump(
-      tester,
-      TextLink('Delete all', neutral: true, onPressed: () {}),
+  testWidgets('brand: the violet of the app, in a podcast too', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Theme(
+            data: theme.copyWith(
+              colorScheme: .fromSeed(seedColor: Colors.orange),
+            ),
+            child: Center(
+              child: TextLink('Delete all', brand: true, onPressed: () {}),
+            ),
+          ),
+        ),
+        theme: theme,
+      ),
     );
-    expect(style.color, colors.onSurface);
+    final style = tester
+        .renderObject<RenderParagraph>(
+          find.descendant(
+            matching: find.byType(RichText),
+            of: find.text('Delete all'),
+          ),
+        )
+        .text
+        .style!;
+    expect(style.color, colors.primary);
     expect(style.decoration, TextDecoration.underline);
   });
 
   testWidgets('grey and off with no action', (tester) async {
     final style = await pump(
       tester,
-      const TextLink('Delete all', neutral: true, onPressed: null),
+      const TextLink('Delete all', brand: true, onPressed: null),
     );
     expect(style.color, colors.onSurface.withValues(alpha: 0.38));
     expect(

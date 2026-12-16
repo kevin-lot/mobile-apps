@@ -1,6 +1,7 @@
 # 0008. Softer colors for the actions that delete
 - Date: 2026-12-16
-- Status: accepted
+- Status: accepted. [0009](0009-violet-list-actions.md) replaces the color of the list
+  actions.
 
 ## Context
 [Decision 0006](0006-design-system.md) made the actions that delete red:
