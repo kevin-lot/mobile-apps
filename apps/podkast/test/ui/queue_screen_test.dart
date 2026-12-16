@@ -111,13 +111,13 @@ void main() {
     final clear = tester.getRect(find.text('Clear'));
     expect(clear.center.dy, moreOrLessEquals(heading.center.dy, epsilon: 1));
     expect(clear.left, greaterThan(heading.right));
-    // The roles of the design system: section titles, and a red link.
+    // The roles of the design system: section titles, and a neutral link.
     for (final title in ['Now playing', 'Up next']) {
       expect(find.widgetWithText(SectionHeading, title), findsOneWidget);
     }
     expect(
       tester.widget<TextLink>(find.widgetWithText(TextLink, 'Clear')),
-      isA<TextLink>().having((link) => link.destructive, 'destructive', true),
+      isA<TextLink>().having((link) => link.neutral, 'neutral', true),
     );
   });
 

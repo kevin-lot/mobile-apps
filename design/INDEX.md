@@ -7,6 +7,7 @@
 - [decision/0005-dev-and-official-apps.md](decision/0005-dev-and-official-apps.md)
 - [decision/0006-design-system.md](decision/0006-design-system.md)
 - [decision/0007-gradle-cache-for-pull-requests.md](decision/0007-gradle-cache-for-pull-requests.md)
+- [decision/0008-softer-delete-colors.md](decision/0008-softer-delete-colors.md)
 - [design-system.md](design-system.md)
 - [development.md](development.md)
 - [meteok/architecture.md](meteok/architecture.md)

@@ -3,30 +3,30 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
-/// An underlined link, for the action of a section. Red when it deletes
-/// ([destructive]), grey when [onPressed] is null.
+/// An underlined link, for the action of a section. In the color of the titles
+/// when [neutral] (Clear, Delete all), grey when [onPressed] is null.
 class TextLink extends StatelessWidget {
   const TextLink(
     this.label, {
     super.key,
     required this.onPressed,
-    this.destructive = false,
+    this.neutral = false,
   });
 
   /// The space between the text and the edge of the tap area.
   static const inset = 4.0;
 
-  final bool destructive;
   final String label;
+  final bool neutral;
   final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
     final colors = ColorScheme.of(context);
-    final color = switch ((onPressed, destructive)) {
+    final color = switch ((onPressed, neutral)) {
       // Greyed as a Material control that is off.
       (null, _) => colors.onSurface.withValues(alpha: 0.38),
-      (_, true) => colors.error,
+      (_, true) => colors.onSurface,
       _ => colors.primary,
     };
     return Semantics(

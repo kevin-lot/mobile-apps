@@ -1,6 +1,7 @@
 # 0006. Design system
 - Date: 2026-12-15
-- Status: accepted
+- Status: accepted. [0008](0008-softer-delete-colors.md) replaces the colors of the
+  actions that delete.
 
 ## Context
 [Decision 0002](0002-one-design-for-the-apps.md) gives the apps one theme and
