@@ -8,6 +8,7 @@ import 'package:shared_ui/layout.dart';
 import 'package:shared_ui/setup_card.dart';
 
 import '../data/rss_feed.dart';
+import '../library/library_order.dart';
 import '../local/local_library.dart';
 import '../models/podcast.dart';
 import '../providers/services.dart';
@@ -19,22 +20,24 @@ import 'podcast_grid.dart';
 import 'settings_screen.dart';
 
 /// How many podcasts [libraryPodcasts] lists, live: the count in the bar.
-int libraryCount(WidgetRef ref) => libraryPodcasts(
+int libraryCount(WidgetRef ref) => _inLibrary(
   ref.watch(subscribedPodcastsProvider),
   ref.watch(localFolderProvider),
 ).length;
 
-/// The subscriptions and the folder's shows, in one list sorted by title:
-/// a podcast is a podcast, wherever its episodes come from.
+/// The subscriptions and the folder's shows, in one list in the order of the
+/// user: a podcast is a podcast, wherever its episodes come from.
 List<Podcast> libraryPodcasts(
   List<Podcast> subscribed,
   LocalFolderState folder,
-) {
+  Map<String, int> positions,
+) => inLibraryOrder(_inLibrary(subscribed, folder), positions);
+
+List<Podcast> _inLibrary(List<Podcast> subscribed, LocalFolderState folder) {
   final local = folder.access == LocalAccess.granted && !folder.folderMissing
       ? [for (final PodcastFeed(:podcast) in folder.shows ?? const []) podcast]
       : const <Podcast>[];
-  return [...subscribed, ...local]
-    ..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+  return [...subscribed, ...local];
 }
 
 /// How to see the audio files of the user.
@@ -54,6 +57,7 @@ class LibraryScreen extends ConsumerWidget {
     final podcasts = libraryPodcasts(
       ref.watch(subscribedPodcastsProvider),
       folder,
+      ref.watch(libraryPositionsProvider),
     );
 
     final Widget content = podcasts.isEmpty
@@ -71,6 +75,8 @@ class LibraryScreen extends ConsumerWidget {
         : PodcastGrid(
             // Pull-to-refresh needs it scrollable even when it fits.
             physics: const AlwaysScrollableScrollPhysics(),
+            onMove: (from, to) =>
+                ref.read(libraryOrderProvider).move(podcasts, from, to),
             tiles: [
               for (final podcast in podcasts)
                 PodcastTileData(

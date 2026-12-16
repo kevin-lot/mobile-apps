@@ -23,6 +23,7 @@ import 'src/library/download_keep_alive.dart';
 import 'src/library/downloads.dart';
 import 'src/library/feed_refresher.dart';
 import 'src/library/feed_repository.dart';
+import 'src/library/library_order.dart';
 import 'src/library/podcast_archive.dart';
 import 'src/library/podcast_index_key.dart';
 import 'src/library/settings.dart';
@@ -55,6 +56,7 @@ Future<void> main() async {
 
   final history = ListeningHistory(DatabaseProgressStore(db));
   final subscriptions = SubscriptionStore(db);
+  final libraryOrder = LibraryOrderStore(db);
   final downloads = DownloadManager(
     db: db,
     directory: '${support.path}/downloads',
@@ -68,6 +70,7 @@ Future<void> main() async {
   await Future.wait([
     downloads.load(),
     history.load(),
+    libraryOrder.load(),
     podcastIndexKey.load(),
     seeds,
     subscriptions.load(),
@@ -166,6 +169,7 @@ Future<void> main() async {
           ),
         ),
         feedsProvider.overrideWithValue(feeds),
+        libraryOrderProvider.overrideWithValue(libraryOrder),
         localLibraryProvider.overrideWithValue(library),
         playerChaptersProvider.overrideWithValue(chapters),
         directoryProvider.overrideWithValue(directory),

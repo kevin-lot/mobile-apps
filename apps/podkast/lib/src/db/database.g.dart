@@ -4576,6 +4576,226 @@ class LocalFilesCompanion extends UpdateCompanion<LocalFileRow> {
   }
 }
 
+class $LibraryOrderTable extends LibraryOrder
+    with TableInfo<$LibraryOrderTable, LibraryOrderRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LibraryOrderTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _feedUrlMeta = const VerificationMeta(
+    'feedUrl',
+  );
+  @override
+  late final GeneratedColumn<String> feedUrl = GeneratedColumn<String>(
+    'feed_url',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [feedUrl, position];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'library_order';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LibraryOrderRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('feed_url')) {
+      context.handle(
+        _feedUrlMeta,
+        feedUrl.isAcceptableOrUnknown(data['feed_url']!, _feedUrlMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_feedUrlMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {feedUrl};
+  @override
+  LibraryOrderRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LibraryOrderRow(
+      feedUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}feed_url'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+    );
+  }
+
+  @override
+  $LibraryOrderTable createAlias(String alias) {
+    return $LibraryOrderTable(attachedDatabase, alias);
+  }
+}
+
+class LibraryOrderRow extends DataClass implements Insertable<LibraryOrderRow> {
+  /// The feed of the podcast, or the folder of a show.
+  final String feedUrl;
+
+  /// 0 = first.
+  final int position;
+  const LibraryOrderRow({required this.feedUrl, required this.position});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['feed_url'] = Variable<String>(feedUrl);
+    map['position'] = Variable<int>(position);
+    return map;
+  }
+
+  LibraryOrderCompanion toCompanion(bool nullToAbsent) {
+    return LibraryOrderCompanion(
+      feedUrl: Value(feedUrl),
+      position: Value(position),
+    );
+  }
+
+  factory LibraryOrderRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LibraryOrderRow(
+      feedUrl: serializer.fromJson<String>(json['feedUrl']),
+      position: serializer.fromJson<int>(json['position']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'feedUrl': serializer.toJson<String>(feedUrl),
+      'position': serializer.toJson<int>(position),
+    };
+  }
+
+  LibraryOrderRow copyWith({String? feedUrl, int? position}) => LibraryOrderRow(
+    feedUrl: feedUrl ?? this.feedUrl,
+    position: position ?? this.position,
+  );
+  LibraryOrderRow copyWithCompanion(LibraryOrderCompanion data) {
+    return LibraryOrderRow(
+      feedUrl: data.feedUrl.present ? data.feedUrl.value : this.feedUrl,
+      position: data.position.present ? data.position.value : this.position,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LibraryOrderRow(')
+          ..write('feedUrl: $feedUrl, ')
+          ..write('position: $position')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(feedUrl, position);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LibraryOrderRow &&
+          other.feedUrl == this.feedUrl &&
+          other.position == this.position);
+}
+
+class LibraryOrderCompanion extends UpdateCompanion<LibraryOrderRow> {
+  final Value<String> feedUrl;
+  final Value<int> position;
+  final Value<int> rowid;
+  const LibraryOrderCompanion({
+    this.feedUrl = const Value.absent(),
+    this.position = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LibraryOrderCompanion.insert({
+    required String feedUrl,
+    required int position,
+    this.rowid = const Value.absent(),
+  }) : feedUrl = Value(feedUrl),
+       position = Value(position);
+  static Insertable<LibraryOrderRow> custom({
+    Expression<String>? feedUrl,
+    Expression<int>? position,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (feedUrl != null) 'feed_url': feedUrl,
+      if (position != null) 'position': position,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LibraryOrderCompanion copyWith({
+    Value<String>? feedUrl,
+    Value<int>? position,
+    Value<int>? rowid,
+  }) {
+    return LibraryOrderCompanion(
+      feedUrl: feedUrl ?? this.feedUrl,
+      position: position ?? this.position,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (feedUrl.present) {
+      map['feed_url'] = Variable<String>(feedUrl.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LibraryOrderCompanion(')
+          ..write('feedUrl: $feedUrl, ')
+          ..write('position: $position, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4595,6 +4815,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this,
   );
   late final $LocalFilesTable localFiles = $LocalFilesTable(this);
+  late final $LibraryOrderTable libraryOrder = $LibraryOrderTable(this);
   late final Index episodesByFeed = Index(
     'episodes_by_feed',
     'CREATE INDEX episodes_by_feed ON episodes (feed_url, published_at)',
@@ -4615,6 +4836,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     coverColors,
     trendingPodcasts,
     localFiles,
+    libraryOrder,
     episodesByFeed,
   ];
 }
@@ -7128,6 +7350,158 @@ typedef $$LocalFilesTableProcessedTableManager =
       LocalFileRow,
       PrefetchHooks Function()
     >;
+typedef $$LibraryOrderTableCreateCompanionBuilder =
+    LibraryOrderCompanion Function({
+      required String feedUrl,
+      required int position,
+      Value<int> rowid,
+    });
+typedef $$LibraryOrderTableUpdateCompanionBuilder =
+    LibraryOrderCompanion Function({
+      Value<String> feedUrl,
+      Value<int> position,
+      Value<int> rowid,
+    });
+
+class $$LibraryOrderTableFilterComposer
+    extends Composer<_$AppDatabase, $LibraryOrderTable> {
+  $$LibraryOrderTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get feedUrl => $composableBuilder(
+    column: $table.feedUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LibraryOrderTableOrderingComposer
+    extends Composer<_$AppDatabase, $LibraryOrderTable> {
+  $$LibraryOrderTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get feedUrl => $composableBuilder(
+    column: $table.feedUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LibraryOrderTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LibraryOrderTable> {
+  $$LibraryOrderTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get feedUrl =>
+      $composableBuilder(column: $table.feedUrl, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+}
+
+class $$LibraryOrderTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LibraryOrderTable,
+          LibraryOrderRow,
+          $$LibraryOrderTableFilterComposer,
+          $$LibraryOrderTableOrderingComposer,
+          $$LibraryOrderTableAnnotationComposer,
+          $$LibraryOrderTableCreateCompanionBuilder,
+          $$LibraryOrderTableUpdateCompanionBuilder,
+          (
+            LibraryOrderRow,
+            BaseReferences<_$AppDatabase, $LibraryOrderTable, LibraryOrderRow>,
+          ),
+          LibraryOrderRow,
+          PrefetchHooks Function()
+        > {
+  $$LibraryOrderTableTableManager(_$AppDatabase db, $LibraryOrderTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LibraryOrderTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LibraryOrderTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LibraryOrderTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> feedUrl = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LibraryOrderCompanion(
+                feedUrl: feedUrl,
+                position: position,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String feedUrl,
+                required int position,
+                Value<int> rowid = const Value.absent(),
+              }) => LibraryOrderCompanion.insert(
+                feedUrl: feedUrl,
+                position: position,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LibraryOrderTable, LibraryOrderRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $LibraryOrderTable,
+                    LibraryOrderRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LibraryOrderTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LibraryOrderTable,
+      LibraryOrderRow,
+      $$LibraryOrderTableFilterComposer,
+      $$LibraryOrderTableOrderingComposer,
+      $$LibraryOrderTableAnnotationComposer,
+      $$LibraryOrderTableCreateCompanionBuilder,
+      $$LibraryOrderTableUpdateCompanionBuilder,
+      (
+        LibraryOrderRow,
+        BaseReferences<_$AppDatabase, $LibraryOrderTable, LibraryOrderRow>,
+      ),
+      LibraryOrderRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -7157,4 +7531,6 @@ class $AppDatabaseManager {
       $$TrendingPodcastsTableTableManager(_db, _db.trendingPodcasts);
   $$LocalFilesTableTableManager get localFiles =>
       $$LocalFilesTableTableManager(_db, _db.localFiles);
+  $$LibraryOrderTableTableManager get libraryOrder =>
+      $$LibraryOrderTableTableManager(_db, _db.libraryOrder);
 }

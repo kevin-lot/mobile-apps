@@ -139,6 +139,14 @@ bool isSubscribed(Ref ref, Uri feedUrl) => ref
     .watch(subscribedPodcastsProvider)
     .any((podcast) => podcast.feedUrl == feedUrl);
 
+/// The place of each podcast in the library, as the user ordered them.
+@riverpod
+Map<String, int> libraryPositions(Ref ref) {
+  final store = ref.watch(libraryOrderProvider);
+  _follow(ref, store);
+  return store.positions;
+}
+
 @riverpod
 LocalFolderState localFolder(Ref ref) {
   final library = ref.watch(localLibraryProvider);

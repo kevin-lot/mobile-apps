@@ -1,0 +1,143 @@
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:podkast/src/db/database.dart';
+import 'package:podkast/src/library/library_order.dart';
+import 'package:podkast/src/library/subscriptions.dart';
+import 'package:podkast/src/local/local_show_store.dart';
+import 'package:podkast/src/local/scanned_show.dart';
+import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/models/podcast.dart';
+
+final _alpha = _podcast('Alpha');
+final _beta = _podcast('Beta');
+final _gamma = _podcast('Gamma');
+
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  late AppDatabase db;
+  late LibraryOrderStore order;
+  late SubscriptionStore subscriptions;
+
+  setUp(() async {
+    db = AppDatabase(NativeDatabase.memory());
+    order = LibraryOrderStore(db);
+    await order.load();
+    subscriptions = SubscriptionStore(db);
+    await subscriptions.load();
+  });
+  tearDown(() async {
+    order.dispose();
+    subscriptions.dispose();
+    await db.close();
+  });
+
+  /// The positions once the database has told the store.
+  Future<List<Podcast>> sorted(List<Podcast> podcasts) async {
+    await pumpEventQueue();
+    return inLibraryOrder(podcasts, order.positions);
+  }
+
+  test('the places first, then the podcasts without a place, by title', () {
+    final positions = {_gamma.feedUrl.toString(): 0};
+    expect(inLibraryOrder([_beta, _gamma, _alpha], positions), [
+      _gamma,
+      _alpha,
+      _beta,
+    ]);
+  });
+
+  test('a new subscription goes at the end, not at its title', () async {
+    await subscriptions.subscribe(_gamma);
+    await subscriptions.subscribe(_alpha);
+
+    expect(await sorted([_alpha, _gamma]), [_gamma, _alpha]);
+  });
+
+  test(
+    'a move keeps the others in order, and the next start reads it',
+    () async {
+      for (final podcast in [_alpha, _beta, _gamma]) {
+        await subscriptions.subscribe(podcast);
+      }
+      await pumpEventQueue();
+
+      await order.move([_alpha, _beta, _gamma], 2, 0);
+      expect(inLibraryOrder([_alpha, _beta, _gamma], order.positions), [
+        _gamma,
+        _alpha,
+        _beta,
+      ]);
+
+      final next = LibraryOrderStore(db);
+      await next.load();
+      addTearDown(next.dispose);
+      expect(inLibraryOrder([_alpha, _beta, _gamma], next.positions), [
+        _gamma,
+        _alpha,
+        _beta,
+      ]);
+    },
+  );
+
+  test('a move keeps the places of the podcasts not shown', () async {
+    for (final podcast in [_alpha, _beta, _gamma]) {
+      await subscriptions.subscribe(podcast);
+    }
+    await pumpEventQueue();
+
+    // Beta is not shown: its folder is gone, for example.
+    await order.move([_alpha, _gamma], 1, 0);
+
+    expect(inLibraryOrder([_alpha, _beta, _gamma], order.positions), [
+      _gamma,
+      _alpha,
+      _beta,
+    ]);
+  });
+
+  test(
+    'a podcast that comes back after an unsubscribe goes at the end',
+    () async {
+      for (final podcast in [_alpha, _beta, _gamma]) {
+        await subscriptions.subscribe(podcast);
+      }
+      await subscriptions.unsubscribe(_alpha.feedUrl);
+      await subscriptions.subscribe(_alpha);
+
+      expect(await sorted([_alpha, _beta, _gamma]), [_beta, _gamma, _alpha]);
+    },
+  );
+
+  test('a new show of the folder goes at the end', () async {
+    await subscriptions.subscribe(_gamma);
+    final folderShow = Podcast(
+      feedUrl: Uri.directory('/podcasts/Aaa'),
+      title: 'Aaa',
+    );
+    await LocalShowStore(db).store(
+      ScannedShow(
+        files: [
+          ScannedFile(
+            episode: Episode(
+              audioUrl: Uri.file('/podcasts/Aaa/1.mp3'),
+              guid: '/podcasts/Aaa/1.mp3',
+              title: 'One',
+            ),
+            modified: DateTime(2026),
+            sizeInBytes: 1,
+          ),
+        ],
+        filesRead: 1,
+        podcast: folderShow,
+      ),
+    );
+
+    expect(await sorted([folderShow, _gamma]), [_gamma, folderShow]);
+  });
+}
+
+Podcast _podcast(String title) => Podcast(
+  feedUrl: Uri.parse('https://example.com/${title.toLowerCase()}.xml'),
+  title: title,
+);

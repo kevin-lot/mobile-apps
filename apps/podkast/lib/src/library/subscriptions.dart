@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../db/database.dart';
 import '../models/podcast.dart';
+import 'library_order.dart';
 import 'stored_feeds.dart';
 
 /// The subscribed podcasts, in memory and in the database. Reads are
@@ -19,7 +20,8 @@ class SubscriptionStore extends ChangeNotifier {
   final AppDatabase _db;
   StreamSubscription<List<Podcast>>? _details;
 
-  /// Subscribed podcasts, by title.
+  /// Subscribed podcasts, by title. The library has its own order:
+  /// `LibraryOrderStore`.
   List<Podcast> get podcasts => _byFeed.values.toList()
     ..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
 
@@ -68,6 +70,7 @@ class SubscriptionStore extends ChangeNotifier {
               subscribedAt: _clock(),
             ),
           );
+      await appendToLibrary(_db, podcast.feedUrl);
     });
   }
 
@@ -77,9 +80,12 @@ class SubscriptionStore extends ChangeNotifier {
     if (_byFeed.remove(feedUrl) == null) return;
     notifyListeners();
     final url = feedUrl.toString();
-    await (_db.delete(
-      _db.subscriptions,
-    )..where((s) => s.feedUrl.equals(url))).go();
+    await _db.transaction(() async {
+      await (_db.delete(
+        _db.subscriptions,
+      )..where((s) => s.feedUrl.equals(url))).go();
+      await removeFromLibrary(_db, feedUrl);
+    });
   }
 
   /// The subscribed podcasts, from their [Podcasts] rows.

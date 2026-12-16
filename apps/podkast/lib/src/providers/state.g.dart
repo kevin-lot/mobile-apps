@@ -694,6 +694,57 @@ final class IsSubscribedFamily extends $Family
   String toString() => r'isSubscribedProvider';
 }
 
+/// The place of each podcast in the library, as the user ordered them.
+
+@ProviderFor(libraryPositions)
+final libraryPositionsProvider = LibraryPositionsProvider._();
+
+/// The place of each podcast in the library, as the user ordered them.
+
+final class LibraryPositionsProvider
+    extends
+        $FunctionalProvider<
+          Map<String, int>,
+          Map<String, int>,
+          Map<String, int>
+        >
+    with $Provider<Map<String, int>> {
+  /// The place of each podcast in the library, as the user ordered them.
+  LibraryPositionsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'libraryPositionsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$libraryPositionsHash();
+
+  @$internal
+  @override
+  $ProviderElement<Map<String, int>> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  Map<String, int> create(Ref ref) {
+    return libraryPositions(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Map<String, int> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Map<String, int>>(value),
+    );
+  }
+}
+
+String _$libraryPositionsHash() => r'e0b3312bfc1da2dfb66822274914b0bc7560d8e8';
+
 @ProviderFor(localFolder)
 final localFolderProvider = LocalFolderProvider._();
 

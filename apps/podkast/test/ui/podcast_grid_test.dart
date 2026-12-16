@@ -1,3 +1,5 @@
+import 'package:flutter/gestures.dart' show kLongPressTimeout;
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,6 +16,129 @@ import '../support/fake_artworks.dart';
 import '../support/fakes.dart';
 
 void main() {
+  final shows = [
+    for (var i = 0; i < 6; i++)
+      Podcast(
+        feedUrl: Uri.parse('https://example.com/$i.xml'),
+        title: 'Show $i',
+      ),
+  ];
+
+  /// A grid of [shows] on a phone (4 a row), that records the moves.
+  Future<List<(int, int)>> pumpMovable(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final moves = <(int, int)>[];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          playbackProvider.overrideWithValue(FakePlayback()),
+          listeningCountsProvider.overrideWith((_) => Stream.value({})),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: PodcastGrid(
+              onMove: (from, to) => moves.add((from, to)),
+              tiles: [
+                for (final podcast in shows)
+                  PodcastTileData(onTap: () {}, podcast: podcast),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return moves;
+  }
+
+  Finder tile(int i) => find.byKey(ValueKey(shows[i].feedUrl));
+
+  testWidgets('a long press lifts a tile and shows its title; a drag puts it '
+      'at its new place', (tester) async {
+    final moves = await pumpMovable(tester);
+    final third = tester.getCenter(tile(2));
+
+    final gesture = await tester.startGesture(tester.getCenter(tile(0)));
+    await tester.pump(kLongPressTimeout + const Duration(milliseconds: 100));
+    // The tooltip shows the title, as a long press did before.
+    expect(
+      find.descendant(
+        matching: find.text('Show 0'),
+        of: find.byWidgetPredicate(
+          (widget) => widget.runtimeType.toString() == '_TooltipBox',
+        ),
+      ),
+      findsOneWidget,
+    );
+    for (var step = 1; step <= 4; step++) {
+      await gesture.moveTo(
+        Offset.lerp(tester.getCenter(tile(0)), third, step / 4)!,
+      );
+      await tester.pump();
+    }
+    // The others shift while the tile moves: Show 1 is now first.
+    expect(tester.getCenter(tile(1)).dx, lessThan(third.dx));
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(moves, [(0, 2)]);
+  });
+
+  testWidgets('a drop at its own place moves nothing', (tester) async {
+    final moves = await pumpMovable(tester);
+
+    final gesture = await tester.startGesture(tester.getCenter(tile(1)));
+    await tester.pump(kLongPressTimeout + const Duration(milliseconds: 100));
+    await gesture.moveBy(const Offset(4, 4));
+    await tester.pump();
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(moves, isEmpty);
+  });
+
+  testWidgets('a screen reader moves a tile left or right', (tester) async {
+    final handle = tester.ensureSemantics();
+    final moves = await pumpMovable(tester);
+
+    SemanticsNode nodeOf(int i) =>
+        find.semantics.byLabel('Show $i').evaluate().single;
+
+    void act(int i, String label) {
+      final node = nodeOf(i);
+      final id = node.getSemanticsData().customSemanticsActionIds!.firstWhere(
+        (id) => CustomSemanticsAction.getAction(id)!.label == label,
+      );
+      tester.binding.performSemanticsAction(
+        SemanticsActionEvent(
+          arguments: id,
+          nodeId: node.id,
+          type: SemanticsAction.customAction,
+          viewId: tester.view.viewId,
+        ),
+      );
+    }
+
+    act(1, 'Move left');
+    act(1, 'Move right');
+    expect(moves, [(1, 0), (1, 2)]);
+    // The first has no left, the last no right.
+    String labels(int i) => [
+      for (final id
+          in tester
+                  .getSemantics(tile(i))
+                  .getSemanticsData()
+                  .customSemanticsActionIds ??
+              const <int>[])
+        CustomSemanticsAction.getAction(id)!.label,
+    ].join(', ');
+    expect(labels(0), 'Move right');
+    expect(labels(5), 'Move left');
+    handle.dispose();
+  });
+
   /// The grid's columns on a [width] × [height] screen (logical pixels).
   Future<int> columnsOn(
     WidgetTester tester,

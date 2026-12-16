@@ -19,3 +19,6 @@ What each version of the database (`AppDatabase.schemaVersion`) added.
   and `fetchedChapters` (Podcasting 2.0). The upgrade forgets the HTTP
   validators of each feed: the next read gets the whole feed, with its
   chapters, not a 304.
+- 12: `LibraryOrder`, the place of each podcast in the grid of the library.
+  The upgrade gives the subscriptions and the folder shows their place by
+  title, the order before.

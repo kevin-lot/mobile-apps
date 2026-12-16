@@ -741,6 +741,58 @@ final class HistoryProvider
 
 String _$historyHash() => r'dbc70c1c1872b009ca8fa0e92bbd0af8dfd38dba';
 
+/// The order of the podcasts in the library, that the user sets.
+
+@ProviderFor(libraryOrder)
+final libraryOrderProvider = LibraryOrderProvider._();
+
+/// The order of the podcasts in the library, that the user sets.
+
+final class LibraryOrderProvider
+    extends
+        $FunctionalProvider<
+          LibraryOrderStore,
+          LibraryOrderStore,
+          LibraryOrderStore
+        >
+    with $Provider<LibraryOrderStore> {
+  /// The order of the podcasts in the library, that the user sets.
+  LibraryOrderProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'libraryOrderProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$libraryOrderHash();
+
+  @$internal
+  @override
+  $ProviderElement<LibraryOrderStore> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  LibraryOrderStore create(Ref ref) {
+    return libraryOrder(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(LibraryOrderStore value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<LibraryOrderStore>(value),
+    );
+  }
+}
+
+String _$libraryOrderHash() => r'ed72eb9f916f1692b6e54aab1111ffe66fb0a31e';
+
 /// The podcasts folder on the device.
 
 @ProviderFor(localLibrary)

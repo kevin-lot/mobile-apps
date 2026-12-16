@@ -8,6 +8,7 @@ import 'package:podkast/src/db/database.dart';
 import 'generated/schema.dart';
 import 'generated/schema_v10.dart' as v10;
 import 'generated/schema_v11.dart' as v11;
+import 'generated/schema_v12.dart' as v12;
 import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
 import 'generated/schema_v5.dart' as v5;
@@ -458,6 +459,60 @@ void main() {
         expect(podcast.title, 'Dart Weekly');
         expect(podcast.etag, isNull);
         expect(podcast.lastModified, isNull);
+      },
+    );
+  });
+
+  test('11 to 12: the subscriptions and the folder shows keep their order by '
+      'title; a feed only browsed has no place', () async {
+    const local = 'file:///podcasts/alpha/';
+    const subscribed = 'https://example.com/beta.xml';
+    const browsed = 'https://example.com/aaa.xml';
+    await verifier.testWithDataIntegrity(
+      createItems: (batch, oldDb) {
+        batch
+          ..insert(
+            oldDb.podcasts,
+            const v11.PodcastsData(feedUrl: subscribed, title: 'beta'),
+          )
+          ..insert(
+            oldDb.podcasts,
+            const v11.PodcastsData(feedUrl: local, title: 'Alpha'),
+          )
+          ..insert(
+            oldDb.podcasts,
+            const v11.PodcastsData(feedUrl: browsed, title: 'Aaa'),
+          )
+          ..insert(
+            oldDb.subscriptions,
+            const v11.SubscriptionsData(feedUrl: subscribed, subscribedAt: 1),
+          )
+          ..insert(
+            oldDb.episodes,
+            const v11.EpisodesData(
+              audioUrl: 'file:///podcasts/alpha/1.mp3',
+              episodeKey: '$local#1',
+              feedOrder: 0,
+              feedUrl: local,
+              firstSeenAt: 1,
+              guid: '1',
+              title: 'One',
+            ),
+          );
+      },
+      createNew: v12.DatabaseAtV12.new,
+      createOld: v11.DatabaseAtV11.new,
+      newVersion: 12,
+      oldVersion: 11,
+      openTestedDatabase: AppDatabase.new,
+      validateItems: (newDb) async {
+        final rows = await (newDb.select(
+          newDb.libraryOrder,
+        )..orderBy([(o) => OrderingTerm(expression: o.position)])).get();
+        expect(
+          [for (final row in rows) (row.feedUrl, row.position)],
+          [(local, 0), (subscribed, 1)],
+        );
       },
     );
   });

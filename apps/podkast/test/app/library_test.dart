@@ -2,8 +2,10 @@
 library;
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:podkast/src/library/library_order.dart';
 import 'package:podkast/src/ui/app_logo.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:podkast/src/ui/settings_screen.dart';
@@ -15,10 +17,18 @@ import '../support/app_harness.dart';
 import '../support/fake_folder.dart';
 import '../support/fakes.dart';
 
+/// The titles of the grid, in its order.
+List<String> gridTitles(WidgetTester tester) => [
+  for (final tile in tester.widgetList<Tooltip>(
+    find.descendant(matching: find.byType(Tooltip), of: find.byType(GridView)),
+  ))
+    if (tile.message case final message?) message.split(' · ').first,
+];
+
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
-  testWidgets('one grid: subscriptions and the folder, sorted, counted', (
+  testWidgets('one grid: subscriptions and the folder, in order, counted', (
     tester,
   ) async {
     await pumpApp(
@@ -39,13 +49,52 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(count('2'), findsOneWidget);
-    // By title, wherever the episodes come from.
-    final tiles = find.byType(Tooltip);
-    final titles = [
-      for (final tile in tester.widgetList<Tooltip>(tiles))
-        if (tile.message case final message?) message.split(' · ').first,
-    ].where((t) => t == 'Archive Talk' || t == 'Dart Weekly').toList();
-    expect(titles, ['Archive Talk', 'Dart Weekly']);
+    // In the order they came, wherever the episodes come from: the new
+    // subscription at the end.
+    expect(gridTitles(tester), ['Archive Talk', 'Dart Weekly']);
+  });
+
+  testWidgets('a move in the grid stays: the next start reads it', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final app = await pumpApp(
+      tester,
+      library: (db) => fakeLibrary(
+        db: db,
+        scanner: FakeScanner(shows: [localShow]),
+      ),
+    );
+    await openDartWeekly(tester);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(gridTitles(tester), ['Archive Talk', 'Dart Weekly']);
+
+    // As TalkBack does it; a drag gives the same move.
+    final node = find.semantics
+        .byPredicate(
+          (node) => node.getSemanticsData().tooltip.startsWith('Dart Weekly'),
+        )
+        .evaluate()
+        .single;
+    tester.binding.performSemanticsAction(
+      SemanticsActionEvent(
+        arguments: node.getSemanticsData().customSemanticsActionIds!.single,
+        nodeId: node.id,
+        type: SemanticsAction.customAction,
+        viewId: tester.view.viewId,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(gridTitles(tester), ['Dart Weekly', 'Archive Talk']);
+    final next = LibraryOrderStore(app.db);
+    await next.load();
+    addTearDown(next.dispose);
+    expect(next.positions[dartPodcast.feedUrl.toString()], 0);
+    handle.dispose();
   });
 
   testWidgets('a folder\'s shows are listed and play their files', (

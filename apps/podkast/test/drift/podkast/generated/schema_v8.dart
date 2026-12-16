@@ -68,7 +68,7 @@ class Subscriptions extends Table
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY(feed_url)'];
+  List<String> get customConstraints => const ['PRIMARY KEY (feed_url)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -437,7 +437,7 @@ class Podcasts extends Table with TableInfo<Podcasts, PodcastsData> {
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY(feed_url)'];
+  List<String> get customConstraints => const ['PRIMARY KEY (feed_url)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -1110,7 +1110,7 @@ class Episodes extends Table with TableInfo<Episodes, EpisodesData> {
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY(episode_key)'];
+  List<String> get customConstraints => const ['PRIMARY KEY (episode_key)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -1710,7 +1710,7 @@ class Downloads extends Table with TableInfo<Downloads, DownloadsData> {
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY(episode_key)'];
+  List<String> get customConstraints => const ['PRIMARY KEY (episode_key)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -2230,7 +2230,7 @@ class CurrentEpisode extends Table
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY(id)'];
+  List<String> get customConstraints => const ['PRIMARY KEY (id)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -2455,7 +2455,7 @@ class EpisodeProgress extends Table
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY(episode_key)'];
+  List<String> get customConstraints => const ['PRIMARY KEY (episode_key)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -2774,7 +2774,7 @@ class AppleRatings extends Table
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY(feed_url)'];
+  List<String> get customConstraints => const ['PRIMARY KEY (feed_url)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -3060,7 +3060,7 @@ class Trending extends Table with TableInfo<Trending, TrendingData> {
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY(position)'];
+  List<String> get customConstraints => const ['PRIMARY KEY (position)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -3307,7 +3307,7 @@ class LocalFiles extends Table with TableInfo<LocalFiles, LocalFilesData> {
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY(episode_key)'];
+  List<String> get customConstraints => const ['PRIMARY KEY (episode_key)'];
   @override
   bool get dontWriteConstraints => true;
 }
