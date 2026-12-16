@@ -83,10 +83,20 @@ class LibraryOrderStore extends ChangeNotifier {
       ..addEntries([for (final (i, url) in urls.indexed) MapEntry(url, i)]);
     notifyListeners();
     await _db.transaction(() async {
+      // A place written since the last read (a subscribe) stays, at the end.
+      final known = urls.toSet();
+      final stored = await (_db.select(
+        _db.libraryOrder,
+      )..orderBy([(o) => OrderingTerm(expression: o.position)])).get();
+      final all = [
+        ...urls,
+        for (final row in stored)
+          if (!known.contains(row.feedUrl)) row.feedUrl,
+      ];
       await _db.delete(_db.libraryOrder).go();
       await _db.batch(
         (batch) => batch.insertAll(_db.libraryOrder, [
-          for (final (i, url) in urls.indexed)
+          for (final (i, url) in all.indexed)
             LibraryOrderCompanion.insert(feedUrl: url, position: i),
         ]),
       );

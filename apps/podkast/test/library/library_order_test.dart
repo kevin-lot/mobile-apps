@@ -109,6 +109,26 @@ void main() {
     },
   );
 
+  test(
+    'a move just after a subscribe keeps the new place, at the end',
+    () async {
+      for (final podcast in [_alpha, _beta]) {
+        await subscriptions.subscribe(podcast);
+      }
+      await pumpEventQueue();
+
+      // The store has not read the place of Gamma yet.
+      await subscriptions.subscribe(_gamma);
+      await order.move([_alpha, _beta], 1, 0);
+
+      expect(await sorted([_alpha, _beta, _gamma]), [_beta, _alpha, _gamma]);
+      final next = LibraryOrderStore(db);
+      await next.load();
+      addTearDown(next.dispose);
+      expect(next.positions[_gamma.feedUrl.toString()], 2);
+    },
+  );
+
   test('a new show of the folder goes at the end', () async {
     await subscriptions.subscribe(_gamma);
     final folderShow = Podcast(
