@@ -6,9 +6,11 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/layout.dart';
+import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/spinning_refresh.dart';
 import 'package:shared_ui/text_link.dart';
 
+import '../../data/rss_feed.dart' show PodcastFeed;
 import '../../models/episode.dart';
 import '../../models/podcast.dart';
 import '../../models/podcast_episode.dart';
@@ -25,7 +27,6 @@ import 'episode_tile.dart';
 import 'feed_sources.dart';
 import 'podcast_header.dart';
 import 'podcast_stats.dart';
-import 'save_to_device.dart';
 import 'scroll_to_row.dart';
 import 'selection_bar.dart';
 
@@ -144,6 +145,21 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
     // The colours of the podcast's tile.
     final look = widget.podcast.artworkUrl == null ? podcast : widget.podcast;
     final local = podcast.feedUrl.isScheme('file');
+    // The files of its folder that are no episode of the feed: renamed, or
+    // gone from it. They keep the show of the folder.
+    final folder = ref.watch(localFolderProvider);
+    final others = switch (folder.linkedFolders[podcast.feedUrl]) {
+      final linked? when !local && !widget.readOnly && feed != null => [
+        for (final PodcastFeed(podcast: show) in folder.shows ?? const [])
+          if (show.feedUrl == linked)
+            for (final file
+                in ref
+                    .read(localLibraryProvider)
+                    .otherFiles(podcast.feedUrl, all))
+              PodcastEpisode(show, file),
+      ],
+      _ => const <PodcastEpisode>[],
+    };
 
     Widget episodes() {
       Widget fill(Widget child) => SliverFillRemaining(
@@ -247,15 +263,7 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
                     physics: const AlwaysScrollableScrollPhysics(),
                     slivers: [
                       SliverToBoxAdapter(
-                        child: PodcastHeader(
-                          // A copy to keep, for online podcasts. A read-only
-                          // page downloads nothing.
-                          onSave: all.isNotEmpty && !local && !widget.readOnly
-                              ? () => saveToDevice(context, ref, podcast, all)
-                              : null,
-                          podcast: podcast,
-                          saveEnabled: selection == null,
-                        ),
+                        child: PodcastHeader(podcast: podcast),
                       ),
                       // Online podcasts only: a local folder is on the phone.
                       if (feed != null && !local)
@@ -280,6 +288,17 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
                       if (widget.readOnly)
                         const SliverToBoxAdapter(child: _ReadOnlyHint()),
                       episodes(),
+                      if (others.isNotEmpty) ...[
+                        const SliverToBoxAdapter(
+                          child: SectionHeading('Other files on the phone'),
+                        ),
+                        SliverList.separated(
+                          itemBuilder: (_, i) =>
+                              EpisodeTile(item: others[i], readOnly: false),
+                          itemCount: others.length,
+                          separatorBuilder: (_, _) => const ListDivider(),
+                        ),
+                      ],
                     ],
                   ),
                 ),

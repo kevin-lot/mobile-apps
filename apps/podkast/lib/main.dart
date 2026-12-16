@@ -10,6 +10,7 @@ import 'src/cast/cast_sync.dart';
 import 'src/cast/google_caster.dart';
 import 'src/data/cached_directory.dart';
 import 'src/data/chapters_file.dart';
+import 'src/data/http_client.dart';
 import 'src/data/itunes_search_client.dart';
 import 'src/data/merged_directory.dart';
 import 'src/data/podcast_index_client.dart';
@@ -24,7 +25,6 @@ import 'src/library/downloads.dart';
 import 'src/library/feed_refresher.dart';
 import 'src/library/feed_repository.dart';
 import 'src/library/library_order.dart';
-import 'src/library/podcast_archive.dart';
 import 'src/library/podcast_index_key.dart';
 import 'src/library/settings.dart';
 import 'src/library/subscriptions.dart';
@@ -33,6 +33,7 @@ import 'src/local/folder_access.dart';
 import 'src/local/id3_chapters.dart';
 import 'src/local/local_library.dart';
 import 'src/local/local_scanner.dart';
+import 'src/local/podcast_folders.dart';
 import 'src/models/podcast_episode.dart';
 import 'src/playback/audio_handler.dart';
 import 'src/playback/listening_history.dart';
@@ -51,24 +52,18 @@ Future<void> main() async {
   final support = await getApplicationSupportDirectory();
   final settings = SharedPreferencesSettings();
   // The restore chosen in the settings, before anything reads the data.
-  final restored = await applyPendingRestore(support.path, settings);
+  await applyPendingRestore(support.path, settings);
   final db = AppDatabase.open();
 
   final history = ListeningHistory(DatabaseProgressStore(db));
   final subscriptions = SubscriptionStore(db);
   final libraryOrder = LibraryOrderStore(db);
-  final downloads = DownloadManager(
-    db: db,
-    directory: '${support.path}/downloads',
-    keepAlive: const AndroidDownloadKeepAlive(),
-  );
   // The user's own Podcast Index key, entered in the settings.
   final podcastIndexKey = PodcastIndexKeyStore(const DeviceSecretStorage());
   final seeds = CoverSeeds.load(db);
   // Future.wait, not a record's wait: the error comes as it is, not in
   // a ParallelWaitError.
   await Future.wait([
-    downloads.load(),
     history.load(),
     libraryOrder.load(),
     podcastIndexKey.load(),
@@ -77,13 +72,11 @@ Future<void> main() async {
   ]);
   final coverSeeds = await seeds;
   final artworks = Artworks(seeds: coverSeeds);
-  // The backup has no audio files: the newer ones have no row any more.
-  if (restored) await downloads.deleteUnlisted();
-
   final sounds = PodcastSoundStore(settings);
   await sounds.load();
   final cache = await getApplicationCacheDirectory();
-  // The archive saves covers here, and the scan reads them.
+  // Downloads save covers here when the folder refuses them; the scan reads
+  // them.
   final covers = '${support.path}/covers';
   const folder = AndroidFolderAccess();
   late final PodkastAudioHandler playback;
@@ -100,12 +93,27 @@ Future<void> main() async {
       savedCoversPath: covers,
     ),
   );
+  final downloads = DownloadManager(
+    db: db,
+    folders: PodcastFolders(
+      coversDirectory: covers,
+      folder: folder,
+      httpClient: newHttpClient(),
+      library: library,
+      tempDirectory: '${cache.path}/downloads',
+    ),
+    keepAlive: const AndroidDownloadKeepAlive(),
+    library: library,
+    tempDirectory: '${cache.path}/downloads',
+  );
+  await downloads.load();
   // Before the playback: a headset can start it at once.
   await library.loadFolder();
-  // Downloaded episodes play from their file, so they work offline.
-  Uri audioUriFor(PodcastEpisode item) =>
-      downloads.localFileFor(item) ??
-      library.playableUrl(item.episode.audioUrl);
+  // Downloaded episodes play from their file in the folder, so they work
+  // offline.
+  Uri audioUriFor(PodcastEpisode item) => library.playableUrl(
+    downloads.localFileFor(item) ?? item.episode.audioUrl,
+  );
   playback = await initPlayback(
     artworkFile: artworks.fileOf,
     audioUriFor: audioUriFor,
@@ -116,9 +124,9 @@ Future<void> main() async {
     sounds: sounds,
   );
 
-  // Shows the stored shows, then scans in the background, and again on
-  // every return to the app.
-  unawaited(library.init());
+  // Scans now and at each return; then the cut downloads start again: a file
+  // there wins.
+  unawaited(library.init().then((_) => downloads.resume()));
   library.rescanOnResume();
 
   // Google Cast: Android only (no Cast button elsewhere).
@@ -159,14 +167,6 @@ Future<void> main() async {
         downloadsProvider.overrideWithValue(downloads),
         backupsProvider.overrideWithValue(
           Backups(db: db, settings: settings, supportFolder: support.path),
-        ),
-        archiveProvider.overrideWithValue(
-          PodcastArchive(
-            coversDirectory: covers,
-            downloads: downloads,
-            folder: folder,
-            tempDirectory: '${cache.path}/archive',
-          ),
         ),
         feedsProvider.overrideWithValue(feeds),
         libraryOrderProvider.overrideWithValue(libraryOrder),

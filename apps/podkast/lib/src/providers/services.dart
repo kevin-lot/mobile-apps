@@ -16,7 +16,6 @@ import '../library/cover_seeds.dart';
 import '../library/downloads.dart';
 import '../library/feed_repository.dart';
 import '../library/library_order.dart';
-import '../library/podcast_archive.dart';
 import '../library/podcast_index_key.dart';
 import '../library/settings.dart';
 import '../library/storage_space.dart';
@@ -49,10 +48,6 @@ typedef TextFilePicker = Future<String?> Function();
 @Riverpod(keepAlive: true)
 AppExit appExit(Ref ref) =>
     () async => exit(0);
-
-/// Saves whole podcasts into the device folder.
-@Riverpod(keepAlive: true)
-PodcastArchive archive(Ref ref) => _notOverridden('archive');
 
 /// The copies of the artworks. `main` gives the ones that the refreshes check.
 @Riverpod(keepAlive: true)

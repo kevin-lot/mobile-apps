@@ -33,9 +33,35 @@ List<Podcast> libraryPodcasts(
   Map<String, int> positions,
 ) => inLibraryOrder(_inLibrary(subscribed, folder), positions);
 
+/// The subscriptions with files in the folder: their linked folder has a show.
+Set<Uri> onPhone(List<Podcast> subscribed, LocalFolderState folder) {
+  final shows = {
+    if (_canRead(folder))
+      for (final PodcastFeed(:podcast) in folder.shows ?? const [])
+        podcast.feedUrl,
+  };
+  return {
+    for (final podcast in subscribed)
+      if (folder.linkedFolders[podcast.feedUrl] case final linked?
+          when shows.contains(linked))
+        podcast.feedUrl,
+  };
+}
+
+bool _canRead(LocalFolderState folder) =>
+    folder.access == LocalAccess.granted && !folder.folderMissing;
+
+/// The subscriptions, and the folder's shows but those linked to one of
+/// them: a podcast and its folder are one tile.
 List<Podcast> _inLibrary(List<Podcast> subscribed, LocalFolderState folder) {
-  final local = folder.access == LocalAccess.granted && !folder.folderMissing
-      ? [for (final PodcastFeed(:podcast) in folder.shows ?? const []) podcast]
+  final linked = {
+    for (final podcast in subscribed) ?folder.linkedFolders[podcast.feedUrl],
+  };
+  final local = _canRead(folder)
+      ? [
+          for (final PodcastFeed(:podcast) in folder.shows ?? const [])
+            if (!linked.contains(podcast.feedUrl)) podcast,
+        ]
       : const <Podcast>[];
   return [...subscribed, ...local];
 }
@@ -54,11 +80,13 @@ class LibraryScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final folder = ref.watch(localFolderProvider);
+    final subscribed = ref.watch(subscribedPodcastsProvider);
     final podcasts = libraryPodcasts(
-      ref.watch(subscribedPodcastsProvider),
+      subscribed,
       folder,
       ref.watch(libraryPositionsProvider),
     );
+    final linked = onPhone(subscribed, folder);
 
     final Widget content = podcasts.isEmpty
         ? LayoutBuilder(
@@ -80,6 +108,7 @@ class LibraryScreen extends ConsumerWidget {
             tiles: [
               for (final podcast in podcasts)
                 PodcastTileData(
+                  onPhone: linked.contains(podcast.feedUrl),
                   onTap: () => _open(context, podcast),
                   podcast: podcast,
                 ),

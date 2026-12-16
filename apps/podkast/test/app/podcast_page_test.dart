@@ -11,7 +11,6 @@ import 'package:podkast/src/playback/listening_history.dart';
 import 'package:podkast/src/ratings/apple_ratings.dart';
 import 'package:podkast/src/ui/formatting.dart';
 import 'package:podkast/src/ui/podcast/episode_tile.dart' show playedOpacity;
-import 'package:podkast/src/ui/podcast/save_to_device.dart';
 import 'package:podkast/src/ui/progress_play_button.dart';
 
 import '../support/app_harness.dart';
@@ -228,8 +227,6 @@ void main() {
       expect(find.text(hint), findsOneWidget);
       expect(find.byTooltip('Play'), findsNothing);
       expect(find.byTooltip('More'), findsNothing);
-      // Not even an empty one, which could take a row.
-      expect(find.byType(SaveButton), findsNothing);
       // Nothing gets played here: no button of played that stays off.
       expect(find.text('Hide played'), findsNothing);
       await tester.tap(find.text('Null safety deep dive'));
@@ -253,7 +250,8 @@ void main() {
       expect(find.text(hint), findsNothing);
       expect(find.byTooltip('Play'), findsNWidgets(2));
       expect(find.byTooltip('More'), findsNWidgets(2));
-      expect(find.byTooltip('Save to phone'), findsOneWidget);
+      // A whole podcast is no download: the selection downloads many.
+      expect(find.byTooltip('Save to phone'), findsNothing);
       expect(find.text('Hide played'), findsOneWidget);
 
       // Unsubscribing from this page keeps the actions here.

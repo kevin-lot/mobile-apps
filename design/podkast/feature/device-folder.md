@@ -84,7 +84,7 @@ podcasts, in the same screens as the online podcasts. `LocalLibrary` and
   [MP3 duration](mp3-duration.md).
 - The cover of a show is the first of these: an image of its folder (`cover`,
   `folder`, `artwork` or `front`), the cover that a
-  [save](save-to-device.md) kept in the app, the cover in the tags. Then the
+  [download](downloads-in-folder.md) kept in the app, the cover in the tags. Then the
   rules are the same as online: see [Artworks](artworks.md).
 
 ## Examples

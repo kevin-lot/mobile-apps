@@ -16,15 +16,15 @@ import 'package:podkast/src/library/backup.dart';
 import 'package:podkast/src/library/downloads.dart';
 import 'package:podkast/src/library/feed_repository.dart';
 import 'package:podkast/src/library/library_order.dart';
-import 'package:podkast/src/library/podcast_archive.dart';
 import 'package:podkast/src/library/podcast_index_key.dart';
-import 'package:podkast/src/library/polite_fetcher.dart';
 import 'package:podkast/src/library/settings.dart';
 import 'package:podkast/src/library/storage_space.dart';
 import 'package:podkast/src/library/subscriptions.dart';
 import 'package:podkast/src/library/trending_store.dart';
 import 'package:podkast/src/local/id3_chapters.dart';
 import 'package:podkast/src/local/local_library.dart';
+import 'package:podkast/src/local/local_scanner.dart';
+import 'package:podkast/src/local/podcast_folders.dart';
 import 'package:podkast/src/playback/listening_history.dart';
 import 'package:podkast/src/playback/player_chapters.dart';
 import 'package:podkast/src/providers/provider_scope.dart';
@@ -106,6 +106,7 @@ Future<TestApp> pumpApp(
   TextFilePicker? pickTextFile,
   PodcastIndexKeyStore? podcastIndexKey,
   AppleRatingSource? ratingSource,
+  bool realFolder = false,
   Future<void> Function(ListeningHistory history)? seedProgress,
   StorageSpace? storage,
 }) async {
@@ -125,38 +126,53 @@ Future<TestApp> pumpApp(
   await seedProgress?.call(progress);
   final playback = FakePlayback(history: progress);
   final access = folderAccess ?? FakeFolderAccess();
+  final downloadDir = Directory.systemTemp.createTempSync('podkast_app_');
+  addTearDown(() => downloadDir.deleteSync(recursive: true));
+  // With [realFolder]: an empty podcasts folder on the disk, and its scan.
+  final root = Directory('${downloadDir.path}/Podcasts');
+  if (realFolder) root.createSync();
+  LocalLibrary realLibrary(AppDatabase db) => fakeLibrary(
+    db: db,
+    folder: MemoryFolderPreference(root.path),
+    folderAccess: access,
+    scanner: LocalScanner(
+      artworkCachePath: '${downloadDir.path}/art',
+      folder: access,
+    ),
+  );
   final localLibrary =
-      (library ?? (db) => fakeLibrary(db: db, folderAccess: access))(db);
-  await localLibrary.init();
+      (library ??
+      (realFolder
+          ? realLibrary
+          : (db) => fakeLibrary(db: db, folderAccess: access)))(db);
+  // A real scan needs real time.
+  await tester.runAsync(localLibrary.init);
   final subscriptions = SubscriptionStore(db);
   final libraryOrder = LibraryOrderStore(db);
   await libraryOrder.load();
   addTearDown(libraryOrder.dispose);
-  final downloadDir = Directory.systemTemp.createTempSync('podkast_app_');
-  addTearDown(() => downloadDir.deleteSync(recursive: true));
+  // No real network in tests: every download fails unless overridden.
+  http.Client client() =>
+      downloadClient ?? MockClient((_) async => http.Response('', 404));
   final downloads = DownloadManager(
     db: db,
-    directory: downloadDir.path,
-    // No real network in tests: every download fails unless overridden.
-    httpClient:
-        downloadClient ?? MockClient((_) async => http.Response('', 404)),
-  );
-  final archive = PodcastArchive(
-    coversDirectory: '${downloadDir.path}/covers',
-    downloads: downloads,
-    folder: access,
-    fetcher: PoliteFetcher(
-      httpClient:
-          downloadClient ?? MockClient((_) async => http.Response('', 404)),
-      pause: Duration.zero,
-      retryDelays: const [],
+    folders: PodcastFolders(
+      coversDirectory: '${downloadDir.path}/covers',
+      folder: access,
+      httpClient: client(),
+      library: localLibrary,
+      tempDirectory: '${downloadDir.path}/temp',
     ),
-    tempDirectory: '${downloadDir.path}/archive',
+    httpClient: client(),
+    library: localLibrary,
+    tempDirectory: '${downloadDir.path}/temp',
   );
+  await downloads.load();
   final speaker = caster ?? NoCaster();
   final chapters = PlayerChapters(
-    audioUriFor: (item) =>
-        downloads.localFileFor(item) ?? item.episode.audioUrl,
+    audioUriFor: (item) => localLibrary.playableUrl(
+      downloads.localFileFor(item) ?? item.episode.audioUrl,
+    ),
     db: db,
     fetcher: chaptersFetcher ?? FakeChaptersFetcher(),
     readFile: (audio) => deviceChapters(audio, folder: access),
@@ -176,7 +192,6 @@ Future<TestApp> pumpApp(
         ),
         subscriptionsProvider.overrideWithValue(subscriptions),
         downloadsProvider.overrideWithValue(downloads),
-        archiveProvider.overrideWithValue(archive),
         feedsProvider.overrideWithValue(
           FeedRepository(db: db, fetcher: feedFetcher ?? FakeFeedFetcher()),
         ),
@@ -217,11 +232,12 @@ Future<TestApp> pumpApp(
   );
   await tester.pumpAndSettle();
   return TestApp(
-    archive: archive,
     db: db,
     downloads: downloads,
+    library: localLibrary,
     libraryOrder: libraryOrder,
     playback: playback,
+    root: root.path,
     settings: settings,
     subscriptions: subscriptions,
     supportFolder: supportFolder,
@@ -246,21 +262,26 @@ Future<void> waitForSearch(WidgetTester tester) async {
 /// The app under test: its player (a fake) and the stores tests inspect.
 class TestApp {
   const TestApp({
-    required this.archive,
     required this.db,
     required this.downloads,
+    required this.library,
     required this.libraryOrder,
     required this.playback,
+    required this.root,
     required this.settings,
     required this.subscriptions,
     required this.supportFolder,
   });
 
-  final PodcastArchive archive;
   final AppDatabase db;
   final DownloadManager downloads;
+  final LocalLibrary library;
   final LibraryOrderStore libraryOrder;
   final FakePlayback playback;
+
+  /// The podcasts folder of `realFolder`.
+  final String root;
+
   final MemorySettings settings;
   final SubscriptionStore subscriptions;
 

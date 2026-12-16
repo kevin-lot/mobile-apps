@@ -1,17 +1,24 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:podkast/src/db/database.dart';
+import 'package:podkast/src/library/download_keep_alive.dart';
 import 'package:podkast/src/library/downloads.dart';
+import 'package:podkast/src/local/local_library.dart';
+import 'package:podkast/src/local/local_scanner.dart';
+import 'package:podkast/src/local/podcast_folders.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 
+import '../support/fake_folder.dart';
+import '../support/fake_local.dart';
 import '../support/fake_storage.dart';
 
 final _bytes = List.generate(3000, (i) => i % 256);
@@ -22,7 +29,10 @@ final _episode = Episode(
   title: 'Episode 1',
 );
 
+final _item = PodcastEpisode(_show, _episode);
+
 final _show = Podcast(
+  artworkUrl: Uri.parse('https://example.com/art.png'),
   feedUrl: Uri.parse('https://example.com/feed.xml'),
   title: 'Show',
 );
@@ -31,19 +41,43 @@ void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   late AppDatabase db;
   late Directory dir;
+  late String root;
+  late FakeFolderAccess access;
+  late LocalLibrary library;
+  late List<Uri> fetched;
 
-  setUp(() {
+  setUp(() async {
     db = AppDatabase(NativeDatabase.memory());
     dir = Directory.systemTemp.createTempSync('podkast_dl_');
+    root = '${dir.path}/Podcasts';
+    Directory(root).createSync();
+    access = FakeFolderAccess();
+    fetched = [];
+    library = fakeLibrary(
+      db: db,
+      folder: MemoryFolderPreference(root),
+      folderAccess: access,
+      scanner: LocalScanner(
+        artworkCachePath: '${dir.path}/art',
+        folder: access,
+      ),
+    );
+    await library.init();
   });
   tearDown(() async {
+    library.dispose();
     await db.close();
     dir.deleteSync(recursive: true);
   });
 
+  /// Serves [_bytes] for audio, and a small image for the cover.
   http.Client server({Completer<void>? gate, int status = 200}) =>
       MockClient.streaming((request, _) async {
+        fetched.add(request.url);
         expect(request.headers['User-Agent'], startsWith('Podkast/'));
+        if (request.url.path.endsWith('.png')) {
+          return http.StreamedResponse(Stream.value([1, 2, 3]), 200);
+        }
         Stream<List<int>> body() async* {
           yield _bytes.sublist(0, 1000);
           if (gate != null) await gate.future;
@@ -57,14 +91,36 @@ void main() {
         );
       });
 
-  DownloadManager manager(http.Client client) =>
-      DownloadManager(db: db, directory: dir.path, httpClient: client);
+  DownloadManager manager(http.Client client, {DownloadKeepAlive? keepAlive}) {
+    final downloads = DownloadManager(
+      db: db,
+      folders: PodcastFolders(
+        coversDirectory: '${dir.path}/covers',
+        folder: access,
+        httpClient: client,
+        library: library,
+        tempDirectory: '${dir.path}/temp',
+      ),
+      httpClient: client,
+      keepAlive: keepAlive,
+      library: library,
+      tempDirectory: '${dir.path}/temp',
+    );
+    addTearDown(downloads.dispose);
+    return downloads;
+  }
+
+  List<String> filesIn(String folder) => [
+    if (Directory(folder).existsSync())
+      for (final entity in Directory(folder).listSync())
+        entity.path.split('/').last,
+  ]..sort();
 
   test('transfers 3 at a time, the others wait their turn', () async {
     final gate = Completer<void>();
     var requests = 0;
     final client = MockClient.streaming((request, _) async {
-      requests++;
+      if (!request.url.path.endsWith('.png')) requests++;
       Stream<List<int>> body() async* {
         await gate.future;
         yield _bytes;
@@ -73,14 +129,7 @@ void main() {
       return http.StreamedResponse(body(), 200, contentLength: _bytes.length);
     });
     final downloads = manager(client);
-    final episodes = [
-      for (var i = 0; i < 4; i++)
-        Episode(
-          audioUrl: Uri.parse('https://cdn.example.com/$i.mp3'),
-          guid: 'ep-$i',
-          title: 'Episode $i',
-        ),
-    ];
+    final episodes = [for (var i = 0; i < 4; i++) _numbered(i)];
 
     final all = Future.wait([
       for (final e in episodes) downloads.download(PodcastEpisode(_show, e)),
@@ -95,6 +144,7 @@ void main() {
     gate.complete();
     await all;
     expect(requests, 4);
+    expect(downloads.all, hasLength(4));
     expect(downloads.all.every((d) => d.isDone), isTrue);
   });
 
@@ -102,102 +152,170 @@ void main() {
       'then releases it', () async {
     final gate = Completer<void>();
     final keepAlive = RecordingKeepAlive();
-    final downloads = DownloadManager(
-      db: db,
-      directory: dir.path,
-      httpClient: server(gate: gate),
-      keepAlive: keepAlive,
-    );
-    final failing = DownloadManager(
-      db: db,
-      directory: dir.path,
-      httpClient: server(status: 404),
-      keepAlive: keepAlive,
-    );
-    final second = Episode(
-      audioUrl: Uri.parse('https://cdn.example.com/2.mp3'),
-      guid: 'ep-2',
-      title: 'Episode 2',
-    );
+    final downloads = manager(server(gate: gate), keepAlive: keepAlive);
 
-    final first = downloads.download(PodcastEpisode(_show, _episode));
-    final other = downloads.download(PodcastEpisode(_show, second));
+    final first = downloads.download(_item);
+    final other = downloads.download(PodcastEpisode(_show, _numbered(2)));
     await pumpEventQueue();
     expect(keepAlive.calls, ['hold 1', 'hold 2']);
 
     gate.complete();
     await Future.wait([first, other]);
-    expect(keepAlive.calls, ['hold 1', 'hold 2', 'hold 1', 'release']);
-
-    // A failed download releases it too.
-    keepAlive.calls.clear();
-    await failing.download(
-      PodcastEpisode(
-        _show,
-        Episode(
-          audioUrl: Uri.parse('https://cdn.example.com/3.mp3'),
-          guid: 'ep-3',
-          title: 'Episode 3',
-        ),
-      ),
-    );
-    expect(keepAlive.calls, ['hold 1', 'release']);
+    expect(keepAlive.calls.sublist(2), ['hold 1', 'release']);
   });
 
-  test('a save\'s episodes add to the downloads in the service', () async {
-    final gate = Completer<void>();
-    final keepAlive = RecordingKeepAlive();
-    final downloads = DownloadManager(
-      db: db,
-      directory: dir.path,
-      httpClient: server(gate: gate),
-      keepAlive: keepAlive,
-    );
-
-    downloads.keepAliveFor('save', 5);
-    final running = downloads.download(PodcastEpisode(_show, _episode));
-    await pumpEventQueue();
-    downloads.keepAliveFor('save', 0);
-    gate.complete();
-    await running;
-
-    expect(keepAlive.calls, ['hold 5', 'hold 6', 'hold 1', 'release']);
-  });
-
-  test('downloads to a file and reports it as playable offline', () async {
+  test('a download goes into the folder of its podcast, with its link and '
+      'its cover; no row stays', () async {
     final downloads = manager(server());
-    expect(downloads.localFileFor(PodcastEpisode(_show, _episode)), isNull);
+    expect(downloads.localFileFor(_item), isNull);
 
-    await downloads.download(PodcastEpisode(_show, _episode));
+    await downloads.download(_item);
 
-    final info = downloads.infoFor(PodcastEpisode(_show, _episode))!;
+    expect(filesIn('$root/Show'), [
+      '.podkast.json',
+      'Episode 1.mp3',
+      'cover.png',
+    ]);
+    expect(File('$root/Show/Episode 1.mp3').readAsBytesSync(), _bytes);
+    expect(jsonDecode(File('$root/Show/.podkast.json').readAsStringSync()), {
+      'feedUrl': 'https://example.com/feed.xml',
+      'title': 'Show',
+    });
+    expect(await db.select(db.downloads).get(), isEmpty);
+    // The cache of the app keeps nothing.
+    expect(filesIn('${dir.path}/temp'), isEmpty);
+
+    final info = downloads.infoFor(_item)!;
     expect(info.isDone, isTrue);
     expect(info.progress, 1);
-    final file = File.fromUri(
-      downloads.localFileFor(PodcastEpisode(_show, _episode))!,
-    );
-    expect(file.readAsBytesSync(), _bytes);
-    // Extension kept (lower-cased), no leftover partial file.
-    expect(file.path, endsWith('.mp3'));
-    expect(dir.listSync().whereType<File>(), hasLength(1));
+    expect(downloads.localFileFor(_item), Uri.file('$root/Show/Episode 1.mp3'));
+    expect(downloads.all.single.filePath, '$root/Show/Episode 1.mp3');
+    expect(downloads.totalBytesOnDisk, _bytes.length);
+    // The podcast and its folder: one podcast.
+    expect(library.folderOf(_show.feedUrl), Uri.directory('$root/Show'));
+  });
 
-    // Survives a restart.
-    final restarted = manager(server());
-    await restarted.load();
-    expect(
-      restarted.localFileFor(PodcastEpisode(_show, _episode)),
-      Uri.file(file.path),
-    );
+  test('a second download goes into the same folder; a third does nothing '
+      'when the file is there', () async {
+    final downloads = manager(server());
+    await Future.wait([
+      downloads.download(_item),
+      downloads.download(PodcastEpisode(_show, _numbered(2))),
+    ]);
+    fetched.clear();
+    await downloads.download(_item);
+
+    expect(fetched, isEmpty);
+    expect(Directory(root).listSync().map((e) => e.path), ['$root/Show']);
+    expect(filesIn('$root/Show'), contains('Episode 2.mp3'));
+  });
+
+  test('a folder with the title and no link to the feed stays as it is: the '
+      'download goes to "(2)"', () async {
+    Directory('$root/Show').createSync();
+    File('$root/Show/mine.mp3').writeAsBytesSync([1]);
+    final downloads = manager(server());
+
+    await downloads.download(_item);
+
+    expect(filesIn('$root/Show'), ['mine.mp3']);
+    expect(filesIn('$root/Show (2)'), contains('Episode 1.mp3'));
+  });
+
+  test(
+    'a renamed folder keeps its link: the next download goes there',
+    () async {
+      final downloads = manager(server());
+      await downloads.download(_item);
+      Directory('$root/Show').renameSync('$root/Mine');
+      await library.rescan();
+
+      await downloads.download(PodcastEpisode(_show, _numbered(2)));
+
+      expect(Directory('$root/Show').existsSync(), isFalse);
+      expect(filesIn('$root/Mine'), contains('Episode 2.mp3'));
+      expect(downloads.infoFor(_item)!.isDone, isTrue);
+    },
+  );
+
+  test(
+    'two folders with one feed: the first by path is the linked one',
+    () async {
+      final link = jsonEncode({'feedUrl': '${_show.feedUrl}', 'title': 'Show'});
+      for (final name in ['B', 'A']) {
+        Directory('$root/$name').createSync();
+        File('$root/$name/.podkast.json').writeAsStringSync(link);
+        File('$root/$name/x.mp3').writeAsBytesSync([1]);
+      }
+      await library.rescan();
+
+      expect(library.folderOf(_show.feedUrl), Uri.directory('$root/A'));
+      expect(library.feedOf(Uri.directory('$root/A')), _show.feedUrl);
+      expect(library.feedOf(Uri.directory('$root/B')), isNull);
+    },
+  );
+
+  test('a link that does not read is no link', () async {
+    Directory('$root/Show').createSync();
+    File('$root/Show/.podkast.json').writeAsStringSync('{not json');
+    File('$root/Show/x.mp3').writeAsBytesSync([1]);
+    await library.rescan();
+
+    expect(library.linkedFolders, isEmpty);
+  });
+
+  test('a file of the same name is replaced', () async {
+    Directory('$root/Show').createSync();
+    File('$root/Show/.podkast.json')
+        .writeAsStringSync(jsonEncode({'feedUrl': '${_show.feedUrl}'}));
+    File('$root/Show/Episode 1.mp3').writeAsBytesSync([9]);
+    final downloads = manager(server());
+
+    await downloads.download(_item);
+
+    expect(File('$root/Show/Episode 1.mp3').readAsBytesSync(), _bytes);
+  });
+
+  test('the old hidden copies of a killed download go', () async {
+    Directory('$root/Show').createSync();
+    File('$root/Show/.podkast.json')
+        .writeAsStringSync(jsonEncode({'feedUrl': '${_show.feedUrl}'}));
+    final old = File('$root/Show/.0123456789abcdef.part.mp3')
+      ..writeAsBytesSync([1])
+      ..setLastModifiedSync(DateTime.now().subtract(const Duration(hours: 1)));
+    final recent = File('$root/Show/.fedcba9876543210.part.mp3')
+      ..writeAsBytesSync([1]);
+    final downloads = manager(server());
+
+    await downloads.download(_item);
+
+    expect(old.existsSync(), isFalse);
+    // Another download may still write it.
+    expect(recent.existsSync(), isTrue);
   });
 
   test('marks HTTP errors as failed and allows a retry', () async {
-    final downloads = manager(server(status: 404));
-    await downloads.download(PodcastEpisode(_show, _episode));
-    expect(
-      downloads.infoFor(PodcastEpisode(_show, _episode))!.status,
-      DownloadStatus.failed,
-    );
-    expect(dir.listSync(), isEmpty);
+    final failing = manager(server(status: 404));
+    await failing.download(_item);
+    expect(failing.infoFor(_item)!.status, DownloadStatus.failed);
+    expect(filesIn(root), isEmpty);
+    expect(filesIn('${dir.path}/temp'), isEmpty);
+    expect(failing.all.single.status, DownloadStatus.failed);
+
+    final downloads = manager(server());
+    await downloads.load();
+    expect(downloads.infoFor(_item)!.status, DownloadStatus.failed);
+    await downloads.download(_item);
+    expect(downloads.infoFor(_item)!.isDone, isTrue);
+  });
+
+  test('without a folder, a download fails', () async {
+    await library.stopUsingFolder();
+    final downloads = manager(server());
+
+    await downloads.download(_item);
+
+    expect(downloads.infoFor(_item)!.status, DownloadStatus.failed);
   });
 
   test('a server that sends more than it said: failed, no file', () async {
@@ -206,159 +324,272 @@ void main() {
           http.StreamedResponse(Stream.value(_bytes), 200, contentLength: 10),
     );
     final downloads = manager(liar);
-    await downloads.download(PodcastEpisode(_show, _episode));
+    await downloads.download(_item);
 
-    expect(
-      downloads.infoFor(PodcastEpisode(_show, _episode))!.status,
-      DownloadStatus.failed,
-    );
-    expect(dir.listSync(), isEmpty);
+    expect(downloads.infoFor(_item)!.status, DownloadStatus.failed);
+    expect(filesIn(root), isEmpty);
   });
 
   test('cancel stops the transfer and removes everything', () async {
     final gate = Completer<void>();
     final downloads = manager(server(gate: gate));
 
-    final running = downloads.download(PodcastEpisode(_show, _episode));
+    final running = downloads.download(_item);
     await pumpEventQueue();
-    expect(
-      downloads.infoFor(PodcastEpisode(_show, _episode))!.isDownloading,
-      isTrue,
-    );
+    expect(downloads.infoFor(_item)!.isDownloading, isTrue);
 
-    await downloads.cancel(PodcastEpisode(_show, _episode));
+    await downloads.cancel(_item);
     gate.complete();
     await running;
 
-    expect(downloads.infoFor(PodcastEpisode(_show, _episode)), isNull);
-    expect(dir.listSync(), isEmpty);
+    expect(downloads.infoFor(_item), isNull);
+    expect(filesIn(root), isEmpty);
+    expect(filesIn('${dir.path}/temp'), isEmpty);
     expect(await db.select(db.downloads).get(), isEmpty);
   });
 
-  test('delete removes the file and the record', () async {
+  test('delete removes the file in the folder', () async {
     final downloads = manager(server());
-    await downloads.download(PodcastEpisode(_show, _episode));
+    await downloads.download(_item);
 
-    await downloads.delete(PodcastEpisode(_show, _episode));
+    await downloads.delete(_item);
 
-    expect(downloads.localFileFor(PodcastEpisode(_show, _episode)), isNull);
-    expect(dir.listSync(), isEmpty);
-    expect(await db.select(db.downloads).get(), isEmpty);
+    expect(downloads.infoFor(_item), isNull);
+    expect(downloads.localFileFor(_item), isNull);
+    expect(filesIn('$root/Show'), ['.podkast.json', 'cover.png']);
+    expect(downloads.all, isEmpty);
   });
 
-  test('on load: the service that a closed app held stops', () async {
-    final gate = Completer<void>();
-    final keepAlive = RecordingKeepAlive();
-    final first = DownloadManager(
-      db: db,
-      directory: dir.path,
-      httpClient: server(gate: gate),
-      keepAlive: keepAlive,
-    );
-    unawaited(first.download(PodcastEpisode(_show, _episode)));
-    await pumpEventQueue();
-    expect(keepAlive.calls, ['hold 1']);
+  test('delete removes a file put in the folder by hand', () async {
+    Directory('$root/Mine').createSync();
+    File('$root/Mine/a.mp3').writeAsBytesSync([1]);
+    File('$root/Mine/b.mp3').writeAsBytesSync([1]);
+    await library.rescan();
+    final downloads = manager(server());
+    final [first, ...] = downloads.all;
 
-    // The engine of the app goes, with `first`: a new one loads.
-    final next = DownloadManager(
-      db: db,
-      directory: dir.path,
-      httpClient: server(),
-      keepAlive: keepAlive,
-    );
-    await next.load();
-    expect(keepAlive.calls, ['hold 1', 'release']);
+    await downloads.deleteAll([first.item]);
+
+    expect(filesIn('$root/Mine'), hasLength(1));
+    expect(downloads.all, hasLength(1));
   });
 
   test(
-    'on load: interrupted downloads fail, vanished files are forgotten',
+    'cancelAllFor stops the downloads of a podcast; its files stay',
     () async {
       final gate = Completer<void>();
-      final first = manager(server(gate: gate));
-      unawaited(
-        first.download(PodcastEpisode(_show, _episode)),
-      ); // App "closes" mid-download.
+      final downloads = manager(server());
+      await downloads.download(_item);
+      final slow = manager(server(gate: gate));
+      final running = slow.download(PodcastEpisode(_show, _numbered(2)));
       await pumpEventQueue();
 
-      final afterCrash = manager(server());
-      await afterCrash.load();
-      expect(
-        afterCrash.infoFor(PodcastEpisode(_show, _episode))!.status,
-        DownloadStatus.failed,
-      );
+      await slow.cancelAllFor(_show.feedUrl);
+      gate.complete();
+      await running;
 
-      await afterCrash.download(
-        PodcastEpisode(_show, _episode),
-      ); // Retry works.
-      File.fromUri(afterCrash.localFileFor(PodcastEpisode(_show, _episode))!)
-          .deleteSync();
-      final again = manager(server());
-      await again.load();
-      expect(again.infoFor(PodcastEpisode(_show, _episode)), isNull);
-      // `first` stays stuck on the gate: a crashed app never resumes.
+      expect(filesIn('$root/Show'), contains('Episode 1.mp3'));
+      expect(filesIn('$root/Show'), isNot(contains('Episode 2.mp3')));
+      expect(await db.select(db.downloads).get(), isEmpty);
     },
   );
 
-  test('lists downloads by podcast and deletes them all at once', () async {
-    final other = Podcast(
-      feedUrl: Uri.parse('https://example.com/other.xml'),
-      title: 'Other',
-    );
-    Episode ep(String id) => Episode(
-      audioUrl: Uri.parse('https://cdn.example.com/$id.mp3'),
-      guid: id,
-      title: 'Episode $id',
-    );
-    var now = DateTime(2026, 11, 25, 9);
-    final downloads = DownloadManager(
-      clock: () => now = now.add(const Duration(minutes: 1)),
-      db: db,
-      directory: dir.path,
-      httpClient: server(),
-    );
-    await downloads.download(PodcastEpisode(_show, ep('a')));
-    await downloads.download(PodcastEpisode(_show, ep('b')));
-    await downloads.download(PodcastEpisode(other, ep('c')));
+  test('the files of the folder that are no episode of the feed', () async {
+    final downloads = manager(server());
+    await downloads.download(_item);
+    File('$root/Show/renamed.mp3').writeAsBytesSync([1]);
+    await library.rescan();
 
-    expect(downloads.all.map((d) => d.item.episode.guid), ['c', 'b', 'a']);
-    expect(downloads.forPodcast(_show.feedUrl), hasLength(2));
-    expect(downloads.totalBytesOnDisk, 3 * _bytes.length);
-
-    // Podcast and episode details survive a restart.
-    final restarted = manager(server());
-    await restarted.load();
-    expect(restarted.all.first.item.podcast.title, 'Other');
-    expect(restarted.all.first.item.episode.title, 'Episode c');
-
-    await downloads.deleteAllFor(_show.feedUrl);
-    expect(downloads.forPodcast(_show.feedUrl), isEmpty);
-    expect(downloads.all.single.item.episode.guid, 'c');
-    expect(dir.listSync().whereType<File>(), hasLength(1));
+    expect(
+      [
+        for (final file in library.otherFiles(_show.feedUrl, [_episode]))
+          file.title,
+      ],
+      ['renamed'],
+    );
   });
 
-  test('deleteUnlisted deletes the files with no row', () async {
-    final db = AppDatabase(NativeDatabase.memory());
-    addTearDown(db.close);
-    final dir = Directory.systemTemp.createTempSync('podkast_unlisted_');
-    addTearDown(() => dir.deleteSync(recursive: true));
-    final listed = File('${dir.path}/listed.mp3')..writeAsStringSync('a');
-    final part = File('${dir.path}/listed.mp3.part')..writeAsStringSync('a');
-    final unlisted = File('${dir.path}/unlisted.mp3')..writeAsStringSync('b');
+  test('on load, a download that the end of the app cut starts again from '
+      'zero after the scan', () async {
+    final gate = Completer<void>();
+    final killed = manager(server(gate: gate));
+    // It never ends: as an app that Android killed.
+    unawaited(killed.download(_item));
+    await pumpEventQueue();
+
+    final downloads = manager(server());
+    await downloads.load();
+    expect(downloads.infoFor(_item)!.isDownloading, isTrue);
+    expect(downloads.infoFor(_item)!.receivedBytes, 0);
+    fetched.clear();
+    await downloads.resume();
+
+    expect(fetched.first, _episode.audioUrl);
+    expect(downloads.infoFor(_item)!.isDone, isTrue);
+  });
+
+  test('on load, a cut download whose file is there: the file wins', () async {
+    final done = manager(server());
+    await done.download(_item);
     await db
         .into(db.downloads)
         .insert(
           DownloadsCompanion.insert(
-            createdAt: DateTime.utc(2026),
-            episodeKey: 'key',
-            filePath: listed.path,
-            status: DownloadStatus.done,
+            createdAt: DateTime(2026),
+            episodeKey: _item.key,
+            filePath: '${dir.path}/temp/x.part',
+            status: DownloadStatus.downloading,
           ),
         );
 
-    await DownloadManager(db: db, directory: dir.path).deleteUnlisted();
+    final downloads = manager(server());
+    await downloads.load();
+    fetched.clear();
+    await downloads.resume();
 
-    expect(listed.existsSync(), isTrue);
-    expect(part.existsSync(), isTrue);
-    expect(unlisted.existsSync(), isFalse);
+    expect(fetched, isEmpty);
+    expect(await db.select(db.downloads).get(), isEmpty);
+    expect(downloads.infoFor(_item)!.isDone, isTrue);
   });
+
+  test('on load: the rows of the old private downloads go', () async {
+    final downloads = manager(server(status: 404));
+    await downloads.download(_item);
+    await (db.update(db.downloads))
+        .write(const DownloadsCompanion(status: Value(DownloadStatus.done)));
+
+    await downloads.load();
+
+    expect(downloads.infoFor(_item), isNull);
+    expect(await db.select(db.downloads).get(), isEmpty);
+  });
+
+  test('on load: the service that a closed app held stops', () async {
+    final keepAlive = RecordingKeepAlive();
+    await manager(server(), keepAlive: keepAlive).load();
+    expect(keepAlive.calls, ['release']);
+  });
+  test('a download that ends during a full scan keeps its link and its '
+      'file', () async {
+    final gate = Completer<void>();
+    final scanner = _GatedScanner(
+      artworkCachePath: '${dir.path}/art',
+      folder: access,
+    );
+    library = fakeLibrary(
+      db: db,
+      folder: MemoryFolderPreference(root),
+      folderAccess: access,
+      scanner: scanner,
+    );
+    await library.init();
+    final downloads = manager(server());
+
+    // The scan lists the empty folder, then waits.
+    scanner.gate = gate.future;
+    final scan = library.rescan();
+    await pumpEventQueue();
+    final download = downloads.download(_item);
+    await pumpEventQueue(times: 50);
+    gate.complete();
+    await Future.wait([scan, download]);
+
+    expect(library.folderOf(_show.feedUrl), Uri.directory('$root/Show'));
+    expect(downloads.infoFor(_item)!.isDone, isTrue);
+  });
+
+  test('a delete goes on when one file is gone already', () async {
+    final downloads = manager(server());
+    final other = PodcastEpisode(_show, _numbered(2));
+    await downloads.download(_item);
+    await downloads.download(other);
+    File('$root/Show/Episode 1.mp3').deleteSync();
+
+    await downloads.deleteAll([_item, other]);
+
+    expect(filesIn('$root/Show'), ['.podkast.json', 'cover.png']);
+    expect(downloads.all, isEmpty);
+  });
+
+  test('a cancel during the copy into the folder leaves no file', () async {
+    final copying = Completer<void>();
+    final copied = Completer<void>();
+    access = _GatedFolderAccess(copying, copied.future);
+    library = fakeLibrary(
+      db: db,
+      folder: MemoryFolderPreference(root),
+      folderAccess: access,
+      scanner: LocalScanner(
+        artworkCachePath: '${dir.path}/art',
+        folder: access,
+      ),
+    );
+    await library.init();
+    final downloads = manager(server());
+
+    final running = downloads.download(_item);
+    await copying.future;
+    await downloads.cancel(_item);
+    copied.complete();
+    await running;
+
+    expect(filesIn('$root/Show'), isNot(contains('Episode 1.mp3')));
+    expect(downloads.all, isEmpty);
+  });
+
+  test('the linked folders stay the same map while the links do', () {
+    expect(identical(library.linkedFolders, library.linkedFolders), isTrue);
+  });
+}
+
+Episode _numbered(int i) => Episode(
+  audioUrl: Uri.parse('https://cdn.example.com/$i.mp3'),
+  guid: 'ep-$i',
+  title: 'Episode $i',
+);
+
+/// Waits for [copied] before it copies an episode, after it tells [copying].
+class _GatedFolderAccess extends FakeFolderAccess {
+  _GatedFolderAccess(this.copying, this.copied);
+
+  final Future<void> copied;
+  final Completer<void> copying;
+
+  @override
+  Future<void> save(
+    File source,
+    String path, {
+    required String part,
+    required String root,
+  }) async {
+    if (path.endsWith('.mp3')) {
+      if (!copying.isCompleted) copying.complete();
+      await copied;
+    }
+    return super.save(source, path, part: part, root: root);
+  }
+}
+
+/// A scanner whose full scan waits for [gate] after it listed the folder.
+class _GatedScanner extends LocalScanner {
+  _GatedScanner({required super.artworkCachePath, required super.folder});
+
+  Future<void>? gate;
+
+  @override
+  Future<List<ScannedShow>> scanAll(
+    String rootPath, {
+    KnownFiles known = const {},
+    Future<void> Function(Map<String, Uri> links)? onLinks,
+    Future<void> Function(ScannedShow show)? onPart,
+  }) async {
+    final shows = await super.scanAll(
+      rootPath,
+      known: known,
+      onLinks: onLinks,
+      onPart: onPart,
+    );
+    await gate;
+    return shows;
+  }
 }

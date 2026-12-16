@@ -60,9 +60,13 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
               child: Text(what),
             ),
           ],
-          content: const Text('This applies to every selected episode.'),
+          content: Text(
+            what == 'Delete'
+                ? 'Their files go from the phone.'
+                : 'This applies to every selected episode.',
+          ),
           icon: const Icon(Icons.checklist),
-          title: Text('$what $count episodes?'),
+          title: Text('$what ${_count(count)}?'),
         ),
         context: context,
       ) ??
@@ -74,8 +78,8 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final local = podcast.feedUrl.isScheme('file');
-    Future<void> run(String what, _Action action) =>
-        _run(context, ref, what, action);
+    Future<void> run(String what, _Action action, {bool ask = false}) =>
+        _run(context, ref, what, action, ask: ask);
     return AppBar(
       actions: [
         if (!local)
@@ -84,6 +88,12 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
             onPressed: () => run('Download', _download),
             tooltip: 'Download',
           ),
+        IconButton(
+          icon: const Icon(Icons.delete_outline),
+          // It deletes files: it always asks first.
+          onPressed: () => run('Delete', _delete, ask: true),
+          tooltip: 'Delete from phone',
+        ),
         IconButton(
           icon: const Icon(Icons.done_all),
           onPressed: () => run('Mark as played', _markPlayed),
@@ -102,6 +112,23 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
       ),
       title: Text('${selected.length} selected'),
     );
+  }
+
+  Future<String> _delete(
+    BuildContext context,
+    WidgetRef ref,
+    List<Episode> episodes,
+  ) async {
+    final downloads = ref.read(downloadsProvider);
+    final items = [
+      for (final episode in episodes)
+        if (PodcastEpisode(podcast, episode) case final item
+            when downloads.infoFor(item) != null)
+          item,
+    ];
+    if (items.isEmpty) return 'Nothing to delete';
+    await downloads.deleteAll(items);
+    return '${_count(items.length)} deleted';
   }
 
   Future<String> _download(
@@ -144,18 +171,19 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
   }
 
   /// Runs [action] ([what] it does, for the question), then ends selecting
-  /// and says what was done.
+  /// and says what was done. With [ask], it asks first for any count.
   Future<void> _run(
     BuildContext context,
     WidgetRef ref,
     String what,
-    _Action action,
-  ) async {
+    _Action action, {
+    required bool ask,
+  }) async {
     final episodes = [
       for (final e in inOrder)
         if (selected.contains(e)) e,
     ];
-    if (episodes.length > askAbove &&
+    if ((ask || episodes.length > askAbove) &&
         !await _confirm(context, what, episodes.length)) {
       return; // Declined: the selection stays, to change it.
     }

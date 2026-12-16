@@ -12,10 +12,11 @@ import '../../models/episode.dart';
 import '../../models/podcast.dart';
 import '../../models/podcast_episode.dart';
 import '../../providers/services.dart';
+import '../folder_choice.dart';
 import '../formatting.dart';
 
-/// Starts downloading [episodes], skipping files on the device and done ones.
-/// Asks first when space runs short; returns how many started.
+/// Starts downloading [episodes] that are not on the phone; asks for a folder,
+/// and when space runs short, first. Returns how many started.
 Future<int> downloadEpisodes(
   BuildContext context,
   WidgetRef ref,
@@ -24,19 +25,19 @@ Future<int> downloadEpisodes(
 ) async {
   final downloads = ref.read(downloadsProvider);
   bool isWanted(Episode episode) {
-    if (episode.audioUrl.isScheme('file')) return false;
     final info = downloads.infoFor(PodcastEpisode(podcast, episode));
-    return info == null || !(info.isDone || info.isDownloading);
+    return !episode.audioUrl.isScheme('file') &&
+        (info == null || !(info.isDone || info.isDownloading));
   }
 
   final wanted = episodes.where(isWanted).toList();
   if (wanted.isEmpty) return 0;
+  final root = await podcastsFolderOrPick(context, ref);
+  if (root == null) return 0;
 
   final plan = DownloadPlan(
     wanted,
-    freeBytes: await ref
-        .read(storageSpaceProvider)
-        .freeBytes(downloads.directory),
+    freeBytes: await ref.read(storageSpaceProvider).freeBytes(root),
   );
   if (plan.needsConfirmation) {
     if (!context.mounted) return 0;

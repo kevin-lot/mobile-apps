@@ -9,14 +9,20 @@ import '../library/artworks.dart';
 import '../library/freshness.dart';
 import '../library/stored_feeds.dart';
 import '../library/stored_source.dart';
+import '../models/episode.dart';
 import '../models/podcast.dart';
+import '../models/podcast_episode.dart';
 import '../playback/listening_history.dart';
 import 'folder_access.dart';
+import 'folder_names.dart';
 import 'folder_preference.dart';
 import 'local_scanner.dart';
 import 'local_show_store.dart';
 
 export 'folder_preference.dart';
+
+/// An audio file of the folder, as the episode of its show.
+typedef PhoneFile = ({PodcastEpisode item, DateTime modified, int sizeInBytes});
 
 /// Whether the app may read and write the folder that the user picked. [lost]:
 /// the access was taken back in the settings of Android.
@@ -50,6 +56,12 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   /// Single-show scans in flight, shared by concurrent callers.
   final _inFlight = <Uri, Future<void>>{};
 
+  /// What the scans read of each file, by path: its date and size.
+  KnownFiles _known = const {};
+
+  /// The feed that `.podkast.json` names, by folder URL: see [folderOf].
+  Map<String, Uri> _links = const {};
+
   @override
   final Artworks? artworks;
 
@@ -62,6 +74,10 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
 
   final DateTime Function() _clock;
   final AppDatabase _db;
+
+  /// The files of each show, by lower-case name: see [fileOf].
+  Map<Uri, Map<String, Episode>>? _filesByName;
+
   String? _folder;
   final FolderAccess _folderAccess;
   final FolderPreference _folderPreference;
@@ -71,6 +87,13 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   final ListeningHistory? _history;
 
   AppLifecycleListener? _lifecycle;
+
+  /// [linkedFolders], until [_links] changes.
+  Map<Uri, Uri>? _linked;
+
+  /// The links that downloads wrote during the full scan that runs: it listed
+  /// the folder before them.
+  Map<String, Uri>? _linksDuringScan;
 
   /// Told the audio files that disappeared from the folder (to drop them
   /// from the queue).
@@ -92,14 +115,52 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
 
   LocalAccess get access => _access;
 
+  /// Every audio file of the folder.
+  List<PhoneFile> get files => [
+    for (final PodcastFeed(:podcast, :episodes) in _shows ?? const [])
+      for (final episode in episodes)
+        (
+          item: PodcastEpisode(podcast, episode),
+          modified:
+              _known[episode.guid]?.modified ??
+              DateTime.fromMillisecondsSinceEpoch(0),
+          sizeInBytes:
+              _known[episode.guid]?.sizeInBytes ?? episode.sizeInBytes ?? 0,
+        ),
+  ];
+
   /// The folder that the user picked, if any; `null` until [init] has run.
   String? get folder => _folder;
 
   bool get folderMissing => _folderMissing;
   bool get isScanning => _scanning;
 
+  /// The folder of each feed that a folder names: the first by path.
+  Map<Uri, Uri> get linkedFolders => _linked ??= () {
+    final linked = <Uri, Uri>{};
+    for (final folder in _links.keys.toList()..sort()) {
+      linked.putIfAbsent(_links[folder]!, () => Uri.parse(folder));
+    }
+    return linked;
+  }();
+
   /// The stored shows, `null` before the first scan of the folder.
   List<PodcastFeed>? get shows => _shows;
+
+  /// Keeps that the folder at [path] names [feed]: a download just wrote its
+  /// `.podkast.json`.
+  Future<void> addLink(String path, Uri feed) async {
+    final url = Uri.directory(path).toString();
+    if (_links[url] == feed) return;
+    await _db
+        .into(_db.folderLinks)
+        .insertOnConflictUpdate(
+          FolderLinksCompanion.insert(feedUrl: '$feed', folderUrl: url),
+        );
+    _linksDuringScan?[url] = feed;
+    _setLinks({..._links, url: feed});
+    notifyListeners();
+  }
 
   /// Whether a save can write in the folder: asked now, because the last scan
   /// can be old.
@@ -121,10 +182,41 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     await rescanAfterChange();
   }
 
+  /// Deletes the audio files at [paths] in the folder, then scans their
+  /// shows once. A file that does not delete (gone already) stays out.
+  Future<void> deleteFiles(Iterable<String> paths) async {
+    final folder = _folder;
+    if (folder == null) throw LocalFolderMissing(paths.firstOrNull ?? '');
+    final shows = <String>{};
+    for (final path in paths) {
+      try {
+        await _folderAccess.delete(folder, path);
+      } on Exception catch (e) {
+        debugPrint('Not deleted: $path: $e');
+      }
+      shows.add(showPathOf(folder, path));
+    }
+    await scanChanged(shows);
+  }
+
   @override
   void dispose() {
     _lifecycle?.dispose();
     super.dispose();
+  }
+
+  /// The feed of [folder] when it is the folder linked to this feed.
+  Uri? feedOf(Uri folder) => switch (_links['$folder']) {
+    final feed? when linkedFolders[feed] == folder => feed,
+    _ => null,
+  };
+
+  /// The file of [item] in the folder linked to its feed, if any: the one that
+  /// has the name the app gives to this episode.
+  Episode? fileOf(PodcastEpisode item) {
+    final folder = linkedFolders[item.podcast.feedUrl];
+    if (folder == null) return null;
+    return _namesOf(folder)[episodeFileName(item.episode).toLowerCase()];
   }
 
   /// Takes the folder of the access that Android keeps, when the app has none:
@@ -137,6 +229,9 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     if (path == null || _folder != null || stops != _stops) return;
     await changeFolder(path);
   }
+
+  /// The folder that a download of [feed] uses: see [linkedFolders].
+  Uri? folderOf(Uri feed) => linkedFolders[feed];
 
   /// Loads the folder setting and, with the access, the stored shows, then
   /// scans the folder. Nothing to do before the user picks one.
@@ -159,6 +254,20 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
 
   @override
   DateTime now() => _clock();
+
+  /// The files of the folder linked to [feed] that are no episode of
+  /// [episodes]: renamed, or gone from the feed.
+  List<Episode> otherFiles(Uri feed, List<Episode> episodes) {
+    final folder = linkedFolders[feed];
+    if (folder == null) return const [];
+    final known = {
+      for (final episode in episodes) episodeFileName(episode).toLowerCase(),
+    };
+    return [
+      for (final MapEntry(key: name, value: file) in _namesOf(folder).entries)
+        if (!known.contains(name)) file,
+    ];
+  }
 
   /// The address that a player opens for the [audio] of an episode.
   Uri playableUrl(Uri audio) {
@@ -205,6 +314,16 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
         await rescanIfStale();
       },
     );
+  }
+
+  /// Scans the shows at [paths] that the app just changed, after the scans
+  /// that run: they listed the folder before the change.
+  Future<void> scanChanged(Iterable<String> paths) async {
+    for (final path in paths) {
+      final show = Uri.directory(path);
+      await _settled([?_rescanning, ?_inFlight[show]]);
+      await scanShow(show);
+    }
   }
 
   /// Scans one show's folder and stores it. With [force], reads all its files,
@@ -267,6 +386,7 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     _folderMissing = false;
     _scannedAt = null;
     _shows = null;
+    _filesByName = null;
     if (before != null) {
       final prefix = folderUrl(before);
       bool inFolder(String feed) => feed.startsWith(prefix);
@@ -274,10 +394,26 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
       await _onFilesGone?.call({
         for (final file in files.values) file.episode.audioUrl,
       });
-      await _db.transaction(() => _rows.delete(inFolder, keepInUse: true));
+      await _db.transaction(() async {
+        await _rows.delete(inFolder, keepInUse: true);
+        await _rows.deleteLinks(inFolder);
+      });
     }
+    _setLinks(const {});
     notifyListeners();
     await _folderPreference.save(path);
+  }
+
+  /// The files of the show at [folder], by lower-case name.
+  Map<String, Episode> _namesOf(Uri folder) {
+    final index = _filesByName ??= {
+      for (final PodcastFeed(:podcast, :episodes) in _shows ?? const [])
+        podcast.feedUrl: {
+          for (final episode in episodes)
+            episode.guid.split('/').last.toLowerCase(): episode,
+        },
+    };
+    return index[folder] ?? const {};
   }
 
   /// [shows] are fresh. Their images are files: checking them costs nothing.
@@ -311,9 +447,12 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     try {
       if (!await _checkAccess(folder)) throw LocalFolderMissing(folder);
       final known = await _rows.knownFiles(inFolder);
+      var links = const <String, Uri>{};
+      _linksDuringScan = {};
       final shows = await _scanner.scanAll(
         folder,
         known: known,
+        onLinks: (found) async => links = found,
         onPart: (show) => _storePart(folder, show),
       );
       if (folder != _folder) return;
@@ -321,6 +460,8 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
         for (final show in shows) {
           await _rows.store(show);
         }
+        await _rows.deleteLinks(inFolder);
+        await _rows.storeLinks({...links, ...?_linksDuringScan});
         final found = {for (final s in shows) s.podcast.feedUrl.toString()};
         await _rows.delete((feed) => inFolder(feed) && !found.contains(feed));
       });
@@ -335,8 +476,11 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
       // keep the rows and the history.
       if (folder != _folder) return;
       _shows = const [];
+      _filesByName = null;
       _scannedAt = null;
       _folderMissing = _access == LocalAccess.granted;
+    } finally {
+      _linksDuringScan = null;
     }
   }
 
@@ -379,6 +523,11 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     notifyListeners();
   }
 
+  void _setLinks(Map<String, Uri> links) {
+    _links = links;
+    _linked = null;
+  }
+
   /// Waits for the end of [scans]. Their callers have the errors.
   Future<void> _settled(List<Future<void>> scans) async {
     for (final scan in scans) {
@@ -388,8 +537,15 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
 
   /// Nothing when the user left [folder] during the read.
   Future<void> _showStored(String folder) async {
+    final prefix = folderUrl(folder);
     final shows = await _rows.storedShows(folder);
-    if (folder == _folder) _shows = shows;
+    final links = await _rows.links(folder);
+    final known = await _rows.knownFiles((feed) => feed.startsWith(prefix));
+    if (folder != _folder) return;
+    _shows = shows;
+    _setLinks(links);
+    _known = known;
+    _filesByName = null;
   }
 
   Future<void> _stop() async {

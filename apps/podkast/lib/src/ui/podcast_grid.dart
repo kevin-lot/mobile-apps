@@ -36,7 +36,15 @@ class PodcastGrid extends StatefulWidget {
 
 /// One podcast in a [PodcastGrid].
 class PodcastTileData {
-  const PodcastTileData({required this.onTap, required this.podcast});
+  const PodcastTileData({
+    required this.onTap,
+    required this.podcast,
+    this.onPhone = false,
+  });
+
+  /// It has files in the folder: a podcast of the folder, or one linked to
+  /// it. The tile has the folder mark.
+  final bool onPhone;
 
   final VoidCallback onTap;
   final Podcast podcast;
@@ -336,7 +344,7 @@ class _PodcastTile extends ConsumerWidget {
       listeningCountsProvider.select((all) => all.value?[podcast.feedUrl]),
     );
     final colors = podcastColors(context, ref, podcast);
-    final local = podcast.feedUrl.isScheme('file');
+    final local = data.onPhone || podcast.feedUrl.isScheme('file');
     final shown = Tooltip(
       key: tooltip,
       message: [

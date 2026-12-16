@@ -1,4 +1,4 @@
-/// An episode’s ⋮ menu: queue, played state, download.
+/// An episode’s ⋮ menu: queue, played state, download, delete.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,7 +20,7 @@ PopupMenuItem<_EpisodeAction> _item(
   child: ListTile(leading: Icon(icon), title: Text(label)),
 );
 
-/// Queue and download actions for one episode.
+/// Queue, download and delete actions for one episode.
 class EpisodeMenu extends ConsumerWidget {
   const EpisodeMenu({
     super.key,
@@ -64,6 +64,13 @@ class EpisodeMenu extends ConsumerWidget {
                   Icons.done_all,
                   'Mark as played',
                 ),
+          // A file of the folder has no download: it is on the phone.
+          if (!canDownload)
+            _item(
+              _EpisodeAction.delete,
+              Icons.delete_outline,
+              'Delete from phone',
+            ),
           if (canDownload)
             switch (download?.status) {
               null => _item(
@@ -84,7 +91,7 @@ class EpisodeMenu extends ConsumerWidget {
               DownloadStatus.done => _item(
                 _EpisodeAction.delete,
                 Icons.delete_outline,
-                'Remove download',
+                'Delete from phone',
               ),
             },
         ];

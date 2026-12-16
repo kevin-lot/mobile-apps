@@ -19,9 +19,6 @@ the screen is off. Without a foreground service, the downloads fail.
   before it went shows downloads that no longer run.
 - A new count of a running service only updates its notification: Android
   can refuse a new start from the background.
-- A [save of a podcast](save-to-device.md) holds the service too
-  (`DownloadManager.keepAliveFor`). The notification counts its episodes
-  left with the downloads.
 - [Notifications](../notifications.md) gives the channel of this
   notification, and the permission.
 

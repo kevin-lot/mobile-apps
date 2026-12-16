@@ -210,7 +210,8 @@ void main() {
 
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
-    expect(find.text('Nothing downloaded'), findsOneWidget);
+    // Storage counts the files of the folder too.
+    expect(find.textContaining('on this phone'), findsOneWidget);
     // The folder and the version are at the end of the list.
     await tester.scrollUntilVisible(find.text('Podkast Dev dev'), 200);
     // Not built by a `local:` build task: no version from a git tag.

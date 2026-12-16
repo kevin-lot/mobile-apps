@@ -15,14 +15,21 @@ class EpisodeRow extends StatelessWidget {
     required this.item,
     this.badge,
     this.detail,
+    this.onLongPress,
     this.onTap,
+    this.selected = false,
     this.trailing,
   });
 
   final Widget? badge;
   final String? detail;
   final PodcastEpisode item;
+  final VoidCallback? onLongPress;
   final VoidCallback? onTap;
+
+  /// In a selection: the row is lit.
+  final bool selected;
+
   final Widget? trailing;
 
   @override
@@ -44,7 +51,9 @@ class EpisodeRow extends StatelessWidget {
         iconColor: primary,
         child: ListTile(
           leading: Artwork(size: 48, url: item.artworkUrl),
+          onLongPress: onLongPress,
           onTap: onTap,
+          selected: selected,
           subtitle: Text.rich(
             TextSpan(
               children: [

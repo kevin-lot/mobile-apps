@@ -1,6 +1,6 @@
 # Downloads list
 - Date: 2026-12-15
-- Status: accepted
+- Status: replaced by [storage](storage.md)
 
 ## Context
 Settings > Downloads lists the downloaded episodes, to free up space. A tap

@@ -20,7 +20,7 @@ LocalLibrary fakeLibrary({
   FakeFolderAccess? folderAccess,
   ListeningHistory? history,
   Future<void> Function(Set<Uri> audioUrls)? onFilesGone,
-  FakeScanner? scanner,
+  LocalScanner? scanner,
 }) => LocalLibrary(
   artworks: artworks,
   clock: clock,
@@ -46,6 +46,9 @@ class FakeScanner extends LocalScanner {
   /// episodes, all unchanged since 1 January 2026 unless set here.
   final modified = <String, DateTime>{};
 
+  /// The feed that `.podkast.json` names, by folder URL.
+  Map<String, Uri> links = {};
+
   /// Folders that don't exist.
   Set<String> missing;
 
@@ -61,11 +64,13 @@ class FakeScanner extends LocalScanner {
   Future<List<ScannedShow>> scanAll(
     String rootPath, {
     KnownFiles known = const {},
+    Future<void> Function(Map<String, Uri> links)? onLinks,
     Future<void> Function(ScannedShow show)? onPart,
   }) async {
     scanned.add(rootPath);
     knownSeen.add(known);
     if (missing.contains(rootPath)) throw LocalFolderMissing(rootPath);
+    await onLinks?.call(links);
     final prefix = Uri.directory(rootPath).toString();
     final found = [
       for (final show in shows)

@@ -42,6 +42,9 @@ abstract interface class FolderAccess {
   /// the one before; null when cancelled.
   Future<String?> pick({String? initialDirectory});
 
+  /// The bytes of the small file at [path], such as `.podkast.json`.
+  Future<Uint8List> read(String root, String path);
+
   Future<FolderImageRead> readImage(Uri image, {String? known});
 
   /// Gives the access back to Android.
@@ -136,6 +139,15 @@ class AndroidFolderAccess implements FolderAccess {
         // A standard folder that exists on every phone.
         'current': initialDirectory ?? '/storage/emulated/0/Podcasts',
       });
+
+  @override
+  Future<Uint8List> read(String root, String path) async {
+    final read = await _files.invokeMapMethod<String, Object?>('read', {
+      'known': null,
+      'url': '${urlOf(root, path)}',
+    });
+    return read!['bytes']! as Uint8List;
+  }
 
   @override
   Future<FolderImageRead> readImage(Uri image, {String? known}) async {

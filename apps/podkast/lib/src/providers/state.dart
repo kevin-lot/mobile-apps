@@ -39,25 +39,8 @@ typedef LocalFolderState = ({
   List<PodcastFeed>? shows,
   bool isScanning,
   bool folderMissing,
+  Map<Uri, Uri> linkedFolders,
 });
-
-/// The save to the device of [podcast] in progress, or null. A snapshot:
-/// the job itself changes in place. [stopping]: Stop was tapped.
-@riverpod
-({int handled, bool stopping, int total, DateTime? waitingUntil})?
-archiveProgress(Ref ref, Podcast podcast) {
-  final archive = ref.watch(archiveProvider);
-  _follow(ref, archive);
-  return switch (archive.jobFor(podcast)) {
-    final job? => (
-      handled: job.handled,
-      stopping: job.cancelled,
-      total: job.total,
-      waitingUntil: job.waitingUntil,
-    ),
-    null => null,
-  };
-}
 
 /// How many times the image at [url] changed: what shows it watches this.
 @riverpod
@@ -118,7 +101,8 @@ DownloadInfo? downloadInfo(Ref ref, PodcastEpisode item) {
   return downloads.infoFor(item);
 }
 
-/// Every download, most recent first, and the space used.
+/// Every running or failed download, then every file of the folder, the
+/// newest first; and the space that the files use.
 @riverpod
 ({List<DownloadInfo> all, int bytesOnDisk}) downloadList(Ref ref) {
   final downloads = ref.watch(downloadsProvider);
@@ -157,6 +141,7 @@ LocalFolderState localFolder(Ref ref) {
     shows: library.shows,
     isScanning: library.isScanning,
     folderMissing: library.folderMissing,
+    linkedFolders: library.linkedFolders,
   );
 }
 
