@@ -62,13 +62,6 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   /// The feed that `.podkast.json` names, by folder URL: see [folderOf].
   Map<String, Uri> _links = const {};
 
-  /// [linkedFolders], until [_links] changes.
-  Map<Uri, Uri>? _linked;
-
-  /// The links that downloads wrote during the full scan that runs: it listed
-  /// the folder before them.
-  Map<String, Uri>? _linksDuringScan;
-
   @override
   final Artworks? artworks;
 
@@ -94,6 +87,13 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   final ListeningHistory? _history;
 
   AppLifecycleListener? _lifecycle;
+
+  /// [linkedFolders], until [_links] changes.
+  Map<Uri, Uri>? _linked;
+
+  /// The links that downloads wrote during the full scan that runs: it listed
+  /// the folder before them.
+  Map<String, Uri>? _linksDuringScan;
 
   /// Told the audio files that disappeared from the folder (to drop them
   /// from the queue).
@@ -219,16 +219,6 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     return _namesOf(folder)[episodeFileName(item.episode).toLowerCase()];
   }
 
-  /// Scans the shows at [paths] that the app just changed, after the scans
-  /// that run: they listed the folder before the change.
-  Future<void> scanChanged(Iterable<String> paths) async {
-    for (final path in paths) {
-      final show = Uri.directory(path);
-      await _settled([?_rescanning, ?_inFlight[show]]);
-      await scanShow(show);
-    }
-  }
-
   /// Takes the folder of the access that Android keeps, when the app has none:
   /// the answer of a pick can go with the engine that asked for it.
   Future<void> findPicked() async {
@@ -324,6 +314,16 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
         await rescanIfStale();
       },
     );
+  }
+
+  /// Scans the shows at [paths] that the app just changed, after the scans
+  /// that run: they listed the folder before the change.
+  Future<void> scanChanged(Iterable<String> paths) async {
+    for (final path in paths) {
+      final show = Uri.directory(path);
+      await _settled([?_rescanning, ?_inFlight[show]]);
+      await scanShow(show);
+    }
   }
 
   /// Scans one show's folder and stores it. With [force], reads all its files,
@@ -523,6 +523,11 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     notifyListeners();
   }
 
+  void _setLinks(Map<String, Uri> links) {
+    _links = links;
+    _linked = null;
+  }
+
   /// Waits for the end of [scans]. Their callers have the errors.
   Future<void> _settled(List<Future<void>> scans) async {
     for (final scan in scans) {
@@ -541,11 +546,6 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     _setLinks(links);
     _known = known;
     _filesByName = null;
-  }
-
-  void _setLinks(Map<String, Uri> links) {
-    _links = links;
-    _linked = null;
   }
 
   Future<void> _stop() async {
