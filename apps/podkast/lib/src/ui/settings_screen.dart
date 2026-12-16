@@ -57,7 +57,11 @@ Future<void> _export(BuildContext context, WidgetRef ref) async {
   }
   try {
     final folder = await ref.read(exportFolderProvider)();
-    final file = await exportSubscriptions(subscriptions, folder);
+    final file = await exportSubscriptions(
+      subscriptions,
+      folder,
+      positions: ref.read(libraryOrderProvider).positions,
+    );
     messenger.say('${_podcasts(count)} exported to ${_savedAt(folder, file)}.');
   } on FileSystemException catch (e) {
     messenger.say('Export failed: ${e.osError?.message ?? e.message}');

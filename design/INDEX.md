@@ -45,6 +45,7 @@
 - [podkast/feature/downloads-list.md](podkast/feature/downloads-list.md)
 - [podkast/feature/feeds.md](podkast/feature/feeds.md)
 - [podkast/feature/full-player-opening.md](podkast/feature/full-player-opening.md)
+- [podkast/feature/library-order.md](podkast/feature/library-order.md)
 - [podkast/feature/mp3-duration.md](podkast/feature/mp3-duration.md)
 - [podkast/feature/playback-service.md](podkast/feature/playback-service.md)
 - [podkast/feature/save-to-device.md](podkast/feature/save-to-device.md)

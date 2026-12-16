@@ -1,0 +1,114 @@
+/// The order of the podcasts in the grid of the library: see
+/// [LibraryOrderStore].
+library;
+
+import 'dart:async';
+
+import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
+
+import '../db/database.dart';
+import '../models/podcast.dart';
+
+/// Puts [feedUrl] at the end of the library, unless it has a place.
+Future<void> appendToLibrary(AppDatabase db, Uri feedUrl) => db.customInsert(
+  'INSERT OR IGNORE INTO library_order (feed_url, position) '
+  'SELECT ?, COALESCE(MAX(position) + 1, 0) FROM library_order',
+  updates: {db.libraryOrder},
+  variables: [Variable(feedUrl.toString())],
+);
+
+/// [podcasts] in the order of [positions]. A podcast without a place comes
+/// after the others, by title.
+List<Podcast> inLibraryOrder(
+  Iterable<Podcast> podcasts,
+  Map<String, int> positions,
+) {
+  int compare(Podcast a, Podcast b) => switch ((
+    positions[a.feedUrl.toString()],
+    positions[b.feedUrl.toString()],
+  )) {
+    (final int x, final int y) => x.compareTo(y),
+    (int(), null) => -1,
+    (null, int()) => 1,
+    _ => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
+  };
+  return podcasts.toList()..sort(compare);
+}
+
+/// Takes [feedUrl] out of the order: when it comes back, it goes at the end.
+Future<void> removeFromLibrary(AppDatabase db, Uri feedUrl) {
+  final url = feedUrl.toString();
+  return (db.delete(db.libraryOrder)..where((o) => o.feedUrl.equals(url))).go();
+}
+
+/// The place of each podcast in the grid of the library, in memory and in the
+/// database. The user moves them; a new podcast goes at the end.
+class LibraryOrderStore extends ChangeNotifier {
+  LibraryOrderStore(this._db);
+
+  final Map<String, int> _positions = {};
+
+  final AppDatabase _db;
+  StreamSubscription<List<LibraryOrderRow>>? _rows;
+
+  /// The place of each feed URL, 0 first. A new map after each change.
+  Map<String, int> get positions => Map.unmodifiable(_positions);
+
+  @override
+  void dispose() {
+    unawaited(_rows?.cancel());
+    super.dispose();
+  }
+
+  /// Reads the places, then follows them: a new subscription or folder show
+  /// gets its place from the database.
+  Future<void> load() async {
+    _take(await _db.select(_db.libraryOrder).get());
+    await _rows?.cancel();
+    _rows = _db.select(_db.libraryOrder).watch().listen(_take);
+  }
+
+  /// Moves the podcast at [from] in [shown] to [to]; the others shift. The
+  /// podcasts not shown keep their order, after these.
+  Future<void> move(List<Podcast> shown, int from, int to) async {
+    if (from == to) return;
+    final order = [for (final podcast in shown) podcast.feedUrl.toString()];
+    order.insert(to, order.removeAt(from));
+    final others = _positions.keys.where((url) => !order.contains(url)).toList()
+      ..sort((a, b) => _positions[a]!.compareTo(_positions[b]!));
+    final urls = [...order, ...others];
+    _positions
+      ..clear()
+      ..addEntries([for (final (i, url) in urls.indexed) MapEntry(url, i)]);
+    notifyListeners();
+    await _db.transaction(() async {
+      // A place written since the last read (a subscribe) stays, at the end.
+      final known = urls.toSet();
+      final stored = await (_db.select(
+        _db.libraryOrder,
+      )..orderBy([(o) => OrderingTerm(expression: o.position)])).get();
+      final all = [
+        ...urls,
+        for (final row in stored)
+          if (!known.contains(row.feedUrl)) row.feedUrl,
+      ];
+      await _db.delete(_db.libraryOrder).go();
+      await _db.batch(
+        (batch) => batch.insertAll(_db.libraryOrder, [
+          for (final (i, url) in all.indexed)
+            LibraryOrderCompanion.insert(feedUrl: url, position: i),
+        ]),
+      );
+    });
+  }
+
+  void _take(List<LibraryOrderRow> rows) {
+    final positions = {for (final row in rows) row.feedUrl: row.position};
+    if (mapEquals(positions, _positions)) return;
+    _positions
+      ..clear()
+      ..addAll(positions);
+    notifyListeners();
+  }
+}

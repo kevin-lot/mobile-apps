@@ -10,24 +10,27 @@ import 'package:flutter/foundation.dart';
 import '../models/podcast.dart';
 import 'export_name.dart';
 import 'feed_repository.dart';
+import 'library_order.dart';
 import 'opml.dart';
 import 'subscriptions.dart';
 
-/// Writes the subscriptions to `podkast-subscriptions-<yyyy-mm-dd>.opml` in
-/// [folder]. Device folder shows are not subscriptions: they stay out.
+/// Writes the subscriptions, in the order of the library ([positions]), to
+/// `podkast-subscriptions-<yyyy-mm-dd>.opml` in [folder]. No folder show.
 Future<File> exportSubscriptions(
   SubscriptionStore subscriptions,
   String folder, {
+  required Map<String, int> positions,
   DateTime? now,
 }) async {
   final at = now ?? DateTime.now();
   final file = File('$folder/${exportName('subscriptions', 'opml', at)}');
   await file.parent.create(recursive: true);
-  return file.writeAsString(writeOpml(subscriptions.podcasts, now: at));
+  final podcasts = inLibraryOrder(subscriptions.podcasts, positions);
+  return file.writeAsString(writeOpml(podcasts, now: at));
 }
 
-/// Subscribes to the new feeds of [opml], then reads them in the background
-/// for artwork and episodes. Throws a [FormatException] when not OPML.
+/// Subscribes to the new feeds of [opml], in its order, then reads them for
+/// artwork and episodes. Throws a [FormatException] when not OPML.
 Future<({int added, int already})> importSubscriptions(
   String opml,
   SubscriptionStore subscriptions,

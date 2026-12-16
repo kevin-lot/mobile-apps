@@ -13,6 +13,7 @@ import 'package:path_provider/path_provider.dart';
 import 'database.steps.dart';
 import 'imports/feed_cache_importer.dart';
 import 'imports/json_copies_importer.dart';
+import 'imports/library_order_importer.dart';
 import 'imports/subscriptions_importer.dart';
 
 part 'database.g.dart';
@@ -140,6 +141,20 @@ class TrendingPodcasts extends Table {
   Set<Column> get primaryKey => {position};
 }
 
+/// The place of each podcast in the grid of the library, that the user sets:
+/// subscriptions and folder shows. A new podcast goes at the end.
+@DataClassName('LibraryOrderRow')
+class LibraryOrder extends Table {
+  /// The feed of the podcast, or the folder of a show.
+  TextColumn get feedUrl => text()();
+
+  /// 0 = first.
+  IntColumn get position => integer()();
+
+  @override
+  Set<Column> get primaryKey => {feedUrl};
+}
+
 /// What the last scan read from each audio file, so the next scan reads only
 /// new or changed files.
 @DataClassName('LocalFileRow')
@@ -248,6 +263,7 @@ class AppleRatingCache extends Table {
     CoverColors,
     TrendingPodcasts,
     LocalFiles,
+    LibraryOrder,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -266,7 +282,7 @@ class AppDatabase extends _$AppDatabase {
   /// To change it: edit the tables, bump this, run `dart run drift_dev
   /// make-migrations`, then write the step. History: design/podkast/database-schema.md.
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -279,6 +295,10 @@ class AppDatabase extends _$AppDatabase {
         await m.database.customStatement(
           'UPDATE podcasts SET etag = NULL, last_modified = NULL',
         );
+      },
+      from11To12: (m, schema) async {
+        await m.createTable(schema.libraryOrder);
+        await LibraryOrderImporter(m.database, schema).run();
       },
       from3To4: (m, schema) async {
         await m.createTable(schema.appleRatings);

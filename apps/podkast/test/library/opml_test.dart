@@ -98,7 +98,8 @@ void main() {
       temp.deleteSync(recursive: true);
     });
 
-    test('export: the subscriptions, into a dated file', () async {
+    test('export: the subscriptions, into a dated file, in the order of the '
+        'library', () async {
       await subscriptions.subscribe(_nova);
       await subscriptions.subscribe(dartPodcast);
 
@@ -106,15 +107,20 @@ void main() {
         subscriptions,
         '${temp.path}/Download',
         now: DateTime(2026, 12, 1, 9),
+        positions: {
+          dartPodcast.feedUrl.toString(): 1,
+          _nova.feedUrl.toString(): 0,
+        },
       );
 
       expect(
         file.path,
         '${temp.path}/Download/podkast-subscriptions-2026-12-01.opml',
       );
+      // Not by title: Nova first, as the user put it.
       expect(readOpml(file.readAsStringSync()).map((p) => p.feedUrl), [
-        dartPodcast.feedUrl,
         _nova.feedUrl,
+        dartPodcast.feedUrl,
       ]);
     });
 

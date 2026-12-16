@@ -15,6 +15,7 @@ import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/backup.dart';
 import 'package:podkast/src/library/downloads.dart';
 import 'package:podkast/src/library/feed_repository.dart';
+import 'package:podkast/src/library/library_order.dart';
 import 'package:podkast/src/library/podcast_archive.dart';
 import 'package:podkast/src/library/podcast_index_key.dart';
 import 'package:podkast/src/library/polite_fetcher.dart';
@@ -128,6 +129,9 @@ Future<TestApp> pumpApp(
       (library ?? (db) => fakeLibrary(db: db, folderAccess: access))(db);
   await localLibrary.init();
   final subscriptions = SubscriptionStore(db);
+  final libraryOrder = LibraryOrderStore(db);
+  await libraryOrder.load();
+  addTearDown(libraryOrder.dispose);
   final downloadDir = Directory.systemTemp.createTempSync('podkast_app_');
   addTearDown(() => downloadDir.deleteSync(recursive: true));
   final downloads = DownloadManager(
@@ -176,6 +180,7 @@ Future<TestApp> pumpApp(
         feedsProvider.overrideWithValue(
           FeedRepository(db: db, fetcher: feedFetcher ?? FakeFeedFetcher()),
         ),
+        libraryOrderProvider.overrideWithValue(libraryOrder),
         localLibraryProvider.overrideWithValue(localLibrary),
         playerChaptersProvider.overrideWithValue(chapters),
         directoryProvider.overrideWithValue(podcastDirectory),
@@ -215,6 +220,7 @@ Future<TestApp> pumpApp(
     archive: archive,
     db: db,
     downloads: downloads,
+    libraryOrder: libraryOrder,
     playback: playback,
     settings: settings,
     subscriptions: subscriptions,
@@ -243,6 +249,7 @@ class TestApp {
     required this.archive,
     required this.db,
     required this.downloads,
+    required this.libraryOrder,
     required this.playback,
     required this.settings,
     required this.subscriptions,
@@ -252,6 +259,7 @@ class TestApp {
   final PodcastArchive archive;
   final AppDatabase db;
   final DownloadManager downloads;
+  final LibraryOrderStore libraryOrder;
   final FakePlayback playback;
   final MemorySettings settings;
   final SubscriptionStore subscriptions;

@@ -15,6 +15,7 @@ import '../library/backup.dart';
 import '../library/cover_seeds.dart';
 import '../library/downloads.dart';
 import '../library/feed_repository.dart';
+import '../library/library_order.dart';
 import '../library/podcast_archive.dart';
 import '../library/podcast_index_key.dart';
 import '../library/settings.dart';
@@ -107,6 +108,10 @@ FolderPicker folderPicker(Ref ref) => ref.watch(folderAccessProvider).pick;
 /// Saved listening progress (the player's).
 @Riverpod(keepAlive: true)
 ListeningHistory history(Ref ref) => ref.watch(playbackProvider).history;
+
+/// The order of the podcasts in the library, that the user sets.
+@Riverpod(keepAlive: true)
+LibraryOrderStore libraryOrder(Ref ref) => _notOverridden('libraryOrder');
 
 /// The podcasts folder on the device.
 @Riverpod(keepAlive: true)

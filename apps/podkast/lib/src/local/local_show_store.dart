@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 
 import '../data/rss_feed.dart';
 import '../db/database.dart';
+import '../library/library_order.dart';
 import '../library/stored_feeds.dart';
 import '../models/podcast_episode.dart';
 import 'local_scanner.dart';
@@ -105,6 +106,8 @@ class LocalShowStore {
     if (unchanged) return false;
 
     final now = _clock();
+    // A new show goes at the end of the library.
+    await appendToLibrary(_db, feedUrl);
     await _db
         .into(_db.podcasts)
         .insertOnConflictUpdate(

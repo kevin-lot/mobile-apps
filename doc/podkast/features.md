@@ -18,8 +18,9 @@ What the podcast app does, screen by screen.
 
 ## Podcasts
 
-- One grid with the subscriptions and the shows of the podcasts folder,
-  sorted by title. Under each tile: episodes in progress and episodes left.
+- One grid with the subscriptions and the shows of the podcasts folder, in
+  your order. Touch and hold a tile to see its title and lift it, then drag
+  it to its new place. A new podcast goes at the end. Under each tile: episodes in progress and episodes left.
   A badge counts the new episodes: those that came since the podcast's page
   was last open, not started. A folder mark shows the podcasts of the
   podcasts folder of the phone.
