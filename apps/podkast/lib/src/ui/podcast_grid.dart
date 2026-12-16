@@ -228,6 +228,8 @@ class _PodcastGridState extends State<PodcastGrid> {
   }
 
   void _follow(Offset at) {
+    // A drag that new tiles cancelled: nothing to place or to scroll.
+    if (_from == null) return;
     _dragAt = at;
     _place(at);
     _autoScroll ??= Timer.periodic(

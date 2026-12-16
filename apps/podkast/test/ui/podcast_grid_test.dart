@@ -134,6 +134,64 @@ void main() {
     expect(moves, isEmpty);
   });
 
+  testWidgets('a drag that new tiles cancelled does not scroll the grid', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final many = [
+      for (var i = 0; i < 60; i++)
+        Podcast(
+          feedUrl: Uri.parse('https://example.com/m$i.xml'),
+          title: 'M$i',
+        ),
+    ];
+    final shown = ValueNotifier(many);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          playbackProvider.overrideWithValue(FakePlayback()),
+          listeningCountsProvider.overrideWith((_) => Stream.value({})),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: ValueListenableBuilder(
+              builder: (context, podcasts, _) => PodcastGrid(
+                onMove: (_, _) {},
+                tiles: [
+                  for (final podcast in podcasts)
+                    PodcastTileData(onTap: () {}, podcast: podcast),
+                ],
+              ),
+              valueListenable: shown,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(ValueKey(many.first.feedUrl))),
+    );
+    await tester.pump(kLongPressTimeout + const Duration(milliseconds: 100));
+    shown.value = many.skip(1).toList();
+    await tester.pump();
+    // At the bottom edge, where a drag scrolls.
+    await gesture.moveTo(const Offset(180, 790));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    final offset = tester
+        .widget<GridView>(find.byType(GridView))
+        .controller!
+        .offset;
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(offset, 0);
+  });
+
   testWidgets('a drop at its own place moves nothing', (tester) async {
     final moves = await pumpMovable(tester);
 
