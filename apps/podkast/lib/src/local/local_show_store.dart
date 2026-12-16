@@ -58,6 +58,17 @@ class LocalShowStore {
     );
   }
 
+  /// Forgets the links of the folders in [inFolder].
+  Future<void> deleteLinks(bool Function(String folderUrl) inFolder) async {
+    final urls = [
+      for (final row in await _db.select(_db.folderLinks).get())
+        if (inFolder(row.folderUrl)) row.folderUrl,
+    ];
+    await (_db.delete(
+      _db.folderLinks,
+    )..where((l) => l.folderUrl.isIn(urls))).go();
+  }
+
   /// What the previous scans read, for the shows matching [inFeed].
   Future<KnownFiles> knownFiles(bool Function(String feedUrl) inFeed) async {
     final rows = await _db.select(_db.localFiles).join([
@@ -76,6 +87,16 @@ class LocalShowStore {
             modified: DateTime.fromMillisecondsSinceEpoch(file.modifiedMs),
             sizeInBytes: file.sizeInBytes,
           ),
+    };
+  }
+
+  /// The feed that each folder of [folder] names, by folder URL.
+  Future<Map<String, Uri>> links(String folder) async {
+    final prefix = folderUrl(folder);
+    return {
+      for (final row in await _db.select(_db.folderLinks).get())
+        if (row.folderUrl.startsWith(prefix))
+          row.folderUrl: Uri.parse(row.feedUrl),
     };
   }
 
@@ -167,6 +188,15 @@ class LocalShowStore {
       ),
     );
     return shows;
+  }
+
+  Future<void> storeLinks(Map<String, Uri> links) async {
+    await _db.batch(
+      (batch) => batch.insertAllOnConflictUpdate(_db.folderLinks, [
+        for (final MapEntry(key: folder, value: feed) in links.entries)
+          FolderLinksCompanion.insert(feedUrl: '$feed', folderUrl: folder),
+      ]),
+    );
   }
 
   Future<List<String>> _localFeedUrls() async => [

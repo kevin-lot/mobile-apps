@@ -15,11 +15,11 @@ import '../library/subscriptions_transfer.dart';
 import '../local/local_library.dart';
 import '../providers/services.dart';
 import '../providers/state.dart';
-import 'downloads_screen.dart';
 import 'folder_choice.dart';
 import 'formatting.dart';
 import 'messages.dart';
 import 'podcast_index_key_tile.dart';
+import 'storage_screen.dart';
 
 /// A second tap while a backup runs would only write a copy of it.
 Future<void> _backUp(BuildContext context, WidgetRef ref) async {
@@ -202,23 +202,31 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final (:all, :bytesOnDisk) = ref.watch(downloadListProvider);
     final doneCount = all.where((d) => d.isDone).length;
-    final (:access, :folder, folderMissing: _, isScanning: _, shows: _) = ref
-        .watch(localFolderProvider);
+    final (
+      :access,
+      :folder,
+      folderMissing: _,
+      isScanning: _,
+      linkedFolders: _,
+      shows: _,
+    ) = ref.watch(
+      localFolderProvider,
+    );
     return SettingsPage(
       app: appTitle('Podkast'),
       target: target,
       children: [
         const SectionHeading('Online'),
         ListTile(
-          leading: const Icon(Icons.download_for_offline_outlined),
-          onTap: () => Navigator.of(context).push(DownloadsScreen.route()),
+          leading: const Icon(Icons.sd_storage_outlined),
+          onTap: () => Navigator.of(context).push(StorageScreen.route()),
           subtitle: Text(
             doneCount == 0
-                ? 'Nothing downloaded'
+                ? 'Nothing on this phone'
                 : '${_episodes(doneCount)} · ${formatBytes(bytesOnDisk)} '
-                      'on this device',
+                      'on this phone',
           ),
-          title: const Text('Downloads'),
+          title: const Text('Storage'),
         ),
         const PodcastIndexKeyTile(key: podcastIndexKeyLine),
         const SectionHeading('Subscriptions'),

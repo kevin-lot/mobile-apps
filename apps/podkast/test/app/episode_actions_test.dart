@@ -315,6 +315,7 @@ void main() {
       // 1 GiB is kept free: 1.1 GB free leaves room for nothing.
       final app = await pumpApp(
         tester,
+        realFolder: true,
         storage: FakeStorageSpace(1100 * 1000 * 1000),
       );
       await openDartWeekly(tester);
@@ -337,6 +338,7 @@ void main() {
     testWidgets('one episode from the menu: the same question', (tester) async {
       final app = await pumpApp(
         tester,
+        realFolder: true,
         storage: FakeStorageSpace(100 * 1000 * 1000),
       );
       await openDartWeekly(tester);
@@ -444,8 +446,25 @@ void main() {
       expect(find.textContaining('Nothing queued'), findsOneWidget);
     });
 
-    testWidgets('download states follow the menu', (tester) async {
+    testWidgets('without a folder, a download asks for one first', (
+      tester,
+    ) async {
+      // The folder of the settings is not on the disk.
       final app = await pumpApp(tester);
+      await openDartWeekly(tester);
+
+      await tester.tap(find.byTooltip('More').last);
+      await settle(tester);
+      await tester.tap(find.text('Download'));
+      await settle(tester);
+      expect(find.text('Podcasts folder'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await settle(tester);
+      expect(app.downloads.all, isEmpty);
+    });
+
+    testWidgets('download states follow the menu', (tester) async {
+      final app = await pumpApp(tester, realFolder: true);
       await openDartWeekly(tester);
 
       // The fake server answers 404: the download fails, then can be retried.

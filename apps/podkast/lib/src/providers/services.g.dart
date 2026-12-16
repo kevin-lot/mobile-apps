@@ -54,52 +54,6 @@ final class AppExitProvider
 
 String _$appExitHash() => r'073fa09c948b4a8b245e104cfda39ea6fdcc20c6';
 
-/// Saves whole podcasts into the device folder.
-
-@ProviderFor(archive)
-final archiveProvider = ArchiveProvider._();
-
-/// Saves whole podcasts into the device folder.
-
-final class ArchiveProvider
-    extends $FunctionalProvider<PodcastArchive, PodcastArchive, PodcastArchive>
-    with $Provider<PodcastArchive> {
-  /// Saves whole podcasts into the device folder.
-  ArchiveProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'archiveProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$archiveHash();
-
-  @$internal
-  @override
-  $ProviderElement<PodcastArchive> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
-
-  @override
-  PodcastArchive create(Ref ref) {
-    return archive(ref);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(PodcastArchive value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<PodcastArchive>(value),
-    );
-  }
-}
-
-String _$archiveHash() => r'2babad0097e58d17114815f1d34e51ae61eeaeb0';
-
 /// The copies of the artworks. `main` gives the ones that the refreshes check.
 
 @ProviderFor(artworks)

@@ -8,118 +8,6 @@ part of 'state.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// The save to the device of [podcast] in progress, or null. A snapshot:
-/// the job itself changes in place. [stopping]: Stop was tapped.
-
-@ProviderFor(archiveProgress)
-final archiveProgressProvider = ArchiveProgressFamily._();
-
-/// The save to the device of [podcast] in progress, or null. A snapshot:
-/// the job itself changes in place. [stopping]: Stop was tapped.
-
-final class ArchiveProgressProvider
-    extends
-        $FunctionalProvider<
-          ({int handled, bool stopping, int total, DateTime? waitingUntil})?,
-          ({int handled, bool stopping, int total, DateTime? waitingUntil})?,
-          ({int handled, bool stopping, int total, DateTime? waitingUntil})?
-        >
-    with
-        $Provider<
-          ({int handled, bool stopping, int total, DateTime? waitingUntil})?
-        > {
-  /// The save to the device of [podcast] in progress, or null. A snapshot:
-  /// the job itself changes in place. [stopping]: Stop was tapped.
-  ArchiveProgressProvider._({
-    required ArchiveProgressFamily super.from,
-    required Podcast super.argument,
-  }) : super(
-         retry: null,
-         name: r'archiveProgressProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
-
-  @override
-  String debugGetCreateSourceHash() => _$archiveProgressHash();
-
-  @override
-  String toString() {
-    return r'archiveProgressProvider'
-        ''
-        '($argument)';
-  }
-
-  @$internal
-  @override
-  $ProviderElement<
-    ({int handled, bool stopping, int total, DateTime? waitingUntil})?
-  >
-  $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
-
-  @override
-  ({int handled, bool stopping, int total, DateTime? waitingUntil})? create(
-    Ref ref,
-  ) {
-    final argument = this.argument as Podcast;
-    return archiveProgress(ref, argument);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(
-    ({int handled, bool stopping, int total, DateTime? waitingUntil})? value,
-  ) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride:
-          $SyncValueProvider<
-            ({int handled, bool stopping, int total, DateTime? waitingUntil})?
-          >(value),
-    );
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return other is ArchiveProgressProvider && other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
-}
-
-String _$archiveProgressHash() => r'c7237d366f22bea9b7f25105b29e196cf3b9444c';
-
-/// The save to the device of [podcast] in progress, or null. A snapshot:
-/// the job itself changes in place. [stopping]: Stop was tapped.
-
-final class ArchiveProgressFamily extends $Family
-    with
-        $FunctionalFamilyOverride<
-          ({int handled, bool stopping, int total, DateTime? waitingUntil})?,
-          Podcast
-        > {
-  ArchiveProgressFamily._()
-    : super(
-        retry: null,
-        name: r'archiveProgressProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
-
-  /// The save to the device of [podcast] in progress, or null. A snapshot:
-  /// the job itself changes in place. [stopping]: Stop was tapped.
-
-  ArchiveProgressProvider call(Podcast podcast) =>
-      ArchiveProgressProvider._(argument: podcast, from: this);
-
-  @override
-  String toString() => r'archiveProgressProvider';
-}
-
 /// How many times the image at [url] changed: what shows it watches this.
 
 @ProviderFor(artworkRevision)
@@ -470,12 +358,14 @@ final class DownloadInfoFamily extends $Family
   String toString() => r'downloadInfoProvider';
 }
 
-/// Every download, most recent first, and the space used.
+/// Every running or failed download, then every file of the folder, the
+/// newest first; and the space that the files use.
 
 @ProviderFor(downloadList)
 final downloadListProvider = DownloadListProvider._();
 
-/// Every download, most recent first, and the space used.
+/// Every running or failed download, then every file of the folder, the
+/// newest first; and the space that the files use.
 
 final class DownloadListProvider
     extends
@@ -485,7 +375,8 @@ final class DownloadListProvider
           ({List<DownloadInfo> all, int bytesOnDisk})
         >
     with $Provider<({List<DownloadInfo> all, int bytesOnDisk})> {
-  /// Every download, most recent first, and the space used.
+  /// Every running or failed download, then every file of the folder, the
+  /// newest first; and the space that the files use.
   DownloadListProvider._()
     : super(
         from: null,
@@ -789,7 +680,7 @@ final class LocalFolderProvider
   }
 }
 
-String _$localFolderHash() => r'e722f35b2aa6b38f9c3d90552e13b669991f13b6';
+String _$localFolderHash() => r'349d6d2a268f173c9778b83cdbab246ec7b01616';
 
 /// The episode in the player, or null.
 

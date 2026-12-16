@@ -1,6 +1,6 @@
 # Save a podcast to the device
 - Date: 2026-12-07
-- Status: accepted
+- Status: replaced by [downloads-in-folder](downloads-in-folder.md)
 
 ## Context
 A podcast can go from the internet when it is over. The user makes a copy

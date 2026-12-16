@@ -5,10 +5,12 @@ import 'dart:math';
 
 import 'package:audio_metadata_reader/audio_metadata_reader.dart';
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 
 import '../models/episode.dart';
 import '../models/podcast.dart';
 import 'folder_access.dart';
+import 'folder_names.dart' show linkFileName;
 import 'id3_date.dart';
 import 'mp3_duration.dart';
 import 'opened_file.dart';
@@ -62,6 +64,13 @@ int compareNatural(String a, String b) {
 File savedCoverFile(String coversPath, String folderPath) => File(
   '$coversPath/${sha1.convert(utf8.encode(_normalize(folderPath)))}.img',
 );
+
+/// The folder of the show that has [file]. The root only holds loose files; its
+/// subfolders are shows.
+String showPathOf(String root, String file) {
+  final inside = file.substring(root.length + 1).split('/');
+  return inside.length == 1 ? root : '$root/${inside.first}';
+}
 
 String _basename(String path) => _normalize(path).split('/').last;
 
@@ -244,13 +253,6 @@ ScannedShow _showOf(
   );
 }
 
-/// The folder of the show that has [file]. The root only holds loose files; its
-/// subfolders are shows.
-String _showPathOf(String root, String file) {
-  final inside = file.substring(root.length + 1).split('/');
-  return inside.length == 1 ? root : '$root/${inside.first}';
-}
-
 /// The date in the tags. `audio_metadata_reader` gives the year 0 when an MP3
 /// file has none.
 DateTime? _tagDate(File file, AudioMetadata? tags) {
@@ -304,21 +306,23 @@ class LocalScanner {
 
   final FolderAccess _folder;
 
-  /// Scans every show under [rootPath], sorted by title. [onPart] has a show
-  /// after each [batch] of new files: Android can stop the app at any time.
+  /// Scans every show under [rootPath], by title; [onLinks] has the links.
+  /// [onPart] has a show after each [batch]: Android can stop the app.
   Future<List<ScannedShow>> scanAll(
     String rootPath, {
     KnownFiles known = const {},
+    Future<void> Function(Map<String, Uri> links)? onLinks,
     Future<void> Function(ScannedShow show)? onPart,
   }) async {
     final root = _normalize(rootPath);
     final started = DateTime.now();
     final files = await _folder.files(root, root, recursive: true);
+    await onLinks?.call(await _links(root, files));
     final byShow = <String, List<FolderFile>>{};
     for (final file in files) {
       final inside = file.path.substring(root.length + 1).split('/');
       if (inside.length > 1 && _isHidden(inside.first)) continue;
-      (byShow[_showPathOf(root, file.path)] ??= []).add(file);
+      (byShow[showPathOf(root, file.path)] ??= []).add(file);
     }
     final shows = [
       for (final MapEntry(key: path, value: files) in byShow.entries)
@@ -358,6 +362,33 @@ class LocalScanner {
       if (images[name] case final image?) return _folder.urlOf(root, image);
     }
     return null;
+  }
+
+  /// The feed that `.podkast.json` names in each folder of the root. A file
+  /// that does not read is no link: the folder is a show of its own.
+  Future<Map<String, Uri>> _links(String root, List<FolderFile> files) async {
+    final links = <String, Uri>{};
+    for (final file in files) {
+      final folder = _parent(file.path);
+      if (_basename(file.path) != linkFileName || folder == root) continue;
+      if (showPathOf(root, file.path) != folder) continue;
+      try {
+        final json = jsonDecode(
+          utf8.decode(await _folder.read(root, file.path)),
+        );
+        final feed = Uri.tryParse(switch (json) {
+          {'feedUrl': final String url} => url,
+          _ => '',
+        });
+        if (feed == null || !feed.isScheme('http') && !feed.isScheme('https')) {
+          continue;
+        }
+        links[Uri.directory(folder).toString()] = feed;
+      } on Exception catch (e) {
+        debugPrint('No link in ${file.path}: $e');
+      }
+    }
+    return links;
   }
 
   /// Reads the tags in another isolate, because it takes time. The files are
@@ -404,8 +435,7 @@ class LocalScanner {
     final present = {for (final file in files) file.path};
     final gone = [
       for (final file in known.values)
-        if (_showPathOf(root, file.path) == path &&
-            !present.contains(file.path))
+        if (showPathOf(root, file.path) == path && !present.contains(file.path))
           file,
     ];
     ScannedShow show({List<ScannedFile> and = const []}) => _showOf(

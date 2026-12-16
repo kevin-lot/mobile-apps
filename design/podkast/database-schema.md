@@ -22,3 +22,6 @@ What each version of the database (`AppDatabase.schemaVersion`) added.
 - 12: `LibraryOrder`, the place of each podcast in the grid of the library.
   The upgrade gives the subscriptions and the folder shows their place by
   title, the order before.
+- 13: `FolderLinks`, the folders of the podcasts folder that name their feed
+  in `.podkast.json`. The `downloads` rows are only the running and failed
+  downloads.

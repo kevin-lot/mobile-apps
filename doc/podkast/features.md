@@ -46,11 +46,23 @@ What the podcast app does, screen by screen.
 
 - A tap on an episode plays it, and a second tap pauses it, as its button does.
 - Long press to select episodes. A long press during a selection selects
-  every episode from the one touched last. Then download, mark as played or
-  unplayed. Above 9 episodes, the app asks first.
-- Downloads go to the app's storage, 3 at a time. The app checks free space
-  first. They go on with the screen off: a "Downloading" notification shows
-  while they run.
+  every episode from the one touched last. Then download, delete from the
+  phone, mark as played or unplayed. Above 9 episodes, the app asks first;
+  for Delete, it always asks.
+- Downloads go to the podcasts folder, 3 at a time:
+  `<podcast>/<yyyy-mm-dd> - <title>.<ext>`, with its cover. Without a
+  folder, the app asks for one first. It checks free space first. They go
+  on with the screen off: a "Downloading" notification shows while they run.
+  A download cut by the end of the app starts again at the next start.
+- The first download of a podcast writes `.podkast.json` in its folder:
+  the address of its feed. While you are subscribed, the podcast and its
+  folder are one tile, with the folder mark. Rename the folder as you like:
+  the link stays. Unsubscribe deletes nothing: the folder becomes a tile of
+  its own.
+- "Delete from phone", in the menu of an episode, deletes its file in the
+  folder, also for the files that you put there yourself.
+- A file of the folder that is no episode of the feed (renamed, or gone from
+  the feed) shows at the end of the page, under "Other files on the phone".
 - The queue ("Up next"): play next, reorder by drag, remove with a swipe of the
   row to the left or to the right. The playing episode is above it, also when
   the queue is empty. When an episode ends, the next one starts, also with the
@@ -125,9 +137,10 @@ What the podcast app does, screen by screen.
   key. A restore replaces all the data on the device. Podkast closes:
   open it again to finish. A backup from a newer Podkast is refused.
   When the podcasts folder of the backup does not exist on this device,
-  the folder of this device stays. Downloaded files that the backup does
-  not list are deleted.
-- Downloads: the list, the space used, delete.
+  the folder of this device stays.
+- Storage: every audio file of the folder and the running downloads, with
+  the space used. The newest first at each opening; a button sorts them by
+  podcast. Swipe to delete one, or long press to select many, then Delete.
 - The Podcast Index key and secret (free at
   <https://api.podcastindex.org/signup>). They stay on the device,
   encrypted with a key of the Android Keystore, and are not in the app: anyone with the APK could read them there.
@@ -140,18 +153,6 @@ What the podcast app does, screen by screen.
 When the key is missing, or the folder or its access is gone, a card opens
 the settings, and the line to set blinks. The card of the key is in Find
 podcasts only: the key is for the search and for Trending.
-
-## Save to phone
-
-The save button, right of Subscribe on a podcast page, copies every
-episode into the podcasts folder, as `<podcast>/<yyyy-mm-dd> - <title>.<ext>`.
-The cover goes with them, or stays in the app when the folder refuses it.
-Use it when a podcast is over, to keep it if its server goes away. Before the
-save, the dialog shows the size and warns when the phone has too little
-free space. During the save, the save button becomes Stop, in a ring that
-fills as the episodes arrive, and the progress shows under it. Saving again
-adds only the missing episodes. It waits 3 s
-between files and tries again when a server says it is busy (HTTP 429).
 
 ## Local podcasts
 

@@ -174,10 +174,24 @@ class LocalFiles extends Table {
   Set<Column> get primaryKey => {episodeKey};
 }
 
+/// The folders of the podcasts folder that have a `.podkast.json`, with the
+/// feed that it names: design/podkast/feature/downloads-in-folder.md.
+@DataClassName('FolderLinkRow')
+class FolderLinks extends Table {
+  /// The folder, as the feed URL of its show (`file:///…/Title/`).
+  TextColumn get folderUrl => text()();
+  TextColumn get feedUrl => text()();
+
+  @override
+  Set<Column> get primaryKey => {folderUrl};
+}
+
+/// [done]: rows of the old private downloads only. A done file is in the
+/// podcasts folder now, with no row.
 enum DownloadStatus { downloading, done, failed }
 
-/// Episodes saved for offline listening. The episode and its podcast are
-/// their [Episodes] and [Podcasts] rows, kept while downloaded.
+/// The downloads that run or failed. The episode and its podcast are their
+/// [Episodes] and [Podcasts] rows, kept while the row is there.
 @DataClassName('DownloadRow')
 class Downloads extends Table {
   /// `PodcastEpisode.key`: its [Episodes] row.
@@ -264,6 +278,7 @@ class AppleRatingCache extends Table {
     TrendingPodcasts,
     LocalFiles,
     LibraryOrder,
+    FolderLinks,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -282,7 +297,7 @@ class AppDatabase extends _$AppDatabase {
   /// To change it: edit the tables, bump this, run `dart run drift_dev
   /// make-migrations`, then write the step. History: design/podkast/database-schema.md.
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -299,6 +314,10 @@ class AppDatabase extends _$AppDatabase {
       from11To12: (m, schema) async {
         await m.createTable(schema.libraryOrder);
         await LibraryOrderImporter(m.database, schema).run();
+      },
+      from12To13: (m, schema) async {
+        // The next scan of the folder reads the links.
+        await m.createTable(schema.folderLinks);
       },
       from3To4: (m, schema) async {
         await m.createTable(schema.appleRatings);

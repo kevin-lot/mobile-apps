@@ -1,5 +1,5 @@
-/// The top of a podcast’s page: artwork, author, Apple rating, subscribe and
-/// save buttons, description.
+/// The top of a podcast’s page: artwork, author, Apple rating, subscribe
+/// button, description.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,24 +12,11 @@ import '../artwork.dart';
 import '../formatting.dart';
 import '../motion.dart';
 import '../subscribe_button.dart';
-import 'save_to_device.dart';
 
 class PodcastHeader extends ConsumerWidget {
-  const PodcastHeader({
-    super.key,
-    required this.podcast,
-    this.onSave,
-    this.saveEnabled = true,
-  });
-
-  /// Saves the podcast to the phone; no save button when null.
-  final VoidCallback? onSave;
+  const PodcastHeader({super.key, required this.podcast});
 
   final Podcast podcast;
-
-  /// False during a selection: the button stays, disabled, so the episodes
-  /// do not move under the finger.
-  final bool saveEnabled;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -70,30 +57,13 @@ class PodcastHeader extends ConsumerWidget {
                     if (online) ...[
                       _AppleRatingLine(podcast: podcast),
                       const SizedBox(height: 12),
-                      // On one line when they fit; if not, the save goes under.
-                      Wrap(
-                        crossAxisAlignment: .center,
-                        runSpacing: 8,
-                        spacing: 8,
-                        children: [
-                          SubscribeButton(podcast: podcast),
-                          // Not an empty child: it could wrap to a blank row.
-                          if (SaveButton.shownFor(ref, podcast, onSave))
-                            SaveButton(
-                              enabled: saveEnabled,
-                              onSave: onSave,
-                              podcast: podcast,
-                            ),
-                        ],
-                      ),
+                      SubscribeButton(podcast: podcast),
                     ],
                   ],
                 ),
               ),
             ],
           ),
-          // Under the save button: the progress of what it started.
-          if (online) ArchiveBanner(podcast: podcast),
           if (description != null) ...[
             const SizedBox(height: 16),
             Text(

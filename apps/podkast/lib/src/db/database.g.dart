@@ -4796,6 +4796,224 @@ class LibraryOrderCompanion extends UpdateCompanion<LibraryOrderRow> {
   }
 }
 
+class $FolderLinksTable extends FolderLinks
+    with TableInfo<$FolderLinksTable, FolderLinkRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FolderLinksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _folderUrlMeta = const VerificationMeta(
+    'folderUrl',
+  );
+  @override
+  late final GeneratedColumn<String> folderUrl = GeneratedColumn<String>(
+    'folder_url',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _feedUrlMeta = const VerificationMeta(
+    'feedUrl',
+  );
+  @override
+  late final GeneratedColumn<String> feedUrl = GeneratedColumn<String>(
+    'feed_url',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [folderUrl, feedUrl];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'folder_links';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FolderLinkRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('folder_url')) {
+      context.handle(
+        _folderUrlMeta,
+        folderUrl.isAcceptableOrUnknown(data['folder_url']!, _folderUrlMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_folderUrlMeta);
+    }
+    if (data.containsKey('feed_url')) {
+      context.handle(
+        _feedUrlMeta,
+        feedUrl.isAcceptableOrUnknown(data['feed_url']!, _feedUrlMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_feedUrlMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {folderUrl};
+  @override
+  FolderLinkRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FolderLinkRow(
+      folderUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}folder_url'],
+      )!,
+      feedUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}feed_url'],
+      )!,
+    );
+  }
+
+  @override
+  $FolderLinksTable createAlias(String alias) {
+    return $FolderLinksTable(attachedDatabase, alias);
+  }
+}
+
+class FolderLinkRow extends DataClass implements Insertable<FolderLinkRow> {
+  /// The folder, as the feed URL of its show (`file:///…/Title/`).
+  final String folderUrl;
+  final String feedUrl;
+  const FolderLinkRow({required this.folderUrl, required this.feedUrl});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['folder_url'] = Variable<String>(folderUrl);
+    map['feed_url'] = Variable<String>(feedUrl);
+    return map;
+  }
+
+  FolderLinksCompanion toCompanion(bool nullToAbsent) {
+    return FolderLinksCompanion(
+      folderUrl: Value(folderUrl),
+      feedUrl: Value(feedUrl),
+    );
+  }
+
+  factory FolderLinkRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FolderLinkRow(
+      folderUrl: serializer.fromJson<String>(json['folderUrl']),
+      feedUrl: serializer.fromJson<String>(json['feedUrl']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'folderUrl': serializer.toJson<String>(folderUrl),
+      'feedUrl': serializer.toJson<String>(feedUrl),
+    };
+  }
+
+  FolderLinkRow copyWith({String? folderUrl, String? feedUrl}) => FolderLinkRow(
+    folderUrl: folderUrl ?? this.folderUrl,
+    feedUrl: feedUrl ?? this.feedUrl,
+  );
+  FolderLinkRow copyWithCompanion(FolderLinksCompanion data) {
+    return FolderLinkRow(
+      folderUrl: data.folderUrl.present ? data.folderUrl.value : this.folderUrl,
+      feedUrl: data.feedUrl.present ? data.feedUrl.value : this.feedUrl,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FolderLinkRow(')
+          ..write('folderUrl: $folderUrl, ')
+          ..write('feedUrl: $feedUrl')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(folderUrl, feedUrl);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FolderLinkRow &&
+          other.folderUrl == this.folderUrl &&
+          other.feedUrl == this.feedUrl);
+}
+
+class FolderLinksCompanion extends UpdateCompanion<FolderLinkRow> {
+  final Value<String> folderUrl;
+  final Value<String> feedUrl;
+  final Value<int> rowid;
+  const FolderLinksCompanion({
+    this.folderUrl = const Value.absent(),
+    this.feedUrl = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FolderLinksCompanion.insert({
+    required String folderUrl,
+    required String feedUrl,
+    this.rowid = const Value.absent(),
+  }) : folderUrl = Value(folderUrl),
+       feedUrl = Value(feedUrl);
+  static Insertable<FolderLinkRow> custom({
+    Expression<String>? folderUrl,
+    Expression<String>? feedUrl,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (folderUrl != null) 'folder_url': folderUrl,
+      if (feedUrl != null) 'feed_url': feedUrl,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FolderLinksCompanion copyWith({
+    Value<String>? folderUrl,
+    Value<String>? feedUrl,
+    Value<int>? rowid,
+  }) {
+    return FolderLinksCompanion(
+      folderUrl: folderUrl ?? this.folderUrl,
+      feedUrl: feedUrl ?? this.feedUrl,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (folderUrl.present) {
+      map['folder_url'] = Variable<String>(folderUrl.value);
+    }
+    if (feedUrl.present) {
+      map['feed_url'] = Variable<String>(feedUrl.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FolderLinksCompanion(')
+          ..write('folderUrl: $folderUrl, ')
+          ..write('feedUrl: $feedUrl, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4816,6 +5034,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $LocalFilesTable localFiles = $LocalFilesTable(this);
   late final $LibraryOrderTable libraryOrder = $LibraryOrderTable(this);
+  late final $FolderLinksTable folderLinks = $FolderLinksTable(this);
   late final Index episodesByFeed = Index(
     'episodes_by_feed',
     'CREATE INDEX episodes_by_feed ON episodes (feed_url, published_at)',
@@ -4837,6 +5056,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     trendingPodcasts,
     localFiles,
     libraryOrder,
+    folderLinks,
     episodesByFeed,
   ];
 }
@@ -7502,6 +7722,158 @@ typedef $$LibraryOrderTableProcessedTableManager =
       LibraryOrderRow,
       PrefetchHooks Function()
     >;
+typedef $$FolderLinksTableCreateCompanionBuilder =
+    FolderLinksCompanion Function({
+      required String folderUrl,
+      required String feedUrl,
+      Value<int> rowid,
+    });
+typedef $$FolderLinksTableUpdateCompanionBuilder =
+    FolderLinksCompanion Function({
+      Value<String> folderUrl,
+      Value<String> feedUrl,
+      Value<int> rowid,
+    });
+
+class $$FolderLinksTableFilterComposer
+    extends Composer<_$AppDatabase, $FolderLinksTable> {
+  $$FolderLinksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get folderUrl => $composableBuilder(
+    column: $table.folderUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get feedUrl => $composableBuilder(
+    column: $table.feedUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$FolderLinksTableOrderingComposer
+    extends Composer<_$AppDatabase, $FolderLinksTable> {
+  $$FolderLinksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get folderUrl => $composableBuilder(
+    column: $table.folderUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get feedUrl => $composableBuilder(
+    column: $table.feedUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FolderLinksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FolderLinksTable> {
+  $$FolderLinksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get folderUrl =>
+      $composableBuilder(column: $table.folderUrl, builder: (column) => column);
+
+  GeneratedColumn<String> get feedUrl =>
+      $composableBuilder(column: $table.feedUrl, builder: (column) => column);
+}
+
+class $$FolderLinksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FolderLinksTable,
+          FolderLinkRow,
+          $$FolderLinksTableFilterComposer,
+          $$FolderLinksTableOrderingComposer,
+          $$FolderLinksTableAnnotationComposer,
+          $$FolderLinksTableCreateCompanionBuilder,
+          $$FolderLinksTableUpdateCompanionBuilder,
+          (
+            FolderLinkRow,
+            BaseReferences<_$AppDatabase, $FolderLinksTable, FolderLinkRow>,
+          ),
+          FolderLinkRow,
+          PrefetchHooks Function()
+        > {
+  $$FolderLinksTableTableManager(_$AppDatabase db, $FolderLinksTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FolderLinksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FolderLinksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FolderLinksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> folderUrl = const Value.absent(),
+                Value<String> feedUrl = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FolderLinksCompanion(
+                folderUrl: folderUrl,
+                feedUrl: feedUrl,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String folderUrl,
+                required String feedUrl,
+                Value<int> rowid = const Value.absent(),
+              }) => FolderLinksCompanion.insert(
+                folderUrl: folderUrl,
+                feedUrl: feedUrl,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$FolderLinksTable, FolderLinkRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $FolderLinksTable,
+                    FolderLinkRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$FolderLinksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FolderLinksTable,
+      FolderLinkRow,
+      $$FolderLinksTableFilterComposer,
+      $$FolderLinksTableOrderingComposer,
+      $$FolderLinksTableAnnotationComposer,
+      $$FolderLinksTableCreateCompanionBuilder,
+      $$FolderLinksTableUpdateCompanionBuilder,
+      (
+        FolderLinkRow,
+        BaseReferences<_$AppDatabase, $FolderLinksTable, FolderLinkRow>,
+      ),
+      FolderLinkRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -7533,4 +7905,6 @@ class $AppDatabaseManager {
       $$LocalFilesTableTableManager(_db, _db.localFiles);
   $$LibraryOrderTableTableManager get libraryOrder =>
       $$LibraryOrderTableTableManager(_db, _db.libraryOrder);
+  $$FolderLinksTableTableManager get folderLinks =>
+      $$FolderLinksTableTableManager(_db, _db.folderLinks);
 }

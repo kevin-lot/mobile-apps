@@ -97,6 +97,15 @@ class FakeFolderAccess implements FolderAccess {
   }
 
   @override
+  Future<Uint8List> read(String root, String path) async {
+    final file = File(path);
+    if (!granted || !file.existsSync()) {
+      throw PlatformException(code: 'missing');
+    }
+    return file.readAsBytesSync();
+  }
+
+  @override
   Future<FolderImageRead> readImage(Uri image, {String? known}) async {
     final bytes = images[_pathOf(image)];
     if (!granted || bytes == null) throw PlatformException(code: 'missing');
