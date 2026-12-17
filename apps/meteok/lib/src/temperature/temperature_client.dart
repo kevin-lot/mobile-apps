@@ -18,18 +18,27 @@ import 'grib.dart';
 /// The name of the data: the air, 2 m above the ground.
 const _coverage = 'TEMPERATURE__SPECIFIC_HEIGHT_LEVEL_ABOVE_GROUND';
 
-/// The runs tried before the data is missing: a run comes some hours after
-/// its time.
-const _runsTried = 5;
-
 /// A grid smaller than this is read at once.
 const _readHere = 100000;
 
 /// A run that answered is the last one for this long.
 const _runKept = Duration(minutes: 15);
 
+/// The runs tried before the data is missing: a run comes some hours after
+/// its time.
+const _runsTried = 5;
+
 /// A zone of the grid: its edges, in degrees.
 typedef GridZone = ({double east, double north, double south, double west});
+
+/// The steps of the graph of the next hour at [now]: the step of now, then
+/// each 15 minutes to one hour after it.
+List<DateTime> nextHourSteps(DateTime now) {
+  final first = TemperatureModel.aromePi.stepOf(now);
+  return [
+    for (var i = 0; i <= 4; i++) first.add(const Duration(minutes: 15) * i),
+  ];
+}
 
 /// The address of the temperatures of [model] in [zone] at [time], from the
 /// run of [run].
@@ -54,13 +63,6 @@ Uri temperatureCoverage(
     'version': '2.0.1',
   },
 );
-
-/// The steps of the graph of the next hour at [now]: the step of now, then
-/// each 15 minutes to one hour after it.
-List<DateTime> nextHourSteps(DateTime now) {
-  final first = TemperatureModel.aromePi.stepOf(now);
-  return [for (var i = 0; i <= 4; i++) first.add(const Duration(minutes: 15) * i)];
-}
 
 /// "2026-12-16T23.00.00Z": the run in the name of the data.
 String _runName(DateTime run) =>
@@ -105,11 +107,11 @@ enum TemperatureModel {
 
   final Duration step;
 
-  /// The step of the model at or before [time].
-  DateTime stepOf(DateTime time) => _floor(time, step);
-
   /// The run of the model at or before [time].
   DateTime runOf(DateTime time) => _floor(time, runEach);
+
+  /// The step of the model at or before [time].
+  DateTime stepOf(DateTime time) => _floor(time, step);
 
   DateTime _floor(DateTime time, Duration length) {
     final ms = time.toUtc().millisecondsSinceEpoch;
@@ -134,38 +136,14 @@ class TemperatureClient {
          whenError: (error, _) => error is http.ClientException,
        );
 
+  /// The last run that answered, for each model, and when.
+  final _runs = <TemperatureModel, ({DateTime found, DateTime run})>{};
+
   final DateTime Function() _clock;
 
   final http.Client _http;
 
   final ApiKey _key;
-
-  /// The last run that answered, for each model, and when.
-  final _runs = <TemperatureModel, ({DateTime found, DateTime run})>{};
-
-  /// The grid of [model] in [zone] at [time], from its last run.
-  Future<TemperatureGrid> grid(
-    TemperatureModel model,
-    GridZone zone,
-    DateTime time,
-  ) async {
-    final now = _clock();
-    final kept = _runs[model];
-    final fresh = kept != null && now.difference(kept.found) < _runKept;
-    final first = fresh ? kept.run : model.runOf(now);
-    for (var i = 0; i < _runsTried; i++) {
-      final run = first.subtract(model.runEach * i);
-      final bytes = await _get(
-        temperatureCoverage(model, run: run, time: time, zone: zone),
-      );
-      // This run does not exist yet, or does not have this time.
-      if (bytes == null) continue;
-      _runs[model] = (found: now, run: run);
-      // A large grid takes time to read: not in the isolate of the screen.
-      return bytes.length < _readHere ? parseGrib(bytes) : compute(parseGrib, bytes);
-    }
-    throw const SourceError(404);
-  }
 
   /// The temperatures of [model] at [place], at each of [times].
   Future<List<Temperature>> at(
@@ -191,6 +169,32 @@ class TemperatureClient {
         if (grid.at(place.latitude, place.longitude) case final value?)
           (time: times[index], value: value),
     ];
+  }
+
+  /// The grid of [model] in [zone] at [time], from its last run.
+  Future<TemperatureGrid> grid(
+    TemperatureModel model,
+    GridZone zone,
+    DateTime time,
+  ) async {
+    final now = _clock();
+    final kept = _runs[model];
+    final fresh = kept != null && now.difference(kept.found) < _runKept;
+    final first = fresh ? kept.run : model.runOf(now);
+    for (var i = 0; i < _runsTried; i++) {
+      final run = first.subtract(model.runEach * i);
+      final bytes = await _get(
+        temperatureCoverage(model, run: run, time: time, zone: zone),
+      );
+      // This run does not exist yet, or does not have this time.
+      if (bytes == null) continue;
+      _runs[model] = (found: now, run: run);
+      // A large grid takes time to read: not in the isolate of the screen.
+      return bytes.length < _readHere
+          ? parseGrib(bytes)
+          : compute(parseGrib, bytes);
+    }
+    throw const SourceError(404);
   }
 
   /// The data at [address]. Null when the model does not have it.

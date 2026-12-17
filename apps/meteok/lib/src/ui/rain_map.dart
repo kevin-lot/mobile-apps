@@ -24,6 +24,39 @@ typedef RainFrame = ({Widget layer, bool ready, DateTime time});
 
 double _rounded(double degrees) => (degrees * 100).round() / 100;
 
+/// The time of the step on a map, at its top left.
+class MapTime extends StatelessWidget {
+  const MapTime({super.key, required this.icon, required this.text});
+
+  final IconData icon;
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = ColorScheme.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: .circular(12),
+        color: colors.surface.withValues(alpha: 0.85),
+      ),
+      child: Padding(
+        padding: const .symmetric(horizontal: 8, vertical: 2),
+        child: Row(
+          mainAxisSize: .min,
+          children: [
+            Icon(icon, color: colors.onSurface, size: 16),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(text, style: TextTheme.of(context).labelLarge),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// The rain of [frames] on the map, one after the other, in a loop, with a
 /// line for each one. Without animations, the one in the middle only: now.
 class RainFrames extends StatefulWidget {
@@ -45,8 +78,6 @@ class RainFrames extends StatefulWidget {
 /// does not move it: the place is where the phone is.
 class RainMap extends StatelessWidget {
   const RainMap({super.key, required this.place, required this.view});
-
-  static const height = 280.0;
 
   final Place place;
 
@@ -166,7 +197,7 @@ class _RainFramesState extends State<RainFrames> {
             left: _margin,
             // At the same place on each map, with or without the lines.
             top: _margin + RainProgress.height + 6,
-            child: _StepTime(
+            child: MapTime(
               icon: widget.view.icon,
               text: widget.view.timeText(frames[shown].time),
             ),
@@ -284,37 +315,6 @@ class _RainTiles extends NetworkTileProvider {
   }
 }
 
-/// The time of the step on the map.
-class _StepTime extends StatelessWidget {
-  const _StepTime({required this.icon, required this.text});
-
-  final IconData icon;
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = ColorScheme.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: .circular(12),
-        color: colors.surface.withValues(alpha: 0.85),
-      ),
-      child: Padding(
-        padding: const .symmetric(horizontal: 8, vertical: 2),
-        child: Row(
-          mainAxisSize: .min,
-          children: [
-            Icon(icon, color: colors.onSurface, size: 16),
-            const SizedBox(width: 4),
-            Text(text, style: TextTheme.of(context).labelLarge),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// The map of a [view].
 class _ViewMap extends ConsumerStatefulWidget {
   const _ViewMap({required this.center, required this.view});
@@ -366,31 +366,32 @@ class _ViewMapState extends ConsumerState<_ViewMap> {
     final style = TextTheme.of(context).bodyMedium
         ?.copyWith(color: ColorScheme.of(context).onSurfaceVariant);
     return Column(
-      crossAxisAlignment: .start,
+      crossAxisAlignment: .stretch,
       children: [
-        Semantics(
-          image: true,
-          label: view.mapLabel,
-          child: ExcludeSemantics(
-            child: ClipRRect(
-              borderRadius: .circular(12),
-              child: SizedBox(
-                height: RainMap.height,
-                child: FlutterMap(
-                  mapController: _map,
-                  options: MapOptions(
-                    backgroundGridOptions: null,
-                    initialCenter: widget.center,
-                    initialZoom: view.zoom,
-                    interactionOptions: const InteractionOptions(
-                      flags: InteractiveFlag.none,
+        Expanded(
+          child: Semantics(
+            image: true,
+            label: view.mapLabel,
+            child: ExcludeSemantics(
+              child: ClipRRect(
+                borderRadius: .circular(12),
+                child: SizedBox.expand(
+                  child: FlutterMap(
+                    mapController: _map,
+                    options: MapOptions(
+                      backgroundGridOptions: null,
+                      initialCenter: widget.center,
+                      initialZoom: view.zoom,
+                      interactionOptions: const InteractionOptions(
+                        flags: InteractiveFlag.none,
+                      ),
                     ),
+                    children: [
+                      const BaseMapLayer(),
+                      if (frames.isNotEmpty)
+                        RainFrames(frames: frames, view: view),
+                    ],
                   ),
-                  children: [
-                    const BaseMapLayer(),
-                    if (frames.isNotEmpty)
-                      RainFrames(frames: frames, view: view),
-                  ],
                 ),
               ),
             ),

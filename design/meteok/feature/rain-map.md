@@ -8,7 +8,7 @@ rain is around it, and where it goes
 ([decision 0008](../decision/0008-rain-from-rainbow.md) for the rain of
 the next hour, [decision 0007](../decision/0007-maps-of-the-days-from-arome.md)
 for the one of the next 48 hours,
-[decision 0005](../decision/0005-plan-ign-for-the-map.md) for the base).
+[decision 0011](../decision/0011-plan-ign-vector-in-gray.md) for the base).
 
 ## Feature
 ### Map
@@ -29,8 +29,11 @@ for the one of the next 48 hours,
   screen still reads the forecast again.
 - Each view keeps its map while the app is open: a view that comes back shows
   its base and its rain at once. The tiles show with no fade.
-- The base is Plan IGN, in its colors, the same in light mode and in dark
-  mode.
+- The base is Plan IGN in vector tiles, in gray, the same in light mode and
+  in dark mode ([decision 0011](../decision/0011-plan-ign-vector-in-gray.md)).
+- The map takes the height under the graph: no view scrolls
+  ([temperature](temperature.md#grid-of-views)). In landscape, it is at the
+  right of the graph.
 - No attribution on the map: the settings show the sources. Before a change
   of the base, check its licence, and put its source in the settings.
 - A screen reader says "Map of the rain around you", "Map of the rain in 12

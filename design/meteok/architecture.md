@@ -11,6 +11,7 @@ lib/
   src/sun.dart         Day or night at a place, from a formula
   src/providers.dart   Riverpod providers: the state that the screens watch
   src/rain/            The forecasts and their clients, with no widget
+  src/temperature/     The temperatures of AROME: their client and the GRIB2 reader
   src/ui/              The screen, its graph, its map, its words, the settings
 shaders/               The colors of the rain, from the two sources
 test/                  Same layout as lib/src
@@ -35,13 +36,15 @@ location permission again. A failure shows a button "Try again".
 
 ## Data
 
-Three sources, with one client each
+The sources, with one client each
 ([decision 0008](decision/0008-rain-from-rainbow.md)):
 
 | Source | Client | Gives |
 |---|---|---|
 | Rainbow | `rainbow_client.dart` | The forecasts for a point, and the map of Now |
-| API portal of Météo-France, model AROME | `arome.dart` | The maps of +24 h and +48 h |
+| API portal of Météo-France, model AROME | `arome.dart` | The rain maps of +24 h and +48 h |
+| API portal of Météo-France, AROME and AROME-PI (WCS) | `temperature_client.dart` | The temperature of the next hour, and the temperature maps ([decision 0012](decision/0012-temperature-from-rainbow-and-arome.md)) |
+| Géoplateforme of IGN | `base_map.dart` | The base map, in vector tiles ([decision 0011](decision/0011-plan-ign-vector-in-gray.md)) |
 | geo.api.gouv.fr | `place_name.dart` | The name of the town |
 
 - Only its client knows the address and the format of a source. The screens

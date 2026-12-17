@@ -44,6 +44,8 @@ import 'package:meteok/main.dart';
 import 'package:meteok/src/api_key.dart';
 import 'package:meteok/src/place.dart';
 import 'package:meteok/src/providers.dart';
+import 'package:meteok/src/rain/arome.dart';
+import 'package:meteok/src/ui/temperature_map.dart';
 import 'package:meteok/src/ui/base_map.dart';
 import 'package:meteok/src/rain/hourly_forecast.dart';
 import 'package:meteok/src/rain/rainbow_client.dart';
@@ -70,6 +72,7 @@ import 'package:shared_ui/spinning_refresh.dart';
 
 import 'blank_tiles.dart';
 import 'forecasts.dart';
+import 'grib_fixture.dart';
 
 /// All the cards are at the top of the screen, above the forecast.
 void expectAboveTheForecast(WidgetTester tester, Finder card) => expect(
@@ -116,7 +119,20 @@ void main() {
     imageCache
       ..clear()
       ..clearLiveImages();
+    // A phone in portrait: the map is under the graph. A test can change it.
+    TestWidgetsFlutterBinding.instance.platformDispatcher.implicitView!
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(412, 915);
   });
+
+  tearDown(() {
+    TestWidgetsFlutterBinding.instance.platformDispatcher.implicitView!
+      ..resetDevicePixelRatio()
+      ..resetPhysicalSize();
+  });
+
+  /// The pages of the views, from left to right.
+  final columns = find.byKey(RainScreen.columnsKey);
 
   /// Reads the forecast, then the images of the map. No time passes: the map
   /// shows its first step.
@@ -348,7 +364,7 @@ void main() {
           .widget<NavigationBar>(find.byType(NavigationBar))
           .selectedIndex;
       Future<void> slide(double dx) async {
-        await tester.fling(find.byType(PageView), Offset(dx, 0), 1000);
+        await tester.fling(columns, Offset(dx, 0), 1000);
         await tester.pumpAndSettle();
       }
 
@@ -373,7 +389,7 @@ void main() {
   ) async {
     await tester.pumpWidget(app(animations: true, hours: dryDays));
     await pumpMoving(tester);
-    final pages = tester.widget<PageView>(find.byType(PageView)).controller!;
+    final pages = tester.widget<PageView>(columns).controller!;
     await tester.tap(find.text('+48 h'));
     // The page of +24 h passes by, while the bar stays on +48 h.
     final passed = <int>{};
@@ -395,15 +411,13 @@ void main() {
   ) async {
     await tester.pumpWidget(app(animations: true, hours: dryDays));
     await pumpMoving(tester);
-    final pages = tester.widget<PageView>(find.byType(PageView)).controller!;
+    final pages = tester.widget<PageView>(columns).controller!;
     await tester.tap(find.text('+48 h'));
     while (pages.page! < 0.8) {
       await tester.pump(const Duration(milliseconds: 16));
     }
     // The finger holds the pages near +24 h, then goes.
-    final finger = await tester.startGesture(
-      tester.getCenter(find.byType(PageView)),
-    );
+    final finger = await tester.startGesture(tester.getCenter(columns));
     await tester.pump();
     await finger.up();
     await pumpMoving(tester);
@@ -450,36 +464,136 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('+48 h'));
     await tester.pump();
-    final pages = tester.widget<PageView>(find.byType(PageView)).controller!;
+    final pages = tester.widget<PageView>(columns).controller!;
     expect(pages.page, RainView.plus48.index);
   });
 
-  testWidgets('a view that the finger leaves comes back at its top', (
+  testWidgets('a slide up shows the temperature, and the columns keep it', (
     tester,
   ) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(400, 300);
-    addTearDown(tester.view.reset);
     await tester.pumpWidget(app(hours: dryDays));
     await tester.pumpAndSettle();
-    ScrollPosition list() => tester
-        .state<ScrollableState>(
-          find.descendant(
-            matching: find.byType(Scrollable),
-            of: find.byType(ListView),
+    expect(find.text('Rain'), findsOneWidget);
+    await tester.fling(columns, const Offset(0, -400), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('Temperature'), findsOneWidget);
+    await tester.fling(columns, const Offset(-300, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('Temperature'), findsOneWidget);
+    expect(find.textContaining('to '), findsWidgets);
+    await tester.tap(find.text('+48 h'));
+    await tester.pumpAndSettle();
+    expect(find.text('Temperature'), findsOneWidget);
+    await tester.fling(columns, const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('Rain'), findsOneWidget);
+  });
+
+  group('temperature', () {
+    /// The temperatures of AROME around the place: 12 °C everywhere.
+    http.Response temperatures(http.Request request) =>
+        request.url.path.contains('/wcs/')
+        ? http.Response.bytes(
+            gribGrid(columns: 300, north: 50, rows: 300, step: 0.01, west: 1),
+            200,
+          )
+        : blankRain(request);
+
+    Future<void> showTemperature(WidgetTester tester) async {
+      await tester.fling(columns, const Offset(0, -400), 1000);
+      await tester.pumpAndSettle();
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('now: the temperature of AROME-PI, each 15 minutes', (
+      tester,
+    ) async {
+      final asked = <Uri>[];
+      await tester.pumpWidget(
+        app(
+          hours: dryDays,
+          map: (request) {
+            asked.add(request.url);
+            return temperatures(request);
+          },
+          portalKey: 'a-key',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(asked, isEmpty);
+      await showTemperature(tester);
+      expect(find.text('12°'), findsWidgets);
+      final wcs = [
+        for (final ask in asked)
+          if (ask.path.contains('/wcs/')) ask,
+      ];
+      // The graph asks for a few cells around the place, the map for more.
+      bool small(Uri ask) =>
+          ask.queryParametersAll['subset']!.any((part) => part.contains('.88'));
+      expect(wcs.where(small), hasLength(5));
+      expect(wcs, hasLength(6));
+      expect(wcs.map((ask) => ask.path).toSet(), {
+        '/public/aromepi/1.0/wcs/MF-NWP-HIGHRES-AROMEPI-001-FRANCE-WCS/GetCoverage',
+      });
+      expect(find.byType(TemperatureMap), findsOneWidget);
+      expect(find.byType(TemperatureScale), findsOneWidget);
+    });
+
+    testWidgets('+24 h: the hours of Rainbow, the map of AROME', (
+      tester,
+    ) async {
+      final asked = <Uri>[];
+      await tester.pumpWidget(
+        app(
+          hours: () => http.Response(
+            jsonEncode(
+              hoursJson(
+                List.filled(48, 0),
+                start: RainPeriod.plus24.start(now),
+                temperatures: [for (var i = 0; i < 48; i++) 4 + i % 10],
+              ),
+            ),
+            200,
           ),
-        )
-        .position;
-    list().jumpTo(200);
+          map: (request) {
+            asked.add(request.url);
+            return temperatures(request);
+          },
+          portalKey: 'a-key',
+        ),
+      );
+      await tester.tap(find.text('+24 h'));
+      await tester.pumpAndSettle();
+      await showTemperature(tester);
+      expect(find.text('4° to 13°'), findsOneWidget);
+      final wcs = asked.where((ask) => ask.path.contains('/wcs/'));
+      expect(wcs.map((ask) => ask.path).toSet(), {
+        '/public/arome/1.0/wcs/MF-NWP-HIGHRES-AROME-0025-FRANCE-WCS/GetCoverage',
+      });
+    });
+
+    testWidgets('without the key of the portal: its card', (tester) async {
+      await tester.pumpWidget(app(hours: dryDays));
+      await tester.pumpAndSettle();
+      await showTemperature(tester);
+      expect(
+        find.text('Enter the Météo-France API key to see the temperature.'),
+        findsOneWidget,
+      );
+      expect(find.byType(TemperatureMap), findsNothing);
+    });
+  });
+
+  testWidgets('no view scrolls: the map is in the screen', (tester) async {
+    await tester.pumpWidget(app(hours: dryDays));
     await tester.pumpAndSettle();
-    expect(list().pixels, 200);
-    await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
-    await tester.pumpAndSettle();
-    await tester.fling(find.byType(PageView), const Offset(300, 0), 1000);
-    await tester.pumpAndSettle();
-    final pages = tester.widget<PageView>(find.byType(PageView)).controller!;
-    expect(pages.page, RainView.now.index);
-    expect(list().pixels, 0);
+    expect(find.byType(ListView), findsNothing);
+    final screen = tester.getRect(find.byType(Scaffold));
+    expect(
+      tester.getRect(find.byType(RainMap)).bottom,
+      lessThanOrEqualTo(screen.bottom),
+    );
   });
 
   testWidgets('the map is at the same place in each view', (tester) async {
@@ -1073,7 +1187,9 @@ void main() {
     place = (latitude: 45.76, longitude: 4.84);
     await tester.pump(refreshPeriod);
     await tester.pumpAndSettle();
-    final camera = MapCamera.of(tester.element(find.byType(TileLayer).first));
+    final camera = MapCamera.of(
+      tester.element(find.byType(BaseMapLayer).first),
+    );
     expect(camera.center.latitude, closeTo(45.76, 0.01));
     expect(camera.center.longitude, closeTo(4.84, 0.01));
   });
@@ -1217,9 +1333,6 @@ void main() {
   testWidgets('a map that comes back does not load the rain again', (
     tester,
   ) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(800, 200);
-    addTearDown(tester.view.reset);
     var images = 0;
     await tester.pumpWidget(
       app(
@@ -1230,24 +1343,12 @@ void main() {
       ),
     );
     await pumpMap(tester);
-    // The list of the page, in the pages of the views.
-    final list = tester.state<ScrollableState>(
-      find.descendant(
-        matching: find.byType(Scrollable),
-        of: find.byType(ListView),
-      ),
-    );
-    Future<void> scrollTo(double pixels) async {
-      list.position.jumpTo(pixels);
-      await pumpMap(tester);
-    }
-
-    await scrollTo(500);
     expect(rainTime, findsOneWidget);
     final loaded = images;
-    await scrollTo(0);
-    expect(rainTime, findsNothing);
-    await scrollTo(500);
+    await tester.fling(columns, const Offset(0, -400), 1000);
+    await pumpMap(tester);
+    await tester.fling(columns, const Offset(0, 400), 1000);
+    await pumpMap(tester);
     expect(rainTime, findsOneWidget);
     expect(images, loaded);
   });
@@ -1322,10 +1423,10 @@ void main() {
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
-    expect(find.byType(TileLayer), findsWidgets);
+    expect(find.byType(BaseMapLayer), findsWidgets);
     expect(
       find.ancestor(
-        of: find.byType(TileLayer).first,
+        of: find.byType(BaseMapLayer).first,
         matching: find.byType(ColorFiltered),
       ),
       findsNothing,
@@ -1379,7 +1480,11 @@ void main() {
                         _ => 'accepted',
                       }),
                 ),
-                const RainMap(place: bordeaux, view: .plus24),
+                // A map fills the height that it gets.
+                const SizedBox(
+                  height: 280,
+                  child: RainMap(place: bordeaux, view: .plus24),
+                ),
               ],
             ),
           ),
@@ -1565,7 +1670,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.byType(RainProgress), findsNothing);
-      final map = tester.element(find.byType(TileLayer).first);
+      final map = tester.element(find.byType(BaseMapLayer).first);
       expect(MapCamera.of(map).zoom, zoom);
     });
   }
@@ -1711,6 +1816,7 @@ void main() {
     final image = rain(find.byType(MercatorOverlayImage));
     final zone = tester.widget<MercatorOverlayImage>(image).bounds;
     final map = MapCamera.of(tester.element(image));
-    expect(zone.containsBounds(map.visibleBounds), isTrue);
+    // A tall map goes out of the zone of AROME: the rain covers the rest.
+    expect(zone, aromeZone(map.visibleBounds));
   });
 }

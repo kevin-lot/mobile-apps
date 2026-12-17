@@ -29,37 +29,6 @@ final aromeProvider = Provider<AromeClient?>(
   },
 );
 
-/// The client of the temperatures. Null while no key of the portal is entered.
-final temperatureProvider = Provider<TemperatureClient?>(
-  (ref) => switch (ref.watch(portalKeyProvider)) {
-    final key? => TemperatureClient(
-      ref.watch(httpClientProvider),
-      clock: ref.watch(clockProvider),
-      key: key,
-    ),
-    null => null,
-  },
-);
-
-/// The temperatures of a map: the grid of a model in a zone at a time.
-final temperatureGridProvider = FutureProvider.family<
-  TemperatureGrid,
-  ({TemperatureModel model, DateTime time, GridZone zone})
->((ref, request) {
-  final client = ref.watch(temperatureProvider) ?? (throw const NoPortalKey());
-  return client.grid(request.model, request.zone, request.time);
-});
-
-/// The temperatures of the next hour, each 15 minutes, from AROME-PI.
-final nextHourTemperaturesProvider = FutureProvider<List<Temperature>>((
-  ref,
-) async {
-  final client = ref.watch(temperatureProvider) ?? (throw const NoPortalKey());
-  final place = roundedPlace(await ref.watch(placeProvider.future));
-  final steps = nextHourSteps(ref.watch(clockProvider)());
-  return client.at(TemperatureModel.aromePi, place, steps);
-});
-
 /// The time now. Tests give a fixed time.
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
@@ -88,6 +57,24 @@ final httpClientProvider = Provider<http.Client>((ref) {
   ref.onDispose(client.close);
   return client;
 });
+
+/// The temperatures of the next hour, each 15 minutes, from AROME-PI, and the
+/// time of their reading.
+final nextHourTemperaturesProvider =
+    FutureProvider<({List<Temperature> steps, DateTime updated})>((ref) async {
+      final client =
+          ref.watch(temperatureProvider) ?? (throw const NoPortalKey());
+      final place = roundedPlace(await ref.watch(placeProvider.future));
+      final now = ref.watch(clockProvider)();
+      return (
+        steps: await client.at(
+          TemperatureModel.aromePi,
+          place,
+          nextHourSteps(now),
+        ),
+        updated: now,
+      );
+    });
 
 /// The name of a place. Null outside France.
 final placeNameProvider = FutureProvider.family<String?, Place>(
@@ -162,6 +149,29 @@ final snapshotProvider = FutureProvider<DateTime>((ref) {
   final client = ref.watch(rainbowProvider) ?? (throw const NoRainbowKey());
   return client.snapshot();
 });
+
+/// The temperatures of a map: the grid of a model in a zone at a time.
+final temperatureGridProvider =
+    FutureProvider.family<
+      TemperatureGrid,
+      ({TemperatureModel model, DateTime time, GridZone zone})
+    >((ref, request) {
+      final client =
+          ref.watch(temperatureProvider) ?? (throw const NoPortalKey());
+      return client.grid(request.model, request.zone, request.time);
+    });
+
+/// The client of the temperatures. Null while no key of the portal is entered.
+final temperatureProvider = Provider<TemperatureClient?>(
+  (ref) => switch (ref.watch(portalKeyProvider)) {
+    final key? => TemperatureClient(
+      ref.watch(httpClientProvider),
+      clock: ref.watch(clockProvider),
+      key: key,
+    ),
+    null => null,
+  },
+);
 
 /// The tiles on the disk, as long as their server permits it: flutter_map
 /// reads and writes them.

@@ -7,10 +7,9 @@ import 'package:meteok/src/api_key.dart';
 import 'package:meteok/src/rain/source_error.dart';
 import 'package:meteok/src/temperature/temperature_client.dart';
 
-final _grib = File('test/temperature/small.grib').readAsBytesSync();
-
 const _place = (latitude: 44.84, longitude: -0.58);
 
+final _grib = File('test/temperature/small.grib').readAsBytesSync();
 final _now = DateTime.utc(2026, 12, 17, 14, 5);
 
 void main() {
@@ -46,7 +45,9 @@ void main() {
     final client = TemperatureClient(
       MockClient((request) async {
         expect(request.headers['apikey'], 'a-key');
-        final run = request.url.queryParameters['coverageid']!.split('___').last;
+        final run = request.url.queryParameters['coverageid']!
+            .split('___')
+            .last;
         runs.add(run);
         return run == '2026-12-17T12.00.00Z'
             ? http.Response.bytes(_grib, 200)
