@@ -17,6 +17,10 @@ shaders/               The colors of the rain, from the two sources
 test/                  Same layout as lib/src
 ```
 
+Each map of the app is a `PlaceMap` (`src/ui/place_map.dart`): the base
+map, the place in the middle, the zoom, and the move to a new place. The rain
+and the temperature give only their layers: a new map does the same.
+
 Riverpod's automatic retry is off: a retry would show the question of the
 location permission again. A failure shows a button "Try again".
 

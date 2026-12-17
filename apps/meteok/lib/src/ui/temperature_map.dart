@@ -17,7 +17,7 @@ import '../providers.dart';
 import '../rain/arome.dart';
 import '../temperature/grib.dart';
 import '../temperature/temperature_client.dart';
-import 'base_map.dart';
+import 'place_map.dart';
 import 'rain_map.dart';
 import 'temperature_colors.dart';
 
@@ -84,9 +84,8 @@ class TemperatureLayer extends ConsumerStatefulWidget {
   ConsumerState<TemperatureLayer> createState() => _TemperatureLayerState();
 }
 
-/// The temperatures of [model] at [time] around [place]: the place is in the
-/// middle. The finger does not move the map.
-class TemperatureMap extends StatefulWidget {
+/// The temperatures of [model] at [time] around [place].
+class TemperatureMap extends StatelessWidget {
   const TemperatureMap({
     super.key,
     required this.icon,
@@ -114,14 +113,21 @@ class TemperatureMap extends StatefulWidget {
 
   final double zoom;
 
-  /// To about 1 km: the noise of the position does not move the map.
-  LatLng get center => LatLng(
-    (place.latitude * 100).round() / 100,
-    (place.longitude * 100).round() / 100,
-  );
-
   @override
-  State<TemperatureMap> createState() => _TemperatureMapState();
+  Widget build(BuildContext context) => PlaceMap(
+    label: label,
+    layers: [TemperatureLayer(model: model, time: time)],
+    overlays: [
+      Positioned(
+        left: 8,
+        top: 8,
+        child: MapTime(icon: icon, text: timeText),
+      ),
+    ],
+    place: place,
+    under: const TemperatureScale(),
+    zoom: zoom,
+  );
 }
 
 /// The colors of the maps and their degrees, under each map.
@@ -266,70 +272,5 @@ class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
       );
     });
     old?.image.dispose();
-  }
-}
-
-class _TemperatureMapState extends State<TemperatureMap> {
-  final _map = MapController();
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: .stretch,
-    children: [
-      Expanded(
-        child: Semantics(
-          image: true,
-          label: widget.label,
-          child: ExcludeSemantics(
-            child: ClipRRect(
-              borderRadius: .circular(12),
-              child: Stack(
-                fit: .expand,
-                children: [
-                  FlutterMap(
-                    mapController: _map,
-                    options: MapOptions(
-                      backgroundGridOptions: null,
-                      initialCenter: widget.center,
-                      initialZoom: widget.zoom,
-                      interactionOptions: const InteractionOptions(
-                        flags: InteractiveFlag.none,
-                      ),
-                    ),
-                    children: [
-                      const BaseMapLayer(),
-                      TemperatureLayer(model: widget.model, time: widget.time),
-                    ],
-                  ),
-                  Positioned(
-                    left: 8,
-                    top: 8,
-                    child: MapTime(icon: widget.icon, text: widget.timeText),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-      const SizedBox(height: 8),
-      const TemperatureScale(),
-    ],
-  );
-
-  @override
-  void didUpdateWidget(TemperatureMap oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.center == oldWidget.center) return;
-    // The layers follow the map, and it cannot move in a build.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _map.move(widget.center, widget.zoom);
-    });
-  }
-
-  @override
-  void dispose() {
-    _map.dispose();
-    super.dispose();
   }
 }
