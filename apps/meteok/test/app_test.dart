@@ -44,6 +44,7 @@ import 'package:meteok/main.dart';
 import 'package:meteok/src/api_key.dart';
 import 'package:meteok/src/place.dart';
 import 'package:meteok/src/providers.dart';
+import 'package:meteok/src/ui/base_map.dart';
 import 'package:meteok/src/rain/hourly_forecast.dart';
 import 'package:meteok/src/rain/rainbow_client.dart';
 import 'package:meteok/src/sun.dart';
@@ -187,7 +188,7 @@ void main() {
           },
         ),
       ),
-      mapTilesProvider.overrideWithValue(BlankTiles()),
+      baseMapStyleProvider.overrideWith((ref) async => null),
       tileCacheProvider.overrideWithValue(const DisabledMapCachingProvider()),
       placeProvider.overrideWith(
         (ref) =>
@@ -1259,7 +1260,7 @@ void main() {
           httpClientProvider.overrideWithValue(
             MockClient((request) async => blankRain(request)),
           ),
-          mapTilesProvider.overrideWithValue(BlankTiles()),
+          baseMapStyleProvider.overrideWith((ref) async => null),
           tileCacheProvider.overrideWithValue(
             const DisabledMapCachingProvider(),
           ),
@@ -1358,7 +1359,7 @@ void main() {
               throw http.ClientException('No network');
             }),
           ),
-          mapTilesProvider.overrideWithValue(BlankTiles()),
+          baseMapStyleProvider.overrideWith((ref) async => null),
           tileCacheProvider.overrideWithValue(
             const DisabledMapCachingProvider(),
           ),

@@ -1,0 +1,102 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:meteok/src/api_key.dart';
+import 'package:meteok/src/rain/source_error.dart';
+import 'package:meteok/src/temperature/temperature_client.dart';
+
+final _grib = File('test/temperature/small.grib').readAsBytesSync();
+
+const _place = (latitude: 44.84, longitude: -0.58);
+
+final _now = DateTime.utc(2026, 12, 17, 14, 5);
+
+void main() {
+  test('the address names the run and the time, with no key', () {
+    final address = temperatureCoverage(
+      TemperatureModel.arome,
+      run: DateTime.utc(2026, 12, 17, 6),
+      time: DateTime.utc(2026, 12, 18, 2),
+      zone: (east: 1, north: 46, south: 44, west: -2),
+    );
+    expect(
+      address.queryParameters['coverageid'],
+      'TEMPERATURE__SPECIFIC_HEIGHT_LEVEL_ABOVE_GROUND___2026-12-17T06.00.00Z',
+    );
+    expect(address.queryParametersAll['subset'], [
+      'time(2026-12-18T02:00:00Z)',
+      'lat(44.0,46.0)',
+      'long(-2.0,1.0)',
+      'height(2)',
+    ]);
+    expect('$address', isNot(contains('a-key')));
+  });
+
+  test('the next hour: now, then each 15 minutes', () {
+    expect(nextHourSteps(_now), [
+      for (final minute in [0, 15, 30, 45, 60])
+        DateTime.utc(2026, 12, 17, 14).add(Duration(minutes: minute)),
+    ]);
+  });
+
+  test('tries the runs from the newest, then keeps the one found', () async {
+    final runs = <String>[];
+    final client = TemperatureClient(
+      MockClient((request) async {
+        expect(request.headers['apikey'], 'a-key');
+        final run = request.url.queryParameters['coverageid']!.split('___').last;
+        runs.add(run);
+        return run == '2026-12-17T12.00.00Z'
+            ? http.Response.bytes(_grib, 200)
+            : http.Response('no such data', 404);
+      }),
+      clock: () => _now,
+      key: ApiKey.of('a-key')!,
+    );
+
+    final temperatures = await client.at(
+      TemperatureModel.aromePi,
+      _place,
+      nextHourSteps(_now),
+    );
+
+    expect(runs.take(3), [
+      '2026-12-17T14.00.00Z',
+      '2026-12-17T13.00.00Z',
+      '2026-12-17T12.00.00Z',
+    ]);
+    expect(runs.skip(3), everyElement('2026-12-17T12.00.00Z'));
+    expect(temperatures, hasLength(5));
+  });
+
+  test('a refused key is an error, not an older run', () async {
+    var requests = 0;
+    final client = TemperatureClient(
+      MockClient((_) async {
+        requests++;
+        return http.Response('refused', 401);
+      }),
+      clock: () => _now,
+      key: ApiKey.of('a-key')!,
+    );
+    await expectLater(
+      client.at(TemperatureModel.arome, _place, [_now]),
+      throwsA(isA<SourceError>()),
+    );
+    expect(requests, 1);
+  });
+
+  test('no run has the data: an error', () async {
+    final client = TemperatureClient(
+      MockClient((_) async => http.Response('no', 404)),
+      clock: () => _now,
+      key: ApiKey.of('a-key')!,
+    );
+    await expectLater(
+      client.at(TemperatureModel.arome, _place, [_now]),
+      throwsA(isA<SourceError>()),
+    );
+  });
+}

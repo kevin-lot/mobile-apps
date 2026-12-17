@@ -14,14 +14,9 @@ import '../providers.dart';
 import '../rain/arome.dart';
 import '../rain/rainbow_client.dart';
 import 'arome_layer.dart';
+import 'base_map.dart';
 import 'rain_colors.dart';
 import 'rain_view.dart';
-
-/// The tiles of Plan IGN, for the whole of France, with no key.
-const _planIgn =
-    'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0'
-    '&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png'
-    '&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}';
 
 /// The [layer] of the rain at one time. It is [ready] with all its images: a
 /// part without its image would look like dry weather.
@@ -392,14 +387,7 @@ class _ViewMapState extends ConsumerState<_ViewMap> {
                     ),
                   ),
                   children: [
-                    TileLayer(
-                      // The finger does not move the map: no tile around it.
-                      panBuffer: 0,
-                      tileDisplay: const TileDisplay.instantaneous(),
-                      tileProvider: ref.watch(mapTilesProvider),
-                      urlTemplate: _planIgn,
-                      userAgentPackageName: 'me.kevinlot.meteok',
-                    ),
+                    const BaseMapLayer(),
                     if (frames.isNotEmpty)
                       RainFrames(frames: frames, view: view),
                   ],

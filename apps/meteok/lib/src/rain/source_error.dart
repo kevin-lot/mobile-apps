@@ -9,6 +9,11 @@ class NoRainbowKey implements Exception {
   const NoRainbowKey();
 }
 
+/// The user has not entered the key of the API portal: no data of AROME.
+class NoPortalKey implements Exception {
+  const NoPortalKey();
+}
+
 /// The source has no forecast at this place.
 class NoRainForecastHere implements Exception {
   const NoRainForecastHere();
