@@ -32,6 +32,9 @@ import 'settings_screen.dart';
 import 'temperature_map.dart';
 import 'temperature_view.dart';
 
+/// The text of a page of the temperature when its source gives none.
+const noTemperature = 'No temperature for these hours.';
+
 /// How often the forecast is read again while the screen is open: Rainbow has
 /// new data each 10 minutes, and this reading finds them soon after.
 const refreshPeriod = Duration(minutes: 5);
@@ -594,6 +597,8 @@ class _TemperaturePageState extends ConsumerState<_TemperaturePage> {
       ),
       _ => null,
     };
+    // The data came, with no temperature in it.
+    final none = top == null && _last.hasValue && !_last.isLoading;
     final hasKey = ref.watch(temperatureProvider) != null;
     final (model, time) = switch (period) {
       null => (TemperatureModel.aromePi, TemperatureModel.aromePi.stepOf(now)),
@@ -607,7 +612,9 @@ class _TemperaturePageState extends ConsumerState<_TemperaturePage> {
         temperature: true,
         view: view,
       ),
-      top: top,
+      top: none
+          ? Text(noTemperature, style: TextTheme.of(context).titleMedium)
+          : top,
       map: place == null || !hasKey || !_seen
           ? null
           : TemperatureMap(

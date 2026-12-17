@@ -646,6 +646,14 @@ void main() {
       expect(find.text(failed), findsNothing);
     });
 
+    testWidgets('a forecast with no temperature: a sentence', (tester) async {
+      await tester.pumpWidget(app(hours: dryDays, portalKey: 'a-key'));
+      await tester.tap(find.text('+24 h'));
+      await tester.pumpAndSettle();
+      await showTemperature(tester);
+      expect(find.text(noTemperature), findsOneWidget);
+    });
+
     testWidgets('without the key of the portal: its card', (tester) async {
       await tester.pumpWidget(app(hours: dryDays));
       await tester.pumpAndSettle();
@@ -1124,6 +1132,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(keys.key, isNull);
     expect(find.textContaining('Not set: no rain on the maps'), findsOneWidget);
+    expect(find.textContaining('no temperature now'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     await pumpMap(tester);

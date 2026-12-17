@@ -45,7 +45,9 @@ class SettingsScreen extends StatelessWidget {
         store: portalKeyStoreProvider,
         title: portalKeyTitle,
         value: portalKeyProvider,
-        without: 'no rain on the maps of +24 h and +48 h, no temperature map',
+        without:
+            'no rain on the maps of +24 h and +48 h, no temperature now, '
+            'no temperature map',
       ),
       // Rainbow and the Licence Ouverte ask for the source. Plan IGN may use
       // OpenStreetMap out of France: IGN does not tell.
