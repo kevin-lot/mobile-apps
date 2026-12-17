@@ -27,9 +27,9 @@ void main() {
     ));
     final map = container.listen(request, (_, _) {});
     await container.read(request.future);
-    expect(container.exists(request), isTrue);
+    expect(container.read(request.exists), isTrue);
     map.close();
     await container.pump();
-    expect(container.exists(request), isFalse);
+    expect(container.read(request.exists), isFalse);
   });
 }
