@@ -150,9 +150,10 @@ final snapshotProvider = FutureProvider<DateTime>((ref) {
   return client.snapshot();
 });
 
-/// The temperatures of a map: the grid of a model in a zone at a time.
-final temperatureGridProvider =
-    FutureProvider.family<
+/// The temperatures of a map: the grid of a model in a zone at a time. A grid
+/// goes with its last map: a new step has a new grid.
+final temperatureGridProvider = FutureProvider.autoDispose
+    .family<
       TemperatureGrid,
       ({TemperatureModel model, DateTime time, GridZone zone})
     >((ref, request) {

@@ -20,6 +20,7 @@ import '../rain/source_error.dart';
 import '../sun.dart';
 import '../temperature/temperature_client.dart';
 import 'app_logo.dart';
+import 'base_map.dart';
 import 'day_view.dart';
 import 'headline_icon.dart';
 import 'rain_icons.dart';
@@ -119,12 +120,14 @@ class _Fitted extends StatelessWidget {
       builder: (context, box) {
         final wide = box.maxWidth > box.maxHeight * 1.2;
         final map = this.map;
+        // Hidden, not removed: the map keeps its tiles.
         final fit = map == null
             ? null
             : LayoutBuilder(
-                builder: (context, space) => space.maxHeight < _smallestMap
-                    ? const SizedBox.shrink()
-                    : map,
+                builder: (context, space) => Offstage(
+                  offstage: space.maxHeight < _smallestMap,
+                  child: map,
+                ),
               );
         final text = Column(
           crossAxisAlignment: .start,
@@ -505,6 +508,9 @@ class _RainScreenState extends ConsumerState<RainScreen> {
     }
     ref.invalidate(placeProvider);
     ref.invalidate(snapshotProvider);
+    if (ref.read(baseMapStyleProvider).hasError) {
+      ref.invalidate(baseMapStyleProvider);
+    }
     // A key of the portal can expire. The images of AROME follow this reading.
     ref.invalidate(portalKeyRefusedProvider);
   }
@@ -692,6 +698,12 @@ class _ViewColumnState extends ConsumerState<_ViewColumn>
   Widget build(BuildContext context) {
     super.build(context);
     if (_shown) _last = ref.watch(_forecast);
+    // The temperature of the next hour has its own reading.
+    final temperature =
+        _shown &&
+        widget.row == ViewRow.temperature &&
+        widget.view.period == null &&
+        ref.watch(nextHourTemperaturesProvider).isLoading;
     return TickerMode(
       enabled: _shown,
       child: SpinningRefresh(
@@ -699,7 +711,7 @@ class _ViewColumnState extends ConsumerState<_ViewColumn>
         color: AppLogo.color,
         mark: const AppLogo(size: SpinningRefresh.size),
         onRefresh: _pull,
-        refreshing: _last.isLoading,
+        refreshing: _last.isLoading || temperature,
         child: PageView(
           controller: _rows,
           onPageChanged: (index) => widget.onRow(ViewRow.values[index]),

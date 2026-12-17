@@ -12,8 +12,8 @@ const planIgnGray =
     'https://data.geopf.fr/annexes/ressources/vectorTiles/styles/PLAN.IGN/'
     'gris.json';
 
-/// The style of the base map, with its tiles, fonts and icons. Null when it
-/// does not load: the maps then show their data with no base.
+/// The style of the base map, with its tiles, fonts and icons. With an error,
+/// the maps show their data with no base, until the next reading.
 final baseMapStyleProvider = FutureProvider<vt.Style?>((ref) async {
   try {
     final style = await vt.StyleReader(
@@ -24,7 +24,7 @@ final baseMapStyleProvider = FutureProvider<vt.Style?>((ref) async {
     return style;
   } on Exception catch (e) {
     debugPrint('No base map: $e');
-    return null;
+    rethrow;
   }
 });
 

@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_map_vector_tiles/flutter_map_vector_tiles.dart' as vt;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -169,10 +171,11 @@ void main() {
   /// With [animations], the icon never settles: use [pumpMoving].
   Widget app({
     bool animations = false,
+    Future<vt.Style?> Function()? baseMap,
     DateTime Function()? clock,
     http.Response Function()? hours,
     ApiKeyStore? keys,
-    http.Response Function(http.Request) map = blankRain,
+    FutureOr<http.Response> Function(http.Request) map = blankRain,
     http.Response Function()? minutes,
     http.Response Function()? names,
     Future<Place> Function()? place,
@@ -197,11 +200,13 @@ void main() {
                   http.Response(jsonEncode(snapshotJson(firstStep)), 200),
             ['tiles', ...] => await tiles(request),
             ['weather', ...] => hours!(),
-            _ => map(request),
+            _ => await map(request),
           },
         ),
       ),
-      baseMapStyleProvider.overrideWith((ref) async => null),
+      baseMapStyleProvider.overrideWith(
+        (ref) => baseMap?.call() ?? Future.value(),
+      ),
       tileCacheProvider.overrideWithValue(const DisabledMapCachingProvider()),
       placeProvider.overrideWith(
         (ref) =>
@@ -570,6 +575,77 @@ void main() {
       });
     });
 
+    testWidgets('the loader turns while the temperature of now loads', (
+      tester,
+    ) async {
+      final answer = Completer<void>();
+      await tester.pumpWidget(
+        app(
+          hours: dryDays,
+          map: (request) async {
+            await answer.future;
+            return temperatures(request);
+          },
+          portalKey: 'a-key',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.fling(columns, const Offset(0, -400), 1000);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(loader, findsOneWidget);
+      answer.complete();
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+      expect(loader, findsNothing);
+    });
+
+    testWidgets('the map follows a new place', (tester) async {
+      var place = (latitude: 48.86, longitude: 2.35);
+      await tester.pumpWidget(
+        app(
+          hours: dryDays,
+          map: temperatures,
+          place: () async => place,
+          portalKey: 'a-key',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await showTemperature(tester);
+      MapCamera camera() =>
+          MapCamera.of(tester.element(find.byType(TemperatureLayer)));
+      expect(camera().center.latitude, closeTo(48.86, 1e-6));
+      place = (latitude: 44.84, longitude: -0.58);
+      await tester.pump(refreshPeriod);
+      await tester.pumpAndSettle();
+      expect(camera().center.latitude, closeTo(44.84, 1e-6));
+      expect(camera().center.longitude, closeTo(-0.58, 1e-6));
+    });
+
+    testWidgets('a map that failed tries again with the forecast', (
+      tester,
+    ) async {
+      var fails = true;
+      await tester.pumpWidget(
+        app(
+          hours: dryDays,
+          map: (request) => fails && request.url.path.contains('/wcs/')
+              ? http.Response('', 500)
+              : temperatures(request),
+          portalKey: 'a-key',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await showTemperature(tester);
+      const failed = 'The temperature is not available now.';
+      expect(find.text(failed), findsOneWidget);
+      fails = false;
+      await tester.pump(refreshPeriod);
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+      expect(find.text(failed), findsNothing);
+    });
+
     testWidgets('without the key of the portal: its card', (tester) async {
       await tester.pumpWidget(app(hours: dryDays));
       await tester.pumpAndSettle();
@@ -580,6 +656,41 @@ void main() {
       );
       expect(find.byType(TemperatureMap), findsNothing);
     });
+  });
+
+  testWidgets('a base map that failed loads again with the forecast', (
+    tester,
+  ) async {
+    var readings = 0;
+    await tester.pumpWidget(
+      app(
+        baseMap: () async {
+          readings++;
+          if (readings == 1) throw const SocketException('No network');
+          return null;
+        },
+        hours: dryDays,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(readings, 1);
+    await tester.pump(refreshPeriod);
+    await tester.pumpAndSettle();
+    expect(readings, 2);
+    // A style that loaded is kept.
+    await tester.pump(refreshPeriod);
+    await tester.pumpAndSettle();
+    expect(readings, 2);
+  });
+
+  testWidgets('a map too small to show keeps its place in the tree', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 250);
+    await tester.pumpWidget(app(hours: dryDays));
+    await tester.pumpAndSettle();
+    expect(find.byType(RainMap), findsNothing);
+    expect(find.byType(RainMap, skipOffstage: false), findsOneWidget);
   });
 
   testWidgets('no view scrolls: the map is in the screen', (tester) async {

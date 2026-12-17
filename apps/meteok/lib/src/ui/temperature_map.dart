@@ -86,7 +86,7 @@ class TemperatureLayer extends ConsumerStatefulWidget {
 
 /// The temperatures of [model] at [time] around [place]: the place is in the
 /// middle. The finger does not move the map.
-class TemperatureMap extends StatelessWidget {
+class TemperatureMap extends StatefulWidget {
   const TemperatureMap({
     super.key,
     required this.icon,
@@ -114,6 +114,19 @@ class TemperatureMap extends StatelessWidget {
 
   final double zoom;
 
+  /// To about 1 km: the noise of the position does not move the map.
+  LatLng get center => LatLng(
+    (place.latitude * 100).round() / 100,
+    (place.longitude * 100).round() / 100,
+  );
+
+  @override
+  State<TemperatureMap> createState() => _TemperatureMapState();
+}
+
+class _TemperatureMapState extends State<TemperatureMap> {
+  final _map = MapController();
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: .stretch,
@@ -121,7 +134,7 @@ class TemperatureMap extends StatelessWidget {
       Expanded(
         child: Semantics(
           image: true,
-          label: label,
+          label: widget.label,
           child: ExcludeSemantics(
             child: ClipRRect(
               borderRadius: .circular(12),
@@ -129,28 +142,24 @@ class TemperatureMap extends StatelessWidget {
                 fit: .expand,
                 children: [
                   FlutterMap(
+                    mapController: _map,
                     options: MapOptions(
                       backgroundGridOptions: null,
-                      // To about 1 km: the noise of the position does not
-                      // move the map.
-                      initialCenter: LatLng(
-                        (place.latitude * 100).round() / 100,
-                        (place.longitude * 100).round() / 100,
-                      ),
-                      initialZoom: zoom,
+                      initialCenter: widget.center,
+                      initialZoom: widget.zoom,
                       interactionOptions: const InteractionOptions(
                         flags: InteractiveFlag.none,
                       ),
                     ),
                     children: [
                       const BaseMapLayer(),
-                      TemperatureLayer(model: model, time: time),
+                      TemperatureLayer(model: widget.model, time: widget.time),
                     ],
                   ),
                   Positioned(
                     left: 8,
                     top: 8,
-                    child: MapTime(icon: icon, text: timeText),
+                    child: MapTime(icon: widget.icon, text: widget.timeText),
                   ),
                 ],
               ),
@@ -162,6 +171,22 @@ class TemperatureMap extends StatelessWidget {
       const TemperatureScale(),
     ],
   );
+
+  @override
+  void didUpdateWidget(TemperatureMap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.center == oldWidget.center) return;
+    // The layers follow the map, and it cannot move in a build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _map.move(widget.center, widget.zoom);
+    });
+  }
+
+  @override
+  void dispose() {
+    _map.dispose();
+    super.dispose();
+  }
 }
 
 /// The colors of the maps and their degrees, under each map.
@@ -240,18 +265,25 @@ class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
     final camera = MapCamera.of(context);
     final zone = aromeZone(camera.visibleBounds);
     if (zone == null) return const SizedBox.shrink();
-    final grid = ref.watch(
-      temperatureGridProvider((
-        model: widget.model,
-        time: widget.time,
-        zone: (
-          east: zone.east,
-          north: zone.north,
-          south: zone.south,
-          west: zone.west,
-        ),
-      )),
-    );
+    final request = temperatureGridProvider((
+      model: widget.model,
+      time: widget.time,
+      zone: (
+        east: zone.east,
+        north: zone.north,
+        south: zone.south,
+        west: zone.west,
+      ),
+    ));
+    final grid = ref.watch(request);
+    // Each reading of the forecast reads the key again: a failed grid then
+    // tries again.
+    ref.listen(portalKeyRefusedProvider, (old, next) {
+      final isFirst = old == null || !old.hasValue && !old.hasError;
+      if (!isFirst && !next.isLoading && ref.read(request).hasError) {
+        ref.invalidate(request);
+      }
+    });
     if (grid.error case final error?) {
       debugPrint('No temperature map: $error');
     }
