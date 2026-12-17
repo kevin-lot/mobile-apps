@@ -23,6 +23,9 @@ import 'temperature_colors.dart';
 
 const _opacity = 0.65;
 
+/// The image of a grid, with the edges of its cells.
+typedef _Shown = ({LatLngBounds bounds, ui.Image image});
+
 /// The image of [grid], each row at its place on a map in Mercator: the rows
 /// of the image are at equal distances on the map, not in degrees.
 Future<ui.Image> temperatureImage(TemperatureGrid grid) {
@@ -67,6 +70,19 @@ double _latitude(double mercator) =>
 
 double _mercator(double latitude) =>
     math.log(math.tan(math.pi / 4 + latitude * math.pi / 360));
+
+/// The temperatures of [model] at [time], on the part of the map that shows.
+/// Nothing while they load; a sentence when they fail.
+class TemperatureLayer extends ConsumerStatefulWidget {
+  const TemperatureLayer({super.key, required this.model, required this.time});
+
+  final TemperatureModel model;
+
+  final DateTime time;
+
+  @override
+  ConsumerState<TemperatureLayer> createState() => _TemperatureLayerState();
+}
 
 /// The temperatures of [model] at [time] around [place]: the place is in the
 /// middle. The finger does not move the map.
@@ -148,19 +164,6 @@ class TemperatureMap extends StatelessWidget {
   );
 }
 
-/// The temperatures of [model] at [time], on the part of the map that shows.
-/// Nothing while they load; a sentence when they fail.
-class TemperatureLayer extends ConsumerStatefulWidget {
-  const TemperatureLayer({super.key, required this.model, required this.time});
-
-  final TemperatureModel model;
-
-  final DateTime time;
-
-  @override
-  ConsumerState<TemperatureLayer> createState() => _TemperatureLayerState();
-}
-
 /// The colors of the maps and their degrees, under each map.
 class TemperatureScale extends StatelessWidget {
   const TemperatureScale({super.key});
@@ -196,9 +199,6 @@ class TemperatureScale extends StatelessWidget {
     );
   }
 }
-
-/// The image of a grid, with the edges of its cells.
-typedef _Shown = ({LatLngBounds bounds, ui.Image image});
 
 class _GridPainter extends CustomPainter {
   const _GridPainter(this.shown, this.camera);

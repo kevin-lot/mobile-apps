@@ -21,43 +21,6 @@ String temperatureWords(List<Temperature> temperatures) {
       : 'from $lowest to $highest degrees';
 }
 
-/// The headline of the temperature: the one of now, or the lowest and the
-/// highest of a period.
-class TemperatureHeadline extends StatelessWidget {
-  const TemperatureHeadline({super.key, required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = TextTheme.of(context).headlineMedium!;
-    return SizedBox(
-      height: math.max(HeadlineIcon.size, lineHeight(context, style)),
-      child: Row(
-        children: [
-          SizedBox.square(
-            dimension: HeadlineIcon.size,
-            child: FittedBox(
-              child: Icon(
-                Icons.thermostat,
-                color: ColorScheme.of(context).primary,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: FittedBox(
-              alignment: .centerLeft,
-              fit: .scaleDown,
-              child: Text(text, style: style),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// The temperatures of [steps] as a line, at the height of the graph of the
 /// rain, with the times under it. [times] gives the times to write.
 class TemperatureGraph extends StatelessWidget {
@@ -117,6 +80,43 @@ class TemperatureGraph extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The headline of the temperature: the one of now, or the lowest and the
+/// highest of a period.
+class TemperatureHeadline extends StatelessWidget {
+  const TemperatureHeadline({super.key, required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = TextTheme.of(context).headlineMedium!;
+    return SizedBox(
+      height: math.max(HeadlineIcon.size, lineHeight(context, style)),
+      child: Row(
+        children: [
+          SizedBox.square(
+            dimension: HeadlineIcon.size,
+            child: FittedBox(
+              child: Icon(
+                Icons.thermostat,
+                color: ColorScheme.of(context).primary,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: FittedBox(
+              alignment: .centerLeft,
+              fit: .scaleDown,
+              child: Text(text, style: style),
+            ),
+          ),
+        ],
       ),
     );
   }

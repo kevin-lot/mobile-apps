@@ -29,9 +29,6 @@ import 'package:material_ui/material_ui.dart'
         Offset,
         PageView,
         Scaffold,
-        ScrollableState,
-        ScrollPosition,
-        Scrollable,
         Size,
         SizedBox,
         Text,
@@ -45,12 +42,11 @@ import 'package:meteok/src/api_key.dart';
 import 'package:meteok/src/place.dart';
 import 'package:meteok/src/providers.dart';
 import 'package:meteok/src/rain/arome.dart';
-import 'package:meteok/src/ui/temperature_map.dart';
-import 'package:meteok/src/ui/base_map.dart';
 import 'package:meteok/src/rain/hourly_forecast.dart';
 import 'package:meteok/src/rain/rainbow_client.dart';
 import 'package:meteok/src/sun.dart';
 import 'package:meteok/src/ui/app_logo.dart';
+import 'package:meteok/src/ui/base_map.dart';
 import 'package:meteok/src/ui/day_view.dart';
 import 'package:meteok/src/ui/headline_icon.dart';
 import 'package:meteok/src/ui/key_forms.dart';
@@ -61,6 +57,7 @@ import 'package:meteok/src/ui/rain_screen.dart';
 import 'package:meteok/src/ui/rain_view.dart';
 import 'package:meteok/src/ui/rain_words.dart';
 import 'package:meteok/src/ui/settings_screen.dart';
+import 'package:meteok/src/ui/temperature_map.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:shared_ui/app_theme.dart';

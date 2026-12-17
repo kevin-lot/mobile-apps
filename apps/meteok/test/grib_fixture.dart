@@ -3,19 +3,17 @@ library;
 
 import 'dart:typed_data';
 
-/// A grid of [columns] × [rows] cells of [step]°, from [north] and [west], in
-/// 8 bits: 273.15 + the packed value, in K. [packed] has one value for each
-/// cell, row by row from the north; [scan] is the scanning mode. With [known],
-/// a bitmap: [packed] then has the values of the known cells only.
+/// A grid of [columns] × [rows] cells of [step]°, in 8 bits over 273.15 K.
+/// With [known], a bitmap: [packed] has the values of the known cells only.
 Uint8List gribGrid({
-  List<bool>? known,
   int columns = 2,
-  int rows = 2,
+  List<bool>? known,
   double north = 45,
-  double west = -1,
-  double step = 0.5,
   List<int>? packed,
+  int rows = 2,
   int scan = 0,
+  double step = 0.5,
+  double west = -1,
 }) {
   final values = packed ?? List.filled(columns * rows, 12);
   ByteData section(int number, int length) => ByteData(length)

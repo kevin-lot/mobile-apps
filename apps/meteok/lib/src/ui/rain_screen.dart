@@ -406,11 +406,11 @@ class _RainScreenState extends ConsumerState<RainScreen> {
 
   var _view = RainView.now;
 
-  /// The view of a tap on the bar, while the pages slide to it.
-  RainView? _going;
-
   /// The row of each column. The app always starts on the rain.
   var _row = ViewRow.rain;
+
+  /// The view of a tap on the bar, while the pages slide to it.
+  RainView? _going;
 
   Timer? _refresh;
 
