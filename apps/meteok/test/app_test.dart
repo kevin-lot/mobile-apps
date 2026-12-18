@@ -104,6 +104,14 @@ void main() {
     matching: find.text(clock(step)),
   );
 
+  /// The place of the time on [map], from the top left of its map.
+  Offset timePlace(WidgetTester tester, Type map) {
+    Finder inMap(Type type) =>
+        find.descendant(of: find.byType(map), matching: find.byType(type));
+    return tester.getTopLeft(inMap(MapTime)) -
+        tester.getTopLeft(inMap(FlutterMap));
+  }
+
   /// The time on the map: it shows with the rain only.
   final rainTime = find.descendant(
     of: find.byType(RainFrames),
@@ -540,6 +548,10 @@ void main() {
       });
       expect(find.byType(TemperatureMap), findsOneWidget);
       expect(find.byType(TemperatureScale), findsOneWidget);
+      expect(
+        timePlace(tester, TemperatureMap),
+        const Offset(MapTime.left, MapTime.top),
+      );
     });
 
     testWidgets('+24 h: the hours of Rainbow, the map of AROME', (
@@ -1222,6 +1234,8 @@ void main() {
     );
     expect(asked.any((ask) => '${ask.url}'.contains('a-rainbow')), isFalse);
     expect(mapTime(loopStep(0)), findsOneWidget);
+    // At the same place as the time of the temperature.
+    expect(timePlace(tester, RainMap), const Offset(MapTime.left, MapTime.top));
     await tester.pump(RainFrames.stepTime);
     expect(mapTime(loopStep(1)), findsOneWidget);
     await tester.pump(RainFrames.stepTime * 6);

@@ -119,8 +119,8 @@ class TemperatureMap extends StatelessWidget {
     layers: [TemperatureLayer(model: model, time: time)],
     overlays: [
       Positioned(
-        left: 8,
-        top: 8,
+        left: MapTime.left,
+        top: MapTime.top,
         child: MapTime(icon: icon, text: timeText),
       ),
     ],

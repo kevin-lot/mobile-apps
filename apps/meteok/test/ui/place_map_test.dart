@@ -7,7 +7,7 @@ import 'package:meteok/src/ui/base_map.dart';
 import 'package:meteok/src/ui/place_map.dart';
 
 void main() {
-  Widget map(Place place) => ProviderScope(
+  Widget map(Place place, {double zoom = 9}) => ProviderScope(
     overrides: [baseMapStyleProvider.overrideWith((ref) async => null)],
     child: MaterialApp(
       home: PlaceMap(
@@ -15,7 +15,7 @@ void main() {
         layers: const [SizedBox()],
         place: place,
         under: const Text('Under'),
-        zoom: 9,
+        zoom: zoom,
       ),
     ),
   );
@@ -43,5 +43,14 @@ void main() {
     await tester.pump();
     expect(camera(tester).center.latitude, 44.84);
     expect(camera(tester).center.longitude, -0.58);
+  });
+
+  testWidgets('the map takes a new zoom at the same place', (tester) async {
+    const place = (latitude: 48.86, longitude: 2.35);
+    await tester.pumpWidget(map(place));
+    await tester.pumpWidget(map(place, zoom: 6));
+    await tester.pump();
+    expect(camera(tester).zoom, 6);
+    expect(camera(tester).center.latitude, 48.86);
   });
 }

@@ -25,6 +25,11 @@ typedef RainFrame = ({Widget layer, bool ready, DateTime time});
 class MapTime extends StatelessWidget {
   const MapTime({super.key, required this.icon, required this.text});
 
+  static const left = 8.0;
+
+  /// Under the lines of the rain, on each map: with or without the lines.
+  static const top = 8.0 + RainProgress.height + 6;
+
   final IconData icon;
 
   final String text;
@@ -187,9 +192,8 @@ class _RainFramesState extends State<RainFrames> {
           ),
         if (_isReady)
           Positioned(
-            left: _margin,
-            // At the same place on each map, with or without the lines.
-            top: _margin + RainProgress.height + 6,
+            left: MapTime.left,
+            top: MapTime.top,
             child: MapTime(
               icon: widget.view.icon,
               text: widget.view.timeText(frames[shown].time),
