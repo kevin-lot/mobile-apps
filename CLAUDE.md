@@ -49,7 +49,7 @@ The design of the repository and of each app, with their decisions:
 
 ## Conventions
 
-- After a change, run `mise run hardening:fix-code`, then `mise run local:check`.
+- After a change, run `mise run local:check`.
 - No `else` at all: also not in an `if` that gives a value. Use a guard
   clause, a conditional expression or a `switch`. Comments say "or" or "if
   not". Generated code is excluded.

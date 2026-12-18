@@ -10,14 +10,14 @@ set -euo pipefail
 # when the phone refuses the APK, for example for another signature.
 
 # Stops unless the task runs in the folder of an app.
-# shellcheck source=mise-tasks/lib/app.sh
-source "$(dirname "$0")/../lib/app.sh"
+# shellcheck source=mise-tasks/local/lib/app.sh
+source "$(dirname "$0")/lib/app.sh"
 # Gives VERSION and BUILD_NUMBER.
-# shellcheck source=mise-tasks/lib/version.sh
-source "$(dirname "$0")/../lib/version.sh"
+# shellcheck source=mise-tasks/local/lib/version.sh
+source "$(dirname "$0")/lib/version.sh"
 # Gives installed_build and phone_serial.
-# shellcheck source=mise-tasks/lib/phone.sh
-source "$(dirname "$0")/../lib/phone.sh"
+# shellcheck source=mise-tasks/local/lib/phone.sh
+source "$(dirname "$0")/lib/phone.sh"
 APK_PATH="build/app/outputs/flutter-apk/app-dev-profile.apk"
 
 # Builds the profile APK with the git version.

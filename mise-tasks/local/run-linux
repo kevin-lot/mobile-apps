@@ -7,8 +7,8 @@ set -euo pipefail
 # arguments go to flutter run, for example --release.
 
 # Stops unless the task runs in the folder of an app.
-# shellcheck source=mise-tasks/lib/app.sh
-source "$(dirname "$0")/../lib/app.sh"
+# shellcheck source=mise-tasks/local/lib/app.sh
+source "$(dirname "$0")/lib/app.sh"
 
 main() {
   if [[ ! -d linux ]]; then

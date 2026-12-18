@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Test of lib/version.sh, in a temporary repository: `bash mise-tasks/lib/version.test.sh`.
+# Test of lib/version.sh, in a temporary repository: `bash mise-tasks/local/lib/version.test.sh`.
 # local:check runs it.
 set -euo pipefail
 
@@ -30,7 +30,7 @@ describe() (
     GITHUB_RUN_ATTEMPT="$1"
   fi
   # Gives VERSION and BUILD_NUMBER.
-  # shellcheck source=mise-tasks/lib/version.sh
+  # shellcheck source=mise-tasks/local/lib/version.sh
   source "${LIB_PATH}/version.sh"
   echo "${VERSION} ${BUILD_NUMBER}"
 )

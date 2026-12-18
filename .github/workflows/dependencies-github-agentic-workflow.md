@@ -26,12 +26,12 @@ network:
   allowed:
     # The versions of the mise tools.
     - api.github.com
-    # The OSV advisories (mise run hardening:audit).
+    # The OSV advisories (mise run generated:hardening:audit).
     - api.osv.dev
     - dart
     - defaults
-    # The downloads of the mise tools, the tasks of Hardening and the native library of sqlite3
-    # (its build hook): all in `mise run local:check`.
+    # The downloads of the mise tools and the native library of sqlite3 (its build hook, in
+    # `mise run local:check`).
     - github
 on:
   # Each Monday, and by hand. gh aw chooses a fixed time of the day for this repository.
@@ -71,9 +71,6 @@ steps:
   - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
     with:
       cache_key_prefix: mise-built
-  # The coding rules, in a file that the agent reads.
-  - name: Coding rules
-    run: mise run hardening:prompt apply-guidelines --save-prompt /tmp/gh-aw/agent/apply-guidelines.md
 timeout-minutes: 60
 tools:
   # Claude Code's syntax; gh-aw adds the git commands that a pull request needs.
@@ -81,9 +78,8 @@ tools:
     - "dart format:*"
     - "dart run build_runner:*"
     - "flutter pub:*"
-    - "mise run hardening:audit"
-    - "mise run hardening:check-code"
     - "mise run local:check"
+    - "mise run generated:hardening:audit"
   edit:
   # The time limit of a command, in seconds. The default is 60: too short for the check.
   timeout: 1800
@@ -100,9 +96,8 @@ Your branch is `deps/github-agentic-workflow`.
    - If there is one, run `git checkout deps/github-agentic-workflow`, then
      `git merge origin/main`. You add your commits to this pull request.
    - If there is none, run `git checkout -B deps/github-agentic-workflow origin/main`.
-2. Before you change code, read `/tmp/gh-aw/agent/apply-guidelines.md`, the coding rules, and
-   follow them. The task `hardening:fix-code` does not run here: fix each finding of
-   `mise run local:check` yourself.
+2. Before you change code, read the coding rules in `.claude/rules/apply-guidelines-generated/`, and
+   follow them. Fix each finding of `mise run local:check` yourself.
 
 <!-- The steps: gh aw puts them before this text. -->
 {{#runtime-import .github/prompts/dependencies.md}}

@@ -1,5 +1,6 @@
-# osv-scanner (mise run hardening:audit): the accepted advisories of the packages in pubspec.lock. Each
-# entry has the reason and the date it comes back (design/development.md, "Dependencies"):
+# osv-scanner (mise run generated:hardening:audit): the accepted advisories of the packages in
+# pubspec.lock. Each entry has the reason and the date it comes back (design/development.md,
+# "Dependencies"):
 #
 # [[IgnoredVulns]]
 # id = "GHSA-xxxx-xxxx-xxxx"

@@ -25,7 +25,7 @@ tag or builds a release on a computer.
 
 ## The version of a build
 
-`mise-tasks/lib/version.sh` reads the version from git. No file holds it.
+`mise-tasks/local/lib/version.sh` reads the version from git. No file holds it.
 
 - A commit tagged `v1.2.3` is version `1.2.3`. A later commit is `1.2.3-4-gabc1234` (4 commits
   after, then its hash), with `-dirty` when tracked files have changes. Before the first tag:
@@ -41,7 +41,7 @@ tag or builds a release on a computer.
   | Release `1.2.4` | `10020401` |
 
 - The number grows with each release, so the phone accepts each one as an update. Limits: minor up
-  to 999, patch and run up to 99. `mise-tasks/lib/version.test.sh` tests it.
+  to 999, patch and run up to 99. `mise-tasks/local/lib/version.test.sh` tests it.
 - Each app shows its version at the bottom of the settings. Podkast also gives it in the
   User-Agent (`Podkast/1.2.3`).
 

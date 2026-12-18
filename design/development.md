@@ -17,17 +17,17 @@ of one app):
 dart run build_runner build -d --workspace
 ```
 
-GitHub Actions checks the workflows (actionlint, zizmor), the shell scripts
-(shellcheck, shfmt), the generated code of each app (`build_runner` must
-change nothing), the format, the coding rules with the analyzer, and the
-tests of each app and package, on each pull request
-(`.github/workflows/ci.yml`). It also builds the APK of each app. A push to
-`main` starts the same CI, then the release ([releases.md](releases.md)).
-Locally, the same checks, at the root:
+GitHub Actions checks the generated code of each app (`build_runner` must
+change nothing), the format, the analyzer, and the tests of each app and
+package, on each pull request (`.github/workflows/ci.yml`). It also builds the
+APK of each app. A push to `main` starts the same CI, then the release
+([releases.md](releases.md)). Locally, the same checks, at the root:
 
 ```bash
 mise run local:check
 ```
+
+Hardening checks the workflows, the shell scripts and the coding rules.
 
 After the tests of an app, the check runs its
 `test/support/failing_app.dart` alone, when the app has one. This test fails
@@ -83,7 +83,7 @@ dependency agent runs it too, when it runs, and updates the packages that
 have a fixed version. Locally:
 
 ```bash
-mise run hardening:audit
+mise run generated:hardening:audit
 ```
 
 When an advisory has no fix, or does not touch the apps, accept it in

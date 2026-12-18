@@ -5,11 +5,11 @@ set -euo pipefail
 # The debug key of the computer signs these APKs: local:sign-apk signs them for a release.
 
 # Gives VERSION and BUILD_NUMBER.
-# shellcheck source=mise-tasks/lib/version.sh
-source "$(dirname "$0")/../lib/version.sh"
+# shellcheck source=mise-tasks/local/lib/version.sh
+source "$(dirname "$0")/lib/version.sh"
 # Gives build_release_apk and release_apk_path.
-# shellcheck source=mise-tasks/lib/build.sh
-source "$(dirname "$0")/../lib/build.sh"
+# shellcheck source=mise-tasks/local/lib/build.sh
+source "$(dirname "$0")/lib/build.sh"
 
 main() {
   local app_path

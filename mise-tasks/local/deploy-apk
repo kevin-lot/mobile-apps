@@ -4,17 +4,17 @@
 set -euo pipefail
 
 # Stops unless the task runs in the folder of an app.
-# shellcheck source=mise-tasks/lib/app.sh
-source "$(dirname "$0")/../lib/app.sh"
+# shellcheck source=mise-tasks/local/lib/app.sh
+source "$(dirname "$0")/lib/app.sh"
 # Gives VERSION and BUILD_NUMBER.
-# shellcheck source=mise-tasks/lib/version.sh
-source "$(dirname "$0")/../lib/version.sh"
+# shellcheck source=mise-tasks/local/lib/version.sh
+source "$(dirname "$0")/lib/version.sh"
 # Gives build_release_apk and release_apk_path.
-# shellcheck source=mise-tasks/lib/build.sh
-source "$(dirname "$0")/../lib/build.sh"
+# shellcheck source=mise-tasks/local/lib/build.sh
+source "$(dirname "$0")/lib/build.sh"
 # Gives installed_build and phone_serial.
-# shellcheck source=mise-tasks/lib/phone.sh
-source "$(dirname "$0")/../lib/phone.sh"
+# shellcheck source=mise-tasks/local/lib/phone.sh
+source "$(dirname "$0")/lib/phone.sh"
 
 # Installs the APK on the connected phone as an update, so the app keeps its data.
 # Without one phone, or with a newer build on it, the task only builds.

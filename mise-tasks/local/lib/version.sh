@@ -2,9 +2,9 @@
 # Sourced by the tasks that build an APK: sets VERSION and BUILD_NUMBER from git. Not a task: mise
 # runs only the executable files. Its test: lib/version.test.sh.
 
-# The last release tag v<major>.<minor>.<patch>, as in hardening:create-tag: a tagged commit is
-# that version, a later one <version>-<commits since>-g<hash>, with -dirty when tracked files have
-# changes. 0.0.0 before the first tag. The two apps have the same version.
+# The last release tag v<major>.<minor>.<patch>, as in generated:hardening:create-tag: a tagged
+# commit is that version, a later one <version>-<commits since>-g<hash>, with -dirty when tracked
+# files have changes. 0.0.0 before the first tag. The two apps have the same version.
 RELEASE_FORM='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
 # The number of this run of the release. A build of a computer gets 99: the phone accepts it over
 # the release, and accepts the next release over it.

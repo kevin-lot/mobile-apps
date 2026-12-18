@@ -5,14 +5,3 @@ flutter = "3.50.2-stable"
 # Gradle runs on it. The full version: mise.lock holds its checksum.
 java = "temurin-25.0.5.1+2.0.LTS"
 
-[settings]
-# The git:: includes of [task_config] are experimental in mise.
-experimental = true
-
-# No tasks-kotlin: the files of apps/*/android stay as Flutter writes them.
-[task_config]
-includes = [
-  "mise-tasks",
-  "git::https://github.com/kevin-lot/hardening.git//tasks",
-  "git::https://github.com/kevin-lot/hardening.git//tasks-dart",
-]
