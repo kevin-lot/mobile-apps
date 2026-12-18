@@ -1,4 +1,5 @@
-/// Pull to refresh with an image that turns, in place of the spinner.
+/// The one loader of the apps: an image that turns, in place of the spinner.
+/// Pull to refresh shows it too.
 library;
 
 import 'dart:math' as math;
@@ -6,6 +7,61 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import 'motion.dart';
+
+/// A [SpinningMark] that turns while it is on the screen: a wait with no pull,
+/// as a map that loads.
+class MarkLoader extends StatefulWidget {
+  const MarkLoader({super.key, required this.mark, this.color});
+
+  /// The circle under [mark]. The theme's surface when null.
+  final Color? color;
+
+  final Widget mark;
+
+  @override
+  State<MarkLoader> createState() => _MarkLoaderState();
+}
+
+/// [mark] in a circle of [size] that turns with [turns]. Without animations,
+/// it does not turn.
+class SpinningMark extends StatelessWidget {
+  const SpinningMark({
+    super.key,
+    required this.mark,
+    required this.turns,
+    this.color,
+  });
+
+  static const size = 40.0;
+
+  /// The circle under [mark]: its edge shows around it. The theme's surface
+  /// when null.
+  final Color? color;
+
+  final Widget mark;
+
+  /// One turn from 0 to 1.
+  final Animation<double> turns;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = animationsOff(context);
+    return AnimatedBuilder(
+      animation: turns,
+      builder: (context, child) => Transform.rotate(
+        angle: reduced ? 0 : 2 * math.pi * turns.value,
+        child: child,
+      ),
+      child: Material(
+        clipBehavior: Clip.antiAlias,
+        color: color,
+        elevation: 3,
+        shape: const CircleBorder(),
+        child: SizedBox.square(dimension: size, child: mark),
+      ),
+    );
+  }
+}
 
 /// [mark] comes down with the finger or while [refreshing]. It spins only
 /// while a refresh runs. Without animations, it does not turn.
@@ -26,7 +82,7 @@ class SpinningRefresh extends StatefulWidget {
   /// Where it stops while the refresh runs, from the top.
   static const restsAt = 24.0;
 
-  static const size = 40.0;
+  static const size = SpinningMark.size;
 
   /// The scroll view to pull.
   final Widget child;
@@ -47,6 +103,34 @@ class SpinningRefresh extends StatefulWidget {
 
   @override
   State<SpinningRefresh> createState() => _SpinningRefreshState();
+}
+
+class _MarkLoaderState extends State<MarkLoader>
+    with SingleTickerProviderStateMixin {
+  late final _turns = AnimationController(
+    duration: const Duration(seconds: 1),
+    vsync: this,
+  );
+
+  @override
+  Widget build(BuildContext context) =>
+      SpinningMark(color: widget.color, mark: widget.mark, turns: _turns);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (animationsOff(context)) {
+      _turns.stop();
+      return;
+    }
+    if (!_turns.isAnimating) _turns.repeat();
+  }
+
+  @override
+  void dispose() {
+    _turns.dispose();
+    super.dispose();
+  }
 }
 
 class _SpinningRefreshState extends State<SpinningRefresh>
@@ -94,7 +178,6 @@ class _SpinningRefreshState extends State<SpinningRefresh>
   @override
   Widget build(BuildContext context) {
     final shown = _pulling || _busy;
-    final reduced = animationsOff(context);
     final onRefresh = widget.onRefresh;
     return Stack(
       children: [
@@ -142,22 +225,10 @@ class _SpinningRefreshState extends State<SpinningRefresh>
                         });
                       },
                       opacity: shown ? 1 : 0,
-                      child: AnimatedBuilder(
-                        animation: _spin,
-                        builder: (context, child) => Transform.rotate(
-                          angle: reduced ? 0 : 2 * math.pi * _spin.value,
-                          child: child,
-                        ),
-                        child: Material(
-                          clipBehavior: Clip.antiAlias,
-                          color: widget.color,
-                          elevation: 3,
-                          shape: const CircleBorder(),
-                          child: SizedBox.square(
-                            dimension: SpinningRefresh.size,
-                            child: widget.mark,
-                          ),
-                        ),
+                      child: SpinningMark(
+                        color: widget.color,
+                        mark: widget.mark,
+                        turns: _spin,
                       ),
                     ),
                   ),

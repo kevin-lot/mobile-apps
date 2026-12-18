@@ -19,12 +19,18 @@ test/                  Same layout as lib/src
 
 Each map of the app is a `PlaceMap` (`src/ui/place_map.dart`): the base
 map, the place in the middle, the zoom, and the move to a new place. The rain
-and the temperature give only their layers: a new map does the same.
+and the temperature give only their layers, and tell when they are `ready`.
+Until then, and until the style of the base loads, `MarkLoader` (the logo
+that turns, `shared_ui`) covers the map: the base and the layers show
+together. Under each map, a `ColorScale` (`src/ui/color_scale.dart`) gives
+the values of its colors; `colorAt` gives the same colors to the graphs.
 
 Each view, rain or temperature, has the same top, `ViewTop`
 (`src/ui/rain_parts.dart`): the place line, the `Headline`, then the graph.
-The page, `_Fitted` (`src/ui/rain_screen.dart`), shows the map from the first
-graph only. So the maps are at the same place in each view.
+While the first data load, `ViewSkeleton` (`src/ui/view_skeleton.dart`) has
+the same parts, with a gray graph that moves. The page, `_Fitted`
+(`src/ui/rain_screen.dart`), shows the map from the first top only. So the
+maps are at the same place in each view, before and after the data.
 
 Riverpod's automatic retry is off: a retry would show the question of the
 location permission again. A failure shows a button "Try again".

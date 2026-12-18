@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meteok/src/rain/rain_forecast.dart';
 import 'package:meteok/src/ui/headline_icon.dart';
+import 'package:meteok/src/ui/rain_colors.dart';
 import 'package:meteok/src/ui/rain_icons.dart';
 import 'package:meteok/src/ui/rain_parts.dart';
 
@@ -89,6 +90,37 @@ void main() {
       expect(light[0], greaterThan(light[1]));
       expect(light[1], greaterThan(light[2]));
     }
+  });
+
+  testWidgets('a bar has the color of its rain on the map; paler in the past', (
+    tester,
+  ) async {
+    Color fill(bool past) {
+      final boxes = find.descendant(
+        matching: find.byType(DecoratedBox),
+        of: find.byWidgetPredicate((w) => w is RainBar && w.past == past),
+      );
+      return (tester.widget<DecoratedBox>(boxes.last).decoration
+              as BoxDecoration)
+          .color!;
+    }
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Center(
+          child: RainGraph(
+            bars: [
+              Expanded(child: RainBar(level: RainLevel.moderate, past: false)),
+              Expanded(child: RainBar(level: RainLevel.moderate, past: true)),
+            ],
+            times: [],
+            words: null,
+          ),
+        ),
+      ),
+    );
+    expect(fill(false), rainLevelColor(RainLevel.moderate));
+    expect(fill(true).a, lessThan(fill(false).a));
   });
 }
 

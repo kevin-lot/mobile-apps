@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../rain/rain_forecast.dart';
 import 'headline_icon.dart';
+import 'rain_colors.dart';
 import 'rain_icons.dart';
 import 'rain_words.dart';
 
@@ -61,7 +62,8 @@ class PlaceLine extends StatelessWidget {
 
   final String? place;
 
-  final DateTime updated;
+  /// No time while the forecast loads: the line keeps its height.
+  final DateTime? updated;
 
   @override
   Widget build(BuildContext context) {
@@ -77,14 +79,17 @@ class PlaceLine extends StatelessWidget {
           ),
         ],
         if (place == null) const Spacer(),
-        Text('Updated ${clock(updated)}', style: style),
+        Text(switch (updated) {
+          final updated? => 'Updated ${clock(updated)}',
+          null => '',
+        }, style: style),
       ],
     );
   }
 }
 
 /// One step: a slot that the rain fills from the bottom. The stronger the
-/// rain, the higher and the darker it is. The slot of a dry step is empty.
+/// rain, the higher it is, in the color of the map. A dry slot is empty.
 class RainBar extends StatelessWidget {
   const RainBar({super.key, required this.level, required this.past});
 
@@ -119,7 +124,7 @@ class RainBar extends StatelessWidget {
           child: DecoratedBox(
             decoration: BoxDecoration(
               borderRadius: _corners,
-              color: paler(levelColor(level, colors)),
+              color: paler(rainLevelColor(level)),
             ),
           ),
         ),
@@ -196,7 +201,8 @@ class ViewTop extends StatelessWidget {
   /// The name of the place, when it is known.
   final String? place;
 
-  final DateTime updated;
+  /// Null while the forecast loads.
+  final DateTime? updated;
 
   @override
   Widget build(BuildContext context) => Column(

@@ -102,6 +102,10 @@ String problem(Object error) => switch (error) {
 String rangeWords(TemperatureRange range) =>
     'from ${range.lowest.round()} to ${range.highest.round()} degrees';
 
+/// A rain of [rate] mm/h, with no unit: one decimal under 1.
+String rateText(double rate) =>
+    rate < 1 ? rate.toStringAsFixed(1) : '${rate.round()}';
+
 /// The rain of [steps] for a screen reader: one part for each change.
 String timelineWords(List<RainStep> steps) {
   final parts = <String>[];

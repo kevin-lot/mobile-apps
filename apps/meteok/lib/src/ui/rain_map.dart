@@ -13,9 +13,11 @@ import '../providers.dart';
 import '../rain/arome.dart';
 import '../rain/rainbow_client.dart';
 import 'arome_layer.dart';
+import 'color_scale.dart';
 import 'place_map.dart';
 import 'rain_colors.dart';
 import 'rain_view.dart';
+import 'rain_words.dart';
 
 /// The [layer] of the rain at one time. It is [ready] with all its images: a
 /// part without its image would look like dry weather.
@@ -140,6 +142,24 @@ class RainProgress extends StatelessWidget {
     return isNow
         ? Color.alphaBlend(nowColor.withValues(alpha: 0.45), track)
         : track;
+  }
+}
+
+/// The colors of the rain on the maps and their mm/h, under each map.
+class RainScale extends StatelessWidget {
+  const RainScale({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    // The first color, the last one, and one in two between.
+    final rates = [
+      for (final (i, (color: _, :dbz)) in rainPalette.indexed)
+        if (i.isEven) rateText(rainRate(dbz)),
+    ];
+    return ColorScale(
+      colors: [for (final (:color, dbz: _) in rainPalette) color],
+      labels: [...rates.take(rates.length - 1), '${rates.last} mm/h'],
+    );
   }
 }
 
@@ -277,17 +297,27 @@ class _RainMapState extends ConsumerState<RainMap> {
       false when arome != null && !refused => _arome(arome, steps),
       false => (failed: false, frames: const <RainFrame>[]),
     };
+    // Rainbow has no frame while the first data load.
+    final snapshot = isNow ? ref.watch(snapshotProvider) : null;
+    final loading =
+        snapshot != null &&
+        ref.watch(rainbowKeyProvider) != null &&
+        !snapshot.hasValue &&
+        !snapshot.hasError;
     final style = TextTheme.of(context).bodyMedium
         ?.copyWith(color: ColorScheme.of(context).onSurfaceVariant);
     return PlaceMap(
       label: view.mapLabel,
       layers: [if (frames.isNotEmpty) RainFrames(frames: frames, view: view)],
       place: widget.place,
+      ready: frames.isEmpty
+          ? !loading
+          : failed || frames.any((frame) => frame.ready),
       // Without a word, a map with no rain looks like dry weather. The card
       // of the key is at the top of the screen.
       under: failed || !isNow && (arome == null || refused)
           ? Text('The rain on the map is not available now.', style: style)
-          : null,
+          : const RainScale(),
       zoom: view.zoom,
     );
   }

@@ -2,6 +2,7 @@
 library;
 
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +11,7 @@ import 'headline_icon.dart';
 import 'rain_icons.dart';
 import 'rain_parts.dart';
 import 'rain_words.dart';
+import 'temperature_colors.dart';
 
 /// The words of [temperatures] for a screen reader.
 String temperatureWords(List<Temperature> temperatures) {
@@ -57,7 +59,6 @@ class TemperatureGraph extends StatelessWidget {
                 painter: _LinePainter(
                   end: end,
                   label: style.copyWith(color: colors.onSurface),
-                  line: colors.primary,
                   start: start,
                   steps: steps,
                 ),
@@ -135,7 +136,6 @@ class _LinePainter extends CustomPainter {
   const _LinePainter({
     required this.end,
     required this.label,
-    required this.line,
     required this.start,
     required this.steps,
   });
@@ -143,8 +143,6 @@ class _LinePainter extends CustomPainter {
   final DateTime end;
 
   final TextStyle label;
-
-  final Color line;
 
   final DateTime start;
 
@@ -173,18 +171,27 @@ class _LinePainter extends CustomPainter {
     for (final point in points.skip(1)) {
       path.lineTo(point.dx, point.dy);
     }
+    // From the bottom to the top: the colors of the degrees at each height.
+    final heights = [for (var i = 0; i <= 8; i++) i / 8];
+    final line = ui.Gradient.linear(Offset(0, bottom), Offset(0, top), [
+      for (final part in heights)
+        temperatureColor(middle + span * (part - 0.5)),
+    ], heights);
     canvas
       ..drawPath(
         Path.from(path)
           ..lineTo(points.last.dx, size.height)
           ..lineTo(points.first.dx, size.height)
           ..close(),
-        Paint()..color = line.withValues(alpha: 0.12),
+        // The shader keeps the alpha of the color: a pale area.
+        Paint()
+          ..color = const Color.fromRGBO(0, 0, 0, 0.12)
+          ..shader = line,
       )
       ..drawPath(
         path,
         Paint()
-          ..color = line
+          ..shader = line
           ..strokeCap = StrokeCap.round
           ..strokeJoin = StrokeJoin.round
           ..strokeWidth = 3
@@ -199,7 +206,11 @@ class _LinePainter extends CustomPainter {
           }.map((i) => (i, steps[i]));
     for (final (i, step) in labelled) {
       final point = points[i];
-      canvas.drawCircle(point, 4, Paint()..color = line);
+      canvas.drawCircle(
+        point,
+        4,
+        Paint()..color = temperatureColor(step.value),
+      );
       final text = TextPainter(
         text: TextSpan(text: degrees(step.value), style: label),
         textDirection: TextDirection.ltr,
@@ -215,5 +226,5 @@ class _LinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_LinePainter old) =>
-      old.steps != steps || old.line != line || old.label != label;
+      old.steps != steps || old.label != label;
 }

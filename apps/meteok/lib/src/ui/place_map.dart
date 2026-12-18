@@ -3,20 +3,25 @@
 library;
 
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/motion.dart';
+import 'package:shared_ui/spinning_refresh.dart';
 
 import '../place.dart';
+import 'app_logo.dart';
 import 'base_map.dart';
 
-/// The map around [place], in its middle: the base, [layers], then [overlays].
-/// The finger does not move it; a new place does.
-class PlaceMap extends StatefulWidget {
+/// The map around [place]: the base, [layers], then [overlays]. A new place
+/// moves it. The loader covers it until the base and the layers show together.
+class PlaceMap extends ConsumerStatefulWidget {
   const PlaceMap({
     super.key,
     required this.label,
     required this.layers,
     required this.place,
+    required this.ready,
     required this.zoom,
     this.overlays = const [],
     this.under,
@@ -33,6 +38,9 @@ class PlaceMap extends StatefulWidget {
 
   final Place place;
 
+  /// The layers have their data, or failed: they wait no more.
+  final bool ready;
+
   /// Under the map, if not null: a text or a scale.
   final Widget? under;
 
@@ -45,15 +53,21 @@ class PlaceMap extends StatefulWidget {
   );
 
   @override
-  State<PlaceMap> createState() => _PlaceMapState();
+  ConsumerState<PlaceMap> createState() => _PlaceMapState();
 }
 
-class _PlaceMapState extends State<PlaceMap> {
+class _PlaceMapState extends ConsumerState<PlaceMap> {
   final _map = MapController();
+
+  /// Once shown, the map stays: new data replaces the old one on it.
+  var _shown = false;
 
   @override
   Widget build(BuildContext context) {
     final under = widget.under;
+    // With no style, the layers show with no base.
+    final base = ref.watch(baseMapStyleProvider);
+    _shown |= widget.ready && (base.hasValue || base.hasError);
     return Column(
       crossAxisAlignment: .stretch,
       children: [
@@ -80,6 +94,27 @@ class _PlaceMapState extends State<PlaceMap> {
                       children: [const BaseMapLayer(), ...widget.layers],
                     ),
                     ...widget.overlays,
+                    // Over the map, not instead of it: the layers load under.
+                    // It fades out, then leaves the tree: it stops its turns.
+                    IgnorePointer(
+                      child: AnimatedSwitcher(
+                        duration: motionDuration(
+                          context,
+                          const Duration(milliseconds: 200),
+                        ),
+                        child: _shown
+                            ? const SizedBox.shrink()
+                            : ColoredBox(
+                                color: ColorScheme.of(context).surfaceContainer,
+                                child: const Center(
+                                  child: MarkLoader(
+                                    color: AppLogo.color,
+                                    mark: AppLogo(size: SpinningMark.size),
+                                  ),
+                                ),
+                              ),
+                      ),
+                    ),
                   ],
                 ),
               ),

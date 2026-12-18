@@ -45,6 +45,10 @@ is. The bar at the bottom shows the other views
 - The app bar shows the logo of the app at the top left, then "Rain".
 - One loader shows each wait, the same as in Podkast: the logo comes down
   from the top in a disc, and turns until the reading ends.
+  - A map shows the same logo in its middle until its base and its rain are
+    there: they show together.
+  - While the first reading runs, gray bars move at the place of the graph.
+    Without animations, they do not move.
   - It shows for the first reading, a pull of the screen, Try again, the
     reading of each 5 minutes and the return from the background.
   - While the finger pulls, the logo comes down but does not turn: it turns
@@ -88,7 +92,10 @@ is. The bar at the bottom shows the other views
   - A slot is 5 minutes, with the strongest level of its minutes. The
     headline is exact to the minute.
   - The rain fills its slot from the bottom: the stronger the rain, the
-    higher and the darker it is. The slot of a dry step is empty.
+    higher it is. The slot of a dry step is empty.
+  - A bar has the color of its rain on the map and in its legend
+    ([decision 0010](../decision/0010-one-palette-for-the-rain.md)): blue
+    for light rain, yellow and orange for moderate, red for heavy.
   - A step that ended is paler.
   - Under the graph: the start and the end of the forecast.
   - A screen reader reads each change, for example "dry until 14:40, light

@@ -31,6 +31,7 @@ import 'rain_words.dart';
 import 'settings_screen.dart';
 import 'temperature_map.dart';
 import 'temperature_view.dart';
+import 'view_skeleton.dart';
 
 /// The text of a page of the temperature when its source gives none.
 const noTemperature = 'No temperature for these hours.';
@@ -38,6 +39,13 @@ const noTemperature = 'No temperature for these hours.';
 /// How often the forecast is read again while the screen is open: Rainbow has
 /// new data each 10 minutes, and this reading finds them soon after.
 const refreshPeriod = Duration(minutes: 5);
+
+/// The place of the top while the first [data] loads. Not after an error: the
+/// page tells it.
+Widget? _skeleton(AsyncValue<Object> data, GraphShape shape) =>
+    data.isLoading && !data.hasValue && !data.hasError
+    ? ViewSkeleton(shape: shape)
+    : null;
 
 /// The rows of the grid of views: a slide up shows the temperature.
 enum ViewRow {
@@ -397,7 +405,7 @@ class _RainPageState extends ConsumerState<_RainPage> {
         onReload: onReload,
         view: view,
       ),
-      top: graph,
+      top: graph ?? _skeleton(forecast, GraphShape.bars),
       map: place == null ? null : RainMap(place: place, view: view),
     );
   }
@@ -612,7 +620,8 @@ class _TemperaturePageState extends ConsumerState<_TemperaturePage> {
       ),
       top: none
           ? Text(noTemperature, style: TextTheme.of(context).titleMedium)
-          : top,
+          // A page out of the screen does not move its skeleton.
+          : top ?? (_seen ? _skeleton(_last, GraphShape.line) : null),
       map: place == null || !hasKey || !_seen
           ? null
           : TemperatureMap(

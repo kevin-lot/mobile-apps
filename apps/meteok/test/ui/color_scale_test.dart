@@ -1,0 +1,43 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:meteok/src/ui/color_scale.dart';
+
+void main() {
+  const stops = <(double, Color)>[
+    (0, Color(0xFF000000)),
+    (10, Color(0xFFFFFFFF)),
+  ];
+
+  test('each stop has its color, the ends stay, a mix between', () {
+    expect(colorAt(stops, 0), stops.first.$2);
+    expect(colorAt(stops, 10), stops.last.$2);
+    expect(colorAt(stops, -5), stops.first.$2);
+    expect(colorAt(stops, 50), stops.last.$2);
+    expect(colorAt(stops, 5), Color.lerp(stops.first.$2, stops.last.$2, 0.5));
+  });
+
+  testWidgets('the labels go from the left edge to the right one', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Center(
+          child: SizedBox(
+            width: 300,
+            child: ColorScale(
+              colors: [Color(0xFF000000), Color(0xFFFFFFFF)],
+              labels: ['low', 'middle', 'high'],
+            ),
+          ),
+        ),
+      ),
+    );
+    final scale = tester.getRect(find.byType(ColorScale));
+    expect(tester.getTopLeft(find.text('low')).dx, scale.left);
+    expect(tester.getTopRight(find.text('high')).dx, scale.right);
+    expect(
+      tester.getCenter(find.text('middle')).dx,
+      closeTo(scale.center.dx, 1),
+    );
+  });
+}
