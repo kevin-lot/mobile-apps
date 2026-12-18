@@ -39,8 +39,8 @@ The task installs Meteok Dev: another app, beside the official Meteok of the
 releases, with its own data and a logo with "DEV".
 
 Do not use `flutter run` on the phone: its build number is 1, so it
-uninstalls the dev app and all its data. The tasks set the build number
-from git.
+uninstalls the dev app and all its data. The tasks set a higher build
+number.
 
 ## Test on Linux
 

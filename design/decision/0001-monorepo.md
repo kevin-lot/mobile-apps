@@ -55,6 +55,5 @@ copies of these tools, and their versions would drift apart.
 - A new app: a folder of `apps/`, a line in the `workspace` of the root
   `pubspec.yaml`, and its `mise.toml` with `APP_NAME`, `APP_PACKAGE` and
   `APP_TAG_PREFIX`.
-- The commits of all the apps count in the build number of each app.
 - The CI checks all the apps in one job. If it gets slow, split it with
   `paths:` filters.

@@ -25,25 +25,29 @@ tag or builds a release on a computer.
 
 ## The version of a build
 
-`mise-tasks/local/lib/version.sh` reads the version from git. No file holds it.
+Only `generated:hardening:create-tag` chooses the version of a release. `release.yml` gives it to
+`ci.yml` (input `version`), which gives it to `local:package` in `RELEASE_VERSION`.
+`mise-tasks/local/lib/version.sh` reads only this variable: no task looks for a git tag.
 
-- A commit tagged `v1.2.3` is version `1.2.3`. A later commit is `1.2.3-4-gabc1234` (4 commits
-  after, then its hash), with `-dirty` when tracked files have changes. Before the first tag:
-  `0.0.0`.
-- The build number (Android's `versionCode`, at most 2 100 000 000) is
+- With `RELEASE_VERSION=1.2.3`, the version is `1.2.3`. Without it, in a pull request or on a
+  computer, the version is `0.0.0`.
+- The build number (Android's `versionCode`, at most 2 100 000 000) of a release is
   `MAJOR·10⁷ + MINOR·10⁴ + PATCH·10² + BUILD`. `BUILD` is the number of the run of the release
-  (`1`, then `2` when it runs again), and `99` on a computer.
+  (`1`, then `2` when it runs again). A build with no release gets 2 100 000 000.
 
   | Build | Number |
   |---|---|
   | Release `1.2.3` | `10020301` |
-  | A build of a computer, after `1.2.3` | `10020399` |
+  | Release `1.2.3`, second run | `10020302` |
   | Release `1.2.4` | `10020401` |
+  | A pull request, or a build of a computer | `2100000000` |
 
 - The number grows with each release, so the phone accepts each one as an update. Limits: minor up
   to 999, patch and run up to 99. `mise-tasks/local/lib/version.test.sh` tests it.
-- Each app shows its version at the bottom of the settings. Podkast also gives it in the
-  User-Agent (`Podkast/1.2.3`).
+- The dev app of a computer has the highest number: the phone accepts each build as an update of
+  the dev app, also a build of an older commit.
+- Each app shows its version at the bottom of the settings: the dev app shows `0.0.0`. Podkast
+  also gives it in the User-Agent (`Podkast/1.2.3`).
 
 ## Build on a computer
 
