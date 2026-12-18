@@ -41,8 +41,8 @@ the build number 11001000 (Podkast 1.10.1), and the number must grow.
 ### The build number
 `MAJOR·10⁷ + MINOR·10⁴ + PATCH·10² + BUILD`. `BUILD` is the number of the run
 (`github.run_attempt`). A build with no release, in a pull request or on a
-computer, has the version `0.0.0` and the build number 2 100 000 000. See
-[releases.md](../releases.md).
+computer, has the version `0.0.0+<commit>` and the build number
+2 100 000 000. See [releases.md](../releases.md).
 
 ### A pull request tests the release
 The CI of a pull request builds the two APKs, then runs `local:sign-apk` with

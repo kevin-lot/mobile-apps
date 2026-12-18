@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Test of lib/version.sh: `bash mise-tasks/local/lib/version.test.sh`. local:check runs it.
-set -euo pipefail
+set -o errexit -o nounset -o pipefail
 
 LIB_PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TEST_PATH="$(mktemp --directory)"
@@ -60,9 +60,12 @@ test_build_number_grows() {
 }
 
 # A build with no release is above each release: the dev app on the phone accepts it as an update.
+# Its version shows the commit.
 test_no_release() {
-  assert_equal "computer" "$(describe)" "0.0.0 2100000000"
-  assert_equal "pull request" "$(describe "" 1)" "0.0.0 2100000000"
+  local commit
+  commit="$(git rev-parse --short HEAD)"
+  assert_equal "computer" "$(describe)" "0.0.0+${commit} 2100000000"
+  assert_equal "pull request" "$(describe "" 1)" "0.0.0+${commit} 2100000000"
 }
 
 test_refused() {
@@ -85,8 +88,16 @@ test_release() {
 }
 
 main() {
-  # Not a git repository: no tag gives the version.
+  local name
+  # A repository with a tag and a commit: no tag gives the version.
   cd "${TEST_PATH}"
+  # A git hook of the project can export GIT_DIR: the test repository would be the project.
+  for name in $(git rev-parse --local-env-vars); do
+    unset "${name}"
+  done
+  git init --quiet
+  git -c user.email=test@example.com -c user.name=test commit --allow-empty --message=test --quiet
+  git tag v9.9.9
   test_release
   test_no_release
   test_build_number_grows

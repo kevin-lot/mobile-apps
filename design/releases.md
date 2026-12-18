@@ -30,7 +30,7 @@ Only `generated:hardening:create-tag` chooses the version of a release. `release
 `mise-tasks/local/lib/version.sh` reads only this variable: no task looks for a git tag.
 
 - With `RELEASE_VERSION=1.2.3`, the version is `1.2.3`. Without it, in a pull request or on a
-  computer, the version is `0.0.0`.
+  computer, the version is `0.0.0` with the commit, for example `0.0.0+abc1234`.
 - The build number (Android's `versionCode`, at most 2 100 000 000) of a release is
   `MAJOR·10⁷ + MINOR·10⁴ + PATCH·10² + BUILD`. `BUILD` is the number of the run of the release
   (`1`, then `2` when it runs again). A build with no release gets 2 100 000 000.
@@ -46,7 +46,7 @@ Only `generated:hardening:create-tag` chooses the version of a release. `release
   to 999, patch and run up to 99. `mise-tasks/local/lib/version.test.sh` tests it.
 - The dev app of a computer has the highest number: the phone accepts each build as an update of
   the dev app, also a build of an older commit.
-- Each app shows its version at the bottom of the settings: the dev app shows `0.0.0`. Podkast
+- Each app shows its version at the bottom of the settings: the dev app shows `0.0.0+<commit>`. Podkast
   also gives it in the User-Agent (`Podkast/1.2.3`).
 
 ## Build on a computer
