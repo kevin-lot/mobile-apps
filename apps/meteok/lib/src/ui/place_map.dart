@@ -9,18 +9,17 @@ import 'package:material_ui/material_ui.dart';
 import '../place.dart';
 import 'base_map.dart';
 
-/// The map around [place], in its middle: the base map, then [layers], then
-/// [overlays] above the map. The finger does not move it: the place is where
-/// the phone is. It moves with a new place.
+/// The map around [place], in its middle: the base, [layers], then [overlays].
+/// The finger does not move it; a new place does.
 class PlaceMap extends StatefulWidget {
   const PlaceMap({
     super.key,
     required this.label,
     required this.layers,
-    this.overlays = const [],
     required this.place,
-    this.under,
     required this.zoom,
+    this.overlays = const [],
+    this.under,
   });
 
   /// What a screen reader says of the map.
