@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #MISE description="Sign the APKs of dist/ with the release key (only in the CI), or with a temporary key (TEST_KEY=1)"
-set -euo pipefail
+set -o errexit -o nounset -o pipefail
 
 # ANDROID_KEYSTORE is a PKCS12 file with one key, in base64. ANDROID_KEYSTORE_PASSWORD opens it. The
 # tools read the two from the environment or from a temporary file, never from a command line.

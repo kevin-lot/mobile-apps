@@ -96,8 +96,10 @@ main() {
     unset "${name}"
   done
   git init --quiet
-  git -c user.email=test@example.com -c user.name=test commit --allow-empty --message=test --quiet
-  git tag v9.9.9
+  # A signature of the global git config can fail or ask for a passphrase.
+  git -c commit.gpgSign=false -c user.email=test@example.com -c user.name=test commit \
+    --allow-empty --message=test --quiet
+  git -c tag.gpgSign=false tag v9.9.9
   test_release
   test_no_release
   test_build_number_grows

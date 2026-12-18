@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-#MISE description="Build the release APK (arm64) of the dev app of this folder, version 0.0.0, and install it on the phone"
+#MISE description="Build the release APK (arm64) of the dev app of this folder, version 0.0.0+<commit>, and install it on the phone"
 #MISE dir="{{cwd}}"
-set -euo pipefail
+set -o errexit -o nounset -o pipefail
 
 # Stops unless the task runs in the folder of an app.
 # shellcheck source=mise-tasks/local/lib/app.sh
@@ -17,7 +17,7 @@ source "$(dirname "$0")/lib/build.sh"
 source "$(dirname "$0")/lib/phone.sh"
 
 # Installs the APK on the connected phone as an update, so the app keeps its data.
-# Without one phone, or with a newer build on it, the task only builds.
+# Without one phone, or with a higher build number on it, the task only builds.
 install_on_phone() {
   local installed serial
   serial=$(phone_serial)
@@ -27,7 +27,7 @@ install_on_phone() {
   fi
   installed=$(installed_build "${serial}")
   if [[ -n "${installed}" ]] && ((installed > BUILD_NUMBER)); then
-    echo "Not installed: the phone has a newer build (${installed} > ${BUILD_NUMBER})" >&2
+    echo "Not installed: the phone has a higher build number (${installed} > ${BUILD_NUMBER})" >&2
     return
   fi
   # adb has no long forms of -r and -s. -r replaces the app and keeps its data.

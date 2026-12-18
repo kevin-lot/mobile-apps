@@ -58,8 +58,9 @@ official one, with its own data and a logo with "DEV"
 `mise run local:deploy-apk` runs in the folder of an app, or in a subfolder: the `mise.toml` of the
 app gives its name and its Android package. It builds for 64-bit ARM phones only (almost all phones
 today): the APK is 24 MB instead of 66 MB. When one phone is ready, it installs the dev app as an
-update. It does not install an older build over a newer one. A phone is ready when it is the only
-one connected and it allows USB debugging.
+update, also a build of an older commit. It does not install a build with a lower number, for
+example one made with `RELEASE_VERSION`. A phone is ready when it is the only one connected and it
+allows USB debugging.
 
 `mise run local:package` builds the APK of each official app in `dist/`, as the CI does. Do not
 install them: the official apps of the phone come from the releases.

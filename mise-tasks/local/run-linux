@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #MISE description="Run the app of this folder on Linux, to test it without the phone"
 #MISE dir="{{cwd}}"
-set -euo pipefail
+set -o errexit -o nounset -o pipefail
 
 # flutter run is safe here: it does not touch the phone and its data. The
 # arguments go to flutter run, for example --release.
