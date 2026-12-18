@@ -78,8 +78,8 @@ tools:
     - "dart format:*"
     - "dart run build_runner:*"
     - "flutter pub:*"
-    - "mise run local:check"
     - "mise run generated:hardening:audit"
+    - "mise run local:check"
   edit:
   # The time limit of a command, in seconds. The default is 60: too short for the check.
   timeout: 1800

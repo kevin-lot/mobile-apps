@@ -7,7 +7,8 @@ set -euo pipefail
 readonly failing_app_path='test/support/failing_app.dart'
 readonly failing_app_message='Reached the end, with the app open.'
 
-# The format, then the analysis. The check of Hardening adds its rules to the analysis.
+# The format, then the analysis. Only the rules of analysis_options.yaml: Hardening checks its
+# own rules later, from its own folder.
 check_dart() {
   dart format --output=none --set-exit-if-changed apps packages
   flutter analyze
