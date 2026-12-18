@@ -34,13 +34,15 @@ Only `generated:hardening:create-tag` chooses the version of a release. `release
   this commit is the merge commit that GitHub makes for the CI, not the last commit of the branch.
 - The build number (Android's `versionCode`, at most 2 100 000 000) of a release is
   `MAJOR·10⁷ + MINOR·10⁴ + PATCH·10² + BUILD`. `BUILD` is the number of the run of the release
-  (`1`, then `2` when it runs again). A build with no release gets 2 100 000 000.
+  (`1`, then `2` when it runs again), and `99` on a computer. A build with no release gets
+  2 100 000 000.
 
   | Build | Number |
   |---|---|
   | Release `1.2.3` | `10020301` |
   | Release `1.2.3`, second run | `10020302` |
   | Release `1.2.4` | `10020401` |
+  | `RELEASE_VERSION=1.2.3` on a computer | `10020399` |
   | A pull request, or a build of a computer | `2100000000` |
 
 - The number grows with each release, so the phone accepts each one as an update. Limits: minor up
