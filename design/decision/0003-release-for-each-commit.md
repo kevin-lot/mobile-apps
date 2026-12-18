@@ -45,9 +45,11 @@ computer, has the version `0.0.0+<commit>` and the build number
 2 100 000 000. See [releases.md](../releases.md).
 
 ### A pull request tests the release
-The CI of a pull request builds the two APKs, then runs `local:sign-apk` with
-a key that it makes and forgets. Only the real key and the publication come
-after the merge.
+The CI of a pull request builds the two APKs with the version
+`0.0.0+<commit>`, then runs `local:sign-apk` with a key that it makes and
+forgets. Only the version of `create-tag`, the real key and the publication
+come after the merge. `mise-tasks/local/lib/version.test.sh` tests the
+version and the build number of a release.
 
 ## Other options
 - A version for each app: two tags and two releases for one commit, and a
