@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Build the release APK (arm64) of the dev app of this folder, versioned from the last release tag, and install it on the phone"
+#MISE description="Build the release APK (arm64) of the dev app of this folder, version 0.0.0, and install it on the phone"
 #MISE dir="{{cwd}}"
 set -euo pipefail
 

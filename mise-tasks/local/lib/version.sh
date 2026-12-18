@@ -1,31 +1,30 @@
 # shellcheck shell=bash
-# Sourced by the tasks that build an APK: sets VERSION and BUILD_NUMBER from git. Not a task: mise
-# runs only the executable files. Its test: lib/version.test.sh.
+# Sourced by the tasks that build an APK: sets VERSION and BUILD_NUMBER. Not a task: mise runs only
+# the executable files. Its test: lib/version.test.sh.
 
-# The last release tag v<major>.<minor>.<patch>, as in generated:hardening:create-tag: a tagged
-# commit is that version, a later one <version>-<commits since>-g<hash>, with -dirty when tracked
-# files have changes. 0.0.0 before the first tag. The two apps have the same version.
-RELEASE_FORM='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
-# The number of this run of the release. A build of a computer gets 99: the phone accepts it over
-# the release, and accepts the next release over it.
+# Only generated:hardening:create-tag chooses the version of a release: the CI gives it here. A pull
+# request or a computer has none. The two apps have the same version.
+VERSION="${RELEASE_VERSION:-0.0.0}"
+# The number of this run of the release, and 99 outside the CI.
 BUILD="${GITHUB_RUN_ATTEMPT:-99}"
-# grep fails when there is no release tag: this is not an error.
-LAST_TAG="$(git tag --list 'v*' --merged HEAD \
-  | { grep --extended-regexp "${RELEASE_FORM}" || true; } | sort --version-sort | tail --lines=1)"
-VERSION="${LAST_TAG#v}"
-VERSION="${VERSION:-0.0.0}"
-IFS=. read -r MAJOR MINOR PATCH <<<"${VERSION}"
-COMMITS="$(git rev-list --count "${LAST_TAG:+${LAST_TAG}..}HEAD")"
-if ((COMMITS > 0)); then
-  VERSION="${VERSION}-${COMMITS}-g$(git rev-parse --short HEAD)"
-fi
-if ! git diff --quiet HEAD; then
-  VERSION="${VERSION}-dirty"
+
+# Without leading zeros: bash reads 08 as a wrong octal number.
+if [[ ! "${VERSION}" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+  echo "RELEASE_VERSION is not <major>.<minor>.<patch>: ${VERSION}" >&2
+  exit 1
 fi
 
-# The build number (Android's versionCode, at most 2 100 000 000): 1.2.3 is 10020301 in its first
-# run, and 10020399 on a computer. It grows with each release, so the phone accepts each one as an
+# Higher than the number of each release: the phone accepts each build of a computer as an update
+# of the dev app. Google Play accepts no higher versionCode.
+# shellcheck disable=SC2034 # Read by the tasks that source this file.
+BUILD_NUMBER=2100000000
+if [[ -z "${RELEASE_VERSION:-}" ]]; then
+  return
+fi
+
+# 1.2.3 is 10020301 in its first run. It grows with each release, so the phone accepts each one as an
 # update.
+IFS=. read -r MAJOR MINOR PATCH <<<"${VERSION}"
 if ((MAJOR > 209 || MINOR > 999 || PATCH > 99 || BUILD > 99)); then
   echo "Out of the range of the build number: ${VERSION} (build ${BUILD})" >&2
   exit 1

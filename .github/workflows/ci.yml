@@ -25,6 +25,11 @@ on:
         default: false
         required: false
         type: boolean
+      # The version of the release, from create-tag. A pull request has none.
+      version:
+        default: ""
+        required: false
+        type: string
     # No `secrets` key: the Release workflow sends its secrets with `inherit`. Only sign-apk reads
     # the release key, from the `signing` environment.
 
@@ -79,10 +84,8 @@ jobs:
   package:
     runs-on: ubuntu-latest
     steps:
-      # The whole history, tags included: the version comes from the last release tag.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
       # No cache: the files come only from this commit.
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
@@ -98,7 +101,9 @@ jobs:
             ~/.gradle/caches
             ~/.gradle/wrapper
           restore-keys: gradle-
-      - name: Package
+      - env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        name: Package
         run: mise run local:package
       # Gradle copies its cache safely only when no Gradle runs: the daemon of the build stops.
       # flutter build made this wrapper; the two apps have one Gradle version.

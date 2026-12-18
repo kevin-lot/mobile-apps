@@ -3,8 +3,8 @@
 # lib/version.sh. Not a task: mise runs only the executable files. The paths are in the folder of
 # the app.
 
-# Builds the release APK (arm64) of <flavor> with the git version, in the folder of the app: dev is
-# the app of a computer, prod the official one.
+# Builds the release APK (arm64) of <flavor> with the version of lib/version.sh, in the folder of
+# the app: dev is the app of a computer, prod the official one.
 build_release_apk() {
   local flavor=$1
   # No key of a user in the APK: the user enters it in the settings.

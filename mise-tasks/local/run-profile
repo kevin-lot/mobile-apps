@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-#MISE description="Run the dev app of this folder in profile mode on the phone, versioned from git, without data loss"
+#MISE description="Run the dev app of this folder in profile mode on the phone, without data loss"
 #MISE dir="{{cwd}}"
 set -euo pipefail
 
 # A build with a lower versionCode than the installed app is a downgrade:
 # Android refuses it, and flutter run then uninstalls the app, with all its
-# data. This task gives the build the git version, as local:deploy-apk does.
-# It stops before the build when the phone has a newer build, and before the run
-# when the phone refuses the APK, for example for another signature.
+# data. This task gives the build the number of lib/version.sh, as
+# local:deploy-apk does. It stops before the build when the phone has a newer
+# build, and before the run when the phone refuses the APK, for example for
+# another signature.
 
 # Stops unless the task runs in the folder of an app.
 # shellcheck source=mise-tasks/local/lib/app.sh
@@ -20,7 +21,7 @@ source "$(dirname "$0")/lib/version.sh"
 source "$(dirname "$0")/lib/phone.sh"
 APK_PATH="build/app/outputs/flutter-apk/app-dev-profile.apk"
 
-# Builds the profile APK with the git version.
+# Builds the profile APK with the version of lib/version.sh.
 # flutter run has no --build-number: build the APK first, then run it.
 build_profile_apk() {
   flutter build apk --build-name="${VERSION}" --build-number="${BUILD_NUMBER}" \
