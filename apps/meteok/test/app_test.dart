@@ -647,6 +647,7 @@ void main() {
         (widget) => widget is ViewSkeleton && widget.shape == GraphShape.line,
       );
       expect(skeleton, findsOneWidget);
+      expect(find.bySemanticsLabel('Loading'), findsOneWidget);
       // At its place under the moving line, under the loader of the map.
       final waiting = tester.getRect(find.byType(TemperatureMap));
       expect(mapLoader, findsOneWidget);

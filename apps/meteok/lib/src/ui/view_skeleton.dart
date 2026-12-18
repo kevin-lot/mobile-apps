@@ -22,6 +22,7 @@ class ViewSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
+    container: true,
     label: 'Loading',
     child: ExcludeSemantics(
       child: ViewTop(

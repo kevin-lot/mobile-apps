@@ -16,6 +16,25 @@ void main() {
     expect(colorAt(stops, 5), Color.lerp(stops.first.$2, stops.last.$2, 0.5));
   });
 
+  testWidgets('a legend narrower than its labels does not fail', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Center(
+          child: SizedBox(
+            width: 10,
+            child: ColorScale(
+              colors: [Color(0xFF000000), Color(0xFFFFFFFF)],
+              labels: ['a long label', 'another long label'],
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the labels go from the left edge to the right one', (
     tester,
   ) async {

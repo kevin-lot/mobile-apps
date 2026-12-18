@@ -2,6 +2,8 @@
 /// legend under each map.
 library;
 
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import 'rain_icons.dart';
@@ -78,7 +80,11 @@ class _Labels extends MultiChildLayoutDelegate {
       positionChild(
         i,
         Offset(
-          (size.width * middle - width / 2).clamp(0, size.width - width),
+          // A label wider than the legend starts at its left edge.
+          (size.width * middle - width / 2).clamp(
+            0,
+            math.max(0, size.width - width),
+          ),
           0,
         ),
       );

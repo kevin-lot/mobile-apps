@@ -170,6 +170,9 @@ class _GridPainter extends CustomPainter {
 }
 
 class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
+  /// The map knows that it waits no more.
+  var _told = false;
+
   /// The grid on the map: an old one stays until the new one is drawn.
   TemperatureGrid? _grid;
 
@@ -253,10 +256,14 @@ class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
     widget.onShown();
   }
 
-  /// After the build: the map waits no more.
-  void _tell() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (mounted) widget.onShown();
-  });
+  /// After the build, once: the map waits no more.
+  void _tell() {
+    if (_told) return;
+    _told = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onShown();
+    });
+  }
 }
 
 class _TemperatureMapState extends State<TemperatureMap> {
