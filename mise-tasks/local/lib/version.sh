@@ -18,8 +18,9 @@ if [[ -z "${VERSION}" ]]; then
   return
 fi
 
-# Without leading zeros: bash reads 08 as a wrong octal number.
-if [[ ! "${VERSION}" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+# Without leading zeros: bash reads 08 as a wrong octal number. At most 9 digits: a longer number
+# overflows in the bash arithmetic and passes the range check.
+if [[ ! "${VERSION}" =~ ^(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})$ ]]; then
   echo "RELEASE_VERSION is not <major>.<minor>.<patch>: ${VERSION}" >&2
   exit 1
 fi

@@ -89,6 +89,7 @@ test_refused() {
   assert_refused 1.2
   assert_refused 1.2.100
   assert_refused 210.0.0
+  assert_refused 9223372036854775808.0.0
   assert_refused v1.2.3
   if describe 1.2.3 100 >/dev/null 2>&1; then
     echo "run 100 has a build number" >&2
