@@ -10,8 +10,10 @@ void main() {
     const chip = InfoChip(icon: Icons.schedule, text: '22:55', words: '');
     Headline headline(InfoChip? chip) => Headline(
       chip: chip,
-      level: RainLevel.light,
-      sign: HeadlineSign.rainLater,
+      icon: const HeadlineIcon(
+        level: RainLevel.light,
+        sign: HeadlineSign.rainLater,
+      ),
       text: 'Rain in 5 h',
     );
     Future<double> height(Widget child, Type part) async {

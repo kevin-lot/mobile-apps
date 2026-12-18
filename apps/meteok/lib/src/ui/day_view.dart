@@ -99,27 +99,25 @@ class DayView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: .start,
-      children: [
-        PlaceLine(place: place, updated: updated),
-        const SizedBox(height: 32),
-        Headline(
-          chip: switch (day.range) {
-            final range? => InfoChip(
-              icon: Icons.thermostat,
-              text: '${degrees(range.lowest)} / ${degrees(range.highest)}',
-              words: rangeWords(range),
-            ),
-            null => null,
-          },
+    return ViewTop(
+      graph: DayTimeline(day: day),
+      headline: Headline(
+        chip: switch (day.range) {
+          final range? => InfoChip(
+            icon: Icons.thermostat,
+            text: '${degrees(range.lowest)} / ${degrees(range.highest)}',
+            words: rangeWords(range),
+          ),
+          null => null,
+        },
+        icon: HeadlineIcon(
           level: day.level,
           sign: daySign(day, sunIsUp: sunIsUp),
-          text: dayHeadline(day, period, now),
         ),
-        const SizedBox(height: 32),
-        DayTimeline(day: day),
-      ],
+        text: dayHeadline(day, period, now),
+      ),
+      place: place,
+      updated: updated,
     );
   }
 }

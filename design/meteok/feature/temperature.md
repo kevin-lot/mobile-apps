@@ -37,6 +37,10 @@ The views are a grid. The finger moves in it:
 
 - The graph is a line, with the time under it, as the graph of the rain.
 - The map has the same base, size and zoom as the rain map of its column.
+- The map is at the same place as the rain map of its column: the place line,
+  the headline and the graph have the same heights and gaps as the rain.
+- The map waits for the first graph, as the rain map: before it, the map
+  would take the place of the graph.
 - The colors go from blue (cold) to red (hot), the same on the three maps. A
   scale under the map gives the degrees of the colors.
 - The temperatures are in whole °C.

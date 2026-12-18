@@ -60,6 +60,7 @@ import 'package:meteok/src/ui/rain_view.dart';
 import 'package:meteok/src/ui/rain_words.dart';
 import 'package:meteok/src/ui/settings_screen.dart';
 import 'package:meteok/src/ui/temperature_map.dart';
+import 'package:meteok/src/ui/temperature_view.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:shared_ui/app_theme.dart';
@@ -612,6 +613,63 @@ void main() {
       expect(loader, findsNothing);
     });
 
+    testWidgets('the map waits for the graph: it does not take its place', (
+      tester,
+    ) async {
+      final answer = Completer<void>();
+      await tester.pumpWidget(
+        app(
+          hours: dryDays,
+          map: (request) async {
+            await answer.future;
+            return temperatures(request);
+          },
+          portalKey: 'a-key',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.fling(columns, const Offset(0, -400), 1000);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(TemperatureMap), findsNothing);
+      answer.complete();
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+      expect(find.byType(TemperatureGraph), findsOneWidget);
+      expect(find.byType(TemperatureMap), findsOneWidget);
+    });
+
+    testWidgets('the map is at the same place under the rain and here', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        app(
+          hours: () => http.Response(
+            jsonEncode(
+              hoursJson(
+                List.filled(48, 0),
+                start: RainPeriod.plus24.start(now),
+                temperatures: [for (var i = 0; i < 48; i++) 4 + i % 10],
+              ),
+            ),
+            200,
+          ),
+          map: temperatures,
+          portalKey: 'a-key',
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final view in ['Now', '+24 h', '+48 h']) {
+        await tester.tap(find.text(view));
+        await tester.pumpAndSettle();
+        final rain = tester.getRect(find.byType(RainMap));
+        await showTemperature(tester);
+        expect(tester.getRect(find.byType(TemperatureMap)), rain, reason: view);
+        await tester.fling(columns, const Offset(0, 400), 1000);
+        await tester.pumpAndSettle();
+      }
+    });
+
     testWidgets('the map follows a new place', (tester) async {
       var place = (latitude: 48.86, longitude: 2.35);
       await tester.pumpWidget(
@@ -638,10 +696,16 @@ void main() {
       tester,
     ) async {
       var fails = true;
+      // The map only: without a graph, the page shows no map.
+      bool isMap(http.Request request) =>
+          request.url.path.contains('/wcs/') &&
+          !request.url.queryParametersAll['subset']!.any(
+            (part) => part.contains('.88'),
+          );
       await tester.pumpWidget(
         app(
           hours: dryDays,
-          map: (request) => fails && request.url.path.contains('/wcs/')
+          map: (request) => fails && isMap(request)
               ? http.Response('', 500)
               : temperatures(request),
           portalKey: 'a-key',

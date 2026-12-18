@@ -85,43 +85,6 @@ class TemperatureGraph extends StatelessWidget {
   }
 }
 
-/// The headline of the temperature: the one of now, or the lowest and the
-/// highest of a period.
-class TemperatureHeadline extends StatelessWidget {
-  const TemperatureHeadline({super.key, required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = TextTheme.of(context).headlineMedium!;
-    return SizedBox(
-      height: math.max(HeadlineIcon.size, lineHeight(context, style)),
-      child: Row(
-        children: [
-          SizedBox.square(
-            dimension: HeadlineIcon.size,
-            child: FittedBox(
-              child: Icon(
-                Icons.thermostat,
-                color: ColorScheme.of(context).primary,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: FittedBox(
-              alignment: .centerLeft,
-              fit: .scaleDown,
-              child: Text(text, style: style),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// The view of the temperature, above its map: where, the headline, then the
 /// graph.
 class TemperatureView extends StatelessWidget {
@@ -152,15 +115,19 @@ class TemperatureView extends StatelessWidget {
   final DateTime updated;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: .start,
-    children: [
-      PlaceLine(place: place, updated: updated),
-      const SizedBox(height: 24),
-      TemperatureHeadline(text: headline),
-      const SizedBox(height: 24),
-      TemperatureGraph(end: end, start: start, steps: steps, times: times),
-    ],
+  Widget build(BuildContext context) => ViewTop(
+    graph: TemperatureGraph(end: end, start: start, steps: steps, times: times),
+    headline: Headline(
+      icon: SizedBox.square(
+        dimension: HeadlineIcon.size,
+        child: FittedBox(
+          child: Icon(Icons.thermostat, color: ColorScheme.of(context).primary),
+        ),
+      ),
+      text: headline,
+    ),
+    place: place,
+    updated: updated,
   );
 }
 

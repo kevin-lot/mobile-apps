@@ -21,6 +21,11 @@ Each map of the app is a `PlaceMap` (`src/ui/place_map.dart`): the base
 map, the place in the middle, the zoom, and the move to a new place. The rain
 and the temperature give only their layers: a new map does the same.
 
+Each view, rain or temperature, has the same top, `ViewTop`
+(`src/ui/rain_parts.dart`): the place line, the `Headline`, then the graph.
+The page, `_Fitted` (`src/ui/rain_screen.dart`), shows the map from the first
+graph only. So the maps are at the same place in each view.
+
 Riverpod's automatic retry is off: a retry would show the question of the
 location permission again. A failure shows a button "Try again".
 

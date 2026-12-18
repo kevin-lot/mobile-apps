@@ -11,22 +11,19 @@ import 'rain_icons.dart';
 import 'rain_words.dart';
 
 /// What the user reads first: an icon, a sentence and a fact beside it. Its
-/// height is the same for each sentence.
+/// height is the same for each sentence, with or without the chip.
 class Headline extends StatelessWidget {
   const Headline({
     super.key,
-    required this.level,
-    required this.sign,
+    required this.icon,
     required this.text,
     this.chip,
   });
 
   final InfoChip? chip;
 
-  /// The level of the rain: it changes the color and the drops of the icon.
-  final RainLevel level;
-
-  final HeadlineSign sign;
+  /// A [HeadlineIcon], or an icon of its size.
+  final Widget icon;
 
   final String text;
 
@@ -42,7 +39,7 @@ class Headline extends StatelessWidget {
       ].reduce(math.max),
       child: Row(
         children: [
-          HeadlineIcon(level: level, sign: sign),
+          icon,
           const SizedBox(width: 12),
           Expanded(
             child: FittedBox(
@@ -177,4 +174,39 @@ class RainGraph extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The top of each view, rain or temperature: where, the headline, then the
+/// graph. The maps under it are at the same place in each view.
+class ViewTop extends StatelessWidget {
+  const ViewTop({
+    super.key,
+    required this.graph,
+    required this.headline,
+    required this.place,
+    required this.updated,
+  });
+
+  static const gap = 32.0;
+
+  final Widget graph;
+
+  final Headline headline;
+
+  /// The name of the place, when it is known.
+  final String? place;
+
+  final DateTime updated;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: .start,
+    children: [
+      PlaceLine(place: place, updated: updated),
+      const SizedBox(height: gap),
+      headline,
+      const SizedBox(height: gap),
+      graph,
+    ],
+  );
 }
