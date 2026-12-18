@@ -18,14 +18,14 @@ of the app, then run `local:create-release`.
 `.github/workflows/release.yml` runs on a push to `main`. Its jobs run in
 this sequence:
 
-1. `create-tag` runs `mise run hardening:create-tag`: the version comes from
-   the Conventional Commits since the last release tag.
+1. `create-tag` runs `mise run generated:hardening:create-tag`: the version
+   comes from the Conventional Commits since the last release tag.
 2. `ci` runs the full CI on this commit. Its job `package` builds the APK of
    each app with `mise run local:package`.
 3. `sign-apk` runs `mise run local:sign-apk`. Only this job can read the
    release key, and it runs no code of the packages.
-4. `create-release` runs `mise run hardening:create-release`: one GitHub
-   release, with the two APKs.
+4. `create-release` runs `mise run generated:hardening:create-release`: one
+   GitHub release, with the two APKs.
 
 The workflow has a queue (`queue: max`): two close merges give two releases,
 in their order. Without the key, the release stops at `sign-apk`, and nothing
@@ -67,5 +67,6 @@ after the merge.
   starts a new minor version.
 - The title of a pull request gives the version: use the type that the change
   has.
-- The tasks of the project are in `mise-tasks/local/`. Hardening brings the
-  audit of the packages, `actionlint`, `shellcheck`, `shfmt` and `zizmor`.
+- The tasks of the project are in `mise-tasks/local/`. The tasks in
+  `mise-tasks/generated/` are copies that Hardening writes: change them in
+  Hardening.
