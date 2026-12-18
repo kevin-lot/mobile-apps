@@ -18,6 +18,8 @@ import 'rain/rain_forecast.dart';
 import 'rain/rain_tile_client.dart';
 import 'rain/rainbow_client.dart';
 import 'rain/source_error.dart';
+import 'temperature/grib.dart';
+import 'temperature/temperature_client.dart';
 
 /// The client of the rain maps. Null while no key is entered.
 final aromeProvider = Provider<AromeClient?>(
@@ -56,14 +58,23 @@ final httpClientProvider = Provider<http.Client>((ref) {
   return client;
 });
 
-/// The tiles of the base map. The client and the cache are the ones of the app:
-/// a layer that goes closes a client of its own.
-final mapTilesProvider = Provider<TileProvider>(
-  (ref) => NetworkTileProvider(
-    cachingProvider: ref.watch(tileCacheProvider),
-    httpClient: ref.watch(tileClientProvider),
-  ),
-);
+/// The temperatures of the next hour, each 15 minutes, from AROME-PI, and the
+/// time of their reading.
+final nextHourTemperaturesProvider =
+    FutureProvider<({List<Temperature> steps, DateTime updated})>((ref) async {
+      final client =
+          ref.watch(temperatureProvider) ?? (throw const NoPortalKey());
+      final place = roundedPlace(await ref.watch(placeProvider.future));
+      final now = ref.watch(clockProvider)();
+      return (
+        steps: await client.at(
+          TemperatureModel.aromePi,
+          place,
+          nextHourSteps(now),
+        ),
+        updated: now,
+      );
+    });
 
 /// The name of a place. Null outside France.
 final placeNameProvider = FutureProvider.family<String?, Place>(
@@ -139,6 +150,30 @@ final snapshotProvider = FutureProvider<DateTime>((ref) {
   return client.snapshot();
 });
 
+/// The temperatures of a map: the grid of a model in a zone at a time. A grid
+/// goes with its last map: a new step has a new grid.
+final temperatureGridProvider = FutureProvider.autoDispose
+    .family<
+      TemperatureGrid,
+      ({TemperatureModel model, DateTime time, GridZone zone})
+    >((ref, request) {
+      final client =
+          ref.watch(temperatureProvider) ?? (throw const NoPortalKey());
+      return client.grid(request.model, request.zone, request.time);
+    });
+
+/// The client of the temperatures. Null while no key of the portal is entered.
+final temperatureProvider = Provider<TemperatureClient?>(
+  (ref) => switch (ref.watch(portalKeyProvider)) {
+    final key? => TemperatureClient(
+      ref.watch(httpClientProvider),
+      clock: ref.watch(clockProvider),
+      key: key,
+    ),
+    null => null,
+  },
+);
+
 /// The tiles on the disk, as long as their server permits it: flutter_map
 /// reads and writes them.
 final tileCacheProvider = Provider<MapCachingProvider>(
@@ -146,7 +181,7 @@ final tileCacheProvider = Provider<MapCachingProvider>(
       BuiltInMapCachingProvider.getOrCreateInstance(maxCacheSize: 100_000_000),
 );
 
-/// The client of all the tiles: the base map and the rain of now.
+/// The client of the tiles of the rain of now.
 final tileClientProvider = Provider<http.Client>(
   (ref) => RetryClient(
     ref.watch(httpClientProvider),

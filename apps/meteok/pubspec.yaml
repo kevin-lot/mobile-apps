@@ -17,6 +17,7 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_map: ^8.4.0
+  flutter_map_vector_tiles: ^2.12.0
   flutter_riverpod: ^3.5.0
   geolocator: ^14.2.0
   http: ^1.6.0

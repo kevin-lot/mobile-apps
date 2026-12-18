@@ -29,8 +29,10 @@ starts 24 hours later: a view does not repeat the hours of another one.
 - The page follows the finger. After a tap, the pages slide to the view,
   and the bar shows the end view at once. Without animations (setting of
   Android), the view changes at once.
-- A view that leaves the screen comes back at its top.
-- Each page keeps its loader and its pull: a pull reads the forecast again.
+- Each column keeps its loader and its pull: a pull on the rain reads the
+  forecast again.
+- Under each view of the rain, a slide up shows its temperature
+  ([temperature](temperature.md)).
 
 ### Forecast
 - The source is the hourly forecast of Rainbow

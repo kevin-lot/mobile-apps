@@ -18,7 +18,9 @@ import '../rain/hourly_forecast.dart';
 import '../rain/rain_forecast.dart';
 import '../rain/source_error.dart';
 import '../sun.dart';
+import '../temperature/temperature_client.dart';
 import 'app_logo.dart';
+import 'base_map.dart';
 import 'day_view.dart';
 import 'headline_icon.dart';
 import 'rain_icons.dart';
@@ -27,15 +29,34 @@ import 'rain_parts.dart';
 import 'rain_view.dart';
 import 'rain_words.dart';
 import 'settings_screen.dart';
+import 'temperature_map.dart';
+import 'temperature_view.dart';
+
+/// The text of a page of the temperature when its source gives none.
+const noTemperature = 'No temperature for these hours.';
 
 /// How often the forecast is read again while the screen is open: Rainbow has
 /// new data each 10 minutes, and this reading finds them soon after.
 const refreshPeriod = Duration(minutes: 5);
 
+/// The rows of the grid of views: a slide up shows the temperature.
+enum ViewRow {
+  rain('Rain'),
+  temperature('Temperature');
+
+  const ViewRow(this.title);
+
+  /// The title of the screen.
+  final String title;
+}
+
 /// The rain now or of a period of 24 hours: the bar at the bottom, or a slide
 /// of the finger, changes the view.
 class RainScreen extends ConsumerStatefulWidget {
   const RainScreen({super.key});
+
+  /// The pages of the views, from left to right.
+  static const columnsKey = ValueKey('columns');
 
   @override
   ConsumerState<RainScreen> createState() => _RainScreenState();
@@ -78,6 +99,70 @@ class _Destination extends StatelessWidget {
     excludeFromSemantics: true,
     message: label,
     child: NavigationDestination(icon: Icon(icon), label: label, tooltip: ''),
+  );
+}
+
+/// A page with no scroll: the [notices], the [top], then the [map] in the
+/// space left. In landscape, the map is at the right.
+class _Fitted extends StatelessWidget {
+  const _Fitted({required this.map, required this.notices, required this.top});
+
+  /// The map can be too small to show: then it does not.
+  static const _smallestMap = 96.0;
+
+  final Widget? map;
+
+  final Widget notices;
+
+  final Widget? top;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const .fromLTRB(screenMargin, 16, screenMargin, 16),
+    child: LayoutBuilder(
+      builder: (context, box) {
+        final wide = box.maxWidth > box.maxHeight * 1.2;
+        final map = this.map;
+        // Hidden, not removed: the map keeps its tiles.
+        final fit = map == null
+            ? null
+            : LayoutBuilder(
+                builder: (context, space) => Offstage(
+                  offstage: space.maxHeight < _smallestMap,
+                  child: map,
+                ),
+              );
+        final text = Column(
+          crossAxisAlignment: .start,
+          mainAxisSize: .min,
+          children: [notices, ?top],
+        );
+        if (wide) {
+          return Row(
+            crossAxisAlignment: .stretch,
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  // Never moves: a long text is cut, not scrolled.
+                  physics: const NeverScrollableScrollPhysics(),
+                  child: text,
+                ),
+              ),
+              const SizedBox(width: 24),
+              Expanded(child: fit ?? const SizedBox.shrink()),
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: .stretch,
+          children: [
+            text,
+            const SizedBox(height: 24),
+            Expanded(child: fit ?? const SizedBox.shrink()),
+          ],
+        );
+      },
+    ),
   );
 }
 
@@ -126,6 +211,110 @@ class _Forecast extends StatelessWidget {
   }
 }
 
+/// What the user must set, all together, then the problem of [error] if a card
+/// does not tell it.
+class _Notices extends ConsumerWidget {
+  const _Notices({
+    required this.error,
+    required this.hasValue,
+    required this.onReload,
+    required this.view,
+    this.temperature = false,
+  });
+
+  final Object? error;
+
+  /// A forecast shows under the notices: a space keeps them apart.
+  final bool hasValue;
+
+  final VoidCallback onReload;
+
+  /// The notices of the temperature: the key of the portal for the next hour
+  /// too.
+  final bool temperature;
+
+  final RainView view;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final error = this.error;
+    final place = ref.watch(placeProvider).error;
+    final hasKey = ref.watch(rainbowKeyProvider) != null;
+    final (String, VoidCallback)? location = switch (place) {
+      LocationOff() => ('Turn on', openLocationSettings),
+      LocationRefused(forever: true) => ('Open settings', openAppSettings),
+      // A new reading shows the question of Android again.
+      LocationRefused() => ('Allow access', onReload),
+      _ => null,
+    };
+    final needsPortal = temperature || view.period != null;
+    // Not value: it keeps the answer for the old key.
+    final refused =
+        needsPortal &&
+        switch (ref.watch(portalKeyRefusedProvider)) {
+          AsyncData(:final value) => value,
+          _ => false,
+        };
+    final noPortalKey = needsPortal && ref.watch(portalKeyProvider) == null;
+    final keyProblem = switch (error) {
+      NoPortalKey() => null,
+      _ when !hasKey && (!temperature || view.period != null) =>
+        const NoRainbowKey(),
+      SourceError(statusCode: 401 || 403) when !temperature => error,
+      _ => null,
+    };
+    final what = temperature ? 'the temperature' : 'the rain on the map';
+    final notices = [
+      if (location case (final action, final onAction))
+        SetupCard(
+          action: action,
+          icon: Icons.location_on_outlined,
+          onAction: onAction,
+          text: problem(place!),
+        ),
+      if (keyProblem != null)
+        SetupCard(
+          action: 'Enter the key',
+          icon: Icons.key,
+          onAction: () => Navigator.of(
+            context,
+          ).push(SettingsScreen.route(target: SettingsScreen.rainbowKeyLine)),
+          text: problem(keyProblem),
+        ),
+      // The maps of AROME, and the temperature of the next hour, need the key
+      // of the API portal.
+      if (noPortalKey || refused)
+        SetupCard(
+          action: 'Enter the key',
+          icon: Icons.key,
+          onAction: () => Navigator.of(context)
+              .push(SettingsScreen.route(target: SettingsScreen.portalKeyLine)),
+          text: refused
+              ? 'Météo-France refused the API key for AROME.'
+              : 'Enter the Météo-France API key to see $what.',
+        ),
+      if (error != null && !needsUser(error) && error is! NoPortalKey)
+        _Problem(error: error, onRetry: onReload),
+    ];
+    return Column(
+      crossAxisAlignment: .start,
+      children: [
+        for (final (index, notice) in notices.indexed)
+          Padding(
+            padding: .only(
+              bottom: index + 1 < notices.length
+                  ? 8
+                  : hasValue
+                  ? 24
+                  : 0,
+            ),
+            child: notice,
+          ),
+      ],
+    );
+  }
+}
+
 /// A problem that the user cannot set: only a new try can help.
 class _Problem extends StatelessWidget {
   const _Problem({required this.error, required this.onRetry});
@@ -145,12 +334,86 @@ class _Problem extends StatelessWidget {
   );
 }
 
+/// The page of the rain of [view]: notices, the graph, then the map, with no
+/// scroll. It keeps its map while the app is open.
+class _RainPage extends ConsumerStatefulWidget {
+  const _RainPage({
+    required this.forecast,
+    required this.onReload,
+    required this.view,
+  });
+
+  /// The last forecast: a page out of the screen reads none.
+  final AsyncValue<Object> forecast;
+
+  final VoidCallback onReload;
+
+  final RainView view;
+
+  @override
+  ConsumerState<_RainPage> createState() => _RainPageState();
+}
+
+class _RainPageState extends ConsumerState<_RainPage> {
+  /// The map starts with the first graph: before it, its size is not the
+  /// last one, and it would load its rain two times.
+  var _started = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final _RainPage(:forecast, :onReload, :view) = widget;
+    final now = ref.watch(clockProvider)();
+    final place = ref.watch(placeProvider).value;
+    final name = place == null
+        ? null
+        : ref.watch(placeNameProvider(roundedPlace(place))).value;
+    final isDay = place == null || sunIsUp(place, now);
+    final graph = switch ((forecast.value, view.period)) {
+      (final RainForecast forecast, _) => _Forecast(
+        forecast: forecast,
+        now: now,
+        place: name,
+        sunIsUp: isDay,
+      ),
+      (final HourlyForecast forecast, final period?) => DayView(
+        day: forecast.day(period, now),
+        now: now,
+        period: period,
+        place: name,
+        sunIsUp: isDay,
+        updated: forecast.updated,
+      ),
+      _ => null,
+    };
+    return _Fitted(
+      notices: _Notices(
+        error: forecast.error,
+        hasValue: forecast.hasValue,
+        onReload: onReload,
+        view: view,
+      ),
+      top: graph,
+      // Hidden without a graph, and not removed: the maps keep their tiles.
+      map: place == null || !(_started |= graph != null)
+          ? null
+          : Offstage(
+              key: const ValueKey(RainMap),
+              offstage: graph == null,
+              child: RainMap(place: place, view: view),
+            ),
+    );
+  }
+}
+
 class _RainScreenState extends ConsumerState<RainScreen> {
   late final AppLifecycleListener _lifecycle;
 
   final _pages = PageController();
 
   var _view = RainView.now;
+
+  /// The row of each column. The app always starts on the rain.
+  var _row = ViewRow.rain;
 
   /// The view of a tap on the bar, while the pages slide to it.
   RainView? _going;
@@ -165,7 +428,7 @@ class _RainScreenState extends ConsumerState<RainScreen> {
       context,
       logo: (size) => AppLogo(size: size),
       onSettings: _openSettings,
-      title: const Text('Rain'),
+      title: Text(_row.title),
     ),
     bottomNavigationBar: NavigationBar(
       destinations: [
@@ -179,12 +442,15 @@ class _RainScreenState extends ConsumerState<RainScreen> {
       // The finger slides the views, in the order of the bar.
       child: PageView.builder(
         controller: _pages,
-        itemBuilder: (context, index) => _ViewPage(
+        itemBuilder: (context, index) => _ViewColumn(
           onReload: _reload,
+          onRow: (row) => setState(() => _row = row),
           pages: _pages,
+          row: _row,
           view: RainView.values[index],
         ),
         itemCount: RainView.values.length,
+        key: RainScreen.columnsKey,
         onPageChanged: _onPage,
       ),
     ),
@@ -245,6 +511,9 @@ class _RainScreenState extends ConsumerState<RainScreen> {
     }
     ref.invalidate(placeProvider);
     ref.invalidate(snapshotProvider);
+    if (ref.read(baseMapStyleProvider).hasError) {
+      ref.invalidate(baseMapStyleProvider);
+    }
     // A key of the portal can expire. The images of AROME follow this reading.
     ref.invalidate(portalKeyRefusedProvider);
   }
@@ -267,41 +536,168 @@ class _RainScreenState extends ConsumerState<RainScreen> {
   }
 }
 
-/// The page of [view]. It keeps its map while the app is open, and goes back
-/// to its top when it leaves the screen.
-class _ViewPage extends ConsumerStatefulWidget {
-  const _ViewPage({
+/// The page of the temperature of [view]: notices, the graph, then the map.
+class _TemperaturePage extends ConsumerStatefulWidget {
+  const _TemperaturePage({
     required this.onReload,
+    required this.shown,
+    required this.view,
+  });
+
+  final VoidCallback onReload;
+
+  /// The page is on the screen: only then it reads its data.
+  final bool shown;
+
+  final RainView view;
+
+  @override
+  ConsumerState<_TemperaturePage> createState() => _TemperaturePageState();
+}
+
+class _TemperaturePageState extends ConsumerState<_TemperaturePage> {
+  /// The last data: a page out of the screen reads none.
+  AsyncValue<Object> _last = const AsyncLoading();
+
+  /// Shown once: its map keeps its data while the app is open.
+  var _seen = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final view = widget.view;
+    final period = view.period;
+    _seen |= widget.shown;
+    if (widget.shown) {
+      _last = period == null
+          ? ref.watch(nextHourTemperaturesProvider)
+          : ref.watch(hourlyProvider);
+    }
+    final now = ref.watch(clockProvider)();
+    final place = ref.watch(placeProvider).value;
+    final name = place == null
+        ? null
+        : ref.watch(placeNameProvider(roundedPlace(place))).value;
+    final top = switch ((_last.value, period)) {
+      (final ({List<Temperature> steps, DateTime updated}) reading, null)
+          when reading.steps.isNotEmpty =>
+        TemperatureView(
+          end: reading.steps.last.time,
+          headline: degrees(reading.steps.first.value),
+          place: name,
+          start: reading.steps.first.time,
+          steps: reading.steps,
+          times: [for (final step in reading.steps) step.time],
+          updated: reading.updated,
+        ),
+      (final HourlyForecast forecast, final period?) => _day(
+        forecast,
+        period,
+        now: now,
+        place: name,
+      ),
+      _ => null,
+    };
+    // The data came, with no temperature in it.
+    final none = top == null && _last.hasValue && !_last.isLoading;
+    final hasKey = ref.watch(temperatureProvider) != null;
+    final (model, time) = switch (period) {
+      null => (TemperatureModel.aromePi, TemperatureModel.aromePi.stepOf(now)),
+      final period => (TemperatureModel.arome, period.middle(now)),
+    };
+    return _Fitted(
+      notices: _Notices(
+        error: _last.error,
+        hasValue: _last.hasValue,
+        onReload: widget.onReload,
+        temperature: true,
+        view: view,
+      ),
+      top: none
+          ? Text(noTemperature, style: TextTheme.of(context).titleMedium)
+          : top,
+      map: place == null || !hasKey || !_seen
+          ? null
+          : TemperatureMap(
+              icon: view.icon,
+              label: view.temperatureMapLabel,
+              model: model,
+              place: place,
+              time: time,
+              timeText: view.timeText(time),
+              zoom: view.zoom,
+            ),
+    );
+  }
+
+  Widget? _day(
+    HourlyForecast forecast,
+    RainPeriod period, {
+    required DateTime now,
+    required String? place,
+  }) {
+    final start = period.start(now);
+    final end = start.add(RainPeriod.length);
+    final steps = [
+      for (final step in forecast.temperatures)
+        if (!step.time.isBefore(start) && !step.time.isAfter(end)) step,
+    ];
+    final range = forecast.day(period, now).range;
+    if (steps.isEmpty || range == null) return null;
+    return TemperatureView(
+      end: end,
+      headline: '${degrees(range.lowest)} to ${degrees(range.highest)}',
+      place: place,
+      start: start,
+      steps: steps,
+      times: [for (var i = 0; i <= 4; i++) start.add(Duration(hours: 6 * i))],
+      updated: forecast.updated,
+    );
+  }
+}
+
+/// The two pages of [view], one above the other: the rain, then the
+/// temperature. A pull on the rain reads the forecast again.
+class _ViewColumn extends ConsumerStatefulWidget {
+  const _ViewColumn({
+    required this.onReload,
+    required this.onRow,
     required this.pages,
+    required this.row,
     required this.view,
   });
 
   /// Reads the place and the forecast again.
   final VoidCallback onReload;
 
-  /// The pages of the views: this one moves only while it is on the screen.
+  /// The finger changed the row of this column.
+  final ValueChanged<ViewRow> onRow;
+
+  /// The columns: this one reads its data only while it is on the screen.
   final PageController pages;
+
+  /// The row of all the columns.
+  final ViewRow row;
 
   final RainView view;
 
   @override
-  ConsumerState<_ViewPage> createState() => _ViewPageState();
+  ConsumerState<_ViewColumn> createState() => _ViewColumnState();
 }
 
-class _ViewPageState extends ConsumerState<_ViewPage>
+class _ViewColumnState extends ConsumerState<_ViewColumn>
     with AutomaticKeepAliveClientMixin {
-  final _scroll = ScrollController();
+  late final _rows = PageController(initialPage: widget.row.index);
 
-  /// The last forecast: a page out of the screen reads none.
+  /// The last forecast of the rain: a column out of the screen reads none.
   AsyncValue<Object> _last = const AsyncLoading();
 
-  /// A part of the page is on the screen.
+  /// A part of the column is on the screen.
   var _shown = true;
 
   @override
   bool get wantKeepAlive => true;
 
-  /// The forecast of the view.
+  /// The forecast of the rain of the view.
   FutureProvider<Object> get _forecast =>
       widget.view.period == null ? rainProvider : hourlyProvider;
 
@@ -309,9 +705,12 @@ class _ViewPageState extends ConsumerState<_ViewPage>
   Widget build(BuildContext context) {
     super.build(context);
     if (_shown) _last = ref.watch(_forecast);
-    final forecast = _last;
-    final now = ref.watch(clockProvider)();
-    final notices = _notices(forecast.error);
+    // The temperature of the next hour has its own reading.
+    final temperature =
+        _shown &&
+        widget.row == ViewRow.temperature &&
+        widget.view.period == null &&
+        ref.watch(nextHourTemperaturesProvider).isLoading;
     return TickerMode(
       enabled: _shown,
       child: SpinningRefresh(
@@ -319,26 +718,22 @@ class _ViewPageState extends ConsumerState<_ViewPage>
         color: AppLogo.color,
         mark: const AppLogo(size: SpinningRefresh.size),
         onRefresh: _pull,
-        refreshing: forecast.isLoading,
-        child: ListView(
-          controller: _scroll,
-          // Pull-to-refresh needs it scrollable even when it fits.
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const .fromLTRB(screenMargin, 16, screenMargin, 24),
+        refreshing: _last.isLoading || temperature,
+        child: PageView(
+          controller: _rows,
+          onPageChanged: (index) => widget.onRow(ViewRow.values[index]),
+          scrollDirection: .vertical,
           children: [
-            // Above the old forecast: the user must know it is not new.
-            for (final (index, notice) in notices.indexed)
-              Padding(
-                padding: .only(
-                  bottom: index + 1 < notices.length
-                      ? 8
-                      : forecast.hasValue
-                      ? 32
-                      : 0,
-                ),
-                child: notice,
-              ),
-            ..._content(forecast.value, now),
+            _RainPage(
+              forecast: _last,
+              onReload: widget.onReload,
+              view: widget.view,
+            ),
+            _TemperaturePage(
+              onReload: widget.onReload,
+              shown: _shown && widget.row == ViewRow.temperature,
+              view: widget.view,
+            ),
           ],
         ),
       ),
@@ -346,9 +741,20 @@ class _ViewPageState extends ConsumerState<_ViewPage>
   }
 
   @override
+  void didUpdateWidget(_ViewColumn oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Another column changed the row: this one follows it.
+    final page = _rows.hasClients ? _rows.page?.round() : null;
+    if (page == null || page == widget.row.index) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _rows.hasClients) _rows.jumpToPage(widget.row.index);
+    });
+  }
+
+  @override
   void dispose() {
     widget.pages.removeListener(_follow);
-    _scroll.dispose();
+    _rows.dispose();
     super.dispose();
   }
 
@@ -358,112 +764,12 @@ class _ViewPageState extends ConsumerState<_ViewPage>
     widget.pages.addListener(_follow);
   }
 
-  List<Widget> _content(Object? forecast, DateTime now) {
-    final place = ref.watch(placeProvider).value;
-    final name = place == null
-        ? null
-        : ref.watch(placeNameProvider(roundedPlace(place))).value;
-    final isDay = place == null || sunIsUp(place, now);
-    final graph = switch ((forecast, widget.view.period)) {
-      (final RainForecast forecast, _) => _Forecast(
-        forecast: forecast,
-        now: now,
-        place: name,
-        sunIsUp: isDay,
-      ),
-      (final HourlyForecast forecast, final period?) => DayView(
-        day: forecast.day(period, now),
-        now: now,
-        period: period,
-        place: name,
-        sunIsUp: isDay,
-        updated: forecast.updated,
-      ),
-      _ => null,
-    };
-    return [
-      ?graph,
-      // Under the graph, with the place of the forecast. Hidden without it, and
-      // not removed: the maps keep their tiles.
-      if (place != null)
-        Offstage(
-          key: const ValueKey(RainMap),
-          offstage: graph == null,
-          child: Padding(
-            padding: const .only(top: 24),
-            child: RainMap(place: place, view: widget.view),
-          ),
-        ),
-    ];
-  }
-
   void _follow() {
     final page = widget.pages.page;
     if (page == null) return;
     final shown = (page - widget.view.index).abs() < 1;
     if (shown == _shown) return;
-    // Out of the screen: it comes back at its top.
-    if (!shown && _scroll.hasClients) _scroll.jumpTo(0);
     setState(() => _shown = shown);
-  }
-
-  /// What the user must set, all together, then the problem of [error] if a card
-  /// does not tell it.
-  List<Widget> _notices(Object? error) {
-    final place = ref.watch(placeProvider).error;
-    final hasKey = ref.watch(rainbowKeyProvider) != null;
-    final (String, VoidCallback)? location = switch (place) {
-      LocationOff() => ('Turn on', openLocationSettings),
-      LocationRefused(forever: true) => ('Open settings', openAppSettings),
-      // A new reading shows the question of Android again.
-      LocationRefused() => ('Allow access', widget.onReload),
-      _ => null,
-    };
-    final isLater = widget.view.period != null;
-    // Not value: it keeps the answer for the old key.
-    final refused =
-        isLater &&
-        switch (ref.watch(portalKeyRefusedProvider)) {
-          AsyncData(:final value) => value,
-          _ => false,
-        };
-    final noPortalKey = isLater && ref.watch(aromeProvider) == null;
-    final keyProblem = switch (error) {
-      _ when !hasKey => const NoRainbowKey(),
-      SourceError(statusCode: 401 || 403) => error,
-      _ => null,
-    };
-    return [
-      if (location case (final action, final onAction))
-        SetupCard(
-          action: action,
-          icon: Icons.location_on_outlined,
-          onAction: onAction,
-          text: problem(place!),
-        ),
-      if (keyProblem != null)
-        SetupCard(
-          action: 'Enter the key',
-          icon: Icons.key,
-          onAction: () => Navigator.of(
-            context,
-          ).push(SettingsScreen.route(target: SettingsScreen.rainbowKeyLine)),
-          text: problem(keyProblem),
-        ),
-      // The maps of +24 h and +48 h need the key of the API portal.
-      if (noPortalKey || refused)
-        SetupCard(
-          action: 'Enter the key',
-          icon: Icons.key,
-          onAction: () => Navigator.of(context)
-              .push(SettingsScreen.route(target: SettingsScreen.portalKeyLine)),
-          text: refused
-              ? 'Météo-France refused the API key for AROME.'
-              : 'Enter the Météo-France API key to see the rain on the map.',
-        ),
-      if (error != null && !needsUser(error))
-        _Problem(error: error, onRetry: widget.onReload),
-    ];
   }
 
   Future<void> _pull() async {

@@ -5,7 +5,6 @@ import 'dart:async';
 
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/motion.dart';
 
@@ -14,20 +13,51 @@ import '../providers.dart';
 import '../rain/arome.dart';
 import '../rain/rainbow_client.dart';
 import 'arome_layer.dart';
+import 'place_map.dart';
 import 'rain_colors.dart';
 import 'rain_view.dart';
-
-/// The tiles of Plan IGN, for the whole of France, with no key.
-const _planIgn =
-    'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0'
-    '&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png'
-    '&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}';
 
 /// The [layer] of the rain at one time. It is [ready] with all its images: a
 /// part without its image would look like dry weather.
 typedef RainFrame = ({Widget layer, bool ready, DateTime time});
 
-double _rounded(double degrees) => (degrees * 100).round() / 100;
+/// The time of the step on a map, at its top left.
+class MapTime extends StatelessWidget {
+  const MapTime({super.key, required this.icon, required this.text});
+
+  static const left = 8.0;
+
+  /// Under the lines of the rain, on each map: with or without the lines.
+  static const top = 8.0 + RainProgress.height + 6;
+
+  final IconData icon;
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = ColorScheme.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: .circular(12),
+        color: colors.surface.withValues(alpha: 0.85),
+      ),
+      child: Padding(
+        padding: const .symmetric(horizontal: 8, vertical: 2),
+        child: Row(
+          mainAxisSize: .min,
+          children: [
+            Icon(icon, color: colors.onSurface, size: 16),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(text, style: TextTheme.of(context).labelLarge),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 /// The rain of [frames] on the map, one after the other, in a loop, with a
 /// line for each one. Without animations, the one in the middle only: now.
@@ -48,21 +78,15 @@ class RainFrames extends StatefulWidget {
 
 /// The map of the rain of [view] around [place], in its middle. The finger
 /// does not move it: the place is where the phone is.
-class RainMap extends StatelessWidget {
+class RainMap extends ConsumerStatefulWidget {
   const RainMap({super.key, required this.place, required this.view});
-
-  static const height = 280.0;
 
   final Place place;
 
   final RainView view;
 
   @override
-  Widget build(BuildContext context) => _ViewMap(
-    // To about 1 km: the noise of the position does not move the map.
-    center: LatLng(_rounded(place.latitude), _rounded(place.longitude)),
-    view: view,
-  );
+  ConsumerState<RainMap> createState() => _RainMapState();
 }
 
 /// The time that goes on: a line for each of the [count] frames, full to the
@@ -168,10 +192,9 @@ class _RainFramesState extends State<RainFrames> {
           ),
         if (_isReady)
           Positioned(
-            left: _margin,
-            // At the same place on each map, with or without the lines.
-            top: _margin + RainProgress.height + 6,
-            child: _StepTime(
+            left: MapTime.left,
+            top: MapTime.top,
+            child: MapTime(
               icon: widget.view.icon,
               text: widget.view.timeText(frames[shown].time),
             ),
@@ -220,122 +243,8 @@ class _RainFramesState extends State<RainFrames> {
   }
 }
 
-/// The tiles of the rain at one time. flutter_map does not tell when a layer has
-/// all its tiles: this provider does, with [onChange].
-class _RainTiles extends NetworkTileProvider {
-  _RainTiles({
-    required super.cachingProvider,
-    required super.httpClient,
-    required this.onChange,
-  }) : super(attemptDecodeOfHttpErrorResponses: false, headers: {});
-
-  /// The tiles on the map, with the last image that the layer asked for.
-  final _asked = <TileCoordinates, ImageProvider>{};
-
-  final _failed = <TileCoordinates>{};
-
-  /// A tile stays here when its new image fails: the old one is on the map.
-  final _loaded = <TileCoordinates>{};
-
-  /// Never called in a build.
-  final VoidCallback onChange;
-
-  /// A tile is missing, with no old image.
-  bool get isFailed => !isReady && _failed.isNotEmpty;
-
-  bool get isReady => _asked.isNotEmpty && _loaded.containsAll(_asked.keys);
-
-  @override
-  ImageProvider getImageWithCancelLoadingSupport(
-    TileCoordinates coordinates,
-    TileLayer options,
-    Future<void> cancelLoading,
-  ) {
-    final image = super.getImageWithCancelLoadingSupport(
-      coordinates,
-      options,
-      cancelLoading,
-    );
-    _asked[coordinates] = image;
-    _failed.remove(coordinates);
-    unawaited(cancelLoading.then((_) => _forget(coordinates, image)));
-    // The layer gets the same stream: the tile is not loaded two times.
-    final stream = image.resolve(ImageConfiguration.empty);
-    late final ImageStreamListener listener;
-    void end(Set<TileCoordinates> tiles) {
-      stream.removeListener(listener);
-      // The layer asked for another image since, or the tile left the map.
-      if (!identical(_asked[coordinates], image)) return;
-      tiles.add(coordinates);
-      onChange();
-    }
-
-    listener = ImageStreamListener((image, _) {
-      image.dispose();
-      // The image can be there already, in the build of the layer.
-      scheduleMicrotask(() => end(_loaded));
-    }, onError: (_, _) => scheduleMicrotask(() => end(_failed)));
-    stream.addListener(listener);
-    return image;
-  }
-
-  /// The tile left the map: the step does not wait for it.
-  void _forget(TileCoordinates coordinates, ImageProvider image) {
-    if (!identical(_asked[coordinates], image)) return;
-    _asked.remove(coordinates);
-    _failed.remove(coordinates);
-    _loaded.remove(coordinates);
-    onChange();
-  }
-}
-
-/// The time of the step on the map.
-class _StepTime extends StatelessWidget {
-  const _StepTime({required this.icon, required this.text});
-
-  final IconData icon;
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = ColorScheme.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: .circular(12),
-        color: colors.surface.withValues(alpha: 0.85),
-      ),
-      child: Padding(
-        padding: const .symmetric(horizontal: 8, vertical: 2),
-        child: Row(
-          mainAxisSize: .min,
-          children: [
-            Icon(icon, color: colors.onSurface, size: 16),
-            const SizedBox(width: 4),
-            Text(text, style: TextTheme.of(context).labelLarge),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The map of a [view].
-class _ViewMap extends ConsumerStatefulWidget {
-  const _ViewMap({required this.center, required this.view});
-
-  final LatLng center;
-
-  final RainView view;
-
-  @override
-  ConsumerState<_ViewMap> createState() => _ViewMapState();
-}
-
-class _ViewMapState extends ConsumerState<_ViewMap> {
+class _RainMapState extends ConsumerState<RainMap> {
   static const _opacity = 0.8;
-
-  final _map = MapController();
 
   /// The images of AROME that loaded, by the time of their step. False after
   /// an error.
@@ -370,68 +279,17 @@ class _ViewMapState extends ConsumerState<_ViewMap> {
     };
     final style = TextTheme.of(context).bodyMedium
         ?.copyWith(color: ColorScheme.of(context).onSurfaceVariant);
-    return Column(
-      crossAxisAlignment: .start,
-      children: [
-        Semantics(
-          image: true,
-          label: view.mapLabel,
-          child: ExcludeSemantics(
-            child: ClipRRect(
-              borderRadius: .circular(12),
-              child: SizedBox(
-                height: RainMap.height,
-                child: FlutterMap(
-                  mapController: _map,
-                  options: MapOptions(
-                    backgroundGridOptions: null,
-                    initialCenter: widget.center,
-                    initialZoom: view.zoom,
-                    interactionOptions: const InteractionOptions(
-                      flags: InteractiveFlag.none,
-                    ),
-                  ),
-                  children: [
-                    TileLayer(
-                      // The finger does not move the map: no tile around it.
-                      panBuffer: 0,
-                      tileDisplay: const TileDisplay.instantaneous(),
-                      tileProvider: ref.watch(mapTilesProvider),
-                      urlTemplate: _planIgn,
-                      userAgentPackageName: 'me.kevinlot.meteok',
-                    ),
-                    if (frames.isNotEmpty)
-                      RainFrames(frames: frames, view: view),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        // Without a word, a map with no rain looks like dry weather. The card
-        // of the key is at the top of the screen.
-        if (failed || !isNow && (arome == null || refused)) ...[
-          const SizedBox(height: 8),
-          Text('The rain on the map is not available now.', style: style),
-        ],
-      ],
+    return PlaceMap(
+      label: view.mapLabel,
+      layers: [if (frames.isNotEmpty) RainFrames(frames: frames, view: view)],
+      place: widget.place,
+      // Without a word, a map with no rain looks like dry weather. The card
+      // of the key is at the top of the screen.
+      under: failed || !isNow && (arome == null || refused)
+          ? Text('The rain on the map is not available now.', style: style)
+          : null,
+      zoom: view.zoom,
     );
-  }
-
-  @override
-  void didUpdateWidget(_ViewMap oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.center == oldWidget.center) return;
-    // The layers follow the map, and it cannot move in a build.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _map.move(widget.center, widget.view.zoom);
-    });
-  }
-
-  @override
-  void dispose() {
-    _map.dispose();
-    super.dispose();
   }
 
   /// The images of AROME, a layer for each of [steps].
@@ -529,4 +387,73 @@ class _ViewMapState extends ConsumerState<_ViewMap> {
           ),
         ),
       };
+}
+
+/// The tiles of the rain at one time. flutter_map does not tell when a layer has
+/// all its tiles: this provider does, with [onChange].
+class _RainTiles extends NetworkTileProvider {
+  _RainTiles({
+    required super.cachingProvider,
+    required super.httpClient,
+    required this.onChange,
+  }) : super(attemptDecodeOfHttpErrorResponses: false, headers: {});
+
+  /// The tiles on the map, with the last image that the layer asked for.
+  final _asked = <TileCoordinates, ImageProvider>{};
+
+  final _failed = <TileCoordinates>{};
+
+  /// A tile stays here when its new image fails: the old one is on the map.
+  final _loaded = <TileCoordinates>{};
+
+  /// Never called in a build.
+  final VoidCallback onChange;
+
+  /// A tile is missing, with no old image.
+  bool get isFailed => !isReady && _failed.isNotEmpty;
+
+  bool get isReady => _asked.isNotEmpty && _loaded.containsAll(_asked.keys);
+
+  @override
+  ImageProvider getImageWithCancelLoadingSupport(
+    TileCoordinates coordinates,
+    TileLayer options,
+    Future<void> cancelLoading,
+  ) {
+    final image = super.getImageWithCancelLoadingSupport(
+      coordinates,
+      options,
+      cancelLoading,
+    );
+    _asked[coordinates] = image;
+    _failed.remove(coordinates);
+    unawaited(cancelLoading.then((_) => _forget(coordinates, image)));
+    // The layer gets the same stream: the tile is not loaded two times.
+    final stream = image.resolve(ImageConfiguration.empty);
+    late final ImageStreamListener listener;
+    void end(Set<TileCoordinates> tiles) {
+      stream.removeListener(listener);
+      // The layer asked for another image since, or the tile left the map.
+      if (!identical(_asked[coordinates], image)) return;
+      tiles.add(coordinates);
+      onChange();
+    }
+
+    listener = ImageStreamListener((image, _) {
+      image.dispose();
+      // The image can be there already, in the build of the layer.
+      scheduleMicrotask(() => end(_loaded));
+    }, onError: (_, _) => scheduleMicrotask(() => end(_failed)));
+    stream.addListener(listener);
+    return image;
+  }
+
+  /// The tile left the map: the step does not wait for it.
+  void _forget(TileCoordinates coordinates, ImageProvider image) {
+    if (!identical(_asked[coordinates], image)) return;
+    _asked.remove(coordinates);
+    _failed.remove(coordinates);
+    _loaded.remove(coordinates);
+    onChange();
+  }
 }

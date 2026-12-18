@@ -1,6 +1,6 @@
 # 0005. The base of the rain map is Plan IGN
 - Date: 2026-12-12
-- Status: accepted
+- Status: replaced by [0011](0011-plan-ign-vector-in-gray.md)
 
 ## Context
 [Decision 0004](0004-rain-map-from-arome-pi.md) puts the rain on

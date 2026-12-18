@@ -45,13 +45,15 @@ class SettingsScreen extends StatelessWidget {
         store: portalKeyStoreProvider,
         title: portalKeyTitle,
         value: portalKeyProvider,
-        without: 'no rain on the maps of +24 h and +48 h',
+        without:
+            'no rain on the maps of +24 h and +48 h, no temperature now, '
+            'no temperature map',
       ),
       // Rainbow and the Licence Ouverte ask for the source. Plan IGN may use
       // OpenStreetMap out of France: IGN does not tell.
       const SourcesSection([
         'Powered by Rainbow.ai, rainbow.ai',
-        'Maps of +24 h and +48 h: Météo-France, meteofrance.fr',
+        'Maps of +24 h and +48 h, temperature: Météo-France, meteofrance.fr',
         'Names of the places: geo.api.gouv.fr',
         'Map: Plan IGN, cartes.gouv.fr',
         '© OpenStreetMap contributors, openstreetmap.org/copyright',

@@ -16,6 +16,7 @@ enum RainView {
     icon: Icons.schedule,
     label: 'Now',
     mapLabel: 'Map of the rain around you',
+    temperatureMapLabel: 'Map of the temperature around you',
     zoom: 9,
   ),
 
@@ -25,6 +26,7 @@ enum RainView {
     label: '+24 h',
     mapLabel: 'Map of the rain in 12 hours',
     period: .plus24,
+    temperatureMapLabel: 'Map of the temperature in 12 hours',
     zoom: 6,
   ),
 
@@ -34,6 +36,7 @@ enum RainView {
     label: '+48 h',
     mapLabel: 'Map of the rain in 36 hours',
     period: .plus48,
+    temperatureMapLabel: 'Map of the temperature in 36 hours',
     zoom: 5,
   );
 
@@ -41,6 +44,7 @@ enum RainView {
     required this.icon,
     required this.label,
     required this.mapLabel,
+    required this.temperatureMapLabel,
     required this.zoom,
     this.period,
   });
@@ -57,6 +61,9 @@ enum RainView {
 
   /// Null for the next hour.
   final RainPeriod? period;
+
+  /// What a screen reader says of the map of the temperature.
+  final String temperatureMapLabel;
 
   final double zoom;
 
