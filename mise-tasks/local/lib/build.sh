@@ -8,9 +8,9 @@
 build_release_apk() {
   local flavor=$1
   # No key of a user in the APK: the user enters it in the settings.
-  flutter build apk --release --target-platform android-arm64 \
-    --build-name="${VERSION}" --build-number="${BUILD_NUMBER}" \
-    --dart-define=APP_VERSION="${VERSION}" --flavor "${flavor}"
+  flutter build apk --build-name="${VERSION}" --build-number="${BUILD_NUMBER}" \
+    --dart-define=APP_VERSION="${VERSION}" --flavor "${flavor}" --release \
+    --target-platform android-arm64
 }
 
 # Prints the path of the release APK of <flavor>.

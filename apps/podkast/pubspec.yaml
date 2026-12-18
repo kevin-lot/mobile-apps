@@ -4,9 +4,8 @@ description: "A podcast application"
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
-# The version and the build number come from the release, or 0.0.0: the `local:`
-# build tasks pass them (--build-name, --build-number). This one is only for
-# builds without it.
+# The `local:` build tasks give the version of the release, or 0.0.0+<commit>,
+# and its build number. This one is only for the other builds.
 version: 0.0.0+1
 
 environment:
