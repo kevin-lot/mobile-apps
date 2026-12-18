@@ -27,7 +27,8 @@ APK of each app. A push to `main` starts the same CI, then the release
 mise run local:check
 ```
 
-Hardening checks the workflows, the shell scripts and the coding rules.
+Hardening checks the workflows, the shell scripts and the coding rules later, from its own folder.
+The CI of a pull request does not check them.
 
 After the tests of an app, the check runs its
 `test/support/failing_app.dart` alone, when the app has one. This test fails

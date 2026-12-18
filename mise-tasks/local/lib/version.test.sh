@@ -25,6 +25,21 @@ assert_refused() {
   fi
 }
 
+# Goes into a new repository with a tag and a commit: no tag gives the version.
+create_test_repository() {
+  local name
+  cd "${TEST_PATH}"
+  # A git hook of the project can export GIT_DIR: the test repository would be the project.
+  for name in $(git rev-parse --local-env-vars); do
+    unset "${name}"
+  done
+  git init --quiet
+  # A signature of the global git config can fail or ask for a passphrase.
+  git -c commit.gpgSign=false -c user.email=test@example.com -c user.name=test commit \
+    --allow-empty --message=test --quiet
+  git -c tag.gpgSign=false tag v9.9.9
+}
+
 # Prints "<version> <build number>" for RELEASE_VERSION <version>, in the run <attempt> of the CI.
 # Without <version>, RELEASE_VERSION is not set. Without <attempt>, the build is on a computer.
 describe() (
@@ -88,18 +103,7 @@ test_release() {
 }
 
 main() {
-  local name
-  # A repository with a tag and a commit: no tag gives the version.
-  cd "${TEST_PATH}"
-  # A git hook of the project can export GIT_DIR: the test repository would be the project.
-  for name in $(git rev-parse --local-env-vars); do
-    unset "${name}"
-  done
-  git init --quiet
-  # A signature of the global git config can fail or ask for a passphrase.
-  git -c commit.gpgSign=false -c user.email=test@example.com -c user.name=test commit \
-    --allow-empty --message=test --quiet
-  git -c tag.gpgSign=false tag v9.9.9
+  create_test_repository
   test_release
   test_no_release
   test_build_number_grows

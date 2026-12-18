@@ -30,7 +30,8 @@ Only `generated:hardening:create-tag` chooses the version of a release. `release
 `mise-tasks/local/lib/version.sh` reads only this variable: no task looks for a git tag.
 
 - With `RELEASE_VERSION=1.2.3`, the version is `1.2.3`. Without it, in a pull request or on a
-  computer, the version is `0.0.0` with the commit, for example `0.0.0+abc1234`.
+  computer, the version is `0.0.0` with the commit, for example `0.0.0+abc1234`. In a pull request,
+  this commit is the merge commit that GitHub makes for the CI, not the last commit of the branch.
 - The build number (Android's `versionCode`, at most 2 100 000 000) of a release is
   `MAJOR·10⁷ + MINOR·10⁴ + PATCH·10² + BUILD`. `BUILD` is the number of the run of the release
   (`1`, then `2` when it runs again). A build with no release gets 2 100 000 000.
