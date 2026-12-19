@@ -44,44 +44,9 @@ mise lock --platform linux-x64
 
 ## Dependencies
 
-The workflow
-`.github/workflows/dependencies-github-agentic-workflow.md` (GitHub Agentic
-Workflows) updates the Dart and Flutter packages with Claude (Sonnet 5.5,
-low effort). It runs `flutter pub upgrade`, then each major version one by
-one, with `mise run local:check` after each. It adds its commits to its open
-pull request (branch `deps/github-agentic-workflow`), or opens one; nothing
-when all is up to date. Its pull requests do not start the CI: start the CI by
-hand on the pull request, then read it like any other. Flutter itself is
-not updated: change it in `mise.toml`.
-
-The agent job cannot push: the code of the new package versions
-(`build_runner`, the tests) runs without write access. A separate job pushes
-the branch and opens the pull request.
-
-It runs each Monday. To start it by hand: *Actions → Update the
-Dart and Flutter packages → Run workflow*. After a change to the `.md` file,
-compile it with the `gh aw` extension, and commit the two files:
-
-```bash
-gh extension install github/gh-aw
-```
-
-```bash
-gh aw compile dependencies-github-agentic-workflow
-```
-
-Do not edit `dependencies-github-agentic-workflow.lock.yml`: `gh aw compile`
-writes it.
-
-The steps of the agent are in `.github/prompts/dependencies.md`. The workflow
-reads this file when it runs: a change to the steps needs no compile. The
-workflow adds its sections "Branch" (the branch of the pull request) and
-"Result" (the pull request).
-
 The `audit` job of the CI looks for the known advisories of the packages
-in `pubspec.lock` each time the CI runs: a new advisory makes it red. The
-dependency agent runs it too, when it runs, and updates the packages that
-have a fixed version. Locally:
+in `pubspec.lock` each time the CI runs: a new advisory makes it red.
+Locally:
 
 ```bash
 mise run generated:hardening:audit
