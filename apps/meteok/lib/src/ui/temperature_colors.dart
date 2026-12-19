@@ -4,6 +4,8 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'color_scale.dart';
+
 /// The colors at fixed degrees: the colors between them are mixed.
 const temperatureStops = <(double, Color)>[
   (-10, Color(0xFF3A4FC1)),
@@ -16,17 +18,4 @@ const temperatureStops = <(double, Color)>[
 
 /// The color of [celsius]. Under the first stop and over the last one, their
 /// colors.
-Color temperatureColor(double celsius) {
-  final (first, firstColor) = temperatureStops.first;
-  if (celsius <= first) return firstColor;
-  for (final (i, (degrees, color)) in temperatureStops.indexed.skip(1)) {
-    if (celsius > degrees) continue;
-    final (before, beforeColor) = temperatureStops[i - 1];
-    return Color.lerp(
-      beforeColor,
-      color,
-      (celsius - before) / (degrees - before),
-    )!;
-  }
-  return temperatureStops.last.$2;
-}
+Color temperatureColor(double celsius) => colorAt(temperatureStops, celsius);

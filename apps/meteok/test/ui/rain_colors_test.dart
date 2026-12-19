@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:meteok/src/rain/rain_forecast.dart';
 import 'package:meteok/src/ui/rain_colors.dart';
 
 /// The legend of AROME, and the middle of each step in dBZ.
@@ -32,6 +33,36 @@ void main() {
 
   late ui.FragmentProgram program;
   setUpAll(() async => program = await loadRainProgram());
+
+  test('mm/h and dBZ: the law of Marshall and Palmer, in the two ways', () {
+    // Z = 200 R^1.6: 1 mm/h is 23 dBZ.
+    expect(rainDbz(1), closeTo(23.01, 0.01));
+    for (final rate in <double>[0.1, 1, 7.6, 30]) {
+      expect(rainRate(rainDbz(rate)), closeTo(rate, 1e-9));
+    }
+  });
+
+  test('the bars of a level have the color of its rain on the map', () {
+    expect(rainLevelColor(RainLevel.light), rainColor(rainDbz(0.5)));
+    expect(rainLevelColor(RainLevel.moderate), rainColor(rainDbz(4.4)));
+    expect(rainLevelColor(RainLevel.heavy), rainColor(rainDbz(15)));
+    // Blue, then yellow and orange, then red to purple, as on the map.
+    final hues = [
+      for (final level in RainLevel.values)
+        if (level.isWet) HSVColor.fromColor(rainLevelColor(level)).hue,
+    ];
+    expect(hues[0], inInclusiveRange(180, 260));
+    expect(hues[1], inInclusiveRange(20, 60));
+    expect(hues[2], anyOf(lessThan(20), greaterThan(300)));
+  });
+
+  test('each color of the palette at its dBZ, a mix between', () {
+    for (final (:color, :dbz) in rainPalette) {
+      expect(rainColor(dbz), color);
+    }
+    expect(rainColor(0), rainPalette.first.color);
+    expect(rainColor(60), rainPalette.last.color);
+  });
 
   /// The pixels of the rain of an image that [draw] makes.
   Future<_Pixels> paint(

@@ -1,0 +1,69 @@
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:meteok/src/ui/rain_parts.dart';
+import 'package:meteok/src/ui/temperature_colors.dart';
+import 'package:meteok/src/ui/temperature_view.dart';
+
+void main() {
+  testWidgets('the line has the colors of the map: warmer, more orange', (
+    tester,
+  ) async {
+    final start = DateTime.utc(2026, 12, 19, 12);
+    final end = start.add(const Duration(hours: 2));
+    const key = ValueKey('graph');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(
+          child: RepaintBoundary(
+            key: key,
+            child: SizedBox(
+              width: 200,
+              child: TemperatureGraph(
+                end: end,
+                start: start,
+                steps: [
+                  (time: start, value: 0),
+                  (time: start.add(const Duration(hours: 1)), value: 15),
+                  (time: end, value: 30),
+                ],
+                times: const [],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final boundary = tester.renderObject<RenderRepaintBoundary>(
+      find.byKey(key),
+    );
+    final pixels = (await tester.runAsync(() async {
+      final image = await boundary.toImage();
+      final bytes = await image.toByteData(format: .rawStraightRgba);
+      image.dispose();
+      return bytes;
+    }))!;
+    Color at(Offset point) {
+      final i = (point.dy.round() * 200 + point.dx.round()) * 4;
+      return Color.fromARGB(
+        pixels.getUint8(i + 3),
+        pixels.getUint8(i),
+        pixels.getUint8(i + 1),
+        pixels.getUint8(i + 2),
+      );
+    }
+
+    void near(Color color, Color expected) {
+      expect(color.r, closeTo(expected.r, 0.03));
+      expect(color.g, closeTo(expected.g, 0.03));
+      expect(color.b, closeTo(expected.b, 0.03));
+    }
+
+    // The point of 15° is in the middle of the graph, on its dot.
+    near(at(const Offset(100, RainGraph.barHeight / 2)), temperatureColor(15));
+    // Higher on the line, at 22.5°: the color of these degrees.
+    final labels = 12 * 1.6;
+    final y = RainGraph.barHeight / 2 - (RainGraph.barHeight - 2 * labels) / 4;
+    near(at(Offset(150, y)), temperatureColor(22.5));
+  });
+}

@@ -7,26 +7,24 @@ import 'package:material_ui/material_ui.dart';
 
 import '../rain/rain_forecast.dart';
 import 'headline_icon.dart';
+import 'rain_colors.dart';
 import 'rain_icons.dart';
 import 'rain_words.dart';
 
 /// What the user reads first: an icon, a sentence and a fact beside it. Its
-/// height is the same for each sentence.
+/// height is the same for each sentence, with or without the chip.
 class Headline extends StatelessWidget {
   const Headline({
     super.key,
-    required this.level,
-    required this.sign,
+    required this.icon,
     required this.text,
     this.chip,
   });
 
   final InfoChip? chip;
 
-  /// The level of the rain: it changes the color and the drops of the icon.
-  final RainLevel level;
-
-  final HeadlineSign sign;
+  /// A [HeadlineIcon], or an icon of its size.
+  final Widget icon;
 
   final String text;
 
@@ -42,7 +40,7 @@ class Headline extends StatelessWidget {
       ].reduce(math.max),
       child: Row(
         children: [
-          HeadlineIcon(level: level, sign: sign),
+          icon,
           const SizedBox(width: 12),
           Expanded(
             child: FittedBox(
@@ -64,7 +62,8 @@ class PlaceLine extends StatelessWidget {
 
   final String? place;
 
-  final DateTime updated;
+  /// No time while the forecast loads: the line keeps its height.
+  final DateTime? updated;
 
   @override
   Widget build(BuildContext context) {
@@ -80,14 +79,17 @@ class PlaceLine extends StatelessWidget {
           ),
         ],
         if (place == null) const Spacer(),
-        Text('Updated ${clock(updated)}', style: style),
+        Text(switch (updated) {
+          final updated? => 'Updated ${clock(updated)}',
+          null => '',
+        }, style: style),
       ],
     );
   }
 }
 
 /// One step: a slot that the rain fills from the bottom. The stronger the
-/// rain, the higher and the darker it is. The slot of a dry step is empty.
+/// rain, the higher it is, in the color of the map. A dry slot is empty.
 class RainBar extends StatelessWidget {
   const RainBar({super.key, required this.level, required this.past});
 
@@ -122,7 +124,7 @@ class RainBar extends StatelessWidget {
           child: DecoratedBox(
             decoration: BoxDecoration(
               borderRadius: _corners,
-              color: paler(levelColor(level, colors)),
+              color: paler(rainLevelColor(level)),
             ),
           ),
         ),
@@ -177,4 +179,40 @@ class RainGraph extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The top of each view, rain or temperature: where, the headline, then the
+/// graph. The maps under it are at the same place in each view.
+class ViewTop extends StatelessWidget {
+  const ViewTop({
+    super.key,
+    required this.graph,
+    required this.headline,
+    required this.place,
+    required this.updated,
+  });
+
+  static const gap = 32.0;
+
+  final Widget graph;
+
+  final Headline headline;
+
+  /// The name of the place, when it is known.
+  final String? place;
+
+  /// Null while the forecast loads.
+  final DateTime? updated;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: .start,
+    children: [
+      PlaceLine(place: place, updated: updated),
+      const SizedBox(height: gap),
+      headline,
+      const SizedBox(height: gap),
+      graph,
+    ],
+  );
 }

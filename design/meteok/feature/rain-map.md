@@ -45,6 +45,12 @@ for the one of the next 48 hours,
   yellow, red, then purple for the strongest
   ([decision 0010](../decision/0010-one-palette-for-the-rain.md)). They do not
   change in dark mode.
+- A legend under each map gives the colors and their rain in mm/h, from the
+  dBZ of the palette by the law of Marshall and Palmer (Z = 200 R^1.6). The
+  bars of the graphs have the same colors.
+- The logo of the app turns in the middle of the map until the base and the
+  rain are there: they show together. A source that fails stops the wait.
+  Once shown, the map stays: new data replace the old ones on it.
 - The data: the raw values of Rainbow, and
   `REFLECTIVITY_MAX_DBZ__GROUND_OR_WATER_SURFACE` of AROME, from the last run
   of the model.

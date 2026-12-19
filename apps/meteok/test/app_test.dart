@@ -55,11 +55,14 @@ import 'package:meteok/src/ui/key_forms.dart';
 import 'package:meteok/src/ui/mercator_overlay_image.dart';
 import 'package:meteok/src/ui/rain_colors.dart';
 import 'package:meteok/src/ui/rain_map.dart';
+import 'package:meteok/src/ui/rain_parts.dart';
 import 'package:meteok/src/ui/rain_screen.dart';
 import 'package:meteok/src/ui/rain_view.dart';
 import 'package:meteok/src/ui/rain_words.dart';
 import 'package:meteok/src/ui/settings_screen.dart';
 import 'package:meteok/src/ui/temperature_map.dart';
+import 'package:meteok/src/ui/temperature_view.dart';
+import 'package:meteok/src/ui/view_skeleton.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:shared_ui/app_theme.dart';
@@ -172,8 +175,18 @@ void main() {
   /// The logo in its disc, at the top of the screen: a reading runs.
   final loader = find.descendant(
     of: find.byType(SpinningRefresh),
-    matching: find.byType(AppLogo),
+    matching: find.byElementPredicate((element) {
+      var inMap = false;
+      element.visitAncestorElements((above) {
+        inMap = above.widget is MarkLoader;
+        return !inMap;
+      });
+      return element.widget is AppLogo && !inMap;
+    }, description: 'the logo of a reading'),
   );
+
+  /// The logo on a map: its base or its layers load.
+  final mapLoader = find.byType(MarkLoader);
 
   /// With [keys] or [rainbowKeys], a key comes from its store, as in the app.
   /// With [animations], the icon never settles: use [pumpMoving].
@@ -612,6 +625,73 @@ void main() {
       expect(loader, findsNothing);
     });
 
+    testWidgets('a moving line holds the place of the graph, the map waits', (
+      tester,
+    ) async {
+      final answer = Completer<void>();
+      await tester.pumpWidget(
+        app(
+          hours: dryDays,
+          map: (request) async {
+            await answer.future;
+            return temperatures(request);
+          },
+          portalKey: 'a-key',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.fling(columns, const Offset(0, -400), 1000);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      final skeleton = find.byWidgetPredicate(
+        (widget) => widget is ViewSkeleton && widget.shape == GraphShape.line,
+      );
+      expect(skeleton, findsOneWidget);
+      expect(find.bySemanticsLabel('Loading'), findsOneWidget);
+      // At its place under the moving line, under the loader of the map.
+      final waiting = tester.getRect(find.byType(TemperatureMap));
+      expect(mapLoader, findsOneWidget);
+      answer.complete();
+      // The engine draws the grid out of the time of the test.
+      await pumpMap(tester);
+      await tester.pumpAndSettle();
+      expect(skeleton, findsNothing);
+      expect(find.byType(TemperatureGraph), findsOneWidget);
+      expect(tester.getRect(find.byType(TemperatureMap)), waiting);
+      expect(mapLoader, findsNothing);
+    });
+
+    testWidgets('the map is at the same place under the rain and here', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        app(
+          hours: () => http.Response(
+            jsonEncode(
+              hoursJson(
+                List.filled(48, 0),
+                start: RainPeriod.plus24.start(now),
+                temperatures: [for (var i = 0; i < 48; i++) 4 + i % 10],
+              ),
+            ),
+            200,
+          ),
+          map: temperatures,
+          portalKey: 'a-key',
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final view in ['Now', '+24 h', '+48 h']) {
+        await tester.tap(find.text(view));
+        await tester.pumpAndSettle();
+        final rain = tester.getRect(find.byType(RainMap));
+        await showTemperature(tester);
+        expect(tester.getRect(find.byType(TemperatureMap)), rain, reason: view);
+        await tester.fling(columns, const Offset(0, 400), 1000);
+        await tester.pumpAndSettle();
+      }
+    });
+
     testWidgets('the map follows a new place', (tester) async {
       var place = (latitude: 48.86, longitude: 2.35);
       await tester.pumpWidget(
@@ -638,10 +718,16 @@ void main() {
       tester,
     ) async {
       var fails = true;
+      // The map only: without a graph, the page shows no map.
+      bool isMap(http.Request request) =>
+          request.url.path.contains('/wcs/') &&
+          !request.url.queryParametersAll['subset']!.any(
+            (part) => part.contains('.88'),
+          );
       await tester.pumpWidget(
         app(
           hours: dryDays,
-          map: (request) => fails && request.url.path.contains('/wcs/')
+          map: (request) => fails && isMap(request)
               ? http.Response('', 500)
               : temperatures(request),
           portalKey: 'a-key',
@@ -1163,6 +1249,53 @@ void main() {
     );
     final options = tester.widget<FlutterMap>(find.byType(FlutterMap)).options;
     expect(options.interactionOptions.flags, InteractiveFlag.none);
+  });
+
+  testWidgets('the map: a loader until its rain is there, then its legend', (
+    tester,
+  ) async {
+    final rain = Completer<void>();
+    await tester.pumpWidget(
+      app(
+        tiles: (request) async {
+          await rain.future;
+          return blankRain(request);
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(RainTimeline), findsOneWidget);
+    expect(mapLoader, findsOneWidget);
+    expect(rainTime, findsNothing);
+    rain.complete();
+    await pumpMap(tester);
+    await tester.pumpAndSettle();
+    expect(mapLoader, findsNothing);
+    expect(rainTime, findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byType(RainScale)).dy,
+      greaterThan(tester.getBottomLeft(find.byType(FlutterMap)).dy),
+    );
+    expect(find.text('21 mm/h'), findsOneWidget);
+  });
+
+  testWidgets('the rain loads: moving bars at the place of the graph', (
+    tester,
+  ) async {
+    final place = Completer<Place>();
+    await tester.pumpWidget(app(place: () => place.future));
+    await tester.pump(const Duration(milliseconds: 100));
+    final skeleton = find.byWidgetPredicate(
+      (widget) => widget is ViewSkeleton && widget.shape == GraphShape.bars,
+    );
+    expect(skeleton, findsOneWidget);
+    final graph = tester.getRect(
+      find.descendant(of: skeleton, matching: find.byType(RainGraph)),
+    );
+    place.complete((latitude: 48.86, longitude: 2.35));
+    await tester.pumpAndSettle();
+    expect(skeleton, findsNothing);
+    expect(tester.getRect(find.byType(RainGraph)), graph);
   });
 
   testWidgets('a refused key of Rainbow: its card opens the settings', (

@@ -37,8 +37,17 @@ The views are a grid. The finger moves in it:
 
 - The graph is a line, with the time under it, as the graph of the rain.
 - The map has the same base, size and zoom as the rain map of its column.
+- The map is at the same place as the rain map of its column: the place line,
+  the headline and the graph have the same heights and gaps as the rain.
+- Before the first graph, a gray line moves at its place, and the map is at
+  its own place under it: nothing moves when the data come. Without
+  animations, the line does not move.
+- The logo of the app turns in the middle of the map until the base and the
+  temperatures are there: they show together, as on the rain map.
 - The colors go from blue (cold) to red (hot), the same on the three maps. A
   scale under the map gives the degrees of the colors.
+- The line of the graph has the same colors: at each height, the color of its
+  degrees. The warmer, the more orange.
 - The temperatures are in whole °C.
 - Without the key of the portal, the graph of Now and the three maps show the
   card of the key. The graphs of +24 h and +48 h need only Rainbow.

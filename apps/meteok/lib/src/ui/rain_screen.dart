@@ -31,6 +31,7 @@ import 'rain_words.dart';
 import 'settings_screen.dart';
 import 'temperature_map.dart';
 import 'temperature_view.dart';
+import 'view_skeleton.dart';
 
 /// The text of a page of the temperature when its source gives none.
 const noTemperature = 'No temperature for these hours.';
@@ -38,6 +39,13 @@ const noTemperature = 'No temperature for these hours.';
 /// How often the forecast is read again while the screen is open: Rainbow has
 /// new data each 10 minutes, and this reading finds them soon after.
 const refreshPeriod = Duration(minutes: 5);
+
+/// The place of the top while the first [data] loads. Not after an error: the
+/// page tells it.
+Widget? _skeleton(AsyncValue<Object> data, GraphShape shape) =>
+    data.isLoading && !data.hasValue && !data.hasError
+    ? ViewSkeleton(shape: shape)
+    : null;
 
 /// The rows of the grid of views: a slide up shows the temperature.
 enum ViewRow {
@@ -104,12 +112,10 @@ class _Destination extends StatelessWidget {
 
 /// A page with no scroll: the [notices], the [top], then the [map] in the
 /// space left. In landscape, the map is at the right.
-class _Fitted extends StatelessWidget {
+class _Fitted extends StatefulWidget {
   const _Fitted({required this.map, required this.notices, required this.top});
 
-  /// The map can be too small to show: then it does not.
-  static const _smallestMap = 96.0;
-
+  /// Shown with the [top] only: without it, the map would take its place.
   final Widget? map;
 
   final Widget notices;
@@ -117,25 +123,38 @@ class _Fitted extends StatelessWidget {
   final Widget? top;
 
   @override
+  State<_Fitted> createState() => _FittedState();
+}
+
+class _FittedState extends State<_Fitted> {
+  /// The map can be too small to show: then it does not.
+  static const _smallestMap = 96.0;
+
+  /// The map starts with the first top: before it, its size is not the last
+  /// one, and it would load its layers two times.
+  var _started = false;
+
+  @override
   Widget build(BuildContext context) => Padding(
     padding: const .fromLTRB(screenMargin, 16, screenMargin, 16),
     child: LayoutBuilder(
       builder: (context, box) {
         final wide = box.maxWidth > box.maxHeight * 1.2;
-        final map = this.map;
+        final top = widget.top;
+        final map = (_started |= top != null) ? widget.map : null;
         // Hidden, not removed: the map keeps its tiles.
         final fit = map == null
             ? null
             : LayoutBuilder(
                 builder: (context, space) => Offstage(
-                  offstage: space.maxHeight < _smallestMap,
+                  offstage: top == null || space.maxHeight < _smallestMap,
                   child: map,
                 ),
               );
         final text = Column(
           crossAxisAlignment: .start,
           mainAxisSize: .min,
-          children: [notices, ?top],
+          children: [widget.notices, ?top],
         );
         if (wide) {
           return Row(
@@ -187,26 +206,24 @@ class _Forecast extends StatelessWidget {
   Widget build(BuildContext context) {
     final summary = forecast.summary(now);
     final time = headlineTime(summary);
-    return Column(
-      crossAxisAlignment: .start,
-      children: [
-        PlaceLine(place: place, updated: forecast.updated),
-        const SizedBox(height: 32),
-        Headline(
-          chip: time == null
-              ? null
-              : InfoChip(
-                  icon: Icons.schedule,
-                  text: clock(time),
-                  words: headlineTimeWords(summary, time),
-                ),
+    return ViewTop(
+      graph: RainTimeline(now: now, steps: forecast.bars),
+      headline: Headline(
+        chip: time == null
+            ? null
+            : InfoChip(
+                icon: Icons.schedule,
+                text: clock(time),
+                words: headlineTimeWords(summary, time),
+              ),
+        icon: HeadlineIcon(
           level: summaryLevel(summary),
           sign: summarySign(summary, sunIsUp: sunIsUp),
-          text: headline(summary, now),
         ),
-        const SizedBox(height: 32),
-        RainTimeline(now: now, steps: forecast.bars),
-      ],
+        text: headline(summary, now),
+      ),
+      place: place,
+      updated: forecast.updated,
     );
   }
 }
@@ -355,10 +372,6 @@ class _RainPage extends ConsumerStatefulWidget {
 }
 
 class _RainPageState extends ConsumerState<_RainPage> {
-  /// The map starts with the first graph: before it, its size is not the
-  /// last one, and it would load its rain two times.
-  var _started = false;
-
   @override
   Widget build(BuildContext context) {
     final _RainPage(:forecast, :onReload, :view) = widget;
@@ -392,15 +405,8 @@ class _RainPageState extends ConsumerState<_RainPage> {
         onReload: onReload,
         view: view,
       ),
-      top: graph,
-      // Hidden without a graph, and not removed: the maps keep their tiles.
-      map: place == null || !(_started |= graph != null)
-          ? null
-          : Offstage(
-              key: const ValueKey(RainMap),
-              offstage: graph == null,
-              child: RainMap(place: place, view: view),
-            ),
+      top: graph ?? _skeleton(forecast, GraphShape.bars),
+      map: place == null ? null : RainMap(place: place, view: view),
     );
   }
 }
@@ -614,7 +620,8 @@ class _TemperaturePageState extends ConsumerState<_TemperaturePage> {
       ),
       top: none
           ? Text(noTemperature, style: TextTheme.of(context).titleMedium)
-          : top,
+          // A page out of the screen does not move its skeleton.
+          : top ?? (_seen ? _skeleton(_last, GraphShape.line) : null),
       map: place == null || !hasKey || !_seen
           ? null
           : TemperatureMap(

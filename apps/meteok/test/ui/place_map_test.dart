@@ -1,24 +1,40 @@
+import 'dart:async';
+
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_map_vector_tiles/flutter_map_vector_tiles.dart' as vt;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meteok/src/place.dart';
 import 'package:meteok/src/ui/base_map.dart';
 import 'package:meteok/src/ui/place_map.dart';
+import 'package:shared_ui/spinning_refresh.dart';
 
 void main() {
-  Widget map(Place place, {double zoom = 9}) => ProviderScope(
-    overrides: [baseMapStyleProvider.overrideWith((ref) async => null)],
+  Widget map(
+    Place place, {
+    Future<vt.Style?> Function()? base,
+    bool ready = true,
+    double zoom = 9,
+  }) => ProviderScope(
+    overrides: [
+      baseMapStyleProvider.overrideWith(
+        (ref) => base?.call() ?? Future.value(),
+      ),
+    ],
     child: MaterialApp(
       home: PlaceMap(
         label: 'A map',
         layers: const [SizedBox()],
         place: place,
+        ready: ready,
         under: const Text('Under'),
         zoom: zoom,
       ),
     ),
   );
+
+  const paris = (latitude: 48.86, longitude: 2.35);
 
   MapCamera camera(WidgetTester tester) =>
       MapCamera.of(tester.element(find.byType(BaseMapLayer)));
@@ -35,7 +51,7 @@ void main() {
   testWidgets('the map moves with a new place, not with its noise', (
     tester,
   ) async {
-    await tester.pumpWidget(map((latitude: 48.86, longitude: 2.35)));
+    await tester.pumpWidget(map(paris));
     await tester.pumpWidget(map((latitude: 48.861, longitude: 2.351)));
     await tester.pump();
     expect(camera(tester).center.latitude, 48.86);
@@ -46,11 +62,46 @@ void main() {
   });
 
   testWidgets('the map takes a new zoom at the same place', (tester) async {
-    const place = (latitude: 48.86, longitude: 2.35);
+    const place = paris;
     await tester.pumpWidget(map(place));
     await tester.pumpWidget(map(place, zoom: 6));
     await tester.pump();
     expect(camera(tester).zoom, 6);
     expect(camera(tester).center.latitude, 48.86);
+  });
+
+  testWidgets('the loader covers the map until its layers are ready', (
+    tester,
+  ) async {
+    await tester.pumpWidget(map(paris, ready: false));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(MarkLoader), findsOneWidget);
+    // The layers load under it.
+    expect(find.byType(BaseMapLayer), findsOneWidget);
+    await tester.pumpWidget(map(paris));
+    await tester.pumpAndSettle();
+    expect(find.byType(MarkLoader), findsNothing);
+    // Then it stays away: new data replaces the old one on the map.
+    await tester.pumpWidget(map(paris, ready: false));
+    await tester.pumpAndSettle();
+    expect(find.byType(MarkLoader), findsNothing);
+  });
+
+  testWidgets('the loader waits for the style of the base too', (tester) async {
+    final style = Completer<vt.Style?>();
+    await tester.pumpWidget(map(paris, base: () => style.future));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(MarkLoader), findsOneWidget);
+    style.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(MarkLoader), findsNothing);
+  });
+
+  testWidgets('a base that failed does not hold the layers', (tester) async {
+    await tester.pumpWidget(
+      map(paris, base: () => Future.error(Exception('No style'))),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(MarkLoader), findsNothing);
   });
 }

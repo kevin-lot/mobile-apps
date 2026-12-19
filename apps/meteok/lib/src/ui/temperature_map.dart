@@ -17,6 +17,7 @@ import '../providers.dart';
 import '../rain/arome.dart';
 import '../temperature/grib.dart';
 import '../temperature/temperature_client.dart';
+import 'color_scale.dart';
 import 'place_map.dart';
 import 'rain_map.dart';
 import 'temperature_colors.dart';
@@ -74,9 +75,18 @@ double _mercator(double latitude) =>
 /// The temperatures of [model] at [time], on the part of the map that shows.
 /// Nothing while they load; a sentence when they fail.
 class TemperatureLayer extends ConsumerStatefulWidget {
-  const TemperatureLayer({super.key, required this.model, required this.time});
+  const TemperatureLayer({
+    super.key,
+    required this.model,
+    required this.onShown,
+    required this.time,
+  });
 
   final TemperatureModel model;
+
+  /// The first grid is drawn, or it failed: the map waits no more. Never
+  /// called in a build.
+  final VoidCallback onShown;
 
   final DateTime time;
 
@@ -85,7 +95,7 @@ class TemperatureLayer extends ConsumerStatefulWidget {
 }
 
 /// The temperatures of [model] at [time] around [place].
-class TemperatureMap extends StatelessWidget {
+class TemperatureMap extends StatefulWidget {
   const TemperatureMap({
     super.key,
     required this.icon,
@@ -114,56 +124,20 @@ class TemperatureMap extends StatelessWidget {
   final double zoom;
 
   @override
-  Widget build(BuildContext context) => PlaceMap(
-    label: label,
-    layers: [TemperatureLayer(model: model, time: time)],
-    overlays: [
-      Positioned(
-        left: MapTime.left,
-        top: MapTime.top,
-        child: MapTime(icon: icon, text: timeText),
-      ),
-    ],
-    place: place,
-    under: const TemperatureScale(),
-    zoom: zoom,
-  );
+  State<TemperatureMap> createState() => _TemperatureMapState();
 }
 
 /// The colors of the maps and their degrees, under each map.
 class TemperatureScale extends StatelessWidget {
   const TemperatureScale({super.key});
 
-  static const height = 6.0;
-
   @override
-  Widget build(BuildContext context) {
-    final style = TextTheme.of(context).labelSmall
-        ?.copyWith(color: ColorScheme.of(context).onSurfaceVariant);
-    return ExcludeSemantics(
-      child: Column(
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: .circular(height / 2),
-              gradient: LinearGradient(
-                colors: [for (final (_, color) in temperatureStops) color],
-              ),
-            ),
-            child: const SizedBox(height: height, width: double.infinity),
-          ),
-          const SizedBox(height: 2),
-          Row(
-            mainAxisAlignment: .spaceBetween,
-            children: [
-              for (final (degrees, _) in temperatureStops)
-                Text('${degrees.round()}°', style: style),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ColorScale(
+    colors: [for (final (_, color) in temperatureStops) color],
+    labels: [
+      for (final (degrees, _) in temperatureStops) '${degrees.round()}°',
+    ],
+  );
 }
 
 class _GridPainter extends CustomPainter {
@@ -196,6 +170,9 @@ class _GridPainter extends CustomPainter {
 }
 
 class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
+  /// The map knows that it waits no more.
+  var _told = false;
+
   /// The grid on the map: an old one stays until the new one is drawn.
   TemperatureGrid? _grid;
 
@@ -205,7 +182,10 @@ class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
   Widget build(BuildContext context) {
     final camera = MapCamera.of(context);
     final zone = aromeZone(camera.visibleBounds);
-    if (zone == null) return const SizedBox.shrink();
+    if (zone == null) {
+      _tell();
+      return const SizedBox.shrink();
+    }
     final request = temperatureGridProvider((
       model: widget.model,
       time: widget.time,
@@ -227,6 +207,7 @@ class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
     });
     if (grid.error case final error?) {
       debugPrint('No temperature map: $error');
+      _tell();
     }
     if (grid.value case final value? when !identical(value, _grid)) {
       _grid = value;
@@ -272,5 +253,44 @@ class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
       );
     });
     old?.image.dispose();
+    widget.onShown();
   }
+
+  /// After the build, once: the map waits no more.
+  void _tell() {
+    if (_told) return;
+    _told = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onShown();
+    });
+  }
+}
+
+class _TemperatureMapState extends State<TemperatureMap> {
+  var _ready = false;
+
+  @override
+  Widget build(BuildContext context) => PlaceMap(
+    label: widget.label,
+    layers: [
+      TemperatureLayer(
+        model: widget.model,
+        onShown: () {
+          if (mounted && !_ready) setState(() => _ready = true);
+        },
+        time: widget.time,
+      ),
+    ],
+    overlays: [
+      Positioned(
+        left: MapTime.left,
+        top: MapTime.top,
+        child: MapTime(icon: widget.icon, text: widget.timeText),
+      ),
+    ],
+    place: widget.place,
+    ready: _ready,
+    under: const TemperatureScale(),
+    zoom: widget.zoom,
+  );
 }
