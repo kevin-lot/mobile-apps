@@ -33,6 +33,7 @@ import 'package:material_ui/material_ui.dart'
         Scaffold,
         Size,
         SizedBox,
+        SwitchListTile,
         Text,
         TextField,
         Tooltip,
@@ -46,6 +47,7 @@ import 'package:meteok/src/providers.dart';
 import 'package:meteok/src/rain/arome.dart';
 import 'package:meteok/src/rain/hourly_forecast.dart';
 import 'package:meteok/src/rain/rainbow_client.dart';
+import 'package:meteok/src/slow_loading.dart';
 import 'package:meteok/src/sun.dart';
 import 'package:meteok/src/ui/app_logo.dart';
 import 'package:meteok/src/ui/base_map.dart';
@@ -203,6 +205,7 @@ void main() {
     String portalKey = '',
     List<num> rain = const [0, 0, 5, 5, 1, 0, 0, 0, 0],
     ApiKeyStore? rainbowKeys,
+    bool slow = false,
     http.Response Function()? snapshot,
     FutureOr<http.Response> Function(http.Request) tiles = blankRain,
   }) => ProviderScope(
@@ -242,6 +245,7 @@ void main() {
       rainbowKeyStoreProvider.overrideWithValue(
         rainbowKeys ?? ApiKeyStore.rainbow(),
       ),
+      slowLoadingProvider.overrideWith(() => SlowLoading(slow)),
     ],
     retry: noRetry,
     child: Builder(
@@ -1279,6 +1283,143 @@ void main() {
     expect(find.text('21 mm/h'), findsOneWidget);
   });
 
+  testWidgets('slow loading: the three animations stay 4 seconds', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      app(
+        // As a true reading: it takes more than one frame.
+        place: () => Future.delayed(
+          const Duration(milliseconds: 500),
+          () => (latitude: 48.86, longitude: 2.35),
+        ),
+        slow: true,
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    await pumpMap(tester);
+    await tester.pump(const Duration(milliseconds: 3400));
+    expect(find.byType(ViewSkeleton), findsOneWidget);
+    expect(mapLoader, findsOneWidget);
+    expect(loader, findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pumpAndSettle();
+    expect(find.text('Rain in 8 min'), findsOneWidget);
+    expect(find.byType(ViewSkeleton), findsNothing);
+    expect(mapLoader, findsNothing);
+    expect(loader, findsNothing);
+    // A new reading: the logo at the top, over the old forecast.
+    await tester.pump(refreshPeriod - const Duration(milliseconds: 4600));
+    await tester.pump(const Duration(milliseconds: 500));
+    await pumpMap(tester);
+    await tester.pump(const Duration(milliseconds: 2800));
+    expect(loader, findsOneWidget);
+    expect(find.text('Rain in 8 min'), findsOneWidget);
+    expect(find.byType(ViewSkeleton), findsNothing);
+    expect(mapLoader, findsNothing);
+    await tester.pump(const Duration(milliseconds: 1000));
+    await tester.pumpAndSettle();
+    expect(loader, findsNothing);
+  });
+
+  testWidgets('slow loading: a pull keeps the logo 4 seconds', (tester) async {
+    await tester.pumpWidget(
+      app(
+        animations: true,
+        // As a true reading: it takes more than one frame.
+        place: () => Future.delayed(
+          const Duration(milliseconds: 50),
+          () => (latitude: 48.86, longitude: 2.35),
+        ),
+        slow: true,
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    await pumpMap(tester);
+    await tester.pump(SlowLoading.shortest);
+    await pumpMoving(tester);
+    expect(loader, findsNothing);
+    await tester.fling(find.text('Rain in 8 min'), const Offset(0, 400), 1000);
+    await tester.pump();
+    for (var i = 0; i < 7; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(loader, findsOneWidget, reason: '$i');
+    }
+    await tester.pump(const Duration(seconds: 1));
+    await pumpMoving(tester);
+    expect(loader, findsNothing);
+  });
+
+  testWidgets('slow loading: a problem shows at once', (tester) async {
+    await tester.pumpWidget(
+      app(minutes: () => http.Response('', 500), slow: true),
+    );
+    await pumpMap(tester);
+    expect(find.text('Try again'), findsOneWidget);
+    expect(find.byType(ViewSkeleton), findsNothing);
+    await tester.pump(SlowLoading.shortest);
+  });
+
+  testWidgets('slow loading: each view moves its graph the first time only', (
+    tester,
+  ) async {
+    Future<void> slide(double dy) async {
+      await tester.fling(columns, Offset(0, dy), 1000);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await tester.pumpWidget(
+      app(
+        hours: () => http.Response(
+          jsonEncode(
+            hoursJson(
+              List.filled(48, 0),
+              start: RainPeriod.plus24.start(now),
+              temperatures: [for (var i = 0; i < 48; i++) 4 + i % 10],
+            ),
+          ),
+          200,
+        ),
+        slow: true,
+      ),
+    );
+    await pumpMap(tester);
+    await tester.pump(SlowLoading.shortest);
+    await tester.tap(find.text('+24 h'));
+    await pumpMap(tester);
+    expect(find.byType(ViewSkeleton), findsOneWidget);
+    await tester.pump(SlowLoading.shortest);
+    expect(find.byType(DayView), findsOneWidget);
+    // Its data are there: they came with the rain.
+    await slide(-400);
+    expect(find.byType(ViewSkeleton), findsOneWidget);
+    await tester.pump(SlowLoading.shortest);
+    expect(find.byType(TemperatureView), findsOneWidget);
+    await slide(400);
+    expect(find.byType(DayView), findsOneWidget);
+    expect(find.byType(ViewSkeleton), findsNothing);
+    await slide(-400);
+    expect(find.byType(TemperatureView), findsOneWidget);
+    expect(find.byType(ViewSkeleton), findsNothing);
+  });
+
+  testWidgets('the switch of the settings: off at first, then kept', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    bool isOn() =>
+        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value;
+    expect(isOn(), isFalse);
+    await tester.tap(find.text('Slow loading'));
+    await tester.pumpAndSettle();
+    expect(isOn(), isTrue);
+    expect(await SlowLoading.stored(), isTrue);
+  });
+
   testWidgets('the rain loads: moving bars at the place of the graph', (
     tester,
   ) async {
@@ -1615,6 +1756,22 @@ void main() {
     await pumpMap(tester);
     expect(rainTime, findsOneWidget);
     expect(images, loaded);
+  });
+
+  testWidgets('the temperature and back: the same map of the rain', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app(hours: dryDays));
+    await pumpMap(tester);
+    await tester.pumpAndSettle();
+    final map = tester.state(find.byType(RainMap));
+    await tester.fling(columns, const Offset(0, -400), 1000);
+    await tester.pumpAndSettle();
+    expect(find.byType(RainMap), findsNothing);
+    await tester.fling(columns, const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+    expect(tester.state(find.byType(RainMap)), same(map));
+    expect(mapLoader, findsNothing);
   });
 
   testWidgets('a map with no width does not fail', (tester) async {

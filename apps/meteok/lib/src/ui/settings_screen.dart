@@ -1,5 +1,7 @@
-/// The settings: the keys, and the sources of the data.
+/// The settings: the keys, the display, and the sources of the data.
 library;
+
+import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,9 +12,10 @@ import 'package:shared_ui/settings.dart';
 
 import '../api_key.dart';
 import '../providers.dart';
+import '../slow_loading.dart';
 import 'key_forms.dart';
 
-/// The keys and the sources. The logo of the rain screen opens it.
+/// The keys, the display and the sources. The logo of the rain screen opens it.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, this.target});
 
@@ -49,6 +52,8 @@ class SettingsScreen extends StatelessWidget {
             'no rain on the maps of +24 h and +48 h, no temperature now, '
             'no temperature map',
       ),
+      const SectionHeading('Display'),
+      const _SlowLoadingTile(),
       // Rainbow and the Licence Ouverte ask for the source. Plan IGN may use
       // OpenStreetMap out of France: IGN does not tell.
       const SourcesSection([
@@ -88,5 +93,22 @@ class _KeyTile extends ConsumerWidget {
     form: () => form(ref.read(store)),
     status: ref.watch(value) == null ? 'Not set: $without' : 'Set',
     title: title,
+  );
+}
+
+class _SlowLoadingTile extends ConsumerWidget {
+  const _SlowLoadingTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => SwitchListTile(
+    onChanged: (on) =>
+        unawaited(ref.read(slowLoadingProvider.notifier).change(on: on)),
+    secondary: const Icon(Icons.slow_motion_video),
+    subtitle: Text(
+      'Each loading animation stays at least '
+      '${SlowLoading.shortest.inSeconds} seconds',
+    ),
+    title: const Text('Slow loading'),
+    value: ref.watch(slowLoadingProvider),
   );
 }

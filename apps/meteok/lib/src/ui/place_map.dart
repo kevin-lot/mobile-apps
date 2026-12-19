@@ -12,6 +12,7 @@ import 'package:shared_ui/spinning_refresh.dart';
 import '../place.dart';
 import 'app_logo.dart';
 import 'base_map.dart';
+import 'long_wait.dart';
 
 /// The map around [place]: the base, [layers], then [overlays]. A new place
 /// moves it. The loader covers it until the base and the layers show together.
@@ -67,7 +68,7 @@ class _PlaceMapState extends ConsumerState<PlaceMap> {
     final under = widget.under;
     // With no style, the layers show with no base.
     final base = ref.watch(baseMapStyleProvider);
-    _shown |= widget.ready && (base.hasValue || base.hasError);
+    final ready = widget.ready && (base.hasValue || base.hasError);
     return Column(
       crossAxisAlignment: .stretch,
       children: [
@@ -97,22 +98,27 @@ class _PlaceMapState extends ConsumerState<PlaceMap> {
                     // Over the map, not instead of it: the layers load under.
                     // It fades out, then leaves the tree: it stops its turns.
                     IgnorePointer(
-                      child: AnimatedSwitcher(
-                        duration: motionDuration(
-                          context,
-                          const Duration(milliseconds: 200),
-                        ),
-                        child: _shown
-                            ? const SizedBox.shrink()
-                            : ColoredBox(
-                                color: ColorScheme.of(context).surfaceContainer,
-                                child: const Center(
-                                  child: MarkLoader(
-                                    color: AppLogo.color,
-                                    mark: AppLogo(size: SpinningMark.size),
+                      child: LongWait(
+                        builder: (context, {required held}) => AnimatedSwitcher(
+                          duration: motionDuration(
+                            context,
+                            const Duration(milliseconds: 200),
+                          ),
+                          child: (_shown |= !held)
+                              ? const SizedBox.shrink()
+                              : ColoredBox(
+                                  color: ColorScheme.of(context)
+                                      .surfaceContainer,
+                                  child: const Center(
+                                    child: MarkLoader(
+                                      color: AppLogo.color,
+                                      mark: AppLogo(size: SpinningMark.size),
+                                    ),
                                   ),
                                 ),
-                              ),
+                        ),
+                        starts: true,
+                        waiting: !ready,
                       ),
                     ),
                   ],
