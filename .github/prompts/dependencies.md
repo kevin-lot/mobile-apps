@@ -30,7 +30,7 @@ run its parts one at a time.
      changed in the code.
    - If you cannot make the check pass, undo this package (git checkout) and go on with the
      next one.
-3. Run `mise run hardening:audit`. For each advisory that has a fixed version, update the
+3. Run `mise run generated:hardening:audit`. For each advisory that has a fixed version, update the
    package to that version, as in step 2, and commit with the message "fix(deps): <package>
    <version> (<advisory ID>)". If it says that an accepted advisory does not apply anymore, remove
    it from osv-scanner.toml, and commit with the message "fix(deps): remove the accepted

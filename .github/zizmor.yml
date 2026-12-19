@@ -1,4 +1,4 @@
-# zizmor (mise run hardening:check-code): the audit of the security of the workflows.
+# zizmor (the check of Hardening): the audit of the security of the workflows.
 rules:
   # gh aw generates this file and its pinned `npm install` of Claude Code:
   # its source is the .md file next to it.

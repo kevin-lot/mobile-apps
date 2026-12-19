@@ -19,7 +19,7 @@ android {
         // Android 15 and later only, as Podkast (design/decision/0001-monorepo.md).
         minSdk = 35
         targetSdk = flutter.targetSdkVersion
-        // The mise tasks give the version and the build number from git (design/releases.md at the root).
+        // The mise tasks give the version and the build number (design/releases.md at the root).
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }

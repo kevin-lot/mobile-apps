@@ -1,26 +1,23 @@
 #!/usr/bin/env bash
-#MISE description="Run the dev app of this folder in profile mode on the phone, versioned from git, without data loss"
+#MISE description="Run the dev app of this folder in profile mode on the phone, without data loss"
 #MISE dir="{{cwd}}"
-set -euo pipefail
+set -o errexit -o nounset -o pipefail
 
-# A build with a lower versionCode than the installed app is a downgrade:
-# Android refuses it, and flutter run then uninstalls the app, with all its
-# data. This task gives the build the git version, as local:deploy-apk does.
-# It stops before the build when the phone has a newer build, and before the run
-# when the phone refuses the APK, for example for another signature.
+# Android refuses an APK with a lower versionCode, and flutter run then uninstalls the app with its
+# data: this task stops first.
 
 # Stops unless the task runs in the folder of an app.
-# shellcheck source=mise-tasks/lib/app.sh
-source "$(dirname "$0")/../lib/app.sh"
+# shellcheck source=mise-tasks/local/lib/app.sh
+source "$(dirname "$0")/lib/app.sh"
 # Gives VERSION and BUILD_NUMBER.
-# shellcheck source=mise-tasks/lib/version.sh
-source "$(dirname "$0")/../lib/version.sh"
+# shellcheck source=mise-tasks/local/lib/version.sh
+source "$(dirname "$0")/lib/version.sh"
 # Gives installed_build and phone_serial.
-# shellcheck source=mise-tasks/lib/phone.sh
-source "$(dirname "$0")/../lib/phone.sh"
+# shellcheck source=mise-tasks/local/lib/phone.sh
+source "$(dirname "$0")/lib/phone.sh"
 APK_PATH="build/app/outputs/flutter-apk/app-dev-profile.apk"
 
-# Builds the profile APK with the git version.
+# Builds the profile APK with the version of lib/version.sh.
 # flutter run has no --build-number: build the APK first, then run it.
 build_profile_apk() {
   flutter build apk --build-name="${VERSION}" --build-number="${BUILD_NUMBER}" \
@@ -38,15 +35,15 @@ install_profile_apk() {
   adb -s "${serial}" install -r -t "${APK_PATH}"
 }
 
-# Stops if the phone <serial> has a newer build than this one.
+# Stops if the app on the phone <serial> has a higher build number than this build.
 require_no_downgrade() {
   local installed serial=$1
   installed=$(installed_build "${serial}")
   if [[ -z "${installed}" ]] || ((installed <= BUILD_NUMBER)); then
     return
   fi
-  echo "The phone has a newer build (${installed} > ${BUILD_NUMBER}): flutter run" >&2
-  echo "would uninstall it and lose its data. Build from a newer commit." >&2
+  echo "The phone has a higher build number (${installed} > ${BUILD_NUMBER}): flutter run" >&2
+  echo "would uninstall the app and lose its data. Build without RELEASE_VERSION." >&2
   exit 1
 }
 

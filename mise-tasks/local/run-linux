@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 #MISE description="Run the app of this folder on Linux, to test it without the phone"
 #MISE dir="{{cwd}}"
-set -euo pipefail
+set -o errexit -o nounset -o pipefail
 
 # flutter run is safe here: it does not touch the phone and its data. The
 # arguments go to flutter run, for example --release.
 
 # Stops unless the task runs in the folder of an app.
-# shellcheck source=mise-tasks/lib/app.sh
-source "$(dirname "$0")/../lib/app.sh"
+# shellcheck source=mise-tasks/local/lib/app.sh
+source "$(dirname "$0")/lib/app.sh"
 
 main() {
   if [[ ! -d linux ]]; then

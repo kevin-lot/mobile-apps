@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
-#MISE description="Check the coding rules, the generated code, the format and the version, then test; the CI runs the same"
-set -euo pipefail
+#MISE description="Check the generated code, the format, the analysis and the version, then test; the CI runs the same"
+set -o errexit -o nounset -o pipefail
 
 # A test that fails on purpose in an app folder, and the message of its
 # failure.
 readonly failing_app_path='test/support/failing_app.dart'
 readonly failing_app_message='Reached the end, with the app open.'
 
-# The format, then the coding rules: the workflows, the shell scripts, and flutter analyze.
+# The format, then the analysis. Only the rules of analysis_options.yaml: Hardening checks its
+# own rules later, from its own folder.
 check_dart() {
   dart format --output=none --set-exit-if-changed apps packages
-  mise run hardening:check-code
+  flutter analyze
 }
 
 # A failed app test must end the run with its own failure, and not hang.
@@ -82,7 +83,7 @@ test_member() {
 }
 
 main() {
-  bash mise-tasks/lib/version.test.sh
+  bash mise-tasks/local/lib/version.test.sh
   get_packages
   in_each_member check_generated
   check_dart

@@ -13,7 +13,7 @@ copies of these tools, and their versions would drift apart.
 ### Layout
 - Each app is a folder of `apps/`: `apps/podkast`, `apps/meteok`.
 - The root keeps the tools of all the apps: `mise.toml`, `mise-tasks/`,
-  `tools/hardening`, `.github/`, the analysis options.
+  `.github/`, the analysis options.
 - Podkast moved with `git mv`, so `git log --follow` keeps its history.
   The move kept the content of the files: the drift schemas and the
   generated code stay the same. Only `pubspec.yaml` (`resolution:
@@ -55,6 +55,5 @@ copies of these tools, and their versions would drift apart.
 - A new app: a folder of `apps/`, a line in the `workspace` of the root
   `pubspec.yaml`, and its `mise.toml` with `APP_NAME`, `APP_PACKAGE` and
   `APP_TAG_PREFIX`.
-- The commits of all the apps count in the build number of each app.
 - The CI checks all the apps in one job. If it gets slow, split it with
   `paths:` filters.

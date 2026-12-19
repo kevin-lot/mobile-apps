@@ -2,9 +2,8 @@ name: meteok
 description: "A weather app"
 publish_to: none
 
-# The version and the build number come from the last release tag: the `local:`
-# build tasks pass them (--build-name, --build-number). This one is only for
-# builds without it.
+# The `local:` build tasks give the version of the release, or 0.0.0+<commit>,
+# and its build number. This one is only for the other builds.
 version: 0.0.0+1
 
 environment:
