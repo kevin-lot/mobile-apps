@@ -22,6 +22,8 @@ off at first, and the app keeps it for the next start.
 
 - The data load as before, under the animation. After a new reading, the old
   forecast stays on the screen.
+- The 4 seconds count only while the view is on the screen. A view that
+  passes by, on the way to another one, does not use them.
 - A problem shows at once, not after 4 seconds.
 - The other animations do not change: the icon of the headline, the loop of
   the rain on the map, the slides between the views.

@@ -33,6 +33,10 @@ class SlowLoading extends Notifier<bool> {
   /// Changes the setting, and keeps it for the next start.
   Future<void> change({required bool on}) async {
     state = on;
-    await SharedPreferencesAsync().setBool(_name, on);
+    try {
+      await SharedPreferencesAsync().setBool(_name, on);
+    } on PlatformException {
+      // The setting holds until the app closes.
+    }
   }
 }

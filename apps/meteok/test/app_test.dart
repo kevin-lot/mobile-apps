@@ -36,6 +36,7 @@ import 'package:material_ui/material_ui.dart'
         SwitchListTile,
         Text,
         TextField,
+        TickerMode,
         Tooltip,
         Widget,
         imageCache,
@@ -1402,6 +1403,68 @@ void main() {
     await slide(-400);
     expect(find.byType(TemperatureView), findsOneWidget);
     expect(find.byType(ViewSkeleton), findsNothing);
+  });
+
+  testWidgets('slow loading: a view that passes by keeps its 4 seconds', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app(animations: true, hours: dryDays, slow: true));
+    await pumpMoving(tester);
+    await tester.tap(find.text('+48 h'));
+    await pumpMoving(tester);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.tap(find.text('+24 h'));
+    await pumpMoving(tester);
+    expect(find.byType(ViewSkeleton), findsOneWidget);
+    expect(mapLoader, findsOneWidget);
+    await tester.pump(SlowLoading.shortest);
+    await pumpMoving(tester);
+    expect(find.byType(DayView), findsOneWidget);
+    expect(mapLoader, findsNothing);
+  });
+
+  testWidgets('slow loading: a temperature map that fails shows it at once', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      app(
+        hours: dryDays,
+        map: (_) => http.Response('', 500),
+        portalKey: 'a-key',
+        slow: true,
+      ),
+    );
+    await pumpMap(tester);
+    // Its graph comes from Rainbow: only the map fails.
+    await tester.tap(find.text('+24 h'));
+    await pumpMap(tester);
+    await tester.fling(columns, const Offset(0, -400), 1000);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await pumpMap(tester);
+    expect(find.text('The temperature is not available now.'), findsOneWidget);
+    expect(mapLoader, findsNothing);
+    await tester.pump(SlowLoading.shortest);
+  });
+
+  testWidgets('a temperature that loads does not move out of the screen', (
+    tester,
+  ) async {
+    final never = Completer<http.Response>();
+    await tester.pumpWidget(
+      app(animations: true, map: (_) => never.future, portalKey: 'a-key'),
+    );
+    await pumpMoving(tester);
+    await tester.fling(columns, const Offset(0, -400), 1000);
+    await pumpMoving(tester);
+    final moving = find.byType(ViewSkeleton, skipOffstage: false);
+    expect(moving, findsOneWidget);
+    expect(TickerMode.valuesOf(tester.element(moving)).enabled, isTrue);
+    await tester.fling(columns, const Offset(0, 400), 1000);
+    await pumpMoving(tester);
+    expect(TickerMode.valuesOf(tester.element(moving)).enabled, isFalse);
+    never.complete(http.Response('', 500));
+    await pumpMoving(tester);
   });
 
   testWidgets('the switch of the settings: off at first, then kept', (

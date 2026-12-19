@@ -9,14 +9,18 @@ void main() {
   Widget wait({
     required bool slow,
     required bool waiting,
+    bool onScreen = true,
     bool starts = true,
   }) => ProviderScope(
     overrides: [slowLoadingProvider.overrideWith(() => SlowLoading(slow))],
     child: MaterialApp(
-      home: LongWait(
-        builder: (context, {required held}) => Text(held ? 'wait' : 'data'),
-        starts: starts,
-        waiting: waiting,
+      home: TickerMode(
+        enabled: onScreen,
+        child: LongWait(
+          builder: (context, {required held}) => Text(held ? 'wait' : 'data'),
+          starts: starts,
+          waiting: waiting,
+        ),
       ),
     ),
   );
@@ -44,6 +48,17 @@ void main() {
     await tester.pump(const Duration(seconds: 6));
     expect(find.text('wait'), findsOneWidget);
     await tester.pumpWidget(wait(slow: true, waiting: false));
+    expect(find.text('data'), findsOneWidget);
+  });
+
+  testWidgets('on: the time out of the screen does not count', (tester) async {
+    await tester.pumpWidget(wait(onScreen: false, slow: true, waiting: false));
+    await tester.pump(const Duration(seconds: 6));
+    expect(find.text('wait'), findsOneWidget);
+    await tester.pumpWidget(wait(slow: true, waiting: false));
+    await tester.pump(almost);
+    expect(find.text('wait'), findsOneWidget);
+    await tester.pump(rest);
     expect(find.text('data'), findsOneWidget);
   });
 

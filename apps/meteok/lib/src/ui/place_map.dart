@@ -24,9 +24,13 @@ class PlaceMap extends ConsumerStatefulWidget {
     required this.place,
     required this.ready,
     required this.zoom,
+    this.failed = false,
     this.overlays = const [],
     this.under,
   });
+
+  /// The layers have a problem to tell: nothing holds the loader over it.
+  final bool failed;
 
   /// What a screen reader says of the map.
   final String label;
@@ -104,7 +108,7 @@ class _PlaceMapState extends ConsumerState<PlaceMap> {
                             context,
                             const Duration(milliseconds: 200),
                           ),
-                          child: (_shown |= !held)
+                          child: (_shown |= !held || ready && widget.failed)
                               ? const SizedBox.shrink()
                               : ColoredBox(
                                   color: ColorScheme.of(context)

@@ -458,6 +458,7 @@ class _RainScreenState extends ConsumerState<RainScreen> {
           onReload: _reload,
           onRow: (row) => setState(() => _row = row),
           pages: _pages,
+          passes: _going != null && _going != RainView.values[index],
           row: _row,
           view: RainView.values[index],
         ),
@@ -502,11 +503,11 @@ class _RainScreenState extends ConsumerState<RainScreen> {
         duration: duration,
       );
     }
-    if (_going != view) return;
-    _going = null;
+    if (_going != view || !mounted) return;
+    setState(() => _going = null);
     // A finger can stop the slide on a page before the end.
     final page = _pages.hasClients ? _pages.page?.round() : null;
-    if (!mounted || page == null || page == _view.index) return;
+    if (page == null || page == _view.index) return;
     setState(() => _view = RainView.values[page]);
   }
 
@@ -683,6 +684,7 @@ class _ViewColumn extends ConsumerStatefulWidget {
     required this.onReload,
     required this.onRow,
     required this.pages,
+    required this.passes,
     required this.row,
     required this.view,
   });
@@ -695,6 +697,9 @@ class _ViewColumn extends ConsumerStatefulWidget {
 
   /// The columns: this one reads its data only while it is on the screen.
   final PageController pages;
+
+  /// A tap on the bar slides to another view: this one only passes by.
+  final bool passes;
 
   /// The row of all the columns.
   final ViewRow row;
@@ -734,7 +739,7 @@ class _ViewColumnState extends ConsumerState<_ViewColumn>
         ref.watch(nextHourTemperaturesProvider).isLoading;
     final reads = _last.isLoading || temperature;
     return TickerMode(
-      enabled: _shown,
+      enabled: _shown && !widget.passes,
       child: LongWait(
         builder: (context, {required held}) => SpinningRefresh(
           // The icon fills the disc: its gradient reaches the edge.
@@ -747,7 +752,7 @@ class _ViewColumnState extends ConsumerState<_ViewColumn>
             onPageChanged: (index) => widget.onRow(ViewRow.values[index]),
             scrollDirection: .vertical,
             children: [
-              // The page out of the screen keeps its map, and does not move.
+              // A page out of the screen keeps its map, and does not move.
               TickerMode(
                 enabled: widget.row == ViewRow.rain,
                 child: _RainPage(
@@ -756,10 +761,13 @@ class _ViewColumnState extends ConsumerState<_ViewColumn>
                   view: widget.view,
                 ),
               ),
-              _TemperaturePage(
-                onReload: widget.onReload,
-                shown: _shown && widget.row == ViewRow.temperature,
-                view: widget.view,
+              TickerMode(
+                enabled: widget.row == ViewRow.temperature,
+                child: _TemperaturePage(
+                  onReload: widget.onReload,
+                  shown: _shown && widget.row == ViewRow.temperature,
+                  view: widget.view,
+                ),
               ),
             ],
           ),

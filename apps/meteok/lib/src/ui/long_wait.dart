@@ -21,7 +21,8 @@ class LongWait extends ConsumerStatefulWidget {
 
   final Widget Function(BuildContext context, {required bool held}) builder;
 
-  /// The shortest time counts from the build where it becomes true.
+  /// The shortest time counts from here, once the [TickerMode] is on: a page
+  /// that is out of the screen, or passes by, does not use it.
   final bool starts;
 
   /// The data are not there.
@@ -32,7 +33,10 @@ class LongWait extends ConsumerStatefulWidget {
 }
 
 class _LongWaitState extends ConsumerState<LongWait> {
-  /// Null when the shortest time is over.
+  /// The shortest time must count, and waits for the [TickerMode].
+  var _pending = false;
+
+  /// Null while the shortest time does not count.
   Timer? _timer;
 
   @override
@@ -40,14 +44,21 @@ class _LongWaitState extends ConsumerState<LongWait> {
     final slow = ref.watch(slowLoadingProvider);
     return widget.builder(
       context,
-      held: widget.waiting || slow && _timer != null,
+      held: widget.waiting || slow && (_pending || _timer != null),
     );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _follow();
   }
 
   @override
   void didUpdateWidget(LongWait oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.starts && !oldWidget.starts) _start();
+    _pending |= widget.starts && !oldWidget.starts;
+    _follow();
   }
 
   @override
@@ -59,10 +70,12 @@ class _LongWaitState extends ConsumerState<LongWait> {
   @override
   void initState() {
     super.initState();
-    if (widget.starts) _start();
+    _pending = widget.starts;
   }
 
-  void _start() {
+  void _follow() {
+    if (!TickerMode.valuesOf(context).enabled || !_pending) return;
+    _pending = false;
     if (!ref.read(slowLoadingProvider)) return;
     _timer?.cancel();
     _timer = Timer(SlowLoading.shortest, () => setState(() => _timer = null));
