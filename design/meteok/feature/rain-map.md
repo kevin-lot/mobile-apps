@@ -27,8 +27,9 @@ for the one of the next 48 hours,
 - No mark on the place: it is always in the middle.
 - The map is fixed: the finger does not move or zoom it. A pull of the
   screen still reads the forecast again.
-- Each view keeps its map while the app is open: a view that comes back shows
-  its base and its rain at once. The tiles show with no fade.
+- Each view keeps its map while the app is open, also while the temperature
+  shows: a view that comes back shows its base and its rain at once. The
+  tiles show with no fade.
 - The base is Plan IGN in vector tiles, in gray, the same in light mode and
   in dark mode ([decision 0011](../decision/0011-plan-ign-vector-in-gray.md)).
 - The map takes the height under the graph: no view scrolls

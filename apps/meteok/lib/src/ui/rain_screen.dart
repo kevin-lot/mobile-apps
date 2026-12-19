@@ -23,6 +23,7 @@ import 'app_logo.dart';
 import 'base_map.dart';
 import 'day_view.dart';
 import 'headline_icon.dart';
+import 'long_wait.dart';
 import 'rain_icons.dart';
 import 'rain_map.dart';
 import 'rain_parts.dart';
@@ -40,12 +41,9 @@ const noTemperature = 'No temperature for these hours.';
 /// new data each 10 minutes, and this reading finds them soon after.
 const refreshPeriod = Duration(minutes: 5);
 
-/// The place of the top while the first [data] loads. Not after an error: the
-/// page tells it.
-Widget? _skeleton(AsyncValue<Object> data, GraphShape shape) =>
-    data.isLoading && !data.hasValue && !data.hasError
-    ? ViewSkeleton(shape: shape)
-    : null;
+/// The first [data] load. Not after an error: the page tells it.
+bool _loads(AsyncValue<Object> data) =>
+    data.isLoading && !data.hasValue && !data.hasError;
 
 /// The rows of the grid of views: a slide up shows the temperature.
 enum ViewRow {
@@ -371,9 +369,14 @@ class _RainPage extends ConsumerStatefulWidget {
   ConsumerState<_RainPage> createState() => _RainPageState();
 }
 
-class _RainPageState extends ConsumerState<_RainPage> {
+class _RainPageState extends ConsumerState<_RainPage>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final _RainPage(:forecast, :onReload, :view) = widget;
     final now = ref.watch(clockProvider)();
     final place = ref.watch(placeProvider).value;
@@ -398,15 +401,18 @@ class _RainPageState extends ConsumerState<_RainPage> {
       ),
       _ => null,
     };
-    return _Fitted(
+    return _WaitingPage(
+      map: place == null ? null : RainMap(place: place, view: view),
       notices: _Notices(
         error: forecast.error,
         hasValue: forecast.hasValue,
         onReload: onReload,
         view: view,
       ),
-      top: graph ?? _skeleton(forecast, GraphShape.bars),
-      map: place == null ? null : RainMap(place: place, view: view),
+      shape: GraphShape.bars,
+      shown: true,
+      top: graph,
+      waiting: _loads(forecast),
     );
   }
 }
@@ -452,6 +458,7 @@ class _RainScreenState extends ConsumerState<RainScreen> {
           onReload: _reload,
           onRow: (row) => setState(() => _row = row),
           pages: _pages,
+          passes: _going != null && _going != RainView.values[index],
           row: _row,
           view: RainView.values[index],
         ),
@@ -496,11 +503,11 @@ class _RainScreenState extends ConsumerState<RainScreen> {
         duration: duration,
       );
     }
-    if (_going != view) return;
-    _going = null;
+    if (_going != view || !mounted) return;
+    setState(() => _going = null);
     // A finger can stop the slide on a page before the end.
     final page = _pages.hasClients ? _pages.page?.round() : null;
-    if (!mounted || page == null || page == _view.index) return;
+    if (page == null || page == _view.index) return;
     setState(() => _view = RainView.values[page]);
   }
 
@@ -561,7 +568,8 @@ class _TemperaturePage extends ConsumerStatefulWidget {
   ConsumerState<_TemperaturePage> createState() => _TemperaturePageState();
 }
 
-class _TemperaturePageState extends ConsumerState<_TemperaturePage> {
+class _TemperaturePageState extends ConsumerState<_TemperaturePage>
+    with AutomaticKeepAliveClientMixin {
   /// The last data: a page out of the screen reads none.
   AsyncValue<Object> _last = const AsyncLoading();
 
@@ -569,7 +577,11 @@ class _TemperaturePageState extends ConsumerState<_TemperaturePage> {
   var _seen = false;
 
   @override
+  bool get wantKeepAlive => true;
+
+  @override
   Widget build(BuildContext context) {
+    super.build(context);
     final view = widget.view;
     final period = view.period;
     _seen |= widget.shown;
@@ -610,7 +622,7 @@ class _TemperaturePageState extends ConsumerState<_TemperaturePage> {
       null => (TemperatureModel.aromePi, TemperatureModel.aromePi.stepOf(now)),
       final period => (TemperatureModel.arome, period.middle(now)),
     };
-    return _Fitted(
+    return _WaitingPage(
       notices: _Notices(
         error: _last.error,
         hasValue: _last.hasValue,
@@ -620,8 +632,11 @@ class _TemperaturePageState extends ConsumerState<_TemperaturePage> {
       ),
       top: none
           ? Text(noTemperature, style: TextTheme.of(context).titleMedium)
-          // A page out of the screen does not move its skeleton.
-          : top ?? (_seen ? _skeleton(_last, GraphShape.line) : null),
+          : top,
+      shape: GraphShape.line,
+      shown: _seen,
+      // A page out of the screen does not move its skeleton.
+      waiting: _seen && _loads(_last),
       map: place == null || !hasKey || !_seen
           ? null
           : TemperatureMap(
@@ -669,6 +684,7 @@ class _ViewColumn extends ConsumerStatefulWidget {
     required this.onReload,
     required this.onRow,
     required this.pages,
+    required this.passes,
     required this.row,
     required this.view,
   });
@@ -681,6 +697,9 @@ class _ViewColumn extends ConsumerStatefulWidget {
 
   /// The columns: this one reads its data only while it is on the screen.
   final PageController pages;
+
+  /// A tap on the bar slides to another view: this one only passes by.
+  final bool passes;
 
   /// The row of all the columns.
   final ViewRow row;
@@ -718,31 +737,43 @@ class _ViewColumnState extends ConsumerState<_ViewColumn>
         widget.row == ViewRow.temperature &&
         widget.view.period == null &&
         ref.watch(nextHourTemperaturesProvider).isLoading;
+    final reads = _last.isLoading || temperature;
     return TickerMode(
-      enabled: _shown,
-      child: SpinningRefresh(
-        // The icon fills the disc: its gradient reaches the edge.
-        color: AppLogo.color,
-        mark: const AppLogo(size: SpinningRefresh.size),
-        onRefresh: _pull,
-        refreshing: _last.isLoading || temperature,
-        child: PageView(
-          controller: _rows,
-          onPageChanged: (index) => widget.onRow(ViewRow.values[index]),
-          scrollDirection: .vertical,
-          children: [
-            _RainPage(
-              forecast: _last,
-              onReload: widget.onReload,
-              view: widget.view,
-            ),
-            _TemperaturePage(
-              onReload: widget.onReload,
-              shown: _shown && widget.row == ViewRow.temperature,
-              view: widget.view,
-            ),
-          ],
+      enabled: _shown && !widget.passes,
+      child: LongWait(
+        builder: (context, {required held}) => SpinningRefresh(
+          // The icon fills the disc: its gradient reaches the edge.
+          color: AppLogo.color,
+          mark: const AppLogo(size: SpinningRefresh.size),
+          onRefresh: _pull,
+          refreshing: held,
+          child: PageView(
+            controller: _rows,
+            onPageChanged: (index) => widget.onRow(ViewRow.values[index]),
+            scrollDirection: .vertical,
+            children: [
+              // A page out of the screen keeps its map, and does not move.
+              TickerMode(
+                enabled: widget.row == ViewRow.rain,
+                child: _RainPage(
+                  forecast: _last,
+                  onReload: widget.onReload,
+                  view: widget.view,
+                ),
+              ),
+              TickerMode(
+                enabled: widget.row == ViewRow.temperature,
+                child: _TemperaturePage(
+                  onReload: widget.onReload,
+                  shown: _shown && widget.row == ViewRow.temperature,
+                  view: widget.view,
+                ),
+              ),
+            ],
+          ),
         ),
+        starts: reads,
+        waiting: reads,
       ),
     );
   }
@@ -784,4 +815,42 @@ class _ViewColumnState extends ConsumerState<_ViewColumn>
     // The screen shows the error: the indicator only waits.
     await ref.read(_forecast.future).then<void>((_) {}, onError: (_) {});
   }
+}
+
+/// A [_Fitted] page whose [top] is a [ViewSkeleton] while its data load. With
+/// "Slow loading", from the first time that the page is [shown].
+class _WaitingPage extends StatelessWidget {
+  const _WaitingPage({
+    required this.map,
+    required this.notices,
+    required this.shape,
+    required this.shown,
+    required this.top,
+    required this.waiting,
+  });
+
+  final Widget? map;
+
+  final Widget notices;
+
+  final GraphShape shape;
+
+  final bool shown;
+
+  /// Null with no data: they load, or failed.
+  final Widget? top;
+
+  final bool waiting;
+
+  @override
+  Widget build(BuildContext context) => LongWait(
+    builder: (context, {required held}) => _Fitted(
+      map: map,
+      notices: notices,
+      // After an error, nothing holds the page.
+      top: held && (waiting || top != null) ? ViewSkeleton(shape: shape) : top,
+    ),
+    starts: shown,
+    waiting: waiting,
+  );
 }

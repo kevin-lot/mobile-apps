@@ -8,6 +8,7 @@ lib/
   src/api_key.dart     The keys of the sources, entered in the settings
   src/place.dart       The place: location service, or a fixed place on Linux
   src/place_name.dart  The name of the town of a place
+  src/slow_loading.dart  The setting "Slow loading"
   src/sun.dart         Day or night at a place, from a formula
   src/providers.dart   Riverpod providers: the state that the screens watch
   src/rain/            The forecasts and their clients, with no widget
@@ -31,6 +32,10 @@ While the first data load, `ViewSkeleton` (`src/ui/view_skeleton.dart`) has
 the same parts, with a gray graph that moves. The page, `_Fitted`
 (`src/ui/rain_screen.dart`), shows the map from the first top only. So the
 maps are at the same place in each view, before and after the data.
+
+Each loading animation shows through a `LongWait`
+(`src/ui/long_wait.dart`): with the setting "Slow loading", it stays at least
+4 seconds. A new loading animation goes through it too.
 
 Riverpod's automatic retry is off: a retry would show the question of the
 location permission again. A failure shows a button "Try again".

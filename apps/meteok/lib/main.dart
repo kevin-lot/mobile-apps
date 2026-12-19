@@ -5,6 +5,7 @@ import 'package:shared_ui/app_theme.dart';
 
 import 'src/api_key.dart';
 import 'src/providers.dart';
+import 'src/slow_loading.dart';
 import 'src/ui/app_logo.dart';
 import 'src/ui/rain_colors.dart';
 import 'src/ui/rain_screen.dart';
@@ -14,10 +15,11 @@ Future<void> main() async {
   // Before the first screen: if not, it asks for a key that is there.
   final portalKey = ApiKeyStore.portal();
   final rainbowKey = ApiKeyStore.rainbow();
-  final (_, _, rainProgram) = await (
+  final (_, _, rainProgram, slowLoading) = await (
     portalKey.load(),
     rainbowKey.load(),
     loadRainProgram(),
+    SlowLoading.stored(),
   ).wait;
   runApp(
     ProviderScope(
@@ -25,6 +27,7 @@ Future<void> main() async {
         portalKeyStoreProvider.overrideWithValue(portalKey),
         rainProgramProvider.overrideWithValue(rainProgram),
         rainbowKeyStoreProvider.overrideWithValue(rainbowKey),
+        slowLoadingProvider.overrideWith(() => SlowLoading(slowLoading)),
       ],
       retry: noRetry,
       child: const MeteokApp(),

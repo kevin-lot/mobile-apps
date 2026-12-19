@@ -27,6 +27,7 @@
 - [meteok/feature/rain-map.md](meteok/feature/rain-map.md)
 - [meteok/feature/rain-next-48-hours.md](meteok/feature/rain-next-48-hours.md)
 - [meteok/feature/rain-next-hour.md](meteok/feature/rain-next-hour.md)
+- [meteok/feature/slow-loading.md](meteok/feature/slow-loading.md)
 - [meteok/feature/temperature.md](meteok/feature/temperature.md)
 - [meteok/roadmap.md](meteok/roadmap.md)
 - [podkast/architecture.md](podkast/architecture.md)

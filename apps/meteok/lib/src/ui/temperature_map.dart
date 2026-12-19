@@ -86,7 +86,7 @@ class TemperatureLayer extends ConsumerStatefulWidget {
 
   /// The first grid is drawn, or it failed: the map waits no more. Never
   /// called in a build.
-  final VoidCallback onShown;
+  final void Function({required bool failed}) onShown;
 
   final DateTime time;
 
@@ -183,7 +183,7 @@ class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
     final camera = MapCamera.of(context);
     final zone = aromeZone(camera.visibleBounds);
     if (zone == null) {
-      _tell();
+      _tell(failed: false);
       return const SizedBox.shrink();
     }
     final request = temperatureGridProvider((
@@ -207,7 +207,7 @@ class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
     });
     if (grid.error case final error?) {
       debugPrint('No temperature map: $error');
-      _tell();
+      _tell(failed: true);
     }
     if (grid.value case final value? when !identical(value, _grid)) {
       _grid = value;
@@ -253,30 +253,37 @@ class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
       );
     });
     old?.image.dispose();
-    widget.onShown();
+    widget.onShown(failed: false);
   }
 
   /// After the build, once: the map waits no more.
-  void _tell() {
+  void _tell({required bool failed}) {
     if (_told) return;
     _told = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) widget.onShown();
+      if (mounted) widget.onShown(failed: failed);
     });
   }
 }
 
 class _TemperatureMapState extends State<TemperatureMap> {
+  var _failed = false;
+
   var _ready = false;
 
   @override
   Widget build(BuildContext context) => PlaceMap(
+    failed: _failed,
     label: widget.label,
     layers: [
       TemperatureLayer(
         model: widget.model,
-        onShown: () {
-          if (mounted && !_ready) setState(() => _ready = true);
+        onShown: ({required failed}) {
+          if (!mounted || _ready && _failed == failed) return;
+          setState(() {
+            _failed = failed;
+            _ready = true;
+          });
         },
         time: widget.time,
       ),

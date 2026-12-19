@@ -307,6 +307,7 @@ class _RainMapState extends ConsumerState<RainMap> {
     final style = TextTheme.of(context).bodyMedium
         ?.copyWith(color: ColorScheme.of(context).onSurfaceVariant);
     return PlaceMap(
+      failed: failed,
       label: view.mapLabel,
       layers: [if (frames.isNotEmpty) RainFrames(frames: frames, view: view)],
       place: widget.place,

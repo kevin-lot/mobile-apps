@@ -18,6 +18,7 @@ import 'rain/rain_forecast.dart';
 import 'rain/rain_tile_client.dart';
 import 'rain/rainbow_client.dart';
 import 'rain/source_error.dart';
+import 'slow_loading.dart';
 import 'temperature/grib.dart';
 import 'temperature/temperature_client.dart';
 
@@ -142,6 +143,11 @@ final rainProvider = FutureProvider<RainForecast>((ref) async {
 /// The client of the tiles of the rain.
 final rainTileClientProvider = Provider<http.Client>(
   (ref) => RainTileClient(ref.watch(tileClientProvider)),
+);
+
+/// The setting "Slow loading". Main gives the stored value.
+final slowLoadingProvider = NotifierProvider<SlowLoading, bool>(
+  SlowLoading.new,
 );
 
 /// The time of the last data of Rainbow.
