@@ -38,19 +38,22 @@ class Headline extends StatelessWidget {
         lineHeight(context, style),
         InfoChip.heightOf(context),
       ].reduce(math.max),
-      child: Row(
-        children: [
-          icon,
-          const SizedBox(width: 12),
-          Expanded(
-            child: FittedBox(
-              alignment: .centerLeft,
-              fit: .scaleDown,
-              child: Text(text, style: style),
+      // A screen reader says the sentence and its time together.
+      child: MergeSemantics(
+        child: Row(
+          children: [
+            icon,
+            const SizedBox(width: 12),
+            Expanded(
+              child: FittedBox(
+                alignment: .centerLeft,
+                fit: .scaleDown,
+                child: Text(text, style: style),
+              ),
             ),
-          ),
-          if (chip case final chip?) ...[const SizedBox(width: 8), chip],
-        ],
+            if (chip case final chip?) ...[const SizedBox(width: 8), chip],
+          ],
+        ),
       ),
     );
   }

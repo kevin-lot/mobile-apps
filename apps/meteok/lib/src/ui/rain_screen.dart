@@ -1,5 +1,5 @@
-/// The main screen of the app: the rain where the phone is, in the next hour
-/// and in the next 48 hours.
+/// The main screen of the app: the rain, then the temperature, where the phone
+/// is, in the next hour and in the next 48 hours.
 library;
 
 import 'dart:async';
@@ -24,6 +24,7 @@ import 'base_map.dart';
 import 'day_view.dart';
 import 'headline_icon.dart';
 import 'long_wait.dart';
+import 'place_map.dart';
 import 'rain_icons.dart';
 import 'rain_map.dart';
 import 'rain_parts.dart';
@@ -45,24 +46,24 @@ const refreshPeriod = Duration(minutes: 5);
 bool _loads(AsyncValue<Object> data) =>
     data.isLoading && !data.hasValue && !data.hasError;
 
-/// The rows of the grid of views: a slide up shows the temperature.
-enum ViewRow {
+/// What a view shows. The views of the rain come first, then the others.
+enum ViewKind {
   rain('Rain'),
   temperature('Temperature');
 
-  const ViewRow(this.title);
+  const ViewKind(this.label);
 
-  /// The title of the screen.
-  final String title;
+  /// On its button.
+  final String label;
 }
 
-/// The rain now or of a period of 24 hours: the bar at the bottom, or a slide
-/// of the finger, changes the view.
+/// The six views, in one row: a slide of the finger, the buttons at the top or
+/// the bar at the bottom change the view.
 class RainScreen extends ConsumerStatefulWidget {
   const RainScreen({super.key});
 
   /// The pages of the views, from left to right.
-  static const columnsKey = ValueKey('columns');
+  static const viewsKey = ValueKey('views');
 
   @override
   ConsumerState<RainScreen> createState() => _RainScreenState();
@@ -231,7 +232,7 @@ class _Forecast extends StatelessWidget {
 class _Notices extends ConsumerWidget {
   const _Notices({
     required this.error,
-    required this.hasValue,
+    required this.hasTop,
     required this.onReload,
     required this.view,
     this.temperature = false,
@@ -239,8 +240,8 @@ class _Notices extends ConsumerWidget {
 
   final Object? error;
 
-  /// A forecast shows under the notices: a space keeps them apart.
-  final bool hasValue;
+  /// A graph shows under the notices: a space keeps them apart.
+  final bool hasTop;
 
   final VoidCallback onReload;
 
@@ -319,7 +320,7 @@ class _Notices extends ConsumerWidget {
             padding: .only(
               bottom: index + 1 < notices.length
                   ? 8
-                  : hasValue
+                  : hasTop
                   ? 24
                   : 0,
             ),
@@ -349,90 +350,24 @@ class _Problem extends StatelessWidget {
   );
 }
 
-/// The page of the rain of [view]: notices, the graph, then the map, with no
-/// scroll. It keeps its map while the app is open.
-class _RainPage extends ConsumerStatefulWidget {
-  const _RainPage({
-    required this.forecast,
-    required this.onReload,
-    required this.view,
-  });
-
-  /// The last forecast: a page out of the screen reads none.
-  final AsyncValue<Object> forecast;
-
-  final VoidCallback onReload;
-
-  final RainView view;
-
-  @override
-  ConsumerState<_RainPage> createState() => _RainPageState();
-}
-
-class _RainPageState extends ConsumerState<_RainPage>
-    with AutomaticKeepAliveClientMixin {
-  @override
-  bool get wantKeepAlive => true;
-
-  @override
-  Widget build(BuildContext context) {
-    super.build(context);
-    final _RainPage(:forecast, :onReload, :view) = widget;
-    final now = ref.watch(clockProvider)();
-    final place = ref.watch(placeProvider).value;
-    final name = place == null
-        ? null
-        : ref.watch(placeNameProvider(roundedPlace(place))).value;
-    final isDay = place == null || sunIsUp(place, now);
-    final graph = switch ((forecast.value, view.period)) {
-      (final RainForecast forecast, _) => _Forecast(
-        forecast: forecast,
-        now: now,
-        place: name,
-        sunIsUp: isDay,
-      ),
-      (final HourlyForecast forecast, final period?) => DayView(
-        day: forecast.day(period, now),
-        now: now,
-        period: period,
-        place: name,
-        sunIsUp: isDay,
-        updated: forecast.updated,
-      ),
-      _ => null,
-    };
-    return _WaitingPage(
-      map: place == null ? null : RainMap(place: place, view: view),
-      notices: _Notices(
-        error: forecast.error,
-        hasValue: forecast.hasValue,
-        onReload: onReload,
-        view: view,
-      ),
-      shape: GraphShape.bars,
-      shown: true,
-      top: graph,
-      waiting: _loads(forecast),
-    );
-  }
-}
-
 class _RainScreenState extends ConsumerState<RainScreen> {
   late final AppLifecycleListener _lifecycle;
 
   final _pages = PageController();
 
-  var _view = RainView.now;
+  /// The page of the view on the screen. The app starts on the rain of now.
+  var _page = 0;
 
-  /// The row of each column. The app always starts on the rain.
-  var _row = ViewRow.rain;
-
-  /// The view of a tap on the bar, while the pages slide to it.
-  RainView? _going;
+  /// The page of a tap on a button, while the others pass by.
+  int? _going;
 
   Timer? _refresh;
 
   Timer? _tick;
+
+  ViewKind get _kind => ViewKind.values[_page ~/ RainView.values.length];
+
+  RainView get _view => RainView.values[_page % RainView.values.length];
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -440,30 +375,38 @@ class _RainScreenState extends ConsumerState<RainScreen> {
       context,
       logo: (size) => AppLogo(size: size),
       onSettings: _openSettings,
-      title: Text(_row.title),
+      title: SegmentedButton<ViewKind>(
+        onSelectionChanged: (kinds) => _open(kinds.single, _view),
+        segments: [
+          for (final kind in ViewKind.values)
+            ButtonSegment(label: Text(kind.label), value: kind),
+        ],
+        selected: {_kind},
+        showSelectedIcon: false,
+        style: const ButtonStyle(visualDensity: VisualDensity.compact),
+      ),
     ),
     bottomNavigationBar: NavigationBar(
       destinations: [
         for (final view in RainView.values)
           _Destination(icon: view.icon, label: view.label),
       ],
-      onDestinationSelected: (index) => _open(RainView.values[index]),
+      onDestinationSelected: (index) => _open(_kind, RainView.values[index]),
       selectedIndex: _view.index,
     ),
     body: SafeArea(
-      // The finger slides the views, in the order of the bar.
       child: PageView.builder(
         controller: _pages,
-        itemBuilder: (context, index) => _ViewColumn(
+        itemBuilder: (context, index) => _ViewPage(
+          index: index,
+          kind: ViewKind.values[index ~/ RainView.values.length],
           onReload: _reload,
-          onRow: (row) => setState(() => _row = row),
           pages: _pages,
-          passes: _going != null && _going != RainView.values[index],
-          row: _row,
-          view: RainView.values[index],
+          passes: _going != null && _going != index,
+          view: RainView.values[index % RainView.values.length],
         ),
-        itemCount: RainView.values.length,
-        key: RainScreen.columnsKey,
+        itemCount: ViewKind.values.length * RainView.values.length,
+        key: RainScreen.viewsKey,
         onPageChanged: _onPage,
       ),
     ),
@@ -486,29 +429,30 @@ class _RainScreenState extends ConsumerState<RainScreen> {
   }
 
   void _onPage(int index) {
-    // The pages between pass by: the bar shows the end at once.
+    // The pages between pass by: the buttons show the end at once.
     if (_going != null) return;
-    setState(() => _view = RainView.values[index]);
+    setState(() => _page = index);
   }
 
-  Future<void> _open(RainView view) async {
-    if (view == _view) return;
-    setState(() => _view = _going = view);
+  Future<void> _open(ViewKind kind, RainView view) async {
+    final page = kind.index * RainView.values.length + view.index;
+    if (page == _page) return;
+    setState(() => _page = _going = page);
     final duration = motionDuration(context, Durations.medium4);
-    if (duration == Duration.zero) _pages.jumpToPage(view.index);
+    if (duration == Duration.zero) _pages.jumpToPage(page);
     if (duration > Duration.zero) {
       await _pages.animateToPage(
-        view.index,
+        page,
         curve: Easing.standard,
         duration: duration,
       );
     }
-    if (_going != view || !mounted) return;
+    if (_going != page || !mounted) return;
     setState(() => _going = null);
     // A finger can stop the slide on a page before the end.
-    final page = _pages.hasClients ? _pages.page?.round() : null;
-    if (page == null || page == _view.index) return;
-    setState(() => _view = RainView.values[page]);
+    final end = _pages.hasClients ? _pages.page?.round() : null;
+    if (end == null || end == _page) return;
+    setState(() => _page = end);
   }
 
   Future<void> _openSettings() =>
@@ -549,250 +493,130 @@ class _RainScreenState extends ConsumerState<RainScreen> {
   }
 }
 
-/// The page of the temperature of [view]: notices, the graph, then the map.
-class _TemperaturePage extends ConsumerStatefulWidget {
-  const _TemperaturePage({
+/// The page of the [kind] of [view]: notices, the graph, then the map. It keeps
+/// its map while the app is open, and a pull reads the forecast again.
+class _ViewPage extends ConsumerStatefulWidget {
+  const _ViewPage({
+    required this.index,
+    required this.kind,
     required this.onReload,
-    required this.shown,
-    required this.view,
-  });
-
-  final VoidCallback onReload;
-
-  /// The page is on the screen: only then it reads its data.
-  final bool shown;
-
-  final RainView view;
-
-  @override
-  ConsumerState<_TemperaturePage> createState() => _TemperaturePageState();
-}
-
-class _TemperaturePageState extends ConsumerState<_TemperaturePage>
-    with AutomaticKeepAliveClientMixin {
-  /// The last data: a page out of the screen reads none.
-  AsyncValue<Object> _last = const AsyncLoading();
-
-  /// Shown once: its map keeps its data while the app is open.
-  var _seen = false;
-
-  @override
-  bool get wantKeepAlive => true;
-
-  @override
-  Widget build(BuildContext context) {
-    super.build(context);
-    final view = widget.view;
-    final period = view.period;
-    _seen |= widget.shown;
-    if (widget.shown) {
-      _last = period == null
-          ? ref.watch(nextHourTemperaturesProvider)
-          : ref.watch(hourlyProvider);
-    }
-    final now = ref.watch(clockProvider)();
-    final place = ref.watch(placeProvider).value;
-    final name = place == null
-        ? null
-        : ref.watch(placeNameProvider(roundedPlace(place))).value;
-    final top = switch ((_last.value, period)) {
-      (final ({List<Temperature> steps, DateTime updated}) reading, null)
-          when reading.steps.isNotEmpty =>
-        TemperatureView(
-          end: reading.steps.last.time,
-          headline: degrees(reading.steps.first.value),
-          place: name,
-          start: reading.steps.first.time,
-          steps: reading.steps,
-          times: [for (final step in reading.steps) step.time],
-          updated: reading.updated,
-        ),
-      (final HourlyForecast forecast, final period?) => _day(
-        forecast,
-        period,
-        now: now,
-        place: name,
-      ),
-      _ => null,
-    };
-    // The data came, with no temperature in it.
-    final none = top == null && _last.hasValue && !_last.isLoading;
-    final hasKey = ref.watch(temperatureProvider) != null;
-    final (model, time) = switch (period) {
-      null => (TemperatureModel.aromePi, TemperatureModel.aromePi.stepOf(now)),
-      final period => (TemperatureModel.arome, period.middle(now)),
-    };
-    return _WaitingPage(
-      notices: _Notices(
-        error: _last.error,
-        hasValue: _last.hasValue,
-        onReload: widget.onReload,
-        temperature: true,
-        view: view,
-      ),
-      top: none
-          ? Text(noTemperature, style: TextTheme.of(context).titleMedium)
-          : top,
-      shape: GraphShape.line,
-      shown: _seen,
-      // A page out of the screen does not move its skeleton.
-      waiting: _seen && _loads(_last),
-      map: place == null || !hasKey || !_seen
-          ? null
-          : TemperatureMap(
-              icon: view.icon,
-              label: view.temperatureMapLabel,
-              model: model,
-              place: place,
-              time: time,
-              timeText: view.timeText(time),
-              zoom: view.zoom,
-            ),
-    );
-  }
-
-  Widget? _day(
-    HourlyForecast forecast,
-    RainPeriod period, {
-    required DateTime now,
-    required String? place,
-  }) {
-    final start = period.start(now);
-    final end = start.add(RainPeriod.length);
-    final steps = [
-      for (final step in forecast.temperatures)
-        if (!step.time.isBefore(start) && !step.time.isAfter(end)) step,
-    ];
-    final range = forecast.day(period, now).range;
-    if (steps.isEmpty || range == null) return null;
-    return TemperatureView(
-      end: end,
-      headline: '${degrees(range.lowest)} to ${degrees(range.highest)}',
-      place: place,
-      start: start,
-      steps: steps,
-      times: [for (var i = 0; i <= 4; i++) start.add(Duration(hours: 6 * i))],
-      updated: forecast.updated,
-    );
-  }
-}
-
-/// The two pages of [view], one above the other: the rain, then the
-/// temperature. A pull on the rain reads the forecast again.
-class _ViewColumn extends ConsumerStatefulWidget {
-  const _ViewColumn({
-    required this.onReload,
-    required this.onRow,
     required this.pages,
     required this.passes,
-    required this.row,
     required this.view,
   });
+
+  /// Its place in [pages].
+  final int index;
+
+  final ViewKind kind;
 
   /// Reads the place and the forecast again.
   final VoidCallback onReload;
 
-  /// The finger changed the row of this column.
-  final ValueChanged<ViewRow> onRow;
-
-  /// The columns: this one reads its data only while it is on the screen.
+  /// The pages: this one reads its data only while it is on the screen.
   final PageController pages;
 
-  /// A tap on the bar slides to another view: this one only passes by.
+  /// A tap on a button slides to another view: this one only passes by.
   final bool passes;
-
-  /// The row of all the columns.
-  final ViewRow row;
 
   final RainView view;
 
   @override
-  ConsumerState<_ViewColumn> createState() => _ViewColumnState();
+  ConsumerState<_ViewPage> createState() => _ViewPageState();
 }
 
-class _ViewColumnState extends ConsumerState<_ViewColumn>
+class _ViewPageState extends ConsumerState<_ViewPage>
     with AutomaticKeepAliveClientMixin {
-  late final _rows = PageController(initialPage: widget.row.index);
-
-  /// The last forecast of the rain: a column out of the screen reads none.
+  /// The last data: a page out of the screen reads none.
   AsyncValue<Object> _last = const AsyncLoading();
 
-  /// A part of the column is on the screen.
+  /// The last refresh by hand: the graph and the map show their loader again.
+  var _refresh = noRefresh;
+
+  /// Shown once: before it, the page loads no map.
+  var _seen = false;
+
+  /// A part of the page is on the screen.
   var _shown = true;
 
   @override
   bool get wantKeepAlive => true;
 
-  /// The forecast of the rain of the view.
-  FutureProvider<Object> get _forecast =>
-      widget.view.period == null ? rainProvider : hourlyProvider;
+  FutureProvider<Object> get _data => switch ((widget.kind, widget.view)) {
+    (ViewKind.rain, RainView.now) => rainProvider,
+    (ViewKind.temperature, RainView.now) => nextHourTemperaturesProvider,
+    _ => hourlyProvider,
+  };
 
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    if (_shown) _last = ref.watch(_forecast);
-    // The temperature of the next hour has its own reading.
-    final temperature =
-        _shown &&
-        widget.row == ViewRow.temperature &&
-        widget.view.period == null &&
-        ref.watch(nextHourTemperaturesProvider).isLoading;
-    final reads = _last.isLoading || temperature;
+    final active = _shown && !widget.passes;
+    _seen |= active;
+    if (active) _last = ref.watch(_data);
+    final first = _loads(_last);
+    final place = ref.watch(placeProvider).value;
+    final top = _top(place);
+    final map = place == null || !_seen ? null : _map(place);
+    // The first time, the graph and the map tell the wait.
+    final updates = _refresh.runs || _last.isLoading && !first;
+    final waits = _refresh.runs || first;
     return TickerMode(
-      enabled: _shown && !widget.passes,
+      enabled: active,
       child: LongWait(
         builder: (context, {required held}) => SpinningRefresh(
           // The icon fills the disc: its gradient reaches the edge.
           color: AppLogo.color,
           mark: const AppLogo(size: SpinningRefresh.size),
-          onRefresh: _pull,
+          onRefresh: _refreshByHand,
           refreshing: held,
-          child: PageView(
-            controller: _rows,
-            onPageChanged: (index) => widget.onRow(ViewRow.values[index]),
-            scrollDirection: .vertical,
-            children: [
-              // A page out of the screen keeps its map, and does not move.
-              TickerMode(
-                enabled: widget.row == ViewRow.rain,
-                child: _RainPage(
-                  forecast: _last,
-                  onReload: widget.onReload,
-                  view: widget.view,
+          child: LayoutBuilder(
+            builder: (context, box) => SingleChildScrollView(
+              // As high as the screen: it only takes the pull.
+              physics: const AlwaysScrollableScrollPhysics(),
+              primary: false,
+              child: SizedBox(
+                height: box.maxHeight,
+                child: LongWait(
+                  builder: (context, {required held}) {
+                    // After an error, nothing holds the page.
+                    final moves =
+                        waits || held && top != null && !_last.hasError;
+                    return _Fitted(
+                      map: map,
+                      notices: _Notices(
+                        error: _last.error,
+                        hasTop: moves || top != null,
+                        onReload: _refreshByHand,
+                        temperature: widget.kind == ViewKind.temperature,
+                        view: widget.view,
+                      ),
+                      top: moves
+                          ? ViewSkeleton(
+                              shape: switch (widget.kind) {
+                                ViewKind.rain => GraphShape.bars,
+                                ViewKind.temperature => GraphShape.line,
+                              },
+                            )
+                          : top,
+                    );
+                  },
+                  run: _seen ? _refresh.count : null,
+                  waiting: waits,
                 ),
               ),
-              TickerMode(
-                enabled: widget.row == ViewRow.temperature,
-                child: _TemperaturePage(
-                  onReload: widget.onReload,
-                  shown: _shown && widget.row == ViewRow.temperature,
-                  view: widget.view,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
-        starts: reads,
-        waiting: reads,
+        run: updates ? 0 : null,
+        waiting: updates,
       ),
     );
   }
 
   @override
-  void didUpdateWidget(_ViewColumn oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    // Another column changed the row: this one follows it.
-    final page = _rows.hasClients ? _rows.page?.round() : null;
-    if (page == null || page == widget.row.index) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _rows.hasClients) _rows.jumpToPage(widget.row.index);
-    });
-  }
-
-  @override
   void dispose() {
     widget.pages.removeListener(_follow);
-    _rows.dispose();
     super.dispose();
   }
 
@@ -805,52 +629,116 @@ class _ViewColumnState extends ConsumerState<_ViewColumn>
   void _follow() {
     final page = widget.pages.page;
     if (page == null) return;
-    final shown = (page - widget.view.index).abs() < 1;
+    final shown = (page - widget.index).abs() < 1;
     if (shown == _shown) return;
     setState(() => _shown = shown);
   }
 
-  Future<void> _pull() async {
-    widget.onReload();
-    // The screen shows the error: the indicator only waits.
-    await ref.read(_forecast.future).then<void>((_) {}, onError: (_) {});
+  /// Null without the key of the maps of the temperature.
+  Widget? _map(Place place) {
+    final view = widget.view;
+    if (widget.kind == ViewKind.rain) {
+      return RainMap(place: place, refresh: _refresh, view: view);
+    }
+    if (ref.watch(temperatureProvider) == null) return null;
+    final now = ref.watch(clockProvider)();
+    final (model, time) = switch (view.period) {
+      null => (TemperatureModel.aromePi, TemperatureModel.aromePi.stepOf(now)),
+      final period => (TemperatureModel.arome, period.middle(now)),
+    };
+    return TemperatureMap(
+      icon: view.icon,
+      label: view.temperatureMapLabel,
+      model: model,
+      place: place,
+      refresh: _refresh,
+      time: time,
+      timeText: view.timeText(time),
+      zoom: view.zoom,
+    );
   }
-}
 
-/// A [_Fitted] page whose [top] is a [ViewSkeleton] while its data load. With
-/// "Slow loading", from the first time that the page is [shown].
-class _WaitingPage extends StatelessWidget {
-  const _WaitingPage({
-    required this.map,
-    required this.notices,
-    required this.shape,
-    required this.shown,
-    required this.top,
-    required this.waiting,
-  });
+  Future<void> _refreshByHand() async {
+    final count = _refresh.count + 1;
+    setState(() => _refresh = (count: count, runs: true));
+    widget.onReload();
+    // If not, a map of the same hour keeps its grid.
+    ref.invalidate(temperatureGridProvider);
+    // The screen shows the error: the loaders only wait.
+    await ref.read(_data.future).then<void>((_) {}, onError: (_) {});
+    if (!mounted || _refresh.count != count) return;
+    setState(() => _refresh = (count: count, runs: false));
+  }
 
-  final Widget? map;
+  Widget? _temperature({required DateTime now, required String? place}) {
+    switch ((_last.value, widget.view.period)) {
+      case (final ({List<Temperature> steps, DateTime updated}) reading, null)
+          when reading.steps.isNotEmpty:
+        return TemperatureView(
+          end: reading.steps.last.time,
+          headline: degrees(reading.steps.first.value),
+          place: place,
+          start: reading.steps.first.time,
+          steps: reading.steps,
+          times: [for (final step in reading.steps) step.time],
+          updated: reading.updated,
+        );
+      case (final HourlyForecast forecast, final period?):
+        final start = period.start(now);
+        final end = start.add(RainPeriod.length);
+        final steps = [
+          for (final step in forecast.temperatures)
+            if (!step.time.isBefore(start) && !step.time.isAfter(end)) step,
+        ];
+        final range = forecast.day(period, now).range;
+        if (steps.isEmpty || range == null) return null;
+        return TemperatureView(
+          end: end,
+          headline: '${degrees(range.lowest)} to ${degrees(range.highest)}',
+          place: place,
+          start: start,
+          steps: steps,
+          times: [
+            for (var i = 0; i <= 4; i++) start.add(Duration(hours: 6 * i)),
+          ],
+          updated: forecast.updated,
+        );
+      default:
+        return null;
+    }
+  }
 
-  final Widget notices;
-
-  final GraphShape shape;
-
-  final bool shown;
-
-  /// Null with no data: they load, or failed.
-  final Widget? top;
-
-  final bool waiting;
-
-  @override
-  Widget build(BuildContext context) => LongWait(
-    builder: (context, {required held}) => _Fitted(
-      map: map,
-      notices: notices,
-      // After an error, nothing holds the page.
-      top: held && (waiting || top != null) ? ViewSkeleton(shape: shape) : top,
-    ),
-    starts: shown,
-    waiting: waiting,
-  );
+  /// The place, the headline and the graph. Null with no data.
+  Widget? _top(Place? place) {
+    final now = ref.watch(clockProvider)();
+    final name = place == null
+        ? null
+        : ref.watch(placeNameProvider(roundedPlace(place))).value;
+    if (widget.kind == ViewKind.temperature) {
+      final view = _temperature(now: now, place: name);
+      // The data came, with no temperature in it.
+      final none = view == null && _last.hasValue && !_last.isLoading;
+      return none
+          ? Text(noTemperature, style: TextTheme.of(context).titleMedium)
+          : view;
+    }
+    final isDay = place == null || sunIsUp(place, now);
+    return switch ((_last.value, widget.view.period)) {
+      (final RainForecast forecast, _) => _Forecast(
+        forecast: forecast,
+        now: now,
+        place: name,
+        sunIsUp: isDay,
+      ),
+      (final HourlyForecast forecast, final period?) => DayView(
+        day: forecast.day(period, now),
+        now: now,
+        period: period,
+        place: name,
+        sunIsUp: isDay,
+        updated: forecast.updated,
+      ),
+      _ => null,
+    };
+  }
 }

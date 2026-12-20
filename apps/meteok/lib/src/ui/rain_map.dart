@@ -81,9 +81,16 @@ class RainFrames extends StatefulWidget {
 /// The map of the rain of [view] around [place], in its middle. The finger
 /// does not move it: the place is where the phone is.
 class RainMap extends ConsumerStatefulWidget {
-  const RainMap({super.key, required this.place, required this.view});
+  const RainMap({
+    super.key,
+    required this.place,
+    required this.view,
+    this.refresh = noRefresh,
+  });
 
   final Place place;
+
+  final HandRefresh refresh;
 
   final RainView view;
 
@@ -314,6 +321,7 @@ class _RainMapState extends ConsumerState<RainMap> {
       ready: frames.isEmpty
           ? !loading
           : failed || frames.any((frame) => frame.ready),
+      refresh: widget.refresh,
       // Without a word, a map with no rain looks like dry weather. The card
       // of the key is at the top of the screen.
       under: failed || !isNow && (arome == null || refused)

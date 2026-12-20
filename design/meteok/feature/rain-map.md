@@ -33,7 +33,7 @@ for the one of the next 48 hours,
 - The base is Plan IGN in vector tiles, in gray, the same in light mode and
   in dark mode ([decision 0011](../decision/0011-plan-ign-vector-in-gray.md)).
 - The map takes the height under the graph: no view scrolls
-  ([temperature](temperature.md#grid-of-views)). In landscape, it is at the
+  ([temperature](temperature.md#row-of-views)). In landscape, it is at the
   right of the graph.
 - No attribution on the map: the settings show the sources. Before a change
   of the base, check its licence, and put its source in the settings.

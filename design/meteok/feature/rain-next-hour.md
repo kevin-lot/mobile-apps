@@ -41,20 +41,30 @@ is. The bar at the bottom shows the other views
 - When a new reading fails, the problem shows above the old forecast: the
   user knows that the forecast is not new.
 
+### Loaders
+The same rule for the six views:
+
+| Wait | Gray graph | Wave on the map | Logo at the top |
+|---|---|---|---|
+| The first time that a view shows | Yes | Yes | No |
+| A refresh by hand: a pull, Try again | Yes | Yes | Yes |
+| A refresh by the app: each 5 minutes, the return from the background | No | No | Yes |
+
+- The gray graph moves at the place of the real one: bars for the rain, a
+  line for the temperature.
+- A light wave goes over the gray map, at the speed of the graph, until the
+  base and its data are there: they show together.
+- The logo comes down from the top in a disc, as in Podkast. It always means
+  an update. While the finger pulls, it does not turn: it turns only while a
+  reading runs. The logo of the app bar never turns.
+- A refresh by the app keeps the old forecast on the screen.
+- When a refresh by hand fails, the old forecast comes back, under the
+  problem.
+- Without animations (setting of Android), nothing moves.
+
 ### Screen
-- The app bar shows the logo of the app at the top left, then "Rain".
-- One loader shows each wait, the same as in Podkast: the logo comes down
-  from the top in a disc, and turns until the reading ends.
-  - A map shows the same logo in its middle until its base and its rain are
-    there: they show together.
-  - While the first reading runs, gray bars move at the place of the graph.
-    Without animations, they do not move.
-  - It shows for the first reading, a pull of the screen, Try again, the
-    reading of each 5 minutes and the return from the background.
-  - While the finger pulls, the logo comes down but does not turn: it turns
-    only while a reading runs.
-  - The logo of the app bar never turns.
-  - Without animations (setting of Android), the logo does not turn.
+- The app bar shows the logo of the app at the top left, then the buttons
+  "Rain" and "Temperature" ([row of views](temperature.md#row-of-views)).
 - Under the app bar: the name of the place and the time of the data of
   Rainbow.
 - The headline tells the next change, from the steps still to come:

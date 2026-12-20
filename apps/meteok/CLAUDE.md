@@ -15,7 +15,7 @@ README of this folder (install on the phone). Don't copy them here.
   (`design/meteok/feature/rain-next-hour.md`), the map of the rain around
   it (`design/meteok/feature/rain-map.md`), the rain of the next
   48 hours (`design/meteok/feature/rain-next-48-hours.md`), and the
-  temperature under each view of the rain
+  temperature of the same three periods
   (`design/meteok/feature/temperature.md`). Ask before
   you plan another one (`design/meteok/roadmap.md`).
 - The user enters the keys of Rainbow and of the API portal of Météo-France

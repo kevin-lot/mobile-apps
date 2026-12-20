@@ -78,13 +78,18 @@ class TemperatureLayer extends ConsumerStatefulWidget {
   const TemperatureLayer({
     super.key,
     required this.model,
+    required this.onReads,
     required this.onShown,
     required this.time,
   });
 
   final TemperatureModel model;
 
-  /// The first grid is drawn, or it failed: the map waits no more. Never
+  /// A grid loads: the same one again, or the one of a new place or time.
+  /// Never called in a build.
+  final VoidCallback onReads;
+
+  /// The grid is drawn, or it failed: the map waits no more. Never
   /// called in a build.
   final void Function({required bool failed}) onShown;
 
@@ -105,6 +110,7 @@ class TemperatureMap extends StatefulWidget {
     required this.time,
     required this.timeText,
     required this.zoom,
+    this.refresh = noRefresh,
   });
 
   /// Beside the time on the map.
@@ -116,6 +122,8 @@ class TemperatureMap extends StatefulWidget {
   final TemperatureModel model;
 
   final Place place;
+
+  final HandRefresh refresh;
 
   final DateTime time;
 
@@ -176,6 +184,9 @@ class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
   /// The grid on the map: an old one stays until the new one is drawn.
   TemperatureGrid? _grid;
 
+  /// The grid that the map asks for.
+  Object? _request;
+
   _Shown? _shown;
 
   @override
@@ -197,6 +208,10 @@ class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
       ),
     ));
     final grid = ref.watch(request);
+    final isOther = _request != null && _request != request;
+    _request = request;
+    // The listener below tells only a new reading of the same grid.
+    if (isOther && grid.isLoading) _tellReads();
     // Each reading of the forecast reads the key again: a failed grid then
     // tries again.
     ref.listen(portalKeyRefusedProvider, (old, next) {
@@ -204,6 +219,11 @@ class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
       if (!isFirst && !next.isLoading && ref.read(request).hasError) {
         ref.invalidate(request);
       }
+    });
+    // After the first answer: the map waits for the next one too.
+    ref.listen(request, (old, next) {
+      if (next.isLoading) return widget.onReads();
+      if (next.hasError) widget.onShown(failed: true);
     });
     if (grid.error case final error?) {
       debugPrint('No temperature map: $error');
@@ -264,6 +284,10 @@ class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
       if (mounted) widget.onShown(failed: failed);
     });
   }
+
+  void _tellReads() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) widget.onReads();
+  });
 }
 
 class _TemperatureMapState extends State<TemperatureMap> {
@@ -278,6 +302,7 @@ class _TemperatureMapState extends State<TemperatureMap> {
     layers: [
       TemperatureLayer(
         model: widget.model,
+        onReads: () => setState(() => _ready = false),
         onShown: ({required failed}) {
           if (!mounted || _ready && _failed == failed) return;
           setState(() {
@@ -297,6 +322,7 @@ class _TemperatureMapState extends State<TemperatureMap> {
     ],
     place: widget.place,
     ready: _ready,
+    refresh: widget.refresh,
     under: const TemperatureScale(),
     zoom: widget.zoom,
   );

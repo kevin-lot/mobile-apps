@@ -10,20 +10,20 @@ import '../providers.dart';
 import '../slow_loading.dart';
 
 /// Tells [builder] if its animation shows: while [waiting], and with "Slow
-/// loading" at least [SlowLoading.shortest] from [starts].
+/// loading" at least [SlowLoading.shortest] for each [run].
 class LongWait extends ConsumerStatefulWidget {
   const LongWait({
     super.key,
     required this.builder,
-    required this.starts,
+    required this.run,
     required this.waiting,
   });
 
   final Widget Function(BuildContext context, {required bool held}) builder;
 
-  /// The shortest time counts from here, once the [TickerMode] is on: a page
-  /// that is out of the screen, or passes by, does not use it.
-  final bool starts;
+  /// Another value starts the shortest time, once the [TickerMode] is on: a
+  /// page out of the screen does not use it. Null starts nothing.
+  final int? run;
 
   /// The data are not there.
   final bool waiting;
@@ -57,7 +57,7 @@ class _LongWaitState extends ConsumerState<LongWait> {
   @override
   void didUpdateWidget(LongWait oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _pending |= widget.starts && !oldWidget.starts;
+    _pending |= widget.run != null && widget.run != oldWidget.run;
     _follow();
   }
 
@@ -70,7 +70,7 @@ class _LongWaitState extends ConsumerState<LongWait> {
   @override
   void initState() {
     super.initState();
-    _pending = widget.starts;
+    _pending = widget.run != null;
   }
 
   void _follow() {

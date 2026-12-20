@@ -21,8 +21,8 @@ test/                  Same layout as lib/src
 Each map of the app is a `PlaceMap` (`src/ui/place_map.dart`): the base
 map, the place in the middle, the zoom, and the move to a new place. The rain
 and the temperature give only their layers, and tell when they are `ready`.
-Until then, and until the style of the base loads, `MarkLoader` (the logo
-that turns, `shared_ui`) covers the map: the base and the layers show
+Until then, and until the style of the base loads, `MapSkeleton` (a light
+wave, `src/ui/view_skeleton.dart`) covers the map: the base and the layers show
 together. Under each map, a `ColorScale` (`src/ui/color_scale.dart`) gives
 the values of its colors; `colorAt` gives the same colors to the graphs.
 
@@ -32,6 +32,12 @@ While the first data load, `ViewSkeleton` (`src/ui/view_skeleton.dart`) has
 the same parts, with a gray graph that moves. The page, `_Fitted`
 (`src/ui/rain_screen.dart`), shows the map from the first top only. So the
 maps are at the same place in each view, before and after the data.
+
+The six views are the pages of one row, each a `_ViewPage`
+(`src/ui/rain_screen.dart`). A page reads its data only while it is on the
+screen, and keeps its map. It shows its loaders by one rule
+([loaders](feature/rain-next-hour.md#loaders)); `HandRefresh`
+(`src/ui/place_map.dart`) tells the map that the user asked for a refresh.
 
 Each loading animation shows through a `LongWait`
 (`src/ui/long_wait.dart`): with the setting "Slow loading", it stays at least
