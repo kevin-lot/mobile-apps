@@ -36,7 +36,7 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 | `SettingsPage` | `settings.dart` | The settings, then the name and the version |
 | `homeBar` | `home_bar.dart` | The top bar of the first screen |
 | `SpinningRefresh` | `spinning_refresh.dart` | Pull to refresh |
-| `SpinningMark`, `MarkLoader` | `spinning_refresh.dart` | The logo that turns: the one loader, also for a wait with no pull |
+| `SpinningMark` | `spinning_refresh.dart` | The logo that turns in its disc |
 | `SetupCard` | `setup_card.dart` | A card that asks for a setup step |
 
 ### Podkast (`apps/podkast/lib/src/ui`)

@@ -78,13 +78,17 @@ class TemperatureLayer extends ConsumerStatefulWidget {
   const TemperatureLayer({
     super.key,
     required this.model,
+    required this.onReads,
     required this.onShown,
     required this.time,
   });
 
   final TemperatureModel model;
 
-  /// The first grid is drawn, or it failed: the map waits no more. Never
+  /// The same grid is read again. Never called in a build.
+  final VoidCallback onReads;
+
+  /// The grid is drawn, or it failed: the map waits no more. Never
   /// called in a build.
   final void Function({required bool failed}) onShown;
 
@@ -105,6 +109,7 @@ class TemperatureMap extends StatefulWidget {
     required this.time,
     required this.timeText,
     required this.zoom,
+    this.refresh = noRefresh,
   });
 
   /// Beside the time on the map.
@@ -116,6 +121,8 @@ class TemperatureMap extends StatefulWidget {
   final TemperatureModel model;
 
   final Place place;
+
+  final HandRefresh refresh;
 
   final DateTime time;
 
@@ -205,6 +212,11 @@ class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
         ref.invalidate(request);
       }
     });
+    // After the first answer: the map waits for the next one too.
+    ref.listen(request, (old, next) {
+      if (next.isLoading) return widget.onReads();
+      if (next.hasError) widget.onShown(failed: true);
+    });
     if (grid.error case final error?) {
       debugPrint('No temperature map: $error');
       _tell(failed: true);
@@ -278,6 +290,7 @@ class _TemperatureMapState extends State<TemperatureMap> {
     layers: [
       TemperatureLayer(
         model: widget.model,
+        onReads: () => setState(() => _ready = false),
         onShown: ({required failed}) {
           if (!mounted || _ready && _failed == failed) return;
           setState(() {
@@ -297,6 +310,7 @@ class _TemperatureMapState extends State<TemperatureMap> {
     ],
     place: widget.place,
     ready: _ready,
+    refresh: widget.refresh,
     under: const TemperatureScale(),
     zoom: widget.zoom,
   );

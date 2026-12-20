@@ -8,20 +8,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'motion.dart';
 
-/// A [SpinningMark] that turns while it is on the screen: a wait with no pull,
-/// as a map that loads.
-class MarkLoader extends StatefulWidget {
-  const MarkLoader({super.key, required this.mark, this.color});
-
-  /// The circle under [mark]. The theme's surface when null.
-  final Color? color;
-
-  final Widget mark;
-
-  @override
-  State<MarkLoader> createState() => _MarkLoaderState();
-}
-
 /// [mark] in a circle of [size] that turns with [turns]. Without animations,
 /// it does not turn.
 class SpinningMark extends StatelessWidget {
@@ -103,34 +89,6 @@ class SpinningRefresh extends StatefulWidget {
 
   @override
   State<SpinningRefresh> createState() => _SpinningRefreshState();
-}
-
-class _MarkLoaderState extends State<MarkLoader>
-    with SingleTickerProviderStateMixin {
-  late final _turns = AnimationController(
-    duration: const Duration(seconds: 1),
-    vsync: this,
-  );
-
-  @override
-  Widget build(BuildContext context) =>
-      SpinningMark(color: widget.color, mark: widget.mark, turns: _turns);
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (animationsOff(context)) {
-      _turns.stop();
-      return;
-    }
-    if (!_turns.isAnimating) _turns.repeat();
-  }
-
-  @override
-  void dispose() {
-    _turns.dispose();
-    super.dispose();
-  }
 }
 
 class _SpinningRefreshState extends State<SpinningRefresh>

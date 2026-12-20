@@ -1,5 +1,5 @@
-/// The top of a view while its data loads: a graph that moves, at the place of
-/// the real one.
+/// A view while its data loads: a graph and a map that move, at the place of
+/// the real ones.
 library;
 
 import 'dart:math' as math;
@@ -12,6 +12,24 @@ import 'rain_parts.dart';
 
 /// The shape of a graph: bars for the rain, a line for the temperature.
 enum GraphShape { bars, line }
+
+/// A map with no data: a light wave goes over it, at the speed of the graph.
+/// Without animations, it does not move.
+class MapSkeleton extends StatelessWidget {
+  const MapSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = ColorScheme.of(context);
+    return _Moving(
+      painter: (time) => _MapPainter(
+        color: colors.surfaceContainer,
+        time: time,
+        wave: colors.surfaceContainerHighest,
+      ),
+    );
+  }
+}
 
 /// A [ViewTop] with no data: the place of each part, and a gray graph of
 /// [shape] that moves. Without animations, it does not move.
@@ -27,7 +45,17 @@ class ViewSkeleton extends StatelessWidget {
     child: ExcludeSemantics(
       child: ViewTop(
         graph: RainGraph(
-          bars: [Expanded(child: _MovingGraph(shape: shape))],
+          bars: [
+            Expanded(
+              child: _Moving(
+                painter: (time) => _GraphPainter(
+                  color: ColorScheme.of(context).surfaceContainerHighest,
+                  shape: shape,
+                  time: time,
+                ),
+              ),
+            ),
+          ],
           times: const [],
           words: null,
         ),
@@ -101,31 +129,53 @@ class _GraphPainter extends CustomPainter {
       old.color != color || old.shape != shape || old.time != time;
 }
 
-class _MovingGraph extends StatefulWidget {
-  const _MovingGraph({required this.shape});
+class _MapPainter extends CustomPainter {
+  _MapPainter({required this.color, required this.time, required this.wave})
+    : super(repaint: time);
 
-  final GraphShape shape;
+  final Color color;
+
+  /// From 0 to 1, again and again.
+  final Animation<double> time;
+
+  /// The color of the top of the wave.
+  final Color wave;
 
   @override
-  State<_MovingGraph> createState() => _MovingGraphState();
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final gradient = LinearGradient(
+      colors: [color, wave, color],
+      tileMode: TileMode.repeated,
+    );
+    final from = rect.shift(Offset(size.width * time.value, 0));
+    canvas.drawRect(rect, Paint()..shader = gradient.createShader(from));
+  }
+
+  @override
+  bool shouldRepaint(_MapPainter old) =>
+      old.color != color || old.time != time || old.wave != wave;
 }
 
-class _MovingGraphState extends State<_MovingGraph>
-    with SingleTickerProviderStateMixin {
+/// A [painter] that gets a time from 0 to 1, again and again.
+class _Moving extends StatefulWidget {
+  const _Moving({required this.painter});
+
+  final CustomPainter Function(Animation<double> time) painter;
+
+  @override
+  State<_Moving> createState() => _MovingState();
+}
+
+class _MovingState extends State<_Moving> with SingleTickerProviderStateMixin {
   late final _time = AnimationController(
     duration: const Duration(milliseconds: 1600),
     vsync: this,
   );
 
   @override
-  Widget build(BuildContext context) => CustomPaint(
-    painter: _GraphPainter(
-      color: ColorScheme.of(context).surfaceContainerHighest,
-      shape: widget.shape,
-      time: _time,
-    ),
-    size: Size.infinite,
-  );
+  Widget build(BuildContext context) =>
+      CustomPaint(painter: widget.painter(_time), size: Size.infinite);
 
   @override
   void didChangeDependencies() {

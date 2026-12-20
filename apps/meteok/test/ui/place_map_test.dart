@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meteok/src/place.dart';
 import 'package:meteok/src/ui/base_map.dart';
 import 'package:meteok/src/ui/place_map.dart';
-import 'package:shared_ui/spinning_refresh.dart';
+import 'package:meteok/src/ui/view_skeleton.dart';
 
 void main() {
   Widget map(
@@ -75,26 +75,26 @@ void main() {
   ) async {
     await tester.pumpWidget(map(paris, ready: false));
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.byType(MarkLoader), findsOneWidget);
+    expect(find.byType(MapSkeleton), findsOneWidget);
     // The layers load under it.
     expect(find.byType(BaseMapLayer), findsOneWidget);
     await tester.pumpWidget(map(paris));
     await tester.pumpAndSettle();
-    expect(find.byType(MarkLoader), findsNothing);
+    expect(find.byType(MapSkeleton), findsNothing);
     // Then it stays away: new data replaces the old one on the map.
     await tester.pumpWidget(map(paris, ready: false));
     await tester.pumpAndSettle();
-    expect(find.byType(MarkLoader), findsNothing);
+    expect(find.byType(MapSkeleton), findsNothing);
   });
 
   testWidgets('the loader waits for the style of the base too', (tester) async {
     final style = Completer<vt.Style?>();
     await tester.pumpWidget(map(paris, base: () => style.future));
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.byType(MarkLoader), findsOneWidget);
+    expect(find.byType(MapSkeleton), findsOneWidget);
     style.complete();
     await tester.pumpAndSettle();
-    expect(find.byType(MarkLoader), findsNothing);
+    expect(find.byType(MapSkeleton), findsNothing);
   });
 
   testWidgets('a base that failed does not hold the layers', (tester) async {
@@ -102,6 +102,6 @@ void main() {
       map(paris, base: () => Future.error(Exception('No style'))),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(MarkLoader), findsNothing);
+    expect(find.byType(MapSkeleton), findsNothing);
   });
 }

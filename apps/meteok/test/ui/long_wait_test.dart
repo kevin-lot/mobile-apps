@@ -10,7 +10,7 @@ void main() {
     required bool slow,
     required bool waiting,
     bool onScreen = true,
-    bool starts = true,
+    int? run = 0,
   }) => ProviderScope(
     overrides: [slowLoadingProvider.overrideWith(() => SlowLoading(slow))],
     child: MaterialApp(
@@ -18,7 +18,7 @@ void main() {
         enabled: onScreen,
         child: LongWait(
           builder: (context, {required held}) => Text(held ? 'wait' : 'data'),
-          starts: starts,
+          run: run,
           waiting: waiting,
         ),
       ),
@@ -63,7 +63,7 @@ void main() {
   });
 
   testWidgets('on: each start counts again', (tester) async {
-    await tester.pumpWidget(wait(slow: true, starts: false, waiting: false));
+    await tester.pumpWidget(wait(run: null, slow: true, waiting: false));
     expect(find.text('data'), findsOneWidget);
     await tester.pumpWidget(wait(slow: true, waiting: false));
     await tester.pump(almost);

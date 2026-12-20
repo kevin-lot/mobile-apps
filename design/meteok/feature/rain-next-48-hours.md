@@ -25,14 +25,13 @@ starts 24 hours later: a view does not repeat the hours of another one.
 ### Change of view
 - A tap on a button, or a slide of the finger. The views are pages in the
   order of the bar: a slide to the left shows the next one, a slide to the
-  right the one before. Nothing comes after +48 h or before Now.
+  right the one before. Nothing comes before Now.
 - The page follows the finger. After a tap, the pages slide to the view,
   and the bar shows the end view at once. Without animations (setting of
   Android), the view changes at once.
-- Each column keeps its loader and its pull: a pull on the rain reads the
-  forecast again.
-- Under each view of the rain, a slide up shows its temperature
-  ([temperature](temperature.md)).
+- A pull on each view reads the forecast again.
+- After +48 h come the three views of the temperature
+  ([row of views](temperature.md#row-of-views)).
 
 ### Forecast
 - The source is the hourly forecast of Rainbow

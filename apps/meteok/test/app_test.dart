@@ -31,6 +31,7 @@ import 'package:material_ui/material_ui.dart'
         Offset,
         PageView,
         Scaffold,
+        SegmentedButton,
         Size,
         SizedBox,
         SwitchListTile,
@@ -145,7 +146,7 @@ void main() {
   });
 
   /// The pages of the views, from left to right.
-  final columns = find.byKey(RainScreen.columnsKey);
+  final views = find.byKey(RainScreen.viewsKey);
 
   /// Reads the forecast, then the images of the map. No time passes: the map
   /// shows its first step.
@@ -178,18 +179,11 @@ void main() {
   /// The logo in its disc, at the top of the screen: a reading runs.
   final loader = find.descendant(
     of: find.byType(SpinningRefresh),
-    matching: find.byElementPredicate((element) {
-      var inMap = false;
-      element.visitAncestorElements((above) {
-        inMap = above.widget is MarkLoader;
-        return !inMap;
-      });
-      return element.widget is AppLogo && !inMap;
-    }, description: 'the logo of a reading'),
+    matching: find.byType(AppLogo),
   );
 
-  /// The logo on a map: its base or its layers load.
-  final mapLoader = find.byType(MarkLoader);
+  /// The gray wave on a map: its base or its layers load.
+  final mapLoader = find.byType(MapSkeleton);
 
   /// With [keys] or [rainbowKeys], a key comes from its store, as in the app.
   /// With [animations], the icon never settles: use [pumpMoving].
@@ -383,30 +377,38 @@ void main() {
   });
 
   testWidgets(
-    'a slide of the finger changes the view, in the order of the bar',
+    'a slide of the finger changes the view: the rain, then the temperature',
     (tester) async {
       await tester.pumpWidget(app(hours: dryDays));
       await tester.pumpAndSettle();
-      RainView shown() => tester.widget<RainMap>(find.byType(RainMap)).view;
+      ViewKind kind() => tester
+          .widget<SegmentedButton<ViewKind>>(
+            find.byType(SegmentedButton<ViewKind>),
+          )
+          .selected
+          .single;
       int selected() => tester
           .widget<NavigationBar>(find.byType(NavigationBar))
           .selectedIndex;
       Future<void> slide(double dx) async {
-        await tester.fling(columns, Offset(dx, 0), 1000);
+        await tester.fling(views, Offset(dx, 0), 1000);
         await tester.pumpAndSettle();
       }
 
-      for (final (dx, view) in [
-        (-300.0, RainView.plus24),
-        (-300.0, RainView.plus48),
+      for (final (dx, kindNow, view) in [
+        // The first view: nothing before it.
+        (300.0, ViewKind.rain, RainView.now),
+        (-300.0, ViewKind.rain, RainView.plus24),
+        (-300.0, ViewKind.rain, RainView.plus48),
+        (-300.0, ViewKind.temperature, RainView.now),
+        (-300.0, ViewKind.temperature, RainView.plus24),
+        (-300.0, ViewKind.temperature, RainView.plus48),
         // The last view: nothing after it.
-        (-300.0, RainView.plus48),
-        (300.0, RainView.plus24),
-        (300.0, RainView.now),
-        (300.0, RainView.now),
+        (-300.0, ViewKind.temperature, RainView.plus48),
+        (300.0, ViewKind.temperature, RainView.plus24),
       ]) {
         await slide(dx);
-        expect(shown(), view);
+        expect(kind(), kindNow);
         expect(selected(), view.index);
       }
     },
@@ -417,7 +419,7 @@ void main() {
   ) async {
     await tester.pumpWidget(app(animations: true, hours: dryDays));
     await pumpMoving(tester);
-    final pages = tester.widget<PageView>(columns).controller!;
+    final pages = tester.widget<PageView>(views).controller!;
     await tester.tap(find.text('+48 h'));
     // The page of +24 h passes by, while the bar stays on +48 h.
     final passed = <int>{};
@@ -439,13 +441,13 @@ void main() {
   ) async {
     await tester.pumpWidget(app(animations: true, hours: dryDays));
     await pumpMoving(tester);
-    final pages = tester.widget<PageView>(columns).controller!;
+    final pages = tester.widget<PageView>(views).controller!;
     await tester.tap(find.text('+48 h'));
     while (pages.page! < 0.8) {
       await tester.pump(const Duration(milliseconds: 16));
     }
     // The finger holds the pages near +24 h, then goes.
-    final finger = await tester.startGesture(tester.getCenter(columns));
+    final finger = await tester.startGesture(tester.getCenter(views));
     await tester.pump();
     await finger.up();
     await pumpMoving(tester);
@@ -492,29 +494,28 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('+48 h'));
     await tester.pump();
-    final pages = tester.widget<PageView>(columns).controller!;
+    final pages = tester.widget<PageView>(views).controller!;
     expect(pages.page, RainView.plus48.index);
   });
 
-  testWidgets('a slide up shows the temperature, and the columns keep it', (
+  testWidgets('the buttons at the top change the rain and the temperature', (
     tester,
   ) async {
     await tester.pumpWidget(app(hours: dryDays));
     await tester.pumpAndSettle();
-    expect(find.text('Rain'), findsOneWidget);
-    await tester.fling(columns, const Offset(0, -400), 1000);
-    await tester.pumpAndSettle();
-    expect(find.text('Temperature'), findsOneWidget);
-    await tester.fling(columns, const Offset(-300, 0), 1000);
-    await tester.pumpAndSettle();
-    expect(find.text('Temperature'), findsOneWidget);
-    expect(find.textContaining('to '), findsWidgets);
-    await tester.tap(find.text('+48 h'));
-    await tester.pumpAndSettle();
-    expect(find.text('Temperature'), findsOneWidget);
-    await tester.fling(columns, const Offset(0, 400), 1000);
-    await tester.pumpAndSettle();
-    expect(find.text('Rain'), findsOneWidget);
+    final pages = tester.widget<PageView>(views).controller!;
+    for (final (button, page) in [
+      ('+24 h', 1),
+      // The period stays.
+      ('Temperature', 4),
+      ('+48 h', 5),
+      ('Rain', 2),
+      ('Now', 0),
+    ]) {
+      await tester.tap(find.text(button));
+      await tester.pumpAndSettle();
+      expect(pages.page, page, reason: button);
+    }
   });
 
   group('temperature', () {
@@ -528,7 +529,7 @@ void main() {
         : blankRain(request);
 
     Future<void> showTemperature(WidgetTester tester) async {
-      await tester.fling(columns, const Offset(0, -400), 1000);
+      await tester.tap(find.text('Temperature'));
       await tester.pumpAndSettle();
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pumpAndSettle();
@@ -605,7 +606,7 @@ void main() {
       });
     });
 
-    testWidgets('the loader turns while the temperature of now loads', (
+    testWidgets('the first temperature of now: no logo at the top', (
       tester,
     ) async {
       final answer = Completer<void>();
@@ -620,15 +621,78 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.fling(columns, const Offset(0, -400), 1000);
+      await tester.tap(find.text('Temperature'));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
-      expect(loader, findsOneWidget);
+      expect(find.byType(ViewSkeleton), findsOneWidget);
+      expect(loader, findsNothing);
       answer.complete();
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pumpAndSettle();
-      expect(loader, findsNothing);
+      expect(find.byType(ViewSkeleton), findsNothing);
     });
+
+    for (final (button, period) in [
+      ('Now', RainView.now),
+      ('+24 h', RainView.plus24),
+      ('+48 h', RainView.plus48),
+    ]) {
+      testWidgets('$button: a pull reads the graph and the map again', (
+        tester,
+      ) async {
+        var answer = Completer<void>()..complete();
+        final asked = <Uri>[];
+        await tester.pumpWidget(
+          app(
+            hours: () => http.Response(
+              jsonEncode(
+                hoursJson(
+                  List.filled(49, 0),
+                  start: RainPeriod.plus24.start(now),
+                  temperatures: List.filled(49, 8),
+                ),
+              ),
+              200,
+            ),
+            map: (request) async {
+              asked.add(request.url);
+              await answer.future;
+              return temperatures(request);
+            },
+            portalKey: 'a-key',
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(button));
+        await tester.pumpAndSettle();
+        await showTemperature(tester);
+        await pumpMap(tester);
+        expect(find.byType(TemperatureView), findsOneWidget);
+        expect(mapLoader, findsNothing);
+        answer = Completer<void>();
+        asked.clear();
+        await tester.fling(
+          find.byType(TemperatureView),
+          const Offset(0, 400),
+          1000,
+        );
+        for (var i = 0; i < 5; i++) {
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+        final pages = tester.widget<PageView>(views).controller!;
+        expect(pages.page, 3 + period.index);
+        // The map waits for its own grid.
+        expect(mapLoader, findsOneWidget);
+        expect(asked.where((ask) => ask.path.contains('/wcs/')), isNotEmpty);
+        answer.complete();
+        await pumpMap(tester);
+        await tester.pumpAndSettle();
+        await pumpMap(tester);
+        expect(find.byType(TemperatureView), findsOneWidget);
+        expect(mapLoader, findsNothing);
+        expect(loader, findsNothing);
+      });
+    }
 
     testWidgets('a moving line holds the place of the graph, the map waits', (
       tester,
@@ -645,7 +709,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.fling(columns, const Offset(0, -400), 1000);
+      await tester.tap(find.text('Temperature'));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       final skeleton = find.byWidgetPredicate(
@@ -692,7 +756,7 @@ void main() {
         final rain = tester.getRect(find.byType(RainMap));
         await showTemperature(tester);
         expect(tester.getRect(find.byType(TemperatureMap)), rain, reason: view);
-        await tester.fling(columns, const Offset(0, 400), 1000);
+        await tester.tap(find.text('Rain'));
         await tester.pumpAndSettle();
       }
     });
@@ -963,6 +1027,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(loader, findsOneWidget);
     expect(find.text('Rain in 8 min'), findsOneWidget);
+    expect(find.byType(ViewSkeleton), findsNothing);
     second.complete((latitude: 48.86, longitude: 2.35));
     await pumpMoving(tester);
     expect(loader, findsNothing);
@@ -994,15 +1059,14 @@ void main() {
     expect(loader, findsNothing);
   });
 
-  testWidgets('the first wait: the logo comes down in a disc', (tester) async {
+  testWidgets('the first wait: the graph and the map move, with no logo', (
+    tester,
+  ) async {
     final place = Completer<Place>();
     await tester.pumpWidget(app(animations: true, place: () => place.future));
-    await tester.pump(const Duration(milliseconds: 100));
-    final top = tester.getTopLeft(loader).dy;
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(tester.getTopLeft(loader).dy, greaterThan(top));
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(tester.getSize(loader), const Size.square(SpinningRefresh.size));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(ViewSkeleton), findsOneWidget);
+    expect(loader, findsNothing);
     final logo = find.descendant(
       of: find.byType(AppBar),
       matching: find.byType(AppLogo),
@@ -1043,6 +1107,9 @@ void main() {
     );
     expect(disc.color, AppLogo.color);
     expect(calls, 2);
+    // The user asked: the graph and the map show their loader again.
+    expect(find.byType(ViewSkeleton), findsOneWidget);
+    expect(mapLoader, findsOneWidget);
     second.complete((latitude: 48.86, longitude: 2.35));
     await pumpMoving(tester);
     expect(find.text('Rain in 8 min'), findsOneWidget);
@@ -1284,9 +1351,7 @@ void main() {
     expect(find.text('21 mm/h'), findsOneWidget);
   });
 
-  testWidgets('slow loading: the three animations stay 4 seconds', (
-    tester,
-  ) async {
+  testWidgets('slow loading: each animation stays 4 seconds', (tester) async {
     await tester.pumpWidget(
       app(
         // As a true reading: it takes more than one frame.
@@ -1302,7 +1367,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 3400));
     expect(find.byType(ViewSkeleton), findsOneWidget);
     expect(mapLoader, findsOneWidget);
-    expect(loader, findsOneWidget);
+    expect(loader, findsNothing);
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pumpAndSettle();
     expect(find.text('Rain in 8 min'), findsOneWidget);
@@ -1323,7 +1388,9 @@ void main() {
     expect(loader, findsNothing);
   });
 
-  testWidgets('slow loading: a pull keeps the logo 4 seconds', (tester) async {
+  testWidgets('slow loading: a pull keeps the three animations 4 seconds', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       app(
         animations: true,
@@ -1345,6 +1412,8 @@ void main() {
     for (var i = 0; i < 7; i++) {
       await tester.pump(const Duration(milliseconds: 500));
       expect(loader, findsOneWidget, reason: '$i');
+      expect(find.byType(ViewSkeleton), findsOneWidget, reason: '$i');
+      expect(mapLoader, findsOneWidget, reason: '$i');
     }
     await tester.pump(const Duration(seconds: 1));
     await pumpMoving(tester);
@@ -1364,8 +1433,8 @@ void main() {
   testWidgets('slow loading: each view moves its graph the first time only', (
     tester,
   ) async {
-    Future<void> slide(double dy) async {
-      await tester.fling(columns, Offset(0, dy), 1000);
+    Future<void> show(String button) async {
+      await tester.tap(find.text(button));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
     }
@@ -1393,14 +1462,14 @@ void main() {
     await tester.pump(SlowLoading.shortest);
     expect(find.byType(DayView), findsOneWidget);
     // Its data are there: they came with the rain.
-    await slide(-400);
+    await show('Temperature');
     expect(find.byType(ViewSkeleton), findsOneWidget);
     await tester.pump(SlowLoading.shortest);
     expect(find.byType(TemperatureView), findsOneWidget);
-    await slide(400);
+    await show('Rain');
     expect(find.byType(DayView), findsOneWidget);
     expect(find.byType(ViewSkeleton), findsNothing);
-    await slide(-400);
+    await show('Temperature');
     expect(find.byType(TemperatureView), findsOneWidget);
     expect(find.byType(ViewSkeleton), findsNothing);
   });
@@ -1438,7 +1507,7 @@ void main() {
     // Its graph comes from Rainbow: only the map fails.
     await tester.tap(find.text('+24 h'));
     await pumpMap(tester);
-    await tester.fling(columns, const Offset(0, -400), 1000);
+    await tester.tap(find.text('Temperature'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await pumpMap(tester);
@@ -1455,12 +1524,15 @@ void main() {
       app(animations: true, map: (_) => never.future, portalKey: 'a-key'),
     );
     await pumpMoving(tester);
-    await tester.fling(columns, const Offset(0, -400), 1000);
+    await tester.tap(find.text('Temperature'));
     await pumpMoving(tester);
-    final moving = find.byType(ViewSkeleton, skipOffstage: false);
+    final moving = find.byWidgetPredicate(
+      (widget) => widget is ViewSkeleton && widget.shape == GraphShape.line,
+      skipOffstage: false,
+    );
     expect(moving, findsOneWidget);
     expect(TickerMode.valuesOf(tester.element(moving)).enabled, isTrue);
-    await tester.fling(columns, const Offset(0, 400), 1000);
+    await tester.tap(find.text('Rain'));
     await pumpMoving(tester);
     expect(TickerMode.valuesOf(tester.element(moving)).enabled, isFalse);
     never.complete(http.Response('', 500));
@@ -1813,9 +1885,9 @@ void main() {
     await pumpMap(tester);
     expect(rainTime, findsOneWidget);
     final loaded = images;
-    await tester.fling(columns, const Offset(0, -400), 1000);
+    await tester.tap(find.text('Temperature'));
     await pumpMap(tester);
-    await tester.fling(columns, const Offset(0, 400), 1000);
+    await tester.tap(find.text('Rain'));
     await pumpMap(tester);
     expect(rainTime, findsOneWidget);
     expect(images, loaded);
@@ -1828,10 +1900,10 @@ void main() {
     await pumpMap(tester);
     await tester.pumpAndSettle();
     final map = tester.state(find.byType(RainMap));
-    await tester.fling(columns, const Offset(0, -400), 1000);
+    await tester.tap(find.text('Temperature'));
     await tester.pumpAndSettle();
     expect(find.byType(RainMap), findsNothing);
-    await tester.fling(columns, const Offset(0, 400), 1000);
+    await tester.tap(find.text('Rain'));
     await tester.pumpAndSettle();
     expect(tester.state(find.byType(RainMap)), same(map));
     expect(mapLoader, findsNothing);

@@ -7,12 +7,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/motion.dart';
-import 'package:shared_ui/spinning_refresh.dart';
 
 import '../place.dart';
-import 'app_logo.dart';
 import 'base_map.dart';
 import 'long_wait.dart';
+import 'view_skeleton.dart';
+
+/// No refresh by hand yet.
+const HandRefresh noRefresh = (count: 0, runs: false);
+
+/// The refreshes that the user asked for: their number, and if the last one
+/// still runs.
+typedef HandRefresh = ({int count, bool runs});
 
 /// The map around [place]: the base, [layers], then [overlays]. A new place
 /// moves it. The loader covers it until the base and the layers show together.
@@ -26,6 +32,7 @@ class PlaceMap extends ConsumerStatefulWidget {
     required this.zoom,
     this.failed = false,
     this.overlays = const [],
+    this.refresh = noRefresh,
     this.under,
   });
 
@@ -46,6 +53,9 @@ class PlaceMap extends ConsumerStatefulWidget {
   /// The layers have their data, or failed: they wait no more.
   final bool ready;
 
+  /// The last refresh by hand: the loader covers the map again.
+  final HandRefresh refresh;
+
   /// Under the map, if not null: a text or a scale.
   final Widget? under;
 
@@ -64,7 +74,8 @@ class PlaceMap extends ConsumerStatefulWidget {
 class _PlaceMapState extends ConsumerState<PlaceMap> {
   final _map = MapController();
 
-  /// Once shown, the map stays: new data replaces the old one on it.
+  /// Once shown, the map stays until a refresh by hand: if not, new data
+  /// replaces the old one on it.
   var _shown = false;
 
   @override
@@ -72,7 +83,10 @@ class _PlaceMapState extends ConsumerState<PlaceMap> {
     final under = widget.under;
     // With no style, the layers show with no base.
     final base = ref.watch(baseMapStyleProvider);
-    final ready = widget.ready && (base.hasValue || base.hasError);
+    final ready =
+        widget.ready &&
+        !widget.refresh.runs &&
+        (base.hasValue || base.hasError);
     return Column(
       crossAxisAlignment: .stretch,
       children: [
@@ -100,7 +114,7 @@ class _PlaceMapState extends ConsumerState<PlaceMap> {
                     ),
                     ...widget.overlays,
                     // Over the map, not instead of it: the layers load under.
-                    // It fades out, then leaves the tree: it stops its turns.
+                    // It fades out, then leaves the tree: it stops its wave.
                     IgnorePointer(
                       child: LongWait(
                         builder: (context, {required held}) => AnimatedSwitcher(
@@ -110,18 +124,9 @@ class _PlaceMapState extends ConsumerState<PlaceMap> {
                           ),
                           child: (_shown |= !held || ready && widget.failed)
                               ? const SizedBox.shrink()
-                              : ColoredBox(
-                                  color: ColorScheme.of(context)
-                                      .surfaceContainer,
-                                  child: const Center(
-                                    child: MarkLoader(
-                                      color: AppLogo.color,
-                                      mark: AppLogo(size: SpinningMark.size),
-                                    ),
-                                  ),
-                                ),
+                              : const MapSkeleton(),
                         ),
-                        starts: true,
+                        run: widget.refresh.count,
                         waiting: !ready,
                       ),
                     ),
@@ -139,6 +144,7 @@ class _PlaceMapState extends ConsumerState<PlaceMap> {
   @override
   void didUpdateWidget(PlaceMap oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.refresh.count != oldWidget.refresh.count) _shown = false;
     if (widget.center == oldWidget.center && widget.zoom == oldWidget.zoom) {
       return;
     }
