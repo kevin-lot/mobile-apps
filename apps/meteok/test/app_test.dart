@@ -191,7 +191,7 @@ void main() {
     bool animations = false,
     Future<vt.Style?> Function()? baseMap,
     DateTime Function()? clock,
-    http.Response Function()? hours,
+    FutureOr<http.Response> Function()? hours,
     ApiKeyStore? keys,
     FutureOr<http.Response> Function(http.Request) map = blankRain,
     http.Response Function()? minutes,
@@ -218,7 +218,7 @@ void main() {
               snapshot?.call() ??
                   http.Response(jsonEncode(snapshotJson(firstStep)), 200),
             ['tiles', ...] => await tiles(request),
-            ['weather', ...] => hours!(),
+            ['weather', ...] => await hours!(),
             _ => await map(request),
           },
         ),
@@ -694,6 +694,51 @@ void main() {
       });
     }
 
+    testWidgets('a pull on another view: the map of now reads again later', (
+      tester,
+    ) async {
+      final asked = <Uri>[];
+      await tester.pumpWidget(
+        app(
+          hours: () => http.Response(
+            jsonEncode(
+              hoursJson(
+                List.filled(49, 0),
+                start: RainPeriod.plus24.start(now),
+                temperatures: List.filled(49, 8),
+              ),
+            ),
+            200,
+          ),
+          map: (request) async {
+            asked.add(request.url);
+            return temperatures(request);
+          },
+          portalKey: 'a-key',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await showTemperature(tester);
+      await pumpMap(tester);
+      await tester.tap(find.text('+24 h'));
+      await tester.pumpAndSettle();
+      await pumpMap(tester);
+      await tester.fling(
+        find.byType(TemperatureView),
+        const Offset(0, 400),
+        1000,
+      );
+      await tester.pumpAndSettle();
+      await pumpMap(tester);
+      asked.clear();
+      await tester.tap(find.text('Now'));
+      await tester.pumpAndSettle();
+      await pumpMap(tester);
+      expect(tester.takeException(), isNull);
+      expect(asked.where((ask) => ask.path.contains('/wcs/')), isNotEmpty);
+      expect(mapLoader, findsNothing);
+    });
+
     testWidgets('a moving line holds the place of the graph, the map waits', (
       tester,
     ) async {
@@ -781,6 +826,68 @@ void main() {
       await tester.pumpAndSettle();
       expect(camera().center.latitude, closeTo(44.84, 1e-6));
       expect(camera().center.longitude, closeTo(-0.58, 1e-6));
+    });
+
+    testWidgets('a pull at a new place: the map waits for its new grid', (
+      tester,
+    ) async {
+      var place = Future.value((latitude: 48.86, longitude: 2.35));
+      var answer = Completer<void>()..complete();
+      var forecast = Completer<void>()..complete();
+      await tester.pumpWidget(
+        app(
+          hours: () async {
+            await forecast.future;
+            return http.Response(
+              jsonEncode(
+                hoursJson(
+                  List.filled(49, 0),
+                  start: RainPeriod.plus24.start(now),
+                  temperatures: List.filled(49, 8),
+                ),
+              ),
+              200,
+            );
+          },
+          map: (request) async {
+            await answer.future;
+            return temperatures(request);
+          },
+          place: () => place,
+          portalKey: 'a-key',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('+24 h'));
+      await tester.pumpAndSettle();
+      await showTemperature(tester);
+      await pumpMap(tester);
+      expect(mapLoader, findsNothing);
+      final moved = Completer<Place>();
+      place = moved.future;
+      forecast = Completer<void>();
+      await tester.fling(
+        find.byType(TemperatureView),
+        const Offset(0, 400),
+        1000,
+      );
+      // The grid of the old place comes before the new place.
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      await pumpMap(tester);
+      answer = Completer<void>();
+      moved.complete((latitude: 44.84, longitude: -0.58));
+      await pumpMap(tester);
+      forecast.complete();
+      await pumpMap(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(ViewSkeleton), findsNothing);
+      expect(mapLoader, findsOneWidget);
+      answer.complete();
+      await pumpMap(tester);
+      await tester.pumpAndSettle();
+      expect(mapLoader, findsNothing);
     });
 
     testWidgets('a map that failed tries again with the forecast', (
