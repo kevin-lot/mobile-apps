@@ -3,13 +3,13 @@
 lockfile_version = 5
 
 [[tools.flutter]]
-version = "3.50.2-stable"
+version = "3.50.3-stable"
 backend = "http:flutter"
-specifiers = ["3.50.2-stable"]
+specifiers = ["3.50.3-stable"]
 
 [tools.flutter."platforms.linux-x64"]
-checksum = "sha256:7a625ddf6a3370342e36e9a8b81092150f02455457ba81a17286e1ad0fd71462"
-url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.2-stable.tar.xz"
+checksum = "sha256:2e33e549e2dc61593bad95296ca55da2bae072c2d84e9c010d80a982037364ce"
+url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.3-stable.tar.xz"
 
 [[tools.java]]
 version = "temurin-25.0.5.1+2.0.LTS"
