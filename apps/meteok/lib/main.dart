@@ -5,6 +5,7 @@ import 'package:shared_ui/app_theme.dart';
 
 import 'src/api_key.dart';
 import 'src/providers.dart';
+import 'src/saved_places.dart';
 import 'src/slow_loading.dart';
 import 'src/ui/app_logo.dart';
 import 'src/ui/rain_colors.dart';
@@ -15,9 +16,11 @@ Future<void> main() async {
   // Before the first screen: if not, it asks for a key that is there.
   final portalKey = ApiKeyStore.portal();
   final rainbowKey = ApiKeyStore.rainbow();
-  final (_, _, rainProgram, slowLoading) = await (
+  final savedPlaces = SavedPlacesStore();
+  final (_, _, _, rainProgram, slowLoading) = await (
     portalKey.load(),
     rainbowKey.load(),
+    savedPlaces.load(),
     loadRainProgram(),
     SlowLoading.stored(),
   ).wait;
@@ -27,6 +30,7 @@ Future<void> main() async {
         portalKeyStoreProvider.overrideWithValue(portalKey),
         rainProgramProvider.overrideWithValue(rainProgram),
         rainbowKeyStoreProvider.overrideWithValue(rainbowKey),
+        savedPlacesStoreProvider.overrideWithValue(savedPlaces),
         slowLoadingProvider.overrideWith(() => SlowLoading(slowLoading)),
       ],
       retry: noRetry,

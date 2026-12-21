@@ -19,7 +19,7 @@ is. The bar at the bottom shows the other views
   phone moves. Outside France, or with no answer, the place has no name.
 - The app asks for the location permission at the first start. The user
   can give the approximate place only.
-- No city search, no saved place.
+- The user can also choose a [saved place](saved-places.md).
 
 ### Forecast
 - The source is the minute forecast of Rainbow for a point

@@ -1,4 +1,5 @@
-/// The settings: the keys, the display, and the sources of the data.
+/// The settings: the places, the keys, the display, and the sources of the
+/// data.
 library;
 
 import 'dart:async';
@@ -14,8 +15,9 @@ import '../api_key.dart';
 import '../providers.dart';
 import '../slow_loading.dart';
 import 'key_forms.dart';
+import 'places_screen.dart';
 
-/// The keys, the display and the sources. The logo of the rain screen opens it.
+/// The places, the keys, the display and the sources. The logo of the rain screen opens it.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, this.target});
 
@@ -33,6 +35,8 @@ class SettingsScreen extends StatelessWidget {
     app: appTitle('Meteok'),
     target: target,
     children: [
+      const SectionHeading('Places'),
+      const _PlacesTile(),
       const SectionHeading('Online'),
       _KeyTile(
         form: rainbowKeyForm,
@@ -94,6 +98,25 @@ class _KeyTile extends ConsumerWidget {
     status: ref.watch(value) == null ? 'Not set: $without' : 'Set',
     title: title,
   );
+}
+
+class _PlacesTile extends ConsumerWidget {
+  const _PlacesTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final count = ref.watch(savedPlacesProvider).length;
+    return ListTile(
+      leading: const Icon(Icons.place_outlined),
+      onTap: () => Navigator.of(context).push(PlacesScreen.route()),
+      subtitle: Text(switch (count) {
+        0 => 'None: the forecasts are where the phone is',
+        1 => '1 place',
+        _ => '$count places',
+      }),
+      title: const Text('Saved places'),
+    );
+  }
 }
 
 class _SlowLoadingTile extends ConsumerWidget {

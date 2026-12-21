@@ -1,12 +1,14 @@
 /// The parts that the views of the rain share.
 library;
 
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../rain/rain_forecast.dart';
 import 'headline_icon.dart';
+import 'place_menu.dart';
 import 'rain_colors.dart';
 import 'rain_icons.dart';
 import 'rain_words.dart';
@@ -59,9 +61,13 @@ class Headline extends StatelessWidget {
   }
 }
 
-/// The name of the place, when it is known, and the time of its forecast.
+/// The name of the place, when it is known, and the time of its forecast. A tap
+/// on the name opens the menu of the places.
 class PlaceLine extends StatelessWidget {
   const PlaceLine({super.key, required this.place, required this.updated});
+
+  /// Above and below the name: a finger finds it.
+  static const _padding = 4.0;
 
   final String? place;
 
@@ -74,14 +80,39 @@ class PlaceLine extends StatelessWidget {
     final style = TextTheme.of(context).labelLarge?.copyWith(color: color);
     return Row(
       children: [
-        if (place case final place?) ...[
-          Icon(Icons.place_outlined, color: color, size: 18),
-          const SizedBox(width: 4),
-          Expanded(
-            child: Text(place, overflow: .ellipsis, style: style),
+        Expanded(
+          child: Align(
+            alignment: .centerLeft,
+            child: switch (place) {
+              final place? => Tooltip(
+                message: 'Change the place',
+                child: InkWell(
+                  borderRadius: const .all(.circular(8)),
+                  onTap: () => unawaited(choosePlace(context)),
+                  child: Padding(
+                    padding: const .symmetric(vertical: _padding),
+                    child: Row(
+                      mainAxisSize: .min,
+                      children: [
+                        Icon(Icons.place_outlined, color: color, size: 18),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(place, overflow: .ellipsis, style: style),
+                        ),
+                        Icon(Icons.arrow_drop_down, color: color, size: 18),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              // The same height as a name.
+              null => Padding(
+                padding: const .symmetric(vertical: _padding),
+                child: Text('', style: style),
+              ),
+            },
           ),
-        ],
-        if (place == null) const Spacer(),
+        ),
         Text(switch (updated) {
           final updated? => 'Updated ${clock(updated)}',
           null => '',

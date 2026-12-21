@@ -18,6 +18,7 @@ import 'rain/rain_forecast.dart';
 import 'rain/rain_tile_client.dart';
 import 'rain/rainbow_client.dart';
 import 'rain/source_error.dart';
+import 'saved_places.dart';
 import 'slow_loading.dart';
 import 'temperature/grib.dart';
 import 'temperature/temperature_client.dart';
@@ -30,8 +31,18 @@ final aromeProvider = Provider<AromeClient?>(
   },
 );
 
+/// The saved place that the user chose: see [ChosenPlace].
+final chosenPlaceProvider = NotifierProvider<ChosenPlace, Place?>(
+  ChosenPlace.new,
+);
+
 /// The time now. Tests give a fixed time.
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+/// The place of the phone, or a fixed place on Linux.
+final devicePlaceProvider = FutureProvider<Place>(
+  (ref) => ref.watch(placeSourceProvider).current(),
+);
 
 /// The forecast of the next 48 hours, with the minutes in its first hours.
 final hourlyProvider = FutureProvider<HourlyForecast>((ref) async {
@@ -82,9 +93,13 @@ final placeNameProvider = FutureProvider.family<String?, Place>(
   (ref, place) => townOf(place, ref.watch(httpClientProvider)),
 );
 
-final placeProvider = FutureProvider<Place>(
-  (ref) => ref.watch(placeSourceProvider).current(),
-);
+/// The place of the forecasts: the saved place that the user chose, or the
+/// place of the phone.
+final placeProvider = FutureProvider<Place>((ref) async {
+  final saved = ref.watch(shownPlaceProvider.select((saved) => saved?.place));
+  if (saved != null) return saved;
+  return ref.watch(devicePlaceProvider.future);
+});
 
 final placeSourceProvider = Provider<PlaceSource>(
   (ref) => placeSourceFor(defaultTargetPlatform),
@@ -145,6 +160,27 @@ final rainTileClientProvider = Provider<http.Client>(
   (ref) => RainTileClient(ref.watch(tileClientProvider)),
 );
 
+/// The saved places, read again when the user changes them.
+final savedPlacesProvider = Provider<List<SavedPlace>>(
+  (ref) => _listened(ref, savedPlacesStoreProvider, (store) => store.places),
+);
+
+/// The stored places, read from the device before the start.
+final savedPlacesStoreProvider = Provider<SavedPlacesStore>(
+  (ref) => throw UnimplementedError('Given by main, after the places are read'),
+);
+
+/// The saved place of the forecasts, while it is still saved. Null: the place
+/// of the phone.
+final shownPlaceProvider = Provider<SavedPlace?>((ref) {
+  final chosen = ref.watch(chosenPlaceProvider);
+  if (chosen == null) return null;
+  return ref
+      .watch(savedPlacesProvider)
+      .where((saved) => saved.place == chosen)
+      .firstOrNull;
+});
+
 /// The setting "Slow loading". Main gives the stored value.
 final slowLoadingProvider = NotifierProvider<SlowLoading, bool>(
   SlowLoading.new,
@@ -202,10 +238,18 @@ final tileClientProvider = Provider<http.Client>(
 Duration? noRetry(int retryCount, Object error) => null;
 
 /// The key in a store, read again when the user changes it.
-ApiKey? _keyOf(Ref ref, Provider<ApiKeyStore> stored) {
+ApiKey? _keyOf(Ref ref, Provider<ApiKeyStore> stored) =>
+    _listened(ref, stored, (store) => store.key);
+
+/// The [value] of a store, read again when the store changes.
+T _listened<S extends ChangeNotifier, T>(
+  Ref ref,
+  Provider<S> stored,
+  T Function(S store) value,
+) {
   final store = ref.watch(stored);
   void changed() => ref.invalidateSelf();
   store.addListener(changed);
   ref.onDispose(() => store.removeListener(changed));
-  return store.key;
+  return value(store);
 }

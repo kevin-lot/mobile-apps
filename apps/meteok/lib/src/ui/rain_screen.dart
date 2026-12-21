@@ -1,5 +1,5 @@
 /// The main screen of the app: the rain, then the temperature, where the phone
-/// is, in the next hour and in the next 48 hours.
+/// is or at a saved place, in the next hour and in the next 48 hours.
 library;
 
 import 'dart:async';
@@ -25,6 +25,7 @@ import 'day_view.dart';
 import 'headline_icon.dart';
 import 'long_wait.dart';
 import 'place_map.dart';
+import 'place_menu.dart';
 import 'rain_icons.dart';
 import 'rain_map.dart';
 import 'rain_parts.dart';
@@ -288,6 +289,14 @@ class _Notices extends ConsumerWidget {
           onAction: onAction,
           text: problem(place!),
         ),
+      // A saved place needs no location.
+      if (place is LocationProblem)
+        SetupCard(
+          action: 'Choose a place',
+          icon: Icons.place_outlined,
+          onAction: () => unawaited(choosePlace(context)),
+          text: 'Or see the weather of a saved place.',
+        ),
       if (keyProblem != null)
         SetupCard(
           action: 'Enter the key',
@@ -466,8 +475,13 @@ class _RainScreenState extends ConsumerState<RainScreen> {
       final name = placeNameProvider(roundedPlace(place));
       if (ref.read(name).hasError) ref.invalidate(name);
     }
-    ref.invalidate(placeProvider);
-    ref.invalidate(snapshotProvider);
+    // A saved place needs no location: its forecast is read again all the same.
+    if (ref.read(shownPlaceProvider) == null) {
+      ref.invalidate(devicePlaceProvider);
+    }
+    ref
+      ..invalidate(placeProvider)
+      ..invalidate(snapshotProvider);
     if (ref.read(baseMapStyleProvider).hasError) {
       ref.invalidate(baseMapStyleProvider);
     }
@@ -624,6 +638,14 @@ class _ViewPageState extends ConsumerState<_ViewPage>
   void initState() {
     super.initState();
     widget.pages.addListener(_follow);
+    // A new place on this page: the page waits as after a pull. Not the
+    // chosen place: its listeners come before the place of the forecasts.
+    ref.listenManual(shownPlaceProvider.select((saved) => saved?.place), (
+      _,
+      _,
+    ) {
+      if (_shown && !widget.passes) unawaited(_refreshByHand());
+    });
   }
 
   void _follow() {
@@ -711,9 +733,7 @@ class _ViewPageState extends ConsumerState<_ViewPage>
   /// The place, the headline and the graph. Null with no data.
   Widget? _top(Place? place) {
     final now = ref.watch(clockProvider)();
-    final name = place == null
-        ? null
-        : ref.watch(placeNameProvider(roundedPlace(place))).value;
+    final name = ref.watch(shownPlaceProvider)?.name ?? _town(place);
     if (widget.kind == ViewKind.temperature) {
       final view = _temperature(now: now, place: name);
       // The data came, with no temperature in it.
@@ -740,5 +760,14 @@ class _ViewPageState extends ConsumerState<_ViewPage>
       ),
       _ => null,
     };
+  }
+
+  /// The name of the town of [place]. "Here" with no name: the user can still
+  /// open the menu of the places. Null while it loads.
+  String? _town(Place? place) {
+    if (place == null) return null;
+    final town = ref.watch(placeNameProvider(roundedPlace(place)));
+    if (town.value case final name?) return name;
+    return town.isLoading ? null : 'Here';
   }
 }
