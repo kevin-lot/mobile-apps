@@ -5,7 +5,7 @@
 ## Context
 The repository had one app, Podkast, at its root. A second Flutter app,
 Meteok, comes next. The two apps use the same tools: Flutter, mise,
-Hardening, the CI and the dependency agent. Two repositories would keep two
+Hardening and the CI. Two repositories would keep two
 copies of these tools, and their versions would drift apart.
 
 ## Decision
