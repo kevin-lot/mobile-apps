@@ -54,7 +54,7 @@ class PlacesScreen extends ConsumerWidget {
                   title: Text(saved.name),
                   trailing: IconButton(
                     icon: const Icon(Icons.delete_outline),
-                    onPressed: () => unawaited(store.remove(saved)),
+                    onPressed: () => unawaited(_remove(ref, store, saved)),
                     tooltip: 'Remove',
                   ),
                 ),
@@ -69,6 +69,17 @@ class PlacesScreen extends ConsumerWidget {
     final town = await Navigator.of(context).push(PlaceSearchScreen.route());
     if (town == null) return;
     await store.add(SavedPlace.of(town));
+  }
+
+  Future<void> _remove(
+    WidgetRef ref,
+    SavedPlacesStore store,
+    SavedPlace saved,
+  ) async {
+    // If not, the same place saved again would come back as the chosen one.
+    final chosen = ref.read(chosenPlaceProvider.notifier);
+    if (ref.read(chosenPlaceProvider) == saved.place) chosen.choose(null);
+    await store.remove(saved);
   }
 
   Future<void> _rename(

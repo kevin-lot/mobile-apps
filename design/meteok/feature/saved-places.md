@@ -36,15 +36,16 @@ saved places are also the first part of the widget and of the alerts of the
   example "Home". An empty name is the name of the town again.
 - A saved place needs no location: the app does not ask the phone for its
   position, and the permission can be refused.
-- With no location, a second card under the card of the location offers
-  "Choose a place".
+- With no location (off, refused, or no position in time), a card offers
+  "Choose a place": with no forecast, there is no place line to tap.
 
 ### The settings
 - The section "Places" has the line "Saved places", with the number of
   places.
 - Its screen lists the places. A tap renames a place, the bin removes it, and
   a long press moves it. "Add a place" is at the end of the list.
-- When the chosen place is removed, the forecasts go back to "Here".
+- When the chosen place is removed, the forecasts go back to "Here". The
+  same place saved again later is not chosen again.
 
 ### Storage
 - The places stay on the device, in the private storage of the app, with

@@ -2621,22 +2621,71 @@ void main() {
     });
 
     testWidgets('no location: a saved place shows its weather', (tester) async {
-      final store = await tester.runAsync(() => saved([home]));
+      // Each problem of the location: refused, off, or no position in time.
+      for (final problem in const <LocationProblem>[
+        LocationRefused(forever: true),
+        LocationOff(),
+        NoPosition(),
+      ]) {
+        final store = await tester.runAsync(() => saved([home]));
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          app(place: () => Future.error(problem), places: store),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Rain in 8 min'), findsNothing, reason: '$problem');
+        await tester.tap(find.text('Choose a place'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Home'));
+        await tester.pumpAndSettle();
+        expect(find.byType(SetupCard), findsNothing, reason: '$problem');
+        expect(find.text('Rain in 8 min'), findsOneWidget, reason: '$problem');
+        expect(find.text('Home'), findsOneWidget, reason: '$problem');
+      }
+    });
+
+    testWidgets('the chosen place removed, then saved again: still Here', (
+      tester,
+    ) async {
+      final store = (await tester.runAsync(() => saved([home])))!;
       await tester.pumpWidget(
         app(
-          place: () => Future.error(const LocationRefused(forever: true)),
           places: store,
+          towns: () => http.Response(
+            '[{"nom":"Bordeaux","centre":{"type":"Point",'
+            '"coordinates":[-0.58,44.86]},"codeDepartement":"33"}]',
+            200,
+          ),
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Rain in 8 min'), findsNothing);
-      await tester.tap(find.text('Choose a place'));
+      await tester.tap(find.text('Paris'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Home'));
       await tester.pumpAndSettle();
-      expect(find.byType(SetupCard), findsNothing);
-      expect(find.text('Rain in 8 min'), findsOneWidget);
       expect(find.text('Home'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Saved places'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Remove'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add a place'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Bord');
+      await tester.pump(PlaceSearchScreen.pause);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bordeaux'));
+      await tester.pumpAndSettle();
+      expect(store.places.single.place, home.place);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Paris'), findsOneWidget);
+      expect(find.text('Bordeaux'), findsNothing);
     });
 
     testWidgets('the settings rename, remove and add the places', (

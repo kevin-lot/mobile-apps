@@ -290,7 +290,7 @@ class _Notices extends ConsumerWidget {
           text: problem(place!),
         ),
       // A saved place needs no location.
-      if (location != null)
+      if (place is LocationProblem)
         SetupCard(
           action: 'Choose a place',
           icon: Icons.place_outlined,
