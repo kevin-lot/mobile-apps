@@ -1,13 +1,15 @@
 # Architecture of Meteok
 
-Meteok is the weather app (`apps/meteok`): the rain where the phone is.
+Meteok is the weather app (`apps/meteok`): the rain where the phone is, or
+at a saved place.
 
 ```
 lib/
-  main.dart            Entry point: reads the stored keys and the shader, then shows the app
+  main.dart            Entry point: reads the stored keys, places and shader, then shows the app
   src/api_key.dart     The keys of the sources, entered in the settings
   src/place.dart       The place: location service, or a fixed place on Linux
-  src/place_name.dart  The name of the town of a place
+  src/place_name.dart  The name of the town of a place, and the search of a town
+  src/saved_places.dart  The saved places, and the one that the user chose
   src/slow_loading.dart  The setting "Slow loading"
   src/sun.dart         Day or night at a place, from a formula
   src/providers.dart   Riverpod providers: the state that the screens watch
@@ -43,6 +45,12 @@ Each loading animation shows through a `LongWait`
 (`src/ui/long_wait.dart`): with the setting "Slow loading", it stays at least
 4 seconds. A new loading animation goes through it too.
 
+The place of the forecasts is `placeProvider`: the saved place that the user
+chose (`shownPlaceProvider`), or the place of the phone
+(`devicePlaceProvider`). A saved place never asks the phone. The menu of the
+places is `choosePlace` (`src/ui/place_menu.dart`)
+([saved places](feature/saved-places.md)).
+
 Riverpod's automatic retry is off: a retry would show the question of the
 location permission again. A failure shows a button "Try again".
 
@@ -71,7 +79,7 @@ The sources, with one client each
 | API portal of Météo-France, model AROME | `arome.dart` | The rain maps of +24 h and +48 h |
 | API portal of Météo-France, AROME and AROME-PI (WCS) | `temperature_client.dart` | The temperature of the next hour, and the temperature maps ([decision 0012](decision/0012-temperature-from-rainbow-and-arome.md)) |
 | Géoplateforme of IGN | `base_map.dart` | The base map, in vector tiles ([decision 0011](decision/0011-plan-ign-vector-in-gray.md)) |
-| geo.api.gouv.fr | `place_name.dart` | The name of the town |
+| geo.api.gouv.fr | `place_name.dart` | The name of the town, and the towns of a name |
 
 - Only its client knows the address and the format of a source. The screens
   use the models of the app (`RainForecast`, `HourlyForecast`): another source

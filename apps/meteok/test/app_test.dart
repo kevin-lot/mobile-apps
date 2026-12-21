@@ -23,6 +23,7 @@ import 'package:material_ui/material_ui.dart'
         CustomPaint,
         DecoratedBox,
         Icons,
+        LinearProgressIndicator,
         ListView,
         Material,
         MaterialApp,
@@ -49,6 +50,7 @@ import 'package:meteok/src/providers.dart';
 import 'package:meteok/src/rain/arome.dart';
 import 'package:meteok/src/rain/hourly_forecast.dart';
 import 'package:meteok/src/rain/rainbow_client.dart';
+import 'package:meteok/src/saved_places.dart';
 import 'package:meteok/src/slow_loading.dart';
 import 'package:meteok/src/sun.dart';
 import 'package:meteok/src/ui/app_logo.dart';
@@ -57,6 +59,7 @@ import 'package:meteok/src/ui/day_view.dart';
 import 'package:meteok/src/ui/headline_icon.dart';
 import 'package:meteok/src/ui/key_forms.dart';
 import 'package:meteok/src/ui/mercator_overlay_image.dart';
+import 'package:meteok/src/ui/place_search_screen.dart';
 import 'package:meteok/src/ui/rain_colors.dart';
 import 'package:meteok/src/ui/rain_map.dart';
 import 'package:meteok/src/ui/rain_parts.dart';
@@ -197,18 +200,22 @@ void main() {
     http.Response Function()? minutes,
     http.Response Function()? names,
     Future<Place> Function()? place,
+    SavedPlacesStore? places,
     String portalKey = '',
     List<num> rain = const [0, 0, 5, 5, 1, 0, 0, 0, 0],
     ApiKeyStore? rainbowKeys,
     bool slow = false,
     http.Response Function()? snapshot,
     FutureOr<http.Response> Function(http.Request) tiles = blankRain,
+    http.Response Function()? towns,
   }) => ProviderScope(
     overrides: [
       clockProvider.overrideWithValue(clock ?? () => now),
       httpClientProvider.overrideWithValue(
         MockClient(
           (request) async => switch (request.url.pathSegments) {
+            ['communes'] when request.url.queryParameters.containsKey('nom') =>
+              towns?.call() ?? http.Response('[]', 200),
             ['communes'] =>
               names?.call() ?? http.Response('[{"nom":"Paris"}]', 200),
             ['nowcast', ...] =>
@@ -227,7 +234,7 @@ void main() {
         (ref) => baseMap?.call() ?? Future.value(),
       ),
       tileCacheProvider.overrideWithValue(const DisabledMapCachingProvider()),
-      placeProvider.overrideWith(
+      devicePlaceProvider.overrideWith(
         (ref) =>
             place?.call() ?? Future.value((latitude: 48.86, longitude: 2.35)),
       ),
@@ -240,6 +247,7 @@ void main() {
       rainbowKeyStoreProvider.overrideWithValue(
         rainbowKeys ?? ApiKeyStore.rainbow(),
       ),
+      savedPlacesStoreProvider.overrideWithValue(places ?? SavedPlacesStore()),
       slowLoadingProvider.overrideWith(() => SlowLoading(slow)),
     ],
     retry: noRetry,
@@ -1327,7 +1335,7 @@ void main() {
     expect(find.text('Rain in 8 min'), findsOneWidget);
   });
 
-  testWidgets('the location and the key are missing: the two cards together', (
+  testWidgets('the location and the key are missing: the cards together', (
     tester,
   ) async {
     final keys = ApiKeyStore.rainbow();
@@ -1335,7 +1343,8 @@ void main() {
       app(place: () => Future.error(const LocationOff()), rainbowKeys: keys),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(SetupCard), findsNWidgets(2));
+    // The location, a saved place in its place, and the key.
+    expect(find.byType(SetupCard), findsNWidgets(3));
     expect(find.textContaining('location of the phone is off'), findsOneWidget);
     expect(find.textContaining('Enter the Rainbow API key'), findsOneWidget);
     expect(find.text('Try again'), findsNothing);
@@ -1343,7 +1352,7 @@ void main() {
     // A key that is set: its card goes, and the other stays.
     await keys.save('a-key');
     await tester.pumpAndSettle();
-    expect(find.byType(SetupCard), findsOneWidget);
+    expect(find.byType(SetupCard), findsNWidgets(2));
     expect(find.text('Turn on'), findsOneWidget);
   });
 
@@ -2481,5 +2490,182 @@ void main() {
     final map = MapCamera.of(tester.element(image));
     // A tall map goes out of the zone of AROME: the rain covers the rest.
     expect(zone, aromeZone(map.visibleBounds));
+  });
+
+  group('saved places', () {
+    const home = SavedPlace(
+      name: 'Home',
+      place: (latitude: 44.86, longitude: -0.58),
+      town: 'Bordeaux',
+    );
+
+    /// A store with [places] in it.
+    Future<SavedPlacesStore> saved(List<SavedPlace> places) async {
+      final store = SavedPlacesStore();
+      for (final place in places) {
+        await store.add(place);
+      }
+      return store;
+    }
+
+    /// The place of the rain map of now.
+    MapCamera camera(WidgetTester tester) =>
+        MapCamera.of(tester.element(find.byType(RainFrames)));
+
+    testWidgets('the name of the place opens the menu of the places', (
+      tester,
+    ) async {
+      var asked = 0;
+      final store = await tester.runAsync(() => saved([home]));
+      await tester.pumpWidget(
+        app(
+          place: () async {
+            asked++;
+            return (latitude: 48.86, longitude: 2.35);
+          },
+          places: store,
+        ),
+      );
+      await pumpMap(tester);
+      expect(find.byTooltip('Change the place'), findsOneWidget);
+      await tester.tap(find.text('Paris'));
+      await tester.pumpAndSettle();
+      expect(find.text('Here'), findsOneWidget);
+      expect(find.text('Where the phone is'), findsOneWidget);
+      expect(find.text('Bordeaux'), findsOneWidget);
+      expect(find.text('Add a place'), findsOneWidget);
+
+      final before = asked;
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+      await pumpMap(tester);
+      expect(find.text('Home'), findsOneWidget);
+      expect(find.text('Paris'), findsNothing);
+      expect(camera(tester).center.latitude, closeTo(44.86, 1e-6));
+      // A saved place needs no location.
+      expect(asked, before);
+
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.check), findsOneWidget);
+      await tester.tap(find.text('Here'));
+      await tester.pumpAndSettle();
+      await pumpMap(tester);
+      expect(find.text('Paris'), findsOneWidget);
+      expect(camera(tester).center.latitude, closeTo(48.86, 1e-6));
+    });
+
+    testWidgets('a new place: found by its name, saved, then shown', (
+      tester,
+    ) async {
+      final store = SavedPlacesStore();
+      await tester.pumpWidget(
+        app(
+          places: store,
+          towns: () => http.Response(
+            '[{"nom":"Bordeaux","centre":{"type":"Point",'
+            '"coordinates":[-0.5848,44.8624]},"codeDepartement":"33"}]',
+            200,
+          ),
+        ),
+      );
+      await pumpMap(tester);
+      await tester.tap(find.text('Paris'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add a place'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Bord');
+      await tester.pump(PlaceSearchScreen.pause);
+      await tester.pumpAndSettle();
+      expect(find.text('Department 33'), findsOneWidget);
+      await tester.tap(find.text('Bordeaux'));
+      await tester.pumpAndSettle();
+      await pumpMap(tester);
+      expect(find.byType(PlaceSearchScreen), findsNothing);
+      expect(find.text('Bordeaux'), findsOneWidget);
+      expect(store.places.single.place, (
+        latitude: 44.8624,
+        longitude: -0.5848,
+      ));
+      expect(camera(tester).center.latitude, closeTo(44.8624, 0.01));
+    });
+
+    testWidgets('the search tells a name with no town, and a failure', (
+      tester,
+    ) async {
+      var fails = true;
+      await tester.pumpWidget(
+        app(
+          towns: () =>
+              fails ? http.Response('', 500) : http.Response('[]', 200),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Paris'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add a place'));
+      await tester.pumpAndSettle();
+      // One letter: no request.
+      await tester.enterText(find.byType(TextField), 'B');
+      await tester.pump(PlaceSearchScreen.pause);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+
+      await tester.enterText(find.byType(TextField), 'Bzz');
+      await tester.pump(PlaceSearchScreen.pause);
+      await tester.pumpAndSettle();
+      expect(find.textContaining("Can't search the towns"), findsOneWidget);
+      fails = false;
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text('No town in France with this name.'), findsOneWidget);
+    });
+
+    testWidgets('no location: a saved place shows its weather', (tester) async {
+      final store = await tester.runAsync(() => saved([home]));
+      await tester.pumpWidget(
+        app(
+          place: () => Future.error(const LocationRefused(forever: true)),
+          places: store,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Rain in 8 min'), findsNothing);
+      await tester.tap(find.text('Choose a place'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SetupCard), findsNothing);
+      expect(find.text('Rain in 8 min'), findsOneWidget);
+      expect(find.text('Home'), findsOneWidget);
+    });
+
+    testWidgets('the settings rename, remove and add the places', (
+      tester,
+    ) async {
+      final store = (await tester.runAsync(() => saved([home])))!;
+      await tester.pumpWidget(app(places: store));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 place'), findsOneWidget);
+      await tester.tap(find.text('Saved places'));
+      await tester.pumpAndSettle();
+      expect(find.text('Home'), findsOneWidget);
+      expect(find.text('Bordeaux'), findsOneWidget);
+
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Work');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(store.places.single.name, 'Work');
+      expect(find.text('Work'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Remove'));
+      await tester.pumpAndSettle();
+      expect(store.places, isEmpty);
+      expect(find.textContaining('No saved place yet'), findsOneWidget);
+      expect(find.text('Add a place'), findsOneWidget);
+    });
   });
 }

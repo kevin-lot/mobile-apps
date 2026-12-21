@@ -11,12 +11,13 @@ README of this folder (install on the phone). Don't copy them here.
   is for tests only, with no release
   ([decision 0002](../../design/meteok/decision/0002-linux-for-tests.md)):
   the code must work on both.
-- Four features for now: the rain of the next hour where the phone is
+- Five features for now: the rain of the next hour where the phone is
   (`design/meteok/feature/rain-next-hour.md`), the map of the rain around
   it (`design/meteok/feature/rain-map.md`), the rain of the next
-  48 hours (`design/meteok/feature/rain-next-48-hours.md`), and the
+  48 hours (`design/meteok/feature/rain-next-48-hours.md`), the
   temperature of the same three periods
-  (`design/meteok/feature/temperature.md`). Ask before
+  (`design/meteok/feature/temperature.md`), and the saved places
+  (`design/meteok/feature/saved-places.md`). Ask before
   you plan another one (`design/meteok/roadmap.md`).
 - The user enters the keys of Rainbow and of the API portal of Météo-France
   in the settings
