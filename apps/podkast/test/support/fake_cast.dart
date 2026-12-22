@@ -19,6 +19,9 @@ class FakeCaster extends Caster {
   Duration _position = Duration.zero;
   double? _volume = 0.5;
 
+  /// When set, [startDiscovery] ends with it.
+  Completer<void>? discoveryStart;
+
   final List<CastTarget> speakers;
   CastTarget? _castingTo;
   PodcastEpisode? _item;
@@ -115,6 +118,7 @@ class FakeCaster extends Caster {
   @override
   Future<void> startDiscovery() async {
     calls.add('startDiscovery');
+    await discoveryStart?.future;
     _discovering = true;
     notifyListeners();
   }

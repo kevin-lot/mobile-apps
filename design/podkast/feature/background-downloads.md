@@ -12,6 +12,9 @@ the screen is off. Without a foreground service, the downloads fail.
 - The Android service only shows "Downloading 3 episodes", and keeps the
   app in the foreground.
 - Dart starts and stops the service (`DownloadKeepAlive`).
+- Android kills an app that stops a service before its `startForeground`. When
+  the downloads end before Android delivers the start, the service stops itself
+  just after.
 - The downloads run in the engine of `audio_service`. Back on the first screen
   sends the app to the background and keeps this engine
   ([decision 0008](../decision/0008-back-keeps-the-app.md)).

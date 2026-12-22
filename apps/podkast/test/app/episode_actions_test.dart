@@ -22,6 +22,30 @@ void main() {
     Finder row(String title) =>
         find.ancestor(matching: find.byType(ListTile), of: find.text(title));
 
+    testWidgets('an episode hidden as played leaves the selection', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        seedProgress: (history) =>
+            history.markPlayed(PodcastEpisode(dartPodcast, olderEpisode)),
+      );
+      await openDartWeekly(tester);
+      await tester.longPress(find.text('Records and patterns'));
+      await settle(tester);
+      await tester.tap(find.text('Null safety deep dive'));
+      await settle(tester);
+      expect(find.text('2 selected'), findsOneWidget);
+
+      await tester.tap(find.text('Hide played'));
+      await settle(tester);
+
+      expect(find.text('1 selected'), findsOneWidget);
+      await tester.tap(find.byTooltip('Delete from phone'));
+      await settle(tester);
+      expect(find.text('Delete 1 episode?'), findsOneWidget);
+    });
+
     testWidgets('a long press selects; the bar marks them as played', (
       tester,
     ) async {

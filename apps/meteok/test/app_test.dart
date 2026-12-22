@@ -543,6 +543,43 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    testWidgets('a refused key of Rainbow: +24 h has its card', (tester) async {
+      await tester.pumpWidget(
+        app(
+          hours: () => http.Response('', 401),
+          map: temperatures,
+          portalKey: 'a-key',
+          snapshot: () => http.Response('', 401),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await showTemperature(tester);
+      await tester.tap(find.text('+24 h'));
+      await tester.pumpAndSettle();
+      expect(find.text('Rainbow refused the API key.'), findsOneWidget);
+    });
+
+    testWidgets('a key with AROME and not AROME-PI: now has a card', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        app(
+          hours: dryDays,
+          map: (request) => request.url.path.contains('/wcs/')
+              ? http.Response('', 403)
+              : blankRain(request),
+          portalKey: 'a-key',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await showTemperature(tester);
+      expect(
+        find.text('Météo-France refused the API key for AROME-PI.'),
+        findsOneWidget,
+      );
+      expect(find.text('Try again'), findsNothing);
+    });
+
     testWidgets('now: the temperature of AROME-PI, each 15 minutes', (
       tester,
     ) async {

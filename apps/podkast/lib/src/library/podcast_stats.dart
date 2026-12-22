@@ -13,7 +13,6 @@ typedef ListeningCounts = ({int started, int unplayed, int fresh});
 class PodcastStats {
   const PodcastStats({
     required this.cadence,
-    required this.downloaded,
     required this.firstPublished,
     required this.left,
     required this.leftIsPartial,
@@ -25,7 +24,6 @@ class PodcastStats {
   /// Typical time between two episodes, when there are enough dates.
   final Duration? cadence;
 
-  final int downloaded;
   final DateTime? firstPublished;
 
   /// Listening time left over the unplayed episodes.
@@ -48,7 +46,6 @@ class PodcastStats {
     started,
     left,
     leftIsPartial,
-    downloaded,
     cadence,
     firstPublished,
   );
@@ -58,7 +55,7 @@ class PodcastStats {
   @override
   String toString() =>
       'PodcastStats($played/$total played, $started started, $left left'
-      '${leftIsPartial ? '+' : ''}, $downloaded offline, every $cadence, '
+      '${leftIsPartial ? '+' : ''}, every $cadence, '
       'since $firstPublished)';
 
   @override
@@ -69,7 +66,6 @@ class PodcastStats {
       other.started == started &&
       other.left == left &&
       other.leftIsPartial == leftIsPartial &&
-      other.downloaded == downloaded &&
       other.cadence == cadence &&
       other.firstPublished == firstPublished;
 }

@@ -296,7 +296,6 @@ class StoredFeeds {
   Stream<PodcastStats> watchStats(Uri feedUrl) {
     final url = Variable<String>(feedUrl.toString());
     final resumeMs = Variable<int>(minResumePosition.inMilliseconds);
-    final done = Variable<int>(DownloadStatus.done.index);
     // Unfinished: what's left, from the resume point (none below 5 s).
     const leftMs =
         'MAX(COALESCE(p.duration_ms, e.duration_ms) - '
@@ -309,20 +308,17 @@ class StoredFeeds {
       '  AS left_ms, '
       'COALESCE(SUM(COALESCE(p.finished, 0) = 0 AND '
       '  COALESCE(p.duration_ms, e.duration_ms) IS NULL), 0) AS unknown, '
-      'COALESCE(SUM(d.status = ?3), 0) AS downloaded, '
       'MIN(e.published_at) AS first_published '
       'FROM episodes e '
       'LEFT JOIN episode_progress p ON p.episode_key = e.episode_key '
-      'LEFT JOIN downloads d ON d.episode_key = e.episode_key '
       'WHERE e.feed_url = ?1',
-      readsFrom: {_db.episodes, _db.episodeProgressEntries, _db.downloads},
-      variables: [url, resumeMs, done],
+      readsFrom: {_db.episodes, _db.episodeProgressEntries},
+      variables: [url, resumeMs],
     );
     return counts.watchSingle().asyncMap((row) async {
       final firstPublished = row.read<int?>('first_published');
       return PodcastStats(
         cadence: await _cadence(url),
-        downloaded: row.read<int>('downloaded'),
         firstPublished: firstPublished == null
             ? null
             : DateTime.fromMillisecondsSinceEpoch(

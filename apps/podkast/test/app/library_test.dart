@@ -365,14 +365,20 @@ void main() {
     expect(find.textContaining('Dart Weekly ·'), findsNWidgets(2));
   });
 
-  testWidgets('Latest episodes that cannot be read say so, with no endless '
-      'loader', (tester) async {
+  testWidgets('Latest episodes that cannot be read say so, with a Retry and '
+      'no endless loader', (tester) async {
     final app = await pumpApp(tester);
     await app.db.customStatement('DROP TABLE episodes');
     await tester.tap(find.byTooltip('Latest episodes'));
     await tester.pumpAndSettle();
     expect(find.text('Could not load episodes.'), findsOneWidget);
     expect(find.bySemanticsLabel('Updating'), findsNothing);
+
+    // Retry reads again: the table is back.
+    await app.db.createMigrator().createTable(app.db.episodes);
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No episodes yet'), findsOneWidget);
   });
 
   testWidgets('the refresh disc is the whole icon, with no dark edge', (

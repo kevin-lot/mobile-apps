@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -348,6 +349,103 @@ void main() {
     expect(await db.select(db.downloads).get(), isEmpty);
   });
 
+  test('cancel while a download waits, then download again: only the new one '
+      'counts, and a cancel stops it', () async {
+    final gate = Completer<void>();
+    final mine = Completer<void>();
+    final client = MockClient.streaming((request, _) async {
+      final wait = request.url == _episode.audioUrl ? mine : gate;
+      Stream<List<int>> body() async* {
+        yield [1];
+        await wait.future;
+        yield [2];
+      }
+
+      return http.StreamedResponse(
+        request.url.path.endsWith('.png') ? Stream.value([1]) : body(),
+        200,
+      );
+    });
+    final keepAlive = RecordingKeepAlive();
+    final downloads = manager(client, keepAlive: keepAlive);
+    final others = [
+      for (var i = 0; i < DownloadManager.maxConcurrent; i++)
+        downloads.download(PodcastEpisode(_show, _numbered(i))),
+    ];
+    final cancelled = downloads.download(_item);
+    await pumpEventQueue();
+    await downloads.cancel(_item);
+    final again = downloads.download(_item);
+    await pumpEventQueue();
+
+    gate.complete();
+    await Future.wait([...others, cancelled]);
+    expect(downloads.infoFor(_item)!.isDownloading, isTrue);
+    expect(keepAlive.calls.last, 'hold 1');
+
+    await downloads.cancel(_item);
+    expect(keepAlive.calls.last, 'release');
+    mine.complete();
+    await again;
+    expect(downloads.infoFor(_item), isNull);
+    expect(filesIn('$root/Show'), isNot(contains('Episode 1.mp3')));
+    expect(filesIn('${dir.path}/temp'), isEmpty);
+  });
+
+  test('a cancel just after the start stops the download', () async {
+    final downloads = manager(server());
+
+    final running = downloads.download(_item);
+    await downloads.cancel(_item);
+    await running;
+
+    expect(fetched, isEmpty);
+    expect(downloads.all, isEmpty);
+    expect(await db.select(db.downloads).get(), isEmpty);
+  });
+
+  test('a cancel and the end of its transfer delete the same part file: no '
+      'error', () async {
+    final gate = Completer<void>();
+    await IOOverrides.runWithIOOverrides(() async {
+      final downloads = manager(server(gate: gate));
+      final running = downloads.download(_item);
+      final part = downloads.infoFor(_item)!.filePath;
+      while (!File(part).existsSync()) {
+        await Future<void>.delayed(const Duration(milliseconds: 1));
+      }
+
+      final cancelled = downloads.cancel(_item);
+      gate.complete();
+      await Future.wait([running, cancelled]);
+
+      expect(File(part).existsSync(), isFalse);
+    }, _SlowExists());
+  });
+
+  test('a first scan that fails still starts the cut downloads', () async {
+    await db
+        .into(db.podcasts)
+        .insertOnConflictUpdate(
+          PodcastsCompanion.insert(
+            feedUrl: '${_show.feedUrl}',
+            title: _show.title,
+          ),
+        );
+    final cut = manager(server(gate: Completer<void>()));
+    unawaited(cut.download(_item));
+    await pumpEventQueue();
+    final downloads = manager(server());
+    await downloads.load();
+    expect(downloads.infoFor(_item)!.isDownloading, isTrue);
+
+    await downloads.resumeAfter(
+      Future.error(PlatformException(code: 'failed')),
+    );
+
+    expect(downloads.infoFor(_item)!.isDone, isTrue);
+  });
+
   test('delete removes the file in the folder', () async {
     final downloads = manager(server());
     await downloads.download(_item);
@@ -548,6 +646,11 @@ Episode _numbered(int i) => Episode(
   title: 'Episode $i',
 );
 
+final class _SlowExists extends IOOverrides {
+  @override
+  File createFile(String path) => _SlowExistsFile(super.createFile(path));
+}
+
 /// Waits for [copied] before it copies an episode, after it tells [copying].
 class _GatedFolderAccess extends FakeFolderAccess {
   _GatedFolderAccess(this.copying, this.copied);
@@ -592,4 +695,40 @@ class _GatedScanner extends LocalScanner {
     await gate;
     return shows;
   }
+}
+
+/// A file whose [exists] answers late: another delete can come before its use.
+class _SlowExistsFile implements File {
+  _SlowExistsFile(this._file);
+
+  final File _file;
+
+  @override
+  Directory get parent => _file.parent;
+
+  @override
+  String get path => _file.path;
+
+  @override
+  Future<FileSystemEntity> delete({bool recursive = false}) =>
+      _file.delete(recursive: recursive);
+
+  @override
+  Future<bool> exists() async {
+    final found = await _file.exists();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    return found;
+  }
+
+  @override
+  bool existsSync() => _file.existsSync();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
+  @override
+  IOSink openWrite({
+    Encoding encoding = utf8,
+    FileMode mode = FileMode.write,
+  }) => _file.openWrite(encoding: encoding, mode: mode);
 }

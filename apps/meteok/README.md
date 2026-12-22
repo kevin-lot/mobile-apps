@@ -30,8 +30,9 @@ They stay on the device:
 
 - Rainbow (developer.rainbow.ai): the forecasts and the map of Now. Without
   it, the app shows no forecast.
-- Météo-France (portail-api.meteofrance.fr, API AROME): the rain on the maps
-  of +24 h and +48 h.
+- Météo-France (portail-api.meteofrance.fr, APIs AROME and AROME-PI): the rain
+  on the maps of +24 h and +48 h, the maps of the temperature, and its graph
+  of Now.
 
 The task installs the APK as an update when one phone is ready. Without one
 phone ready, it only builds and tells why.

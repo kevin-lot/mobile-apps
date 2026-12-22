@@ -16,7 +16,7 @@ KeyDialog portalKeyForm(ApiKeyStore store) => _form(
   store,
   help:
       'Get a free key at portail-api.meteofrance.fr. Subscribe to AROME '
-      'first, then make the key. It stays on this device.',
+      'and AROME-PI first, then make the key. It stays on this device.',
   title: portalKeyTitle,
 );
 

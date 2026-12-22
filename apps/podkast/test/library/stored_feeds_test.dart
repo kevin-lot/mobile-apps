@@ -151,29 +151,17 @@ void main() {
       });
     });
 
-    test('counts downloads, and updates live', () async {
+    test('counts the played episodes, and updates live', () async {
       final repo = await stored();
       final seen = <PodcastStats>[];
       final subscription = repo.watchStats(dartPodcast).listen(seen.add);
       addTearDown(subscription.cancel);
       await pumpEventQueue();
-      expect(seen.last.downloaded, 0);
       expect(seen.last.played, 0);
 
-      await db
-          .into(db.downloads)
-          .insert(
-            DownloadsCompanion.insert(
-              createdAt: now,
-              episodeKey: EpisodeKey(dartPodcast.feedUrl, 'e1'),
-              filePath: '/tmp/e1.mp3',
-              status: DownloadStatus.done,
-            ),
-          );
       final history = ListeningHistory(DatabaseProgressStore(db));
       await history.markPlayed(PodcastEpisode(dartPodcast, episodes[2]));
       await pumpEventQueue();
-      expect(seen.last.downloaded, 1);
       expect(seen.last.played, 1);
     });
 

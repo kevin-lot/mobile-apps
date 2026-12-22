@@ -20,6 +20,7 @@ import '../../providers/state.dart';
 import '../artwork.dart';
 import '../common.dart';
 import '../formatting.dart';
+import '../load_failed.dart';
 import '../motion.dart';
 import '../player/player_frame.dart';
 import '../podcast_colors.dart';
@@ -126,7 +127,6 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
     final podcast = _merge(feed?.podcast, widget.podcast);
     final failed = feedValue.hasError || refreshFailed;
 
-    final selection = _selection;
     final all = feed?.episodes ?? const <Episode>[];
     final hidePlayed = ref.watch(hidePlayedProvider);
     final played = ref.watch(playedEpisodesProvider(podcast));
@@ -137,6 +137,7 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
               if (!played.contains(e.guid)) e,
           ]
         : all;
+    final selection = _selectionIn(items);
     if (!_opened && items.isNotEmpty) {
       _opened = true;
       final index = items.indexWhere((e) => e.guid == _opening?.episode.guid);
@@ -167,16 +168,7 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
         child: Center(child: child),
       );
       if (feed == null && failed) {
-        return fill(
-          Column(
-            mainAxisSize: .min,
-            children: [
-              const Text('Could not load episodes.'),
-              const SizedBox(height: 16),
-              FilledButton.tonal(onPressed: _retry, child: const Text('Retry')),
-            ],
-          ),
-        );
+        return fill(LoadFailed(onRetry: _retry));
       }
       // Never read yet: the loader shows the first refresh.
       if (feed == null) return const SliverToBoxAdapter();
@@ -203,13 +195,15 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
             index: i,
             child: EpisodeTile(
               item: PodcastEpisode(podcast, episode),
-              onLongPress: widget.readOnly ? null : () => _select(episode),
+              onLongPress: widget.readOnly
+                  ? null
+                  : () => _select(items, episode),
               readOnly: widget.readOnly,
               selection: selection == null
                   ? null
                   : (
                       selected: selection.contains(episode),
-                      onToggle: () => _select(episode),
+                      onToggle: () => _select(items, episode),
                       onRange: () => _selectRange(items, episode),
                     ),
             ),
@@ -355,13 +349,20 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
         unawaited(_scroll.show(context, count: count, index: index));
       });
 
-  void _select(Episode episode) => setState(() {
+  void _select(List<Episode> listed, Episode episode) => setState(() {
     _anchor = episode;
-    final selection = {...?_selection};
+    final selection = {...?_selectionIn(listed)};
     if (!selection.remove(episode)) selection.add(episode);
     // Nothing left selected: back to the plain list.
     _selection = selection.isEmpty ? null : selection;
   });
+
+  /// The selection without the episodes that left [listed], for example hidden
+  /// as played: an action must not count them. Null when nothing is left.
+  Set<Episode>? _selectionIn(List<Episode> listed) {
+    final shown = {...?_selection}.intersection(listed.toSet());
+    return shown.isEmpty ? null : shown;
+  }
 
   /// Selects [listed] from the anchor to [episode], both included: the
   /// episodes as shown, played ones left out while they're hidden.
@@ -372,7 +373,7 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
     // The anchor no longer shown (played, now hidden): this one only.
     final start = from < 0 ? to : from;
     final (first, last) = start <= to ? (start, to) : (to, start);
-    _selection = {...?_selection, ...listed.sublist(first, last + 1)};
+    _selection = {...?_selectionIn(listed), ...listed.sublist(first, last + 1)};
   });
 }
 

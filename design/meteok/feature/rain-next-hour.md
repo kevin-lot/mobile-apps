@@ -125,6 +125,7 @@ reads again.
 | The permission is refused for ever | Open settings: the app in Android |
 | No key of Rainbow, or a refused one | Enter the key: the settings, where the line of the key blinks |
 | +24 h and +48 h: no key of the API portal, or a refused one | Enter the key: the same, for the key of the portal |
+| Temperature of Now: no key of the API portal, or a key with no access to AROME-PI | Enter the key: the same |
 
 The other problems are a text with a button:
 

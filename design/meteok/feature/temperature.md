@@ -52,7 +52,8 @@ The six views are in one row, from left to right:
 - Without the key of the portal, the graph of Now and the three maps show the
   card of the key. The graphs of +24 h and +48 h need only Rainbow.
 - When a source fails, the view tells it, with a button "Try again", as the
-  rain.
+  rain. A refused key has its card: of Rainbow for the graphs of +24 h and
+  +48 h, of Météo-France for the graph of Now.
 
 ## Examples
 - Good: on the rain of +24 h, a tap on "Temperature" shows the temperature of

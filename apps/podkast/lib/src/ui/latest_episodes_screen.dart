@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../providers/feeds.dart';
 import 'app_logo.dart';
 import 'common.dart';
+import 'load_failed.dart';
 import 'motion.dart';
 import 'player/player_frame.dart';
 import 'podcast/episode_tile.dart';
@@ -30,8 +31,10 @@ class LatestEpisodesScreen extends ConsumerWidget {
         body: LogoRefresh(
           refreshing: latest.value == null && !latest.hasError,
           child: switch (latest.value) {
-            null when latest.hasError => const Center(
-              child: Text('Could not load episodes.'),
+            null when latest.hasError => Center(
+              child: LoadFailed(
+                onRetry: () => ref.invalidate(latestEpisodesProvider),
+              ),
             ),
             // The loader is above.
             null => const SizedBox.expand(),

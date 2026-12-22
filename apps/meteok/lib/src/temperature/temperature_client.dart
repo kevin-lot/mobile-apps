@@ -188,7 +188,8 @@ class TemperatureClient {
       );
       // This run does not exist yet, or does not have this time.
       if (bytes == null) continue;
-      _runs[model] = (found: now, run: run);
+      // A use of the kept run does not make it newer.
+      _runs[model] = (found: fresh ? kept.found : now, run: run);
       // A large grid takes time to read: not in the isolate of the screen.
       return bytes.length < _readHere
           ? parseGrib(bytes)

@@ -300,6 +300,7 @@ void main() {
     await openDartWeekly(tester);
     await download(tester, app, nullSafetyEpisode);
     expect(find.byIcon(Icons.download_done), findsOneWidget);
+    expect(find.text('1 offline'), findsOneWidget);
 
     await tester.tap(find.byTooltip('More').first);
     await tester.pumpAndSettle();
@@ -307,6 +308,7 @@ void main() {
     await settleIo(tester, () => app.downloads.all.isEmpty);
 
     expect(find.byIcon(Icons.download_done), findsNothing);
+    expect(find.textContaining('offline'), findsNothing);
     expect(app.downloads.all, isEmpty);
   });
 

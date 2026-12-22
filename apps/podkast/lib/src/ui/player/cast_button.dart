@@ -83,7 +83,8 @@ class CastButton extends ConsumerWidget {
 
   Future<void> _pickSpeaker(BuildContext context, Caster caster) async {
     await caster.startDiscovery();
-    if (!context.mounted) return;
+    // The player closed during the start: nothing else stops the discovery.
+    if (!context.mounted) return caster.stopDiscovery();
     final target = await showModalBottomSheet<CastTarget>(
       builder: (context) => Consumer(
         builder: (context, ref, _) {

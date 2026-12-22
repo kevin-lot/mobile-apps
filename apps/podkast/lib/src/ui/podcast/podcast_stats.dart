@@ -42,6 +42,7 @@ class PodcastStatsCard extends ConsumerWidget {
       switch (ref.watch(podcastStatsProvider(podcast)).value) {
         final stats? when stats.total > 0 => _StatsView(
           hidePlayed: ref.watch(hidePlayedProvider),
+          offline: ref.watch(offlineCountProvider(podcast)),
           onTogglePlayed: ref.read(hidePlayedProvider.notifier).toggle,
           readOnly: readOnly,
           stats: stats,
@@ -118,6 +119,7 @@ class _ProgressStrip extends StatelessWidget {
 class _StatsView extends StatelessWidget {
   const _StatsView({
     required this.hidePlayed,
+    required this.offline,
     required this.onTogglePlayed,
     required this.readOnly,
     required this.stats,
@@ -126,6 +128,9 @@ class _StatsView extends StatelessWidget {
   /// The list hides played episodes; [onTogglePlayed] shows them again, or
   /// hides them.
   final bool hidePlayed;
+
+  /// The episodes with a file on the phone.
+  final int offline;
 
   final VoidCallback onTogglePlayed;
   final bool readOnly;
@@ -186,11 +191,8 @@ class _StatsView extends StatelessWidget {
                   '${stats.leftIsPartial ? '≥ ' : ''}'
                   '${formatDuration(stats.left)} left',
                 ),
-              if (stats.downloaded > 0)
-                _Fact(
-                  Icons.offline_pin_outlined,
-                  '${stats.downloaded} offline',
-                ),
+              if (offline > 0)
+                _Fact(Icons.offline_pin_outlined, '$offline offline'),
               if (stats.cadence case final cadence?)
                 _Fact(Icons.event_repeat, formatCadence(cadence)),
               if (stats.firstPublished case final first?)
