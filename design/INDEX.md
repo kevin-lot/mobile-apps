@@ -9,6 +9,7 @@
 - [decision/0007-gradle-cache-for-pull-requests.md](decision/0007-gradle-cache-for-pull-requests.md)
 - [decision/0008-softer-delete-colors.md](decision/0008-softer-delete-colors.md)
 - [decision/0009-violet-list-actions.md](decision/0009-violet-list-actions.md)
+- [decision/0010-playstore.md](decision/0010-playstore.md)
 - [design-system.md](design-system.md)
 - [development.md](development.md)
 - [meteok/architecture.md](meteok/architecture.md)

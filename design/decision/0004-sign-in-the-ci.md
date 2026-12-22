@@ -1,6 +1,6 @@
 # 0004. Sign the APKs in the CI
 - Date: 2026-12-13
-- Status: accepted
+- Status: replaced by [0010](0010-playstore.md)
 
 ## Context
 With [decision 0003](0003-release-for-each-commit.md), `release.yml` signed the APKs after the CI,

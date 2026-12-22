@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Sourced by the tasks that build an APK: sets VERSION and BUILD_NUMBER. Not a task: mise runs only
+# Sourced by the tasks that build an app: sets VERSION and BUILD_NUMBER. Not a task: mise runs only
 # the executable files. Its test: lib/version.test.sh.
 
 # Only generated:hardening:create-tag chooses the version of a release: the CI gives it here. The two

@@ -33,6 +33,8 @@ android {
             applicationIdSuffix = ".dev"
             dimension = "app"
             manifestPlaceholders["appLabel"] = "Podkast Dev"
+            // The debug key of the computer that builds.
+            signingConfig = signingConfigs.getByName("debug")
         }
         create("prod") {
             dimension = "app"
@@ -42,8 +44,8 @@ android {
 
     buildTypes {
         release {
-            // The debug key of the computer that builds. GitHub signs the APK of a release again (design/releases.md).
-            signingConfig = signingConfigs.getByName("debug")
+            // Each flavor has its key. prod has none: the CI signs its bundle (design/releases.md).
+            signingConfig = null
         }
     }
 }

@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-#MISE description="Build the APK of each official app in dist/: the files of the release"
+#MISE description="Build the bundle of each official app in dist/: the files of the release"
 set -o errexit -o nounset -o pipefail
 
-# The debug key of the computer signs these APKs: local:sign-apk signs them for a release.
+# The bundles have no signature: local:sign-bundle signs them for a release.
 
 # Gives VERSION and BUILD_NUMBER.
 # shellcheck source=mise-tasks/local/lib/version.sh
 source "$(dirname "$0")/lib/version.sh"
-# Gives build_release_apk and release_apk_path.
+# Gives build_release_bundle and release_bundle_path.
 # shellcheck source=mise-tasks/local/lib/build.sh
 source "$(dirname "$0")/lib/build.sh"
 
@@ -16,8 +16,8 @@ main() {
   rm --force --recursive dist
   mkdir dist
   for app_path in apps/*/; do
-    (cd "${app_path}" && build_release_apk prod)
-    cp "${app_path}$(release_apk_path prod)" "dist/$(basename "${app_path}")-${VERSION}.apk"
+    (cd "${app_path}" && build_release_bundle)
+    cp "${app_path}$(release_bundle_path)" "dist/$(basename "${app_path}")-${VERSION}.aab"
   done
   echo "Version ${VERSION} (${BUILD_NUMBER}):"
   ls --format=single-column dist

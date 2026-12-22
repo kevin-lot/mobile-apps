@@ -2,8 +2,8 @@
 
 A podcast app made with Flutter, for **Android 15** or later.
 
-It is a personal app: it is built for my own devices only, not published in
-a store.
+It is a personal app: it is built for my own devices only, in the internal
+test of Google Play.
 
 ## Features
 
@@ -44,8 +44,8 @@ To measure the app on the phone (profile mode, with DevTools):
 mise run local:run-profile
 ```
 
-The task installs Podkast Dev: another app, beside the official Podkast of the
-releases, with its own data and a logo with "DEV".
+The task installs Podkast Dev: another app, beside the official Podkast of
+Google Play, with its own data and a logo with "DEV".
 
 Do not use `flutter run` on the phone: its build number is 1, so it
 uninstalls the dev app and all its data. The tasks set a higher build

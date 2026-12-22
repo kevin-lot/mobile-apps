@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+#MISE description="Send the bundle of dist/ of the app of the argument to the internal test of Google Play (only in the CI)"
+set -o errexit -o nounset -o pipefail
+
+# PLAYSTORE_ACCESS_TOKEN is a short token of Google, with the scope androidpublisher.
+readonly API_URL="https://androidpublisher.googleapis.com"
+
+# Calls the API with the arguments of curl, and prints the answer. The token never goes on a command
+# line. After an error, the answer of Google tells the reason: it goes to the log.
+call_api() {
+  local answer
+  if ! answer="$(curl --fail-with-body --show-error --silent \
+    --header @<(echo "Authorization: Bearer ${PLAYSTORE_ACCESS_TOKEN}") "$@")"; then
+    echo "${answer}" >&2
+    return 1
+  fi
+  echo "${answer}"
+}
+
+# Prints the path of the only bundle of <app>.
+bundle_path() {
+  local app=$1
+  local -a bundles=("dist/${app}"-*.aab)
+  if ((${#bundles[@]} != 1)) || [[ ! -f "${bundles[0]}" ]]; then
+    echo "dist/ needs one bundle of ${app}" >&2
+    return 1
+  fi
+  echo "${bundles[0]}"
+}
+
+# Google Play shows nothing before the commit of the edit: an error leaves the track as it was.
+publish() {
+  local app=$1 bundle=$2
+  local app_path="androidpublisher/v3/applications/me.kevinlot.${app}/edits"
+  local edit name release version_code
+  name="$(basename "${bundle}" .aab)"
+  edit="$(call_api --data '' "${API_URL}/${app_path}" | jq --exit-status --raw-output .id)"
+  version_code="$(call_api --header 'Content-Type: application/octet-stream' --request POST \
+    --upload-file "${bundle}" "${API_URL}/upload/${app_path}/${edit}/bundles?uploadType=media" \
+    | jq --exit-status --raw-output .versionCode)"
+  release="$(jq --arg code "${version_code}" --arg name "${name#"${app}"-}" --null-input \
+    '{releases: [{name: $name, status: "completed", versionCodes: [$code]}], track: "internal"}')"
+  call_api --data "${release}" --header 'Content-Type: application/json' --request PUT \
+    "${API_URL}/${app_path}/${edit}/tracks/internal" >/dev/null
+  call_api --data '' "${API_URL}/${app_path}/${edit}:commit" >/dev/null
+  echo "${name} (${version_code}) is in the internal test of Google Play"
+}
+
+main() {
+  local app="${1:?the folder of the app in apps/}" bundle
+  if [[ -z "${PLAYSTORE_ACCESS_TOKEN:-}" ]]; then
+    echo "No PLAYSTORE_ACCESS_TOKEN: only the CI publishes" >&2
+    exit 1
+  fi
+  bundle="$(bundle_path "${app}")"
+  publish "${app}" "${bundle}"
+}
+
+main "$@"

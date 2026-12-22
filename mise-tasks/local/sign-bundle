@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+#MISE description="Sign the bundles of dist/ with the upload key (only in the CI), or with a temporary key (TEST_KEY=1)"
+set -o errexit -o nounset -o pipefail
+
+# PLAYSTORE_UPLOAD_KEY is a PKCS12 file in base64, with one key: its alias is `upload`.
+# PLAYSTORE_UPLOAD_PASSWORD opens it. The tools never read the two from a command line.
+# TEST_KEY=1 makes a key that this run forgets: a pull request tests the signature without the
+# upload key.
+KEY_PATH="$(mktemp --directory)"
+trap 'rm --force --recursive "${KEY_PATH}"' EXIT
+KEYSTORE_PATH="${KEY_PATH}/upload.p12"
+
+# Writes the keystore of the upload key, or a temporary one.
+make_keystore() {
+  if [[ -n "${TEST_KEY:-}" ]]; then
+    export PLAYSTORE_UPLOAD_PASSWORD=temporary
+    keytool -genkeypair -alias upload -dname CN=Test -keyalg RSA -keysize 2048 \
+      -keystore "${KEYSTORE_PATH}" -storepass:env PLAYSTORE_UPLOAD_PASSWORD -storetype PKCS12
+    return
+  fi
+  if [[ -z "${PLAYSTORE_UPLOAD_KEY:-}" || -z "${PLAYSTORE_UPLOAD_PASSWORD:-}" ]]; then
+    echo "No upload key: the release stops here. To test the signature: TEST_KEY=1" >&2
+    exit 1
+  fi
+  base64 --decode <<<"${PLAYSTORE_UPLOAD_KEY}" >"${KEYSTORE_PATH}"
+}
+
+# Signs each bundle in its place. Gradle gives it no signature: Google Play accepts only one.
+sign_bundles() {
+  local bundle
+  for bundle in dist/*.aab; do
+    jarsigner -digestalg SHA-256 -keystore "${KEYSTORE_PATH}" -sigalg SHA256withRSA \
+      -storepass:env PLAYSTORE_UPLOAD_PASSWORD -storetype PKCS12 "${bundle}" upload
+    echo "${bundle}:"
+    # jarsigner gives the status 0 for a file with no signature: keytool fails.
+    keytool -printcert -jarfile "${bundle}" | grep --fixed-strings SHA256:
+  done
+}
+
+main() {
+  make_keystore
+  sign_bundles
+}
+
+main "$@"

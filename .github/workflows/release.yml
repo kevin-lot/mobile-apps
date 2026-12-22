@@ -1,6 +1,6 @@
 # Each commit of main is a release. This workflow gives it a tag, runs the full CI, which signs the
-# APKs, then creates the GitHub release. A tag or a release made with the token of a workflow starts
-# no other workflow: thus all the steps are here.
+# bundles, then creates the GitHub release and sends the apps to Google Play. A tag or a release made
+# with the token of a workflow starts no other workflow: thus all the steps are here.
 # Keys are in alphabetical order, except: `jobs` is the last top-level key, and a job comes after
 # the jobs in its needs. Steps keep their execution order.
 
@@ -57,7 +57,7 @@ jobs:
   # The same checks and packages as in the pull request, on the tagged commit.
   ci:
     needs: create-tag
-    # Without `inherit`, the key of the `signing` environment is empty in sign-apk. The called
+    # Without `inherit`, the key of the `signing` environment is empty in sign-bundle. The called
     # workflow is in this repository, at the same commit: no other code gets the secrets.
     secrets: inherit
     # actionlint does not know the form `$/` yet, and this call is always in this repository.
@@ -92,3 +92,47 @@ jobs:
         name: Create the release
         run: mise run generated:hardening:create-release "${TAG}"
     timeout-minutes: 10
+
+  # Sends each app to the internal test of Google Play. One job for each app: a new run of the
+  # failed job does not send the other app again.
+  publish-playstore:
+    environment: playstore
+    needs: ci
+    # Google gives a token of 15 minutes for this identity: GitHub keeps no key of Google.
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          cache: false
+          install: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-android
+          path: dist
+      - id: auth
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          access_token_lifetime: 900s
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+          export_environment_variables: false
+          service_account: ${{ vars.PLAYSTORE_SERVICE_ACCOUNT }}
+          token_format: access_token
+          workload_identity_provider: ${{ vars.PLAYSTORE_IDENTITY_PROVIDER }}
+      - env:
+          APP: ${{ matrix.app }}
+          MISE_TASK_RUN_AUTO_INSTALL: false
+          PLAYSTORE_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        name: Send the app
+        run: mise run local:publish-playstore "${APP}"
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [meteok, podkast]
+    timeout-minutes: 15

@@ -20,7 +20,7 @@ on:
   # release.yml calls it for each commit of main.
   workflow_call:
     inputs:
-      # For a release, the real key signs the APKs. For a pull request, a temporary key signs.
+      # For a release, the upload key signs the bundles. For a pull request, a temporary key signs.
       release:
         default: false
         required: false
@@ -30,8 +30,8 @@ on:
         default: ""
         required: false
         type: string
-    # No `secrets` key: the Release workflow sends its secrets with `inherit`. Only sign-apk reads
-    # the release key, from the `signing` environment.
+    # No `secrets` key: the Release workflow sends its secrets with `inherit`. Only sign-bundle
+    # reads the upload key, from the `signing` environment.
 
 # Read only, whatever the default of the repository.
 permissions:
@@ -123,18 +123,18 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-      # Not `dist-*`: sign-apk signs these APKs, and the release has only the signed ones.
+      # Not `dist-*`: sign-bundle signs these bundles, and the release has only the signed ones.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           if-no-files-found: error
-          name: apk-to-sign
-          path: dist/*.apk
+          name: bundle-to-sign
+          path: dist/*.aab
     timeout-minutes: 45
 
-  # Signs the APKs of the two apps. For a pull request, a temporary key signs them. Only this job
-  # can read the release key: it runs no code of the packages. Without the key, a release stops
+  # Signs the bundles of the two apps. For a pull request, a temporary key signs them. Only this job
+  # can read the upload key: it runs no code of the packages. Without the key, a release stops
   # here, and nothing is public.
-  sign-apk:
+  sign-bundle:
     environment: ${{ inputs.release && 'signing' || '' }}
     needs: package
     runs-on: ubuntu-latest
@@ -142,36 +142,35 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Java runs apksigner, which is in the Android SDK of the runner. No cache: this job has the
-      # release key.
+      # jarsigner and keytool are in Java. No cache: this job has the upload key.
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           cache: false
           install_args: java
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: apk-to-sign
+          name: bundle-to-sign
           path: dist
       - env:
-          ANDROID_KEYSTORE: ${{ inputs.release && secrets.ANDROID_KEYSTORE || '' }}
-          ANDROID_KEYSTORE_PASSWORD: >-
-            ${{ inputs.release && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
           MISE_TASK_RUN_AUTO_INSTALL: false
+          PLAYSTORE_UPLOAD_KEY: ${{ inputs.release && secrets.PLAYSTORE_UPLOAD_KEY || '' }}
+          PLAYSTORE_UPLOAD_PASSWORD: >-
+            ${{ inputs.release && secrets.PLAYSTORE_UPLOAD_PASSWORD || '' }}
           TEST_KEY: ${{ !inputs.release && '1' || '' }}
-        name: Sign the APKs
-        run: mise run local:sign-apk
+        name: Sign the bundles
+        run: mise run local:sign-bundle
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           if-no-files-found: error
           name: dist-android
-          path: dist/*.apk
+          path: dist/*.aab
     timeout-minutes: 10
 
   # The only check that the ruleset of main needs, so a new job needs no change of the ruleset.
   # It always runs and fails if a job did not pass: a skipped required check counts as a pass.
   check-all-jobs:
     if: always()
-    needs: [audit, check, package, sign-apk]
+    needs: [audit, check, package, sign-bundle]
     runs-on: ubuntu-latest
     steps:
       - env:
