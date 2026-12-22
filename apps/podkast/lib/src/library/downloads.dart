@@ -158,8 +158,11 @@ class DownloadManager extends ChangeNotifier {
       _library.files.fold(0, (sum, file) => sum + file.sizeInBytes);
 
   static Future<void> _deleteIfExists(String path) async {
-    final file = File(path);
-    if (await file.exists()) await file.delete();
+    try {
+      await File(path).delete();
+    } on PathNotFoundException {
+      // Already gone: a cancel and the end of its transfer both delete it.
+    }
   }
 
   /// Unique, filesystem-safe name; keeps the audio extension.

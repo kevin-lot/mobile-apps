@@ -404,6 +404,25 @@ void main() {
     expect(await db.select(db.downloads).get(), isEmpty);
   });
 
+  test('a cancel and the end of its transfer delete the same part file: no '
+      'error', () async {
+    final gate = Completer<void>();
+    await IOOverrides.runWithIOOverrides(() async {
+      final downloads = manager(server(gate: gate));
+      final running = downloads.download(_item);
+      final part = downloads.infoFor(_item)!.filePath;
+      while (!File(part).existsSync()) {
+        await Future<void>.delayed(const Duration(milliseconds: 1));
+      }
+
+      final cancelled = downloads.cancel(_item);
+      gate.complete();
+      await Future.wait([running, cancelled]);
+
+      expect(File(part).existsSync(), isFalse);
+    }, _SlowExists());
+  });
+
   test('a first scan that fails still starts the cut downloads', () async {
     await db
         .into(db.podcasts)
@@ -627,6 +646,11 @@ Episode _numbered(int i) => Episode(
   title: 'Episode $i',
 );
 
+final class _SlowExists extends IOOverrides {
+  @override
+  File createFile(String path) => _SlowExistsFile(super.createFile(path));
+}
+
 /// Waits for [copied] before it copies an episode, after it tells [copying].
 class _GatedFolderAccess extends FakeFolderAccess {
   _GatedFolderAccess(this.copying, this.copied);
@@ -671,4 +695,40 @@ class _GatedScanner extends LocalScanner {
     await gate;
     return shows;
   }
+}
+
+/// A file whose [exists] answers late: another delete can come before its use.
+class _SlowExistsFile implements File {
+  _SlowExistsFile(this._file);
+
+  final File _file;
+
+  @override
+  Directory get parent => _file.parent;
+
+  @override
+  String get path => _file.path;
+
+  @override
+  Future<FileSystemEntity> delete({bool recursive = false}) =>
+      _file.delete(recursive: recursive);
+
+  @override
+  Future<bool> exists() async {
+    final found = await _file.exists();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    return found;
+  }
+
+  @override
+  bool existsSync() => _file.existsSync();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
+  @override
+  IOSink openWrite({
+    Encoding encoding = utf8,
+    FileMode mode = FileMode.write,
+  }) => _file.openWrite(encoding: encoding, mode: mode);
 }
