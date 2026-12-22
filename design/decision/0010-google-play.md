@@ -21,9 +21,9 @@ Play. This replaces [decision 0004](0004-sign-in-the-ci.md).
 ### Two keys
 - The **upload key** proves to Google that a bundle comes from the CI. If it leaks, Google replaces
   it.
-- The **release key** signs the APKs that the phones get. Google has it (Play App Signing), and the
-  CI does not have it anymore. It is the key of the APKs before this decision: thus the app of
-  Google Play updates the installed one, which keeps its data.
+- The **release key** signs the APKs that the phones get. Google made it and keeps it (Play App
+  Signing): the CI and the user do not have it. The two apps have the same key, the one of Podkast:
+  Android can then give one app an access that only the other one has.
 
 ### No password of Google in GitHub
 `publish-play` uses Workload Identity Federation: GitHub signs the identity of the job, and Google
@@ -36,7 +36,11 @@ It still builds and installs an APK of the dev app
 ## Other options
 - Keep an APK in the GitHub release, for Obtainium: two sources for the updates, and the release key
   stays in the CI.
-- A new release key made by Google: the phone refuses the update, and the data is lost.
+- Give the release key of the old APKs to Google: the app of Google Play updates the installed one,
+  which keeps its data. But the user must keep this key safe forever, only to prevent one new
+  install.
+- One release key for each app: an access between the two apps then needs more settings. The key
+  cannot change after an open test or a release to production.
 - A GitHub release with no file: `generated:hardening:create-release` refuses it.
 - A JSON key of a Google service account: a password with no end date in GitHub.
 - An action or fastlane to send the bundles: more code of other people in the job that can publish.
@@ -44,6 +48,9 @@ It still builds and installs an APK of the dev app
 
 ## Consequences
 - Obtainium has no new version after this change.
+- The phone refuses the app of Google Play over the old one: the signature is not the same. The user
+  makes a backup of Podkast, uninstalls the two apps, then installs them from Google Play. Meteok
+  has no backup: the user enters the keys and the places again.
 - Google Play accepts each version code one time. A new run of the failed jobs sends only the app
   that failed.
 - An error of Google Play makes the release red, but the GitHub release can be public.
