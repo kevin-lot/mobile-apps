@@ -265,6 +265,15 @@ class _Notices extends ConsumerWidget {
       _ => null,
     };
     final needsPortal = temperature || view.period != null;
+    // The temperature of the next hour is from Météo-France, all the other
+    // forecasts are from Rainbow.
+    final fromPortal = temperature && view.period == null;
+    final keyRefused = switch (error) {
+      SourceError(statusCode: 401 || 403) => true,
+      _ => false,
+    };
+    // A key can open AROME and not AROME-PI: only this forecast tells it.
+    final noAromePi = fromPortal && keyRefused;
     // Not value: it keeps the answer for the old key.
     final refused =
         needsPortal &&
@@ -275,9 +284,8 @@ class _Notices extends ConsumerWidget {
     final noPortalKey = needsPortal && ref.watch(portalKeyProvider) == null;
     final keyProblem = switch (error) {
       NoPortalKey() => null,
-      _ when !hasKey && (!temperature || view.period != null) =>
-        const NoRainbowKey(),
-      SourceError(statusCode: 401 || 403) when !temperature => error,
+      _ when !hasKey && !fromPortal => const NoRainbowKey(),
+      _ when keyRefused && !fromPortal => error,
       _ => null,
     };
     final what = temperature ? 'the temperature' : 'the rain on the map';
@@ -308,15 +316,17 @@ class _Notices extends ConsumerWidget {
         ),
       // The maps of AROME, and the temperature of the next hour, need the key
       // of the API portal.
-      if (noPortalKey || refused)
+      if (noPortalKey || noAromePi || refused)
         SetupCard(
           action: 'Enter the key',
           icon: Icons.key,
           onAction: () => Navigator.of(context)
               .push(SettingsScreen.route(target: SettingsScreen.portalKeyLine)),
-          text: refused
-              ? 'Météo-France refused the API key for AROME.'
-              : 'Enter the Météo-France API key to see $what.',
+          text: switch ((noAromePi, refused)) {
+            (true, _) => 'Météo-France refused the API key for AROME-PI.',
+            (_, true) => 'Météo-France refused the API key for AROME.',
+            _ => 'Enter the Météo-France API key to see $what.',
+          },
         ),
       if (error != null && !needsUser(error) && error is! NoPortalKey)
         _Problem(error: error, onRetry: onReload),

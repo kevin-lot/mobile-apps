@@ -72,6 +72,35 @@ void main() {
     expect(temperatures, hasLength(5));
   });
 
+  test('a kept run that is used does not stay longer: after 15 minutes, the '
+      'newest run comes first', () async {
+    var now = _now;
+    final runs = <String>[];
+    final client = TemperatureClient(
+      MockClient((request) async {
+        runs.add(request.url.queryParameters['coverageid']!.split('___').last);
+        return http.Response.bytes(_grib, 200);
+      }),
+      clock: () => now,
+      key: ApiKey.of('a-key')!,
+    );
+    Future<void> read() => client.at(TemperatureModel.aromePi, _place, [now]);
+
+    await read();
+    now = _now.add(const Duration(minutes: 10));
+    await read();
+    // Each 10 minutes, the old run is used again.
+    for (final minute in [15, 25, 35, 45, 55]) {
+      now = DateTime.utc(2026, 12, 17, 14, minute);
+      await read();
+    }
+    now = DateTime.utc(2026, 12, 17, 15, 1);
+    await read();
+
+    expect(runs.first, '2026-12-17T14.00.00Z');
+    expect(runs.last, '2026-12-17T15.00.00Z');
+  });
+
   test('a refused key is an error, not an older run', () async {
     var requests = 0;
     final client = TemperatureClient(
