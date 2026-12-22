@@ -18,8 +18,7 @@ dart run build_runner build -d --workspace
 ```
 
 GitHub Actions checks the generated code of each app (`build_runner` must
-change nothing), the format, the analyzer, and the tests of each app and
-package, on each pull request (`.github/workflows/ci.yml`). It also builds the
+change nothing), the analyzer, and the tests of each app and package, on each pull request (`.github/workflows/ci.yml`). It also builds the
 APK of each app. A push to `main` starts the same CI, then the release
 ([releases.md](releases.md)). Locally, the same checks, at the root:
 
@@ -27,7 +26,8 @@ APK of each app. A push to `main` starts the same CI, then the release
 mise run local:check
 ```
 
-Hardening checks the workflows, the shell scripts and the coding rules later, from its own folder.
+Hardening checks the format, the workflows, the shell scripts and the coding rules later, from its
+own folder.
 The CI of a pull request does not check them.
 
 After the tests of an app, the check runs its
