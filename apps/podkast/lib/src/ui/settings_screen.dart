@@ -49,6 +49,7 @@ String _episodes(int n) => n == 1 ? '1 episode' : '$n episodes';
 
 Future<void> _export(BuildContext context, WidgetRef ref) async {
   final messenger = ScaffoldMessenger.of(context);
+  final libraryOrder = ref.read(libraryOrderProvider);
   final subscriptions = ref.read(subscriptionsProvider);
   final count = subscriptions.podcasts.length;
   if (count == 0) {
@@ -60,7 +61,7 @@ Future<void> _export(BuildContext context, WidgetRef ref) async {
     final file = await exportSubscriptions(
       subscriptions,
       folder,
-      positions: ref.read(libraryOrderProvider).positions,
+      positions: libraryOrder.positions,
     );
     messenger.say('${_podcasts(count)} exported to ${_savedAt(folder, file)}.');
   } on FileSystemException catch (e) {
@@ -70,6 +71,8 @@ Future<void> _export(BuildContext context, WidgetRef ref) async {
 
 Future<void> _import(BuildContext context, WidgetRef ref) async {
   final messenger = ScaffoldMessenger.of(context);
+  final feeds = ref.read(feedsProvider);
+  final subscriptions = ref.read(subscriptionsProvider);
   final String? opml;
   try {
     opml = await ref.read(textFilePickerProvider)();
@@ -81,8 +84,8 @@ Future<void> _import(BuildContext context, WidgetRef ref) async {
   try {
     final (:added, :already) = await importSubscriptions(
       opml,
-      ref.read(subscriptionsProvider),
-      ref.read(feedsProvider),
+      subscriptions,
+      feeds,
     );
     final text = switch ((added, already)) {
       (0, 0) => 'No podcasts in this file.',
@@ -101,7 +104,10 @@ String _podcasts(int n) => n == 1 ? '1 podcast' : '$n podcasts';
 /// Checks the file before the question: a bad file never closes the app.
 Future<void> _restore(BuildContext context, WidgetRef ref) async {
   final messenger = ScaffoldMessenger.of(context);
+  // Now: the user can leave the page before the end, and ref ends with it.
+  final appExit = ref.read(appExitProvider);
   final backups = ref.read(backupsProvider);
+  final playback = ref.read(playbackProvider);
   final path = await ref.read(filePathPickerProvider)();
   if (path == null) return;
   try {
@@ -144,12 +150,12 @@ Future<void> _restore(BuildContext context, WidgetRef ref) async {
     return;
   }
   try {
-    await ref.read(playbackProvider).stop();
+    await playback.stop();
   } on Object catch (e) {
     // The restore waits for the next start: the app must close anyway.
     debugPrint('Stop before restore failed: $e');
   }
-  await ref.read(appExitProvider)();
+  await appExit();
 }
 
 /// Where the user finds [file]: `Download/podkast-backup-2026-12-10.sqlite`.

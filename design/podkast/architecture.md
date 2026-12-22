@@ -93,5 +93,7 @@ fails, the app keeps its current data. The decision:
   `backupFormat`.
 - Secrets stay out of the backup: never put one in `shared_preferences`. The
   Podcast Index key is in the encrypted storage (`PodcastIndexKeyStore`).
+- Android backs nothing up (`allowBackup`, `data_extraction_rules.xml`): a
+  restore of Android cannot read the encrypted key.
 - The audio files stay out too. After a restore, the downloads with no file
   leave the list, and the app deletes the downloaded files that no row lists.

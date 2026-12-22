@@ -18,6 +18,12 @@ class DownloadService : Service() {
         private const val EXTRA_COUNT = "count"
         private const val NOTIFICATION_ID = 2
 
+        // The starts that Android did not deliver yet. The main thread only, as all the calls here.
+        private var pendingStarts = 0
+
+        // Stop as soon as the pending starts are delivered.
+        private var released = false
+
         // A running service gets a new count without a new start: Android can refuse a start from the background.
         @Volatile
         private var running = false
@@ -28,17 +34,22 @@ class DownloadService : Service() {
             context: Context,
             count: Int,
         ) {
+            released = false
             if (running) {
                 context.getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(context, count))
                 return
             }
             val intent = Intent(context, DownloadService::class.java).putExtra(EXTRA_COUNT, count)
             context.startForegroundService(intent)
+            pendingStarts++
         }
 
         fun release(context: Context) {
             // At once: a hold just after must start the service again.
             running = false
+            released = true
+            // Android kills an app that stops a service before its startForeground: onStartCommand stops it.
+            if (pendingStarts > 0) return
             context.stopService(Intent(context, DownloadService::class.java))
         }
 
@@ -93,6 +104,11 @@ class DownloadService : Service() {
         val notification = notification(this, count)
         running = true
         startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        pendingStarts--
+        if (released && pendingStarts == 0) {
+            running = false
+            stopSelf()
+        }
         // Not started again after the app is killed: Dart shows the
         // downloads cut short as failed.
         return START_NOT_STICKY

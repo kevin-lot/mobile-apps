@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/backup.dart';
 import 'package:podkast/src/library/settings.dart';
+import 'package:podkast/src/ui/settings_screen.dart';
 
 import '../support/app_harness.dart';
 
@@ -104,6 +105,38 @@ void main() {
     expect(exited, isTrue);
     expect(app.playback.calls, contains('stop'));
     expect(pending.existsSync(), isTrue);
+  });
+
+  testWidgets('restore closes the app after the user leaves the settings', (
+    tester,
+  ) async {
+    late String path;
+    var exited = false;
+    await pumpApp(
+      tester,
+      exitApp: () async => exited = true,
+      exportFolder: () async => download.path,
+      pickFile: () async => path,
+    );
+    path = await backUp(tester);
+    await tester.tap(find.text('Restore a backup'));
+    await settleIo(tester, find.text('Restore this backup?'));
+
+    await tester.tap(find.text('Restore'));
+    // The copy runs in real time: the page goes before its end.
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsNothing);
+    expect(exited, isFalse);
+    for (var i = 0; i < 100 && !exited; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump();
+    }
+
+    expect(exited, isTrue);
   });
 
   testWidgets('restore cancelled: nothing waits for the next start', (

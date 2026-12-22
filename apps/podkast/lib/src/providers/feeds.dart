@@ -10,6 +10,7 @@ import '../models/podcast.dart';
 import '../models/podcast_episode.dart';
 import '../ratings/apple_ratings.dart';
 import 'services.dart';
+import 'state.dart';
 
 part 'feeds.g.dart';
 
@@ -28,6 +29,19 @@ Stream<List<PodcastEpisode>> latestEpisodes(Ref ref) =>
 @riverpod
 Stream<Map<Uri, ListeningCounts>> listeningCounts(Ref ref) =>
     ref.watch(feedsProvider).watchCounts();
+
+/// How many episodes of an online podcast have a file in the folder, live.
+@riverpod
+int offlineCount(Ref ref, Podcast podcast) {
+  if (podcast.feedUrl.isScheme('file')) return 0;
+  // The files change with the shows of the folder.
+  ref.watch(localFolderProvider);
+  final library = ref.watch(localLibraryProvider);
+  final feed = ref.watch(podcastFeedProvider(podcast)).value;
+  return [...?feed?.episodes]
+      .where((e) => library.fileOf(PodcastEpisode(podcast, e)) != null)
+      .length;
+}
 
 /// A podcast and its episodes, live. Null while never read.
 @riverpod

@@ -24,6 +24,7 @@ Future<int> downloadEpisodes(
   Iterable<Episode> episodes,
 ) async {
   final downloads = ref.read(downloadsProvider);
+  final storage = ref.read(storageSpaceProvider);
   bool isWanted(Episode episode) {
     final info = downloads.infoFor(PodcastEpisode(podcast, episode));
     return !episode.audioUrl.isScheme('file') &&
@@ -35,10 +36,7 @@ Future<int> downloadEpisodes(
   final root = await podcastsFolderOrPick(context, ref);
   if (root == null) return 0;
 
-  final plan = DownloadPlan(
-    wanted,
-    freeBytes: await ref.read(storageSpaceProvider).freeBytes(root),
-  );
+  final plan = DownloadPlan(wanted, freeBytes: await storage.freeBytes(root));
   if (plan.needsConfirmation) {
     if (!context.mounted) return 0;
     final go = await showDialog<bool>(

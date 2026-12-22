@@ -53,6 +53,15 @@ void main() {
     );
   });
 
+  test('Android backs nothing up: the app has its own backup', () {
+    final manifest = read('android/app/src/main/AndroidManifest.xml');
+    expect(manifest, contains('android:allowBackup="false"'));
+    expect(
+      manifest,
+      contains('android:dataExtractionRules="@xml/data_extraction_rules"'),
+    );
+  });
+
   test('no Application class adds the plugin one time only', () {
     final manifest = read('android/app/src/main/AndroidManifest.xml');
     expect(manifest, isNot(contains(RegExp('<application[^>]*android:name='))));

@@ -187,6 +187,91 @@ final class ListeningCountsProvider
 
 String _$listeningCountsHash() => r'048f106d320ab86a6f4d64f7673ff6ede3f079a3';
 
+/// How many episodes of an online podcast have a file in the folder, live.
+
+@ProviderFor(offlineCount)
+final offlineCountProvider = OfflineCountFamily._();
+
+/// How many episodes of an online podcast have a file in the folder, live.
+
+final class OfflineCountProvider extends $FunctionalProvider<int, int, int>
+    with $Provider<int> {
+  /// How many episodes of an online podcast have a file in the folder, live.
+  OfflineCountProvider._({
+    required OfflineCountFamily super.from,
+    required Podcast super.argument,
+  }) : super(
+         retry: null,
+         name: r'offlineCountProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$offlineCountHash();
+
+  @override
+  String toString() {
+    return r'offlineCountProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $ProviderElement<int> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  int create(Ref ref) {
+    final argument = this.argument as Podcast;
+    return offlineCount(ref, argument);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(int value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<int>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is OfflineCountProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$offlineCountHash() => r'864cdfc1311d56929408023377e45002308641e0';
+
+/// How many episodes of an online podcast have a file in the folder, live.
+
+final class OfflineCountFamily extends $Family
+    with $FunctionalFamilyOverride<int, Podcast> {
+  OfflineCountFamily._()
+    : super(
+        retry: null,
+        name: r'offlineCountProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// How many episodes of an online podcast have a file in the folder, live.
+
+  OfflineCountProvider call(Podcast podcast) =>
+      OfflineCountProvider._(argument: podcast, from: this);
+
+  @override
+  String toString() => r'offlineCountProvider';
+}
+
 /// A podcast and its episodes, live. Null while never read.
 
 @ProviderFor(podcastFeed)

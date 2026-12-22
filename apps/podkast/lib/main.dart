@@ -126,7 +126,7 @@ Future<void> main() async {
 
   // Scans now and at each return; then the cut downloads start again: a file
   // there wins.
-  unawaited(library.init().then((_) => downloads.resume()));
+  unawaited(downloads.resumeAfter(library.init()));
   library.rescanOnResume();
 
   // Google Cast: Android only (no Cast button elsewhere).

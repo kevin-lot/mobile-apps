@@ -1,6 +1,8 @@
 /// Playing on a Google Cast speaker.
 library;
 
+import 'dart:async';
+
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,6 +35,28 @@ void main() {
       await tester.pumpAndSettle();
       await openPlayer(tester, 'Null safety deep dive');
       expect(find.byIcon(Icons.cast), findsNothing);
+    });
+
+    testWidgets('the player closes while the discovery starts: it stops', (
+      tester,
+    ) async {
+      final start = Completer<void>();
+      final caster = FakeCaster()..discoveryStart = start;
+      await pumpApp(tester, caster: caster);
+      await openDartWeekly(tester);
+      await tester.tap(find.text('Null safety deep dive'));
+      await tester.pumpAndSettle();
+      await openPlayer(tester, 'Null safety deep dive');
+      await tester.tap(find.byTooltip('Cast'));
+      await tester.pump();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(PlayerScreen), findsNothing);
+
+      start.complete();
+      await tester.pumpAndSettle();
+
+      expect(caster.calls, ['startDiscovery', 'stopDiscovery']);
     });
 
     testWidgets('casts to a speaker, controls it there, then hands back', (

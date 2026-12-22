@@ -115,6 +115,10 @@ class DownloadManager extends ChangeNotifier {
   int _heldFor = 0;
 
   int _running = 0;
+
+  /// The number of downloads started: it names their part files.
+  int _started = 0;
+
   final _waiting = Queue<Completer<void>>();
 
   final DateTime Function() _clock;
@@ -168,7 +172,8 @@ class DownloadManager extends ChangeNotifier {
 
   /// Stops a download in progress, or forgets a failed one.
   Future<void> cancel(PodcastEpisode item) async {
-    _transfers[item.key]?.cancelled = true;
+    _transfers.remove(item.key)?.cancelled = true;
+    _updateKeepAlive();
     await _forget(item.key);
   }
 
@@ -216,65 +221,55 @@ class DownloadManager extends ChangeNotifier {
     if (episode.audioUrl.isScheme('file') || hasFile(item)) return;
     if (_byKey[key]?.isDownloading ?? false) return;
 
-    final part = File('$_tempDirectory/${_fileName(key, episode)}.part');
+    // Its own file: a cancelled transfer of the same episode can still write.
+    final part = File(
+      '$_tempDirectory/${_started++}-${_fileName(key, episode)}.part',
+    );
     final createdAt = _clock();
+    final transfer = _Transfer();
     _byKey[key] = DownloadInfo(
       createdAt: createdAt,
       filePath: part.path,
       item: item,
       status: DownloadStatus.downloading,
     );
-    notifyListeners();
-    await _stored.keep(item);
-    await _db
-        .into(_db.downloads)
-        .insertOnConflictUpdate(
-          DownloadsCompanion.insert(
-            createdAt: createdAt,
-            episodeKey: key,
-            filePath: part.path,
-            status: DownloadStatus.downloading,
-          ),
-        );
-
-    final transfer = _Transfer();
+    // Before the first await: a cancel must find it.
     _transfers[key] = transfer;
     _updateKeepAlive();
-    await _acquire();
+    notifyListeners();
     try {
-      // Cancelled while waiting its turn.
+      await _stored.keep(item);
+      // cancel() deletes the row: nothing writes it after.
       if (transfer.cancelled) return;
-      await _fetch(item, part, transfer);
-      if (transfer.cancelled) {
-        // cancel() deleted it already, unless the sink created it after.
-        await _deleteIfExists(part.path);
-        return;
+      await _db
+          .into(_db.downloads)
+          .insertOnConflictUpdate(
+            DownloadsCompanion.insert(
+              createdAt: createdAt,
+              episodeKey: key,
+              filePath: part.path,
+              status: DownloadStatus.downloading,
+            ),
+          );
+      await _acquire();
+      try {
+        await _transfer(item, part, transfer);
+      } finally {
+        _release();
       }
-      final root = _library.folder;
-      if (root == null) throw const LocalFolderMissing('');
-      final path = await _folders.save(root, item, part);
-      await _deleteIfExists(part.path);
-      // Cancelled during the copy: the file must not stay.
-      if (transfer.cancelled) return await _library.deleteFiles([path]);
-      // The file is the truth now: the row goes once the scan has it.
-      await _library.scanChanged([showPathOf(root, path)]);
-      if (transfer.cancelled) return;
-      _byKey.remove(key);
-      await _deleteRow(key);
-      notifyListeners();
     } on Exception catch (e) {
       if (transfer.cancelled) return;
       debugPrint('Download failed for ${episode.audioUrl}: $e');
-      await _deleteIfExists(part.path);
       if (_byKey[key] case final info?) {
         _byKey[key] = info.copyWith(status: DownloadStatus.failed);
         notifyListeners();
       }
       await _setStatus(key, DownloadStatus.failed);
     } finally {
-      _transfers.remove(key);
+      // After a cancel, a new download can have this key.
+      if (identical(_transfers[key], transfer)) _transfers.remove(key);
       _updateKeepAlive();
-      _release();
+      await _deleteIfExists(part.path);
     }
   }
 
@@ -363,6 +358,17 @@ class DownloadManager extends ChangeNotifier {
     await Future.wait(restarted);
   }
 
+  /// [resume], after the first [scan]. A scan that fails starts them too: if
+  /// not, they stay cut until the next start.
+  Future<void> resumeAfter(Future<void> scan) async {
+    try {
+      await scan;
+    } on Exception catch (e) {
+      debugPrint('First scan of the folder failed: $e');
+    }
+    await resume();
+  }
+
   Future<void> _acquire() async {
     if (_running < maxConcurrent) {
       _running++;
@@ -429,8 +435,9 @@ class DownloadManager extends ChangeNotifier {
     final info = _byKey.remove(key);
     _interrupted.remove(key);
     notifyListeners();
-    if (info != null) await _deleteIfExists(info.filePath);
+    // First: a new download of the same episode can write its row just after.
     await _deleteRow(key);
+    if (info != null) await _deleteIfExists(info.filePath);
   }
 
   /// Hands the slot to the next waiting download, or frees it.
@@ -446,6 +453,29 @@ class DownloadManager extends ChangeNotifier {
       (_db.update(_db.downloads)..where((d) => d.episodeKey.equals(key))).write(
         DownloadsCompanion(status: Value(status)),
       );
+
+  /// Fetches [item] into [part], then copies it into the folder.
+  Future<void> _transfer(
+    PodcastEpisode item,
+    File part,
+    _Transfer transfer,
+  ) async {
+    // Cancelled while waiting its turn.
+    if (transfer.cancelled) return;
+    await _fetch(item, part, transfer);
+    if (transfer.cancelled) return;
+    final root = _library.folder;
+    if (root == null) throw const LocalFolderMissing('');
+    final path = await _folders.save(root, item, part);
+    // Cancelled during the copy: the file must not stay.
+    if (transfer.cancelled) return await _library.deleteFiles([path]);
+    // The file is the truth now: the row goes once the scan has it.
+    await _library.scanChanged([showPathOf(root, path)]);
+    if (transfer.cancelled) return;
+    _byKey.remove(item.key);
+    await _deleteRow(item.key);
+    notifyListeners();
+  }
 
   /// Tells [_keepAlive] how many downloads run or wait, when it changed.
   void _updateKeepAlive() {
