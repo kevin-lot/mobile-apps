@@ -96,7 +96,7 @@ jobs:
   # Sends each app to the internal test of Google Play. One job for each app: a new run of the
   # failed job does not send the other app again.
   publish-play:
-    environment: play
+    environment: playstore
     needs: ci
     # Google gives a token of 15 minutes for this identity: GitHub keeps no key of Google.
     permissions:
