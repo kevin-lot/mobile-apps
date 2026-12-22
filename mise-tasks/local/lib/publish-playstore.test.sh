@@ -1,9 +1,10 @@
 # shellcheck shell=bash
-# Test of local:publish-play, with a false curl: `bash mise-tasks/local/lib/publish-play.test.sh`.
+# Test of local:publish-playstore, with a false curl:
+# `bash mise-tasks/local/lib/publish-playstore.test.sh`.
 # local:check runs it.
 set -o errexit -o nounset -o pipefail
 
-TASK_PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/publish-play"
+TASK_PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/publish-playstore"
 TEST_PATH="$(mktemp --directory)"
 trap 'rm --force --recursive "${TEST_PATH}"' EXIT
 
@@ -28,13 +29,14 @@ CURL
 }
 
 fail() {
-  echo "publish-play: $1" >&2
+  echo "publish-playstore: $1" >&2
   exit 1
 }
 
 publish() {
   rm --force calls
-  PATH="${TEST_PATH}/bin:${PATH}" PLAY_ACCESS_TOKEN=secret-token "${TASK_PATH}" "$@" >output 2>&1
+  PATH="${TEST_PATH}/bin:${PATH}" PLAYSTORE_ACCESS_TOKEN=secret-token \
+    "${TASK_PATH}" "$@" >output 2>&1
 }
 
 test_error_stops_before_commit() {
@@ -77,7 +79,7 @@ main() {
   test_publish
   test_error_stops_before_commit
   test_missing_bundle
-  echo "publish-play: passed"
+  echo "publish-playstore: passed"
 }
 
 main "$@"

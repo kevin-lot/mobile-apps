@@ -3,7 +3,7 @@
 Each commit of `main` is a release: GitHub gives it a tag, checks it, builds the two apps, signs
 them and sends them to the internal test of Google Play
 ([decision 0003](decision/0003-release-for-each-commit.md),
-[decision 0010](decision/0010-google-play.md)). Nobody pushes a
+[decision 0010](decision/0010-playstore.md)). Nobody pushes a
 tag or builds a release on a computer.
 
 ## The release
@@ -23,7 +23,7 @@ tag or builds a release on a computer.
 - GitHub writes the notes of the release from the pull requests.
 - The CI signs the bundles: with the upload key for a release, and with a key that it forgets for a
   pull request. Google Play signs the APKs with the release key.
-- If only `publish-play` fails, run the failed jobs again: each app has its own job.
+- If only `publish-playstore` fails, run the failed jobs again: each app has its own job.
 - A check that fails stops the release: the commit keeps its tag, with no release. Run the failed
   jobs again, or merge a fix.
 

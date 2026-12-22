@@ -16,7 +16,7 @@ Play. This replaces [decision 0004](0004-sign-in-the-ci.md).
 | Build the two bundles, with no signature | `package` | `ci.yml` |
 | Sign them with the upload key (a temporary key for a pull request) | `sign-bundle` | `ci.yml` |
 | Create the GitHub release, with the two bundles | `create-release` | `release.yml` |
-| Send each app to the internal test | `publish-play` | `release.yml` |
+| Send each app to the internal test | `publish-playstore` | `release.yml` |
 
 ### Two keys
 - The **upload key** proves to Google that a bundle comes from the CI. If it leaks, Google replaces
@@ -26,8 +26,8 @@ Play. This replaces [decision 0004](0004-sign-in-the-ci.md).
   Android can then give one app an access that only the other one has.
 
 ### No password of Google in GitHub
-`publish-play` uses Workload Identity Federation: GitHub signs the identity of the job, and Google
-gives it a token of 15 minutes.
+`publish-playstore` uses Workload Identity Federation: GitHub signs the identity of the job, and
+Google gives it a token of 15 minutes.
 
 ### The computer
 It still builds and installs an APK of the dev app
@@ -55,5 +55,5 @@ It still builds and installs an APK of the dev app
   that failed.
 - An error of Google Play makes the release red, but the GitHub release can be public.
 - A new app needs its page in the Play Console, a first bundle sent by hand, and its name in the
-  matrix of `publish-play`.
+  matrix of `publish-playstore`.
 - A public app needs a closed test first: 12 testers for 14 days. It is another decision.

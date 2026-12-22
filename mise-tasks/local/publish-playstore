@@ -2,7 +2,7 @@
 #MISE description="Send the bundle of dist/ of the app of the argument to the internal test of Google Play (only in the CI)"
 set -o errexit -o nounset -o pipefail
 
-# PLAY_ACCESS_TOKEN is a short token of Google, with the scope androidpublisher.
+# PLAYSTORE_ACCESS_TOKEN is a short token of Google, with the scope androidpublisher.
 readonly API_URL="https://androidpublisher.googleapis.com"
 
 # Calls the API with the arguments of curl, and prints the answer. The token never goes on a command
@@ -10,7 +10,7 @@ readonly API_URL="https://androidpublisher.googleapis.com"
 call_api() {
   local answer
   if ! answer="$(curl --fail-with-body --show-error --silent \
-    --header @<(echo "Authorization: Bearer ${PLAY_ACCESS_TOKEN}") "$@")"; then
+    --header @<(echo "Authorization: Bearer ${PLAYSTORE_ACCESS_TOKEN}") "$@")"; then
     echo "${answer}" >&2
     return 1
   fi
@@ -48,8 +48,8 @@ publish() {
 
 main() {
   local app="${1:?the folder of the app in apps/}" bundle
-  if [[ -z "${PLAY_ACCESS_TOKEN:-}" ]]; then
-    echo "No PLAY_ACCESS_TOKEN: only the CI publishes" >&2
+  if [[ -z "${PLAYSTORE_ACCESS_TOKEN:-}" ]]; then
+    echo "No PLAYSTORE_ACCESS_TOKEN: only the CI publishes" >&2
     exit 1
   fi
   bundle="$(bundle_path "${app}")"
