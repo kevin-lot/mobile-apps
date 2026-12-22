@@ -83,6 +83,7 @@ test_member() {
 }
 
 main() {
+  bash mise-tasks/local/lib/publish-play.test.sh
   bash mise-tasks/local/lib/version.test.sh
   get_packages
   in_each_member check_generated

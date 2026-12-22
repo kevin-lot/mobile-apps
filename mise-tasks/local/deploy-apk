@@ -31,13 +31,13 @@ install_on_phone() {
     return
   fi
   # adb has no long forms of -r and -s. -r replaces the app and keeps its data.
-  adb -s "${serial}" install -r "$(release_apk_path dev)"
+  adb -s "${serial}" install -r "$(release_apk_path)"
   echo "Installed on the phone ${serial}"
 }
 
 main() {
-  build_release_apk dev
-  echo "${APP_NAME} Dev ${VERSION} (${BUILD_NUMBER}): $(release_apk_path dev)"
+  build_release_apk
+  echo "${APP_NAME} Dev ${VERSION} (${BUILD_NUMBER}): $(release_apk_path)"
   install_on_phone
 }
 

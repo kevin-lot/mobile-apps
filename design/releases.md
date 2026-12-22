@@ -1,13 +1,16 @@
 # Versions and releases
 
 Each commit of `main` is a release: GitHub gives it a tag, checks it, builds the two apps, signs
-them and publishes them ([decision 0003](decision/0003-release-for-each-commit.md)). Nobody pushes a
+them and sends them to the internal test of Google Play
+([decision 0003](decision/0003-release-for-each-commit.md),
+[decision 0010](decision/0010-google-play.md)). Nobody pushes a
 tag or builds a release on a computer.
 
 ## The release
 
-- Podkast and Meteok have one version. The release `v1.2.3` has the files `meteok-1.2.3.apk` and
-  `podkast-1.2.3.apk`.
+- Podkast and Meteok have one version. The release `v1.2.3` has the bundles
+  `meteok-1.2.3.aab` and `podkast-1.2.3.aab`: a phone cannot install them. The phone gets the apps
+  from Google Play.
 - The version comes from the Conventional Commits since the last release: the title of the pull
   request, and the commits that the body of its squash commit lists.
 
@@ -18,8 +21,9 @@ tag or builds a release on a computer.
   | All the others (`fix:`, `docs:`, `ci:`…) | `1.2.4` |
 
 - GitHub writes the notes of the release from the pull requests.
-- The CI signs the APKs: with the release key for a release, and with a key that it forgets for a
-  pull request ([decision 0004](decision/0004-sign-in-the-ci.md)).
+- The CI signs the bundles: with the upload key for a release, and with a key that it forgets for a
+  pull request. Google Play signs the APKs with the release key.
+- If only `publish-play` fails, run the failed jobs again: each app has its own job.
 - A check that fails stops the release: the commit keeps its tag, with no release. Run the failed
   jobs again, or merge a fix.
 
@@ -65,8 +69,8 @@ update, also a build of an older commit. It does not install a build with a lowe
 example one made with `RELEASE_VERSION`. A phone is ready when it is the only one connected and it
 allows USB debugging.
 
-`mise run local:package` builds the APK of each official app in `dist/`, as the CI does. Do not
-install them: the official apps of the phone come from the releases.
+`mise run local:package` builds the bundle of each official app in `dist/`, as the CI does. They have
+no signature, and a phone cannot install them: the official apps come from Google Play.
 
 The phone accepts an update only with the signature of the installed app. With another signature,
 for example the dev app of another computer, `local:deploy-apk` and `local:run-profile` stop, and

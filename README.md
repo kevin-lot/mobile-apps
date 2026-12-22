@@ -7,8 +7,8 @@ Two Flutter apps for **Android 15** or later, in one repository:
 | Podkast | `apps/podkast` | Podcasts: search, downloads, queue, Cast, chapters. |
 | Meteok | `apps/meteok` | The rain of the next hour where the phone is. |
 
-They are personal apps: built for my own devices only, not published in a
-store.
+They are personal apps: built for my own devices only, in the internal test
+of Google Play.
 
 All the docs: [doc/DOC.md](doc/DOC.md).
 
@@ -55,5 +55,6 @@ cd apps/podkast
 mise run local:deploy-apk
 ```
 
-Each merge to `main` publishes the two APKs in a
-[GitHub release](https://github.com/kevin-lot/mobile-apps/releases).
+Each merge to `main` makes a
+[GitHub release](https://github.com/kevin-lot/mobile-apps/releases), and sends
+the two apps to the internal test of Google Play.

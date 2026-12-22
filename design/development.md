@@ -20,7 +20,7 @@ dart run build_runner build -d --workspace
 GitHub Actions checks the generated code of each app (`build_runner` must
 change nothing), the format, the analyzer, and the tests of each app and
 package, on each pull request (`.github/workflows/ci.yml`). It also builds the
-APK of each app. A push to `main` starts the same CI, then the release
+bundle of each app. A push to `main` starts the same CI, then the release
 ([releases.md](releases.md)). Locally, the same checks, at the root:
 
 ```bash
