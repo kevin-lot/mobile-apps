@@ -13,6 +13,8 @@ dependencies:
     sdk: flutter
   flutter_svg: ^2.6.0
   material_ui: ^1.12.0
+  shared_app:
+    path: ../shared_app
 
 dev_dependencies:
   flutter_lints: ^6.0.0

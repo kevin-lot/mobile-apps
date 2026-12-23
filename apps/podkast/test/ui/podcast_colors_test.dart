@@ -5,10 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/models/podcast.dart';
-import 'package:podkast/src/providers/provider_scope.dart';
 import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ui/artwork.dart';
 import 'package:podkast/src/ui/podcast_colors.dart';
+import 'package:shared_app/providers.dart';
 
 import '../support/fake_artworks.dart';
 

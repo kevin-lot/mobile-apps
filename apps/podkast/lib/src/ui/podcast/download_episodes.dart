@@ -6,13 +6,13 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/confirm.dart';
 
 import '../../library/download_plan.dart';
 import '../../models/episode.dart';
 import '../../models/podcast.dart';
 import '../../models/podcast_episode.dart';
 import '../../providers/services.dart';
-import '../confirm.dart';
 import '../folder_choice.dart';
 import '../formatting.dart';
 

@@ -4,10 +4,10 @@ library;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/confirm.dart';
+import 'package:shared_ui/messages.dart';
 
 import '../providers/services.dart';
-import 'confirm.dart';
-import 'messages.dart';
 
 /// The folder that the user picks in the screen of Android, which gives its
 /// access too; null when there is none. `changeFolder` then scans it.

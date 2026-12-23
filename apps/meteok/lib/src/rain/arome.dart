@@ -7,7 +7,6 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart' as http;
-import 'package:http/retry.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../api_key.dart';
@@ -93,10 +92,7 @@ class AromeClient {
   /// The server refuses some of the connections that open at the same time,
   /// as for the steps of the map: a new try gets the image.
   AromeClient(http.Client client, {required this._key})
-    : _http = RetryClient(
-        client,
-        whenError: (error, _) => error is http.ClientException,
-      );
+    : _http = sourceClient(client);
 
   final http.Client _http;
 
@@ -127,7 +123,6 @@ class AromeClient {
     return response.statusCode == 401 || response.statusCode == 403;
   }
 
-  Future<http.Response> _get(Uri address) => _http
-      .get(address, headers: {portalKeyHeader: _key.value})
-      .timeout(sourceTimeout);
+  Future<http.Response> _get(Uri address) =>
+      _http.get(address, headers: {portalKeyHeader: _key.value});
 }

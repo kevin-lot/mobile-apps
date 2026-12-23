@@ -1,0 +1,19 @@
+name: shared_app
+description: "What each app is, and how its state works"
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+# A member of the pub workspace of the repository (pubspec.yaml at the root).
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^3.5.0
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter

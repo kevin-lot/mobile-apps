@@ -6,7 +6,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_ui/app_flavor.dart';
+import 'package:shared_app/app_flavor.dart';
 import 'package:shared_ui/key_form.dart';
 import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/settings.dart';

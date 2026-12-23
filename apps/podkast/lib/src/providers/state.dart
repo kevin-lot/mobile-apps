@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_app/providers.dart';
 
 import '../cast/caster.dart';
 import '../data/podcast_index_client.dart';
@@ -25,13 +26,13 @@ final artworkRevisionProvider = Provider.autoDispose.family<int, Uri>((
   url,
 ) {
   final artworks = ref.watch(artworksProvider);
-  _follow(ref, artworks);
+  follow(ref, artworks);
   return artworks.revisionOf(url);
 });
 
 final castStateProvider = Provider.autoDispose<CastState>((ref) {
   final caster = ref.watch(casterProvider);
-  _follow(ref, caster);
+  follow(ref, caster);
   return (
     targets: caster.targets,
     castingTo: caster.castingTo,
@@ -61,7 +62,7 @@ final currentChapterProvider = Provider.autoDispose<Chapter?>((ref) {
 /// The speed and boost of the podcast in the player, or null.
 final currentSoundProvider = Provider.autoDispose<PodcastSound?>((ref) {
   final playback = ref.watch(playbackProvider);
-  _follow(ref, playback.sounds);
+  follow(ref, playback.sounds);
   return switch (ref.watch(nowPlayingProvider)) {
     final current? => playback.sounds.of(current.podcast.feedUrl),
     null => null,
@@ -72,7 +73,7 @@ final currentSoundProvider = Provider.autoDispose<PodcastSound?>((ref) {
 final downloadInfoProvider = Provider.autoDispose
     .family<DownloadInfo?, PodcastEpisode>((ref, item) {
       final downloads = ref.watch(downloadsProvider);
-      _follow(ref, downloads);
+      follow(ref, downloads);
       return downloads.infoFor(item);
     });
 
@@ -81,7 +82,7 @@ final downloadInfoProvider = Provider.autoDispose
 final downloadListProvider =
     Provider.autoDispose<({List<DownloadInfo> all, int bytesOnDisk})>((ref) {
       final downloads = ref.watch(downloadsProvider);
-      _follow(ref, downloads);
+      follow(ref, downloads);
       return (all: downloads.all, bytesOnDisk: downloads.totalBytesOnDisk);
     });
 
@@ -89,7 +90,7 @@ final downloadListProvider =
 final episodeProgressProvider = Provider.autoDispose
     .family<EpisodeProgress?, PodcastEpisode>((ref, item) {
       final history = ref.watch(historyProvider);
-      _follow(ref, history);
+      follow(ref, history);
       return history.progressOf(item);
     });
 
@@ -106,13 +107,13 @@ final isSubscribedProvider = Provider.autoDispose.family<bool, Uri>(
 /// The place of each podcast in the library, as the user ordered them.
 final libraryPositionsProvider = Provider.autoDispose<Map<String, int>>((ref) {
   final store = ref.watch(libraryOrderProvider);
-  _follow(ref, store);
+  follow(ref, store);
   return store.positions;
 });
 
 final localFolderProvider = Provider.autoDispose<LocalFolderState>((ref) {
   final library = ref.watch(localLibraryProvider);
-  _follow(ref, library);
+  follow(ref, library);
   return (
     folder: library.folder,
     access: library.access,
@@ -159,7 +160,7 @@ final playedFractionProvider = Provider.autoDispose<double>((ref) {
 final podcastIndexCredentialsProvider =
     Provider.autoDispose<PodcastIndexCredentials?>((ref) {
       final store = ref.watch(podcastIndexKeyProvider);
-      _follow(ref, store);
+      follow(ref, store);
       return store.credentials;
     });
 
@@ -170,7 +171,7 @@ final sleepTimerProvider = Provider.autoDispose<SleepTimerState?>(
 /// The subscriptions, sorted by title.
 final subscribedPodcastsProvider = Provider.autoDispose<List<Podcast>>((ref) {
   final subscriptions = ref.watch(subscriptionsProvider);
-  _follow(ref, subscriptions);
+  follow(ref, subscriptions);
   return subscriptions.podcasts;
 });
 
@@ -199,16 +200,8 @@ typedef LocalFolderState = ({
   Map<Uri, Uri> linkedFolders,
 });
 
-/// Recomputes the provider whenever [source] notifies, and stops following
-/// it when the provider is disposed.
-void _follow(Ref ref, Listenable source) {
-  void changed() => ref.invalidateSelf();
-  source.addListener(changed);
-  ref.onDispose(() => source.removeListener(changed));
-}
-
 T _value<T>(Ref ref, ValueListenable<T> source) {
-  _follow(ref, source);
+  follow(ref, source);
   return source.value;
 }
 
@@ -243,7 +236,7 @@ class PlayedEpisodes extends Notifier<Set<String>> {
   @override
   Set<String> build() {
     final history = ref.watch(historyProvider);
-    _follow(ref, history);
+    follow(ref, history);
     return history.finishedGuidsOf(podcast);
   }
 

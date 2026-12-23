@@ -7,7 +7,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_storage/settings.dart';
 
 import 'place.dart';
 import 'place_name.dart';
@@ -64,10 +64,12 @@ class SavedPlace {
 /// The saved places, in the order of the user, in the private storage of the
 /// app. They are private: never in a log or an error.
 class SavedPlacesStore extends ChangeNotifier {
+  SavedPlacesStore(this._settings);
+
   /// Its name in the storage. With another one, the user would lose the places.
   static const _name = 'saved_places';
 
-  final _preferences = SharedPreferencesAsync();
+  final Settings _settings;
 
   List<SavedPlace> _places = const [];
 
@@ -135,7 +137,7 @@ class SavedPlacesStore extends ChangeNotifier {
     _places = List.unmodifiable(places);
     notifyListeners();
     try {
-      await _preferences.setString(
+      await _settings.setString(
         _name,
         jsonEncode([
           for (final saved in places)
@@ -154,7 +156,7 @@ class SavedPlacesStore extends ChangeNotifier {
 
   Future<String?> _stored() async {
     try {
-      return await _preferences.getString(_name);
+      return await _settings.getString(_name);
     } on PlatformException {
       return null;
     }

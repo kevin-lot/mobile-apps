@@ -5,11 +5,10 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/backup.dart';
-import 'package:podkast/src/library/settings.dart';
 import 'package:podkast/src/ui/settings_screen.dart';
+import 'package:shared_storage/settings.dart';
 
 import '../support/app_harness.dart';
 

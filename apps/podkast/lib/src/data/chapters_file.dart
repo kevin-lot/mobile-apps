@@ -4,9 +4,9 @@ library;
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:shared_http/http_client.dart';
 
 import '../models/chapter.dart';
-import 'http_client.dart';
 import 'podcast_index_client.dart' show PodcastIndexClient;
 
 /// The largest chapters file: a long show with images has about 100 KB.

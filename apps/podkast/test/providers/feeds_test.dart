@@ -6,8 +6,8 @@ import 'package:podkast/src/data/episode_source.dart';
 import 'package:podkast/src/library/trending_store.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/providers/feeds.dart';
-import 'package:podkast/src/providers/provider_scope.dart';
 import 'package:podkast/src/providers/services.dart';
+import 'package:shared_app/providers.dart';
 
 import '../support/fakes.dart';
 

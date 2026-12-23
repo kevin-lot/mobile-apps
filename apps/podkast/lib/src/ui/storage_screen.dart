@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/confirm.dart';
 import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/text_link.dart';
 
@@ -10,7 +11,6 @@ import '../models/podcast_episode.dart';
 import '../providers/services.dart';
 import '../providers/state.dart';
 import 'common.dart';
-import 'confirm.dart';
 import 'episode_row.dart';
 import 'formatting.dart';
 import 'motion.dart';

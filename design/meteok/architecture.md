@@ -17,6 +17,7 @@ lib/
   src/temperature/     The temperatures of AROME: their client and the GRIB2 reader
   src/ui/              The screen, its graph, its map, its words, the settings
 shaders/               The colors of the rain, from the two sources
+../../packages/        The code of the two apps: the settings, the secrets, the HTTP client, the design
 test/                  Same layout as lib/src
 ```
 
@@ -77,6 +78,10 @@ The sources, with one client each
 - Only its client knows the address and the format of a source. The screens
   use the models of the app (`RainForecast`, `HourlyForecast`): another source
   means a new client, and the models stay.
+- A client of a source gets its HTTP client from `sourceClient`
+  (`src/rain/source_error.dart`): new tries after a closed connection, and the
+  whole answer in 20 seconds. The names of the towns use `wholeAnswers`: the
+  same wait, with no new try. The tiles stop after 20 seconds of silence.
 - Rainbow publishes its format as an OpenAPI file, from its docs
   (doc.rainbow.ai).
 - `snapshotProvider` is the time of the last data of Rainbow. The graph and

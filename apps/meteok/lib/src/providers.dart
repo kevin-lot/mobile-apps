@@ -7,7 +7,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
-import 'package:http/retry.dart';
+import 'package:shared_app/providers.dart';
+import 'package:shared_http/http_client.dart';
 
 import 'api_key.dart';
 import 'place.dart';
@@ -63,7 +64,7 @@ final hoursProvider = FutureProvider<HourlyForecast>((ref) async {
 });
 
 final httpClientProvider = Provider<http.Client>((ref) {
-  final client = http.Client();
+  final client = newHttpClient(timeout: sourceTimeout);
   ref.onDispose(client.close);
   return client;
 });
@@ -177,7 +178,7 @@ final shownPlaceProvider = Provider<SavedPlace?>((ref) {
 
 /// The setting "Slow loading". Main gives the stored value.
 final slowLoadingProvider = NotifierProvider<SlowLoading, bool>(
-  SlowLoading.new,
+  () => throw UnimplementedError('Given by main, after it is read'),
 );
 
 /// The time of the last data of Rainbow.
@@ -219,12 +220,7 @@ final tileCacheProvider = Provider<MapCachingProvider>(
 
 /// The client of the tiles of the rain of now.
 final tileClientProvider = Provider<http.Client>(
-  (ref) => RetryClient(
-    ref.watch(httpClientProvider),
-    // Not a tile that left the map: flutter_map stops its request.
-    whenError: (error, _) =>
-        error is http.ClientException && error is! http.RequestAbortedException,
-  ),
+  (ref) => retryingClient(ref.watch(httpClientProvider)),
 );
 
 /// Météo-France refused the key of now. An answer for the key before does not
@@ -243,10 +239,6 @@ void listenPortalKey(WidgetRef ref, VoidCallback onRead) =>
       if (!isFirst && !next.isLoading) onRead();
     });
 
-/// No retry: the user starts it, and a retry of the location permission
-/// shows its question again.
-Duration? noRetry(int retryCount, Object error) => null;
-
 /// The key in a store, read again when the user changes it.
 ApiKey? _keyOf(Ref ref, Provider<ApiKeyStore> stored) =>
     _listened(ref, stored, (store) => store.key);
@@ -258,8 +250,6 @@ T _listened<S extends ChangeNotifier, T>(
   T Function(S store) value,
 ) {
   final store = ref.watch(stored);
-  void changed() => ref.invalidateSelf();
-  store.addListener(changed);
-  ref.onDispose(() => store.removeListener(changed));
+  follow(ref, store);
   return value(store);
 }

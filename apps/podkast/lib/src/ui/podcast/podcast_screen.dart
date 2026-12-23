@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/layout.dart';
+import 'package:shared_ui/load_failed.dart';
 import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/spinning_refresh.dart';
 import 'package:shared_ui/text_link.dart';
@@ -20,7 +21,6 @@ import '../../providers/state.dart';
 import '../artwork.dart';
 import '../common.dart';
 import '../formatting.dart';
-import '../load_failed.dart';
 import '../motion.dart';
 import '../player/player_frame.dart';
 import '../podcast_colors.dart';
@@ -168,7 +168,7 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
         child: Center(child: child),
       );
       if (feed == null && failed) {
-        return fill(LoadFailed(onRetry: _retry));
+        return fill(LoadFailed(onRetry: _retry, text: 'Can’t load episodes.'));
       }
       // Never read yet: the loader shows the first refresh.
       if (feed == null) return const SliverToBoxAdapter();

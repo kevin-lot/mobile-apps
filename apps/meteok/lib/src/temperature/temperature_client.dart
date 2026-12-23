@@ -6,7 +6,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:http/retry.dart';
 
 import '../api_key.dart';
 import '../place.dart';
@@ -126,10 +125,7 @@ class TemperatureClient {
     required this._key,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now,
-       _http = RetryClient(
-         client,
-         whenError: (error, _) => error is http.ClientException,
-       );
+       _http = sourceClient(client);
 
   /// The last run that answered, for each model, and when.
   final _runs = <TemperatureModel, ({DateTime found, DateTime run})>{};
@@ -195,9 +191,10 @@ class TemperatureClient {
 
   /// The data at [address]. Null when the model does not have it.
   Future<Uint8List?> _get(Uri address) async {
-    final response = await _http
-        .get(address, headers: {portalKeyHeader: _key.value})
-        .timeout(sourceTimeout);
+    final response = await _http.get(
+      address,
+      headers: {portalKeyHeader: _key.value},
+    );
     if (response.statusCode == 404) return null;
     if (response.statusCode != 200) throw SourceError(response.statusCode);
     return response.bodyBytes;

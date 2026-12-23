@@ -7,7 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/ui/app_logo.dart';
-import 'package:shared_ui/app_flavor.dart';
+import 'package:shared_app/app_flavor.dart';
 import 'package:shared_ui/logo_layers.dart';
 
 /// The color of the DEV band.

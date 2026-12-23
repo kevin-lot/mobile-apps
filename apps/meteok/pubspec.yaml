@@ -22,7 +22,10 @@ dependencies:
   http: ^1.6.0
   latlong2: ^0.10.1
   material_ui: ^1.12.0
-  shared_preferences: ^2.5.6
+  shared_app:
+    path: ../../packages/shared_app
+  shared_http:
+    path: ../../packages/shared_http
   shared_storage:
     path: ../../packages/shared_storage
   shared_ui:
@@ -34,7 +37,6 @@ dev_dependencies:
     sdk: flutter
   geolocator_platform_interface: ^4.5.0
   plugin_platform_interface: ^2.1.8
-  shared_preferences_platform_interface: ^2.4.2
 
 flutter:
   assets:

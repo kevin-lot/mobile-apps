@@ -34,8 +34,9 @@ The design of the repository and of each app, with their decisions:
 - Each merge to `main` is a release of the two apps (`design/releases.md`):
   the title of the pull request gives the version. Never push a tag. Push and
   merge only when the user asks.
-- Code for two apps goes in a package of `packages/` only when the second
-  app needs it ([decision 0001](design/decision/0001-monorepo.md)).
+- Code for two apps goes in the package of its subject, in `packages/`. A
+  component that names nothing of its app can go there before the second app
+  needs it ([decision 0011](design/decision/0011-shared-packages.md)).
 - The apps have one design: the same tooltips, bars, margins and settings.
   Their values are in `packages/shared_ui`, not in an app
   ([decision 0002](design/decision/0002-one-design-for-the-apps.md)).

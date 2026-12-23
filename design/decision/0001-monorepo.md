@@ -1,6 +1,7 @@
 # 0001. One repository for the apps, as a pub workspace
 - Date: 2026-12-10
-- Status: accepted. [0003](0003-release-for-each-commit.md) replaces its tags for each app.
+- Status: accepted. [0003](0003-release-for-each-commit.md) replaces its tags for each app, and
+  [0011](0011-shared-packages.md) its rule about the shared packages.
 
 ## Context
 The repository had one app, Podkast, at its root. A second Flutter app,

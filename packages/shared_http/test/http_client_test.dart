@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:podkast/src/data/http_client.dart';
+import 'package:shared_http/http_client.dart';
 
 final _url = Uri.parse('https://example.com/a.mp3');
 
@@ -44,6 +44,65 @@ void main() {
       final client = TimeoutClient(_serving(slow()), timeout: timeout);
       final response = await client.get(_url);
       expect(response.bodyBytes, [0, 1, 2, 3]);
+    });
+  });
+
+  group('retryingClient', () {
+    test('a closed connection: a new try gets the answer', () async {
+      var tries = 0;
+      final client = retryingClient(
+        MockClient((request) async {
+          tries++;
+          if (tries == 1) throw http.ClientException('closed');
+          return http.Response('ok', 200);
+        }),
+      );
+      expect((await client.get(_url)).body, 'ok');
+      expect(tries, 2);
+    });
+
+    test('a request that the app stopped is not tried again', () async {
+      var tries = 0;
+      final client = retryingClient(
+        MockClient((request) async {
+          tries++;
+          throw http.RequestAbortedException();
+        }),
+      );
+      await expectLater(
+        client.get(_url),
+        throwsA(isA<http.RequestAbortedException>()),
+      );
+      expect(tries, 1);
+    });
+  });
+
+  group('WholeAnswerClient', () {
+    const timeout = Duration(milliseconds: 50);
+
+    test('gives the answer as it is', () async {
+      final client = WholeAnswerClient(
+        MockClient(
+          (request) async => http.Response('ok', 404, headers: {'etag': 'a'}),
+        ),
+        timeout: timeout,
+      );
+      final response = await client.get(_url);
+      expect(response.body, 'ok');
+      expect(response.statusCode, 404);
+      expect(response.headers['etag'], 'a');
+    });
+
+    test('stops a server that sends too slowly, never silent', () async {
+      Stream<List<int>> slow() async* {
+        for (var i = 0; i < 20; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          yield [i];
+        }
+      }
+
+      final client = WholeAnswerClient(_serving(slow()), timeout: timeout);
+      await expectLater(client.get(_url), throwsA(isA<TimeoutException>()));
     });
   });
 

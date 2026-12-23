@@ -4,11 +4,11 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/load_failed.dart';
 
 import '../providers/feeds.dart';
 import 'app_logo.dart';
 import 'common.dart';
-import 'load_failed.dart';
 import 'motion.dart';
 import 'player/player_frame.dart';
 import 'podcast/episode_tile.dart';
@@ -34,6 +34,7 @@ class LatestEpisodesScreen extends ConsumerWidget {
             null when latest.hasError => Center(
               child: LoadFailed(
                 onRetry: () => ref.invalidate(latestEpisodesProvider),
+                text: 'Can’t load episodes.',
               ),
             ),
             // The loader is above.

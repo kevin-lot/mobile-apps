@@ -4,10 +4,10 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
-import 'package:shared_ui/app_version.dart';
+import 'package:shared_app/app_version.dart';
+import 'package:shared_http/http_client.dart';
 
 import '../models/podcast.dart';
-import 'http_client.dart';
 
 /// The results asked to each directory for a search. Podcast Index gives 60 at
 /// most, measured: see design/podkast/feature/search.md.

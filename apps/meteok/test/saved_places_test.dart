@@ -1,8 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meteok/src/saved_places.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
-import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:shared_storage/settings.dart';
 
 void main() {
   const bordeaux = SavedPlace(
@@ -21,27 +19,26 @@ void main() {
     town: 'Paris',
   );
 
-  setUp(() {
-    SharedPreferencesAsyncPlatform.instance =
-        InMemorySharedPreferencesAsync.empty();
-  });
+  late MemorySettings settings;
+
+  setUp(() => settings = MemorySettings());
 
   /// A new store, with the places of the storage.
   Future<List<SavedPlace>> reloaded() async {
-    final store = SavedPlacesStore();
+    final store = SavedPlacesStore(settings);
     await store.load();
     return store.places;
   }
 
   test('the places stay for the next start, in their order', () async {
-    final store = SavedPlacesStore();
+    final store = SavedPlacesStore(settings);
     await store.add(bordeaux);
     await store.add(paris);
     expect(await reloaded(), [bordeaux, paris]);
   });
 
   test('a place that is already saved is not saved two times', () async {
-    final store = SavedPlacesStore();
+    final store = SavedPlacesStore(settings);
     await store.add(bordeaux);
     await store.rename(bordeaux, 'Home');
     await store.add(bordeaux);
@@ -49,7 +46,7 @@ void main() {
   });
 
   test('a new name; an empty name is the name of the town', () async {
-    final store = SavedPlacesStore();
+    final store = SavedPlacesStore(settings);
     await store.add(bordeaux);
     await store.rename(bordeaux, '  Home ');
     expect(store.places.single.name, 'Home');
@@ -59,7 +56,7 @@ void main() {
   });
 
   test('a move, to the index after the move', () async {
-    final store = SavedPlacesStore();
+    final store = SavedPlacesStore(settings);
     for (final place in [bordeaux, lyon, paris]) {
       await store.add(place);
     }
@@ -70,7 +67,7 @@ void main() {
   });
 
   test('a removed place does not come back', () async {
-    final store = SavedPlacesStore();
+    final store = SavedPlacesStore(settings);
     await store.add(bordeaux);
     await store.add(paris);
     await store.remove(bordeaux.renamed('Home'));
@@ -78,7 +75,7 @@ void main() {
   });
 
   test('the store tells each change', () async {
-    final store = SavedPlacesStore();
+    final store = SavedPlacesStore(settings);
     var changes = 0;
     store.addListener(() => changes++);
     await store.add(bordeaux);
@@ -91,7 +88,7 @@ void main() {
     'a storage that it cannot read gives no place: the app starts',
     () async {
       for (final text in ['not json', '{"a":1}', '[{"name":"Home"}]']) {
-        await SharedPreferencesAsync().setString('saved_places', text);
+        settings.values['saved_places'] = text;
         expect(await reloaded(), isEmpty, reason: text);
       }
     },

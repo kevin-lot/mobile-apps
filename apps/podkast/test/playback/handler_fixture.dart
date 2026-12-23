@@ -5,7 +5,6 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart' show AudioPlayer;
 import 'package:just_audio_platform_interface/just_audio_platform_interface.dart';
-import 'package:podkast/src/library/settings.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
@@ -13,6 +12,7 @@ import 'package:podkast/src/playback/audio_handler.dart';
 import 'package:podkast/src/playback/audio_player.dart';
 import 'package:podkast/src/playback/listening_history.dart';
 import 'package:podkast/src/playback/podcast_sound.dart';
+import 'package:shared_storage/settings.dart';
 
 import 'fake_audio_platform.dart';
 

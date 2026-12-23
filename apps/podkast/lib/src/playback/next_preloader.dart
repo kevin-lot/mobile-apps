@@ -8,9 +8,10 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_http/http_client.dart';
 
-import '../data/http_client.dart';
 import '../data/podcast_index_client.dart' show PodcastIndexClient;
+import '../data/size_limits.dart';
 import '../models/podcast_episode.dart';
 
 /// Fetches the next queued episode before its turn, so the queue goes on
