@@ -72,6 +72,7 @@ import 'package:meteok/src/ui/temperature_view.dart';
 import 'package:meteok/src/ui/view_skeleton.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:shared_storage/secret_storage.dart';
 import 'package:shared_ui/app_theme.dart';
 import 'package:shared_ui/key_form.dart';
 import 'package:shared_ui/layout.dart';
@@ -241,12 +242,14 @@ void main() {
       ),
       if (keys == null)
         portalKeyProvider.overrideWithValue(ApiKey.of(portalKey)),
-      portalKeyStoreProvider.overrideWithValue(keys ?? ApiKeyStore.portal()),
+      portalKeyStoreProvider.overrideWithValue(
+        keys ?? ApiKeyStore.portal(MemorySecretStorage()),
+      ),
       if (rainbowKeys == null)
         rainbowKeyProvider.overrideWithValue(ApiKey.of('a-rainbow-key')),
       rainProgramProvider.overrideWithValue(rainProgram),
       rainbowKeyStoreProvider.overrideWithValue(
-        rainbowKeys ?? ApiKeyStore.rainbow(),
+        rainbowKeys ?? ApiKeyStore.rainbow(MemorySecretStorage()),
       ),
       savedPlacesStoreProvider.overrideWithValue(places ?? SavedPlacesStore()),
       slowLoadingProvider.overrideWith(() => SlowLoading(slow)),
@@ -1376,7 +1379,7 @@ void main() {
   testWidgets('the location and the key are missing: the cards together', (
     tester,
   ) async {
-    final keys = ApiKeyStore.rainbow();
+    final keys = ApiKeyStore.rainbow(MemorySecretStorage());
     await tester.pumpWidget(
       app(place: () => Future.error(const LocationOff()), rainbowKeys: keys),
     );
@@ -1414,7 +1417,7 @@ void main() {
   });
 
   testWidgets('the key of Rainbow: no forecast without it', (tester) async {
-    final keys = ApiKeyStore.rainbow();
+    final keys = ApiKeyStore.rainbow(MemorySecretStorage());
     await tester.pumpWidget(app(rainbowKeys: keys));
     await tester.pumpAndSettle();
     expect(find.textContaining('Enter the Rainbow API key'), findsOneWidget);
@@ -1441,7 +1444,7 @@ void main() {
   testWidgets('the key of the portal: Remove, and no more rain on the map', (
     tester,
   ) async {
-    final keys = ApiKeyStore.portal();
+    final keys = ApiKeyStore.portal(MemorySecretStorage());
     await keys.save('a-key');
     await tester.pumpWidget(app(hours: dryDays, keys: keys));
     await tester.tap(find.text('+24 h'));
@@ -2157,7 +2160,7 @@ void main() {
   });
 
   testWidgets('a new key with no network: not refused', (tester) async {
-    final keys = ApiKeyStore.portal();
+    final keys = ApiKeyStore.portal(MemorySecretStorage());
     await keys.save('an-old-key');
     await tester.pumpWidget(
       ProviderScope(
@@ -2212,7 +2215,7 @@ void main() {
   });
 
   testWidgets('the key field keeps only what a header accepts', (tester) async {
-    final keys = ApiKeyStore.portal();
+    final keys = ApiKeyStore.portal(MemorySecretStorage());
     await tester.pumpWidget(app(keys: keys));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Settings'));

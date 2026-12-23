@@ -30,6 +30,7 @@ import 'package:podkast/src/playback/player_chapters.dart';
 import 'package:podkast/src/providers/provider_scope.dart';
 import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ratings/apple_ratings.dart';
+import 'package:shared_storage/secret_storage.dart';
 
 import 'fake_artworks.dart';
 import 'fake_folder.dart';

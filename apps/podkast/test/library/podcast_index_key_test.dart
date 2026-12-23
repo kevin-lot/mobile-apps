@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/library/podcast_index_key.dart';
+import 'package:shared_storage/secret_storage.dart';
 
 void main() {
   test('kept in the storage: read again at the next start', () async {
