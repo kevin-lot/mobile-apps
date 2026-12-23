@@ -145,8 +145,8 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     text: switch (error) {
       PodcastIndexException(statusCode: null, :final message) => message,
       PodcastIndexException(statusCode: 401) =>
-        'Podcast Index rejected the API credentials.',
-      _ => 'Could not reach the podcast directory.',
+        'Podcast Index refused your key.',
+      _ => 'Can’t reach the podcast directory.',
     },
   );
 

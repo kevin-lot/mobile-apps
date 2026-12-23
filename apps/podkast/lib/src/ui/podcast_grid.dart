@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/layout.dart';
 
 import '../models/podcast.dart';
 import '../providers/feeds.dart';
@@ -112,7 +113,7 @@ class _PodcastGridState extends State<PodcastGrid> {
 
   @override
   Widget build(BuildContext context) {
-    final minColumns = MediaQuery.orientationOf(context) == .landscape
+    final minColumns = isLandscape(context)
         ? _minColumnsLandscape
         : _minColumnsPortrait;
     return LayoutBuilder(
@@ -349,11 +350,11 @@ class _PodcastTile extends ConsumerWidget {
       key: tooltip,
       message: [
         podcast.title,
-        if (local) 'on the phone',
+        if (local) 'on this phone',
         if (current) 'now playing',
         if (counts case (:final started, :final unplayed, :final fresh)) ...[
           if (fresh > 0) '$fresh new',
-          if (started > 0) '$started started',
+          if (started > 0) '$started in progress',
           '$unplayed unplayed',
         ],
       ].join(' · '),

@@ -8,7 +8,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../rain/hourly_forecast.dart';
 import 'headline_icon.dart';
-import 'rain_icons.dart';
 import 'rain_parts.dart';
 import 'rain_words.dart';
 import 'temperature_colors.dart';
@@ -23,8 +22,8 @@ String temperatureWords(List<Temperature> temperatures) {
       : 'from $lowest to $highest degrees';
 }
 
-/// The temperatures of [steps] as a line, at the height of the graph of the
-/// rain, with the times under it. [times] gives the times to write.
+/// The temperatures of [steps] as a line, with [times] under it. It has the
+/// height of the graph of the rain.
 class TemperatureGraph extends StatelessWidget {
   const TemperatureGraph({
     super.key,
@@ -44,44 +43,23 @@ class TemperatureGraph extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = ColorScheme.of(context);
     final style = TextTheme.of(context).labelMedium!
-        .copyWith(color: colors.onSurfaceVariant);
-    return Semantics(
-      container: true,
-      label: steps.isEmpty ? null : temperatureWords(steps),
-      child: ExcludeSemantics(
-        child: Column(
-          children: [
-            SizedBox(
-              height: RainGraph.barHeight,
-              child: CustomPaint(
-                painter: _LinePainter(
-                  end: end,
-                  label: style.copyWith(color: colors.onSurface),
-                  start: start,
-                  steps: steps,
-                ),
-                size: Size.infinite,
-              ),
-            ),
-            const SizedBox(height: 6),
-            SizedBox(
-              height: lineHeight(context, style),
-              child: DefaultTextStyle(
-                style: style,
-                child: Row(
-                  mainAxisAlignment: .spaceBetween,
-                  children: [
-                    for (final time in times)
-                      FittedBox(fit: .scaleDown, child: Text(clock(time))),
-                  ],
-                ),
-              ),
-            ),
-          ],
+        .copyWith(color: ColorScheme.of(context).onSurface);
+    return GraphFrame(
+      graph: CustomPaint(
+        painter: _LinePainter(
+          end: end,
+          label: style,
+          start: start,
+          steps: steps,
         ),
+        size: Size.infinite,
       ),
+      times: [
+        for (final time in times)
+          FittedBox(fit: .scaleDown, child: Text(clock(time))),
+      ],
+      words: steps.isEmpty ? null : temperatureWords(steps),
     );
   }
 }

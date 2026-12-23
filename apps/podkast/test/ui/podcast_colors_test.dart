@@ -67,7 +67,9 @@ void main() {
       // test's fake time.
       await tester.runAsync(
         () => container
-            .read(coverSeedProvider(artworkUrl, 0).future)
+            .read(
+              coverSeedProvider((artworkUrl: artworkUrl, revision: 0)).future,
+            )
             .then((_) {}, onError: (_) {}),
       );
     }
@@ -95,7 +97,9 @@ void main() {
     final seed = container.read(coverSeedsProvider)[cover];
     expect(seed, isNotNull);
     expect(
-      container.read(seedColorsProvider(seed!, Brightness.light)).primary,
+      container
+          .read(seedColorsProvider((brightness: Brightness.light, seed: seed!)))
+          .primary,
       expected.primary,
     );
   });
@@ -111,7 +115,9 @@ void main() {
 
     expect(
       shown,
-      container.read(seedColorsProvider(seed, Brightness.light)).primary,
+      container
+          .read(seedColorsProvider((brightness: Brightness.light, seed: seed)))
+          .primary,
     );
   });
 
@@ -119,7 +125,9 @@ void main() {
     tester,
   ) async {
     await tester.runAsync(() async {
-      final read = container.read(coverSeedProvider(cover, 0).future);
+      final read = container.read(
+        coverSeedProvider((artworkUrl: cover, revision: 0)).future,
+      );
       artworks.change(cover);
       await read;
     });
@@ -135,12 +143,14 @@ void main() {
     container = ProviderContainer(
       overrides: [
         artworksProvider.overrideWithValue(artworks),
-        coverSeedProvider(cover, 1).overrideWith((_) => read.future),
+        coverSeedProvider((artworkUrl: cover, revision: 1))
+            .overrideWith((_) => read.future),
       ],
     );
     await container.read(coverSeedsProvider).save(cover, old);
-    Color primaryOf(int seed) =>
-        container.read(seedColorsProvider(seed, Brightness.light)).primary;
+    Color primaryOf(int seed) => container
+        .read(seedColorsProvider((brightness: Brightness.light, seed: seed)))
+        .primary;
     expect(await pumpShown(tester, cover), primaryOf(old));
 
     artworks.change(cover);

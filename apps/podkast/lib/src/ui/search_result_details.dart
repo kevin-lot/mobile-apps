@@ -11,8 +11,7 @@ String feedHost(Uri feedUrl) => feedUrl.host.replaceFirst(_www, '');
 /// What tells apart a show listed under many feeds. For example:
 /// "91 episodes · 25 Nov 2026 · host" (count, last episode, feed host).
 String resultDetails(Podcast podcast) => [
-  if (podcast.episodeCount case final count?)
-    count == 1 ? '1 episode' : '$count episodes',
+  if (podcast.episodeCount case final count?) formatEpisodeCount(count),
   if (podcast.lastEpisodeAt case final date?) formatDate(date),
   feedHost(podcast.feedUrl),
 ].join(' · ');

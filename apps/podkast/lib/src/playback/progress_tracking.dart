@@ -40,6 +40,24 @@ mixin ProgressTracking on BaseAudioHandler {
   @protected
   bool get completionRecorded => _completionRecorded;
 
+  /// Nothing to save with no episode, or with one that failed, still loads or
+  /// is finished.
+  Future<void> saveProgress() async {
+    final current = inPlayer;
+    final status = this.status.value;
+    if (current == null ||
+        status.error != null ||
+        status.phase != PlayerPhase.ready) {
+      return;
+    }
+    _lastSavedAt = DateTime.now();
+    await history.record(
+      current,
+      duration: timedPlayer.duration ?? knownDuration,
+      position: timedPlayer.position,
+    );
+  }
+
   /// The episode in the player is not at its end any more: a new episode,
   /// or a seek back after the end.
   @protected
@@ -72,25 +90,6 @@ mixin ProgressTracking on BaseAudioHandler {
       item,
       duration: timedPlayer.duration ?? item.episode.duration,
       position: position,
-    );
-  }
-
-  /// Persists the current episode's position, unless there's nothing
-  /// meaningful to save (no episode, failed, still loading, or finished).
-  @protected
-  Future<void> saveProgress() async {
-    final current = inPlayer;
-    final status = this.status.value;
-    if (current == null ||
-        status.error != null ||
-        status.phase != PlayerPhase.ready) {
-      return;
-    }
-    _lastSavedAt = DateTime.now();
-    await history.record(
-      current,
-      duration: timedPlayer.duration ?? knownDuration,
-      position: timedPlayer.position,
     );
   }
 

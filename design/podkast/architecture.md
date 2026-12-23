@@ -1,11 +1,14 @@
 # Architecture of Podkast
 
-Podkast is the podcast app (`apps/podkast`). It has three layers. Only the last one knows Flutter widgets.
+Podkast is the podcast app (`apps/podkast`). It has three layers. Only the last one knows
+Flutter widgets.
 
 - **Data and playback** (`data/`, `db/`, `library/`, `local/`, `playback/`,
-  `cast/`, `ratings/`): plain Dart. Stores tell their changes with
-  `ChangeNotifier` or `ValueListenable`.
-- **Providers** (`lib/src/providers/`, Riverpod 3 with code generation):
+  `cast/`, `ratings/`): no widget, and nothing of the life
+  cycle of the app. Stores tell their changes with `ChangeNotifier` or
+  `ValueListenable`.
+- **Providers** (`lib/src/providers/`, Riverpod 3, written by hand as in
+  Meteok):
   - `services.dart`: one provider per service. `main` creates them; tests
     replace them with fakes.
   - `feeds.dart`: what pages show, live from the database.
@@ -13,11 +16,17 @@ Podkast is the podcast app (`apps/podkast`). It has three layers. Only the last 
     rebuilds only when its value changes.
 - **UI** (`lib/src/ui/`): widgets that watch providers and call services.
 
+`lib/src/app_lifecycle.dart` follows the app for the services. When the user
+leaves, it saves the progress. On the return, it refreshes the old feeds and scans
+the folder. A widget can follow the app for its own animation
+(`EntranceStagger`).
+
 Riverpod's automatic retry is off: a failure shows a Retry button.
 
 ```
 lib/
   main.dart            Entry point, creates the services
+  src/app_lifecycle.dart  What the app does on leave and on return
   src/models/          Podcast, Episode, PodcastEpisode, Chapter
   src/data/            Podcast Index, Apple search, RSS, episode identity
   src/db/              SQLite schema, migrations, migration data imports
@@ -95,5 +104,6 @@ fails, the app keeps its current data. The decision:
   Podcast Index key is in the encrypted storage (`PodcastIndexKeyStore`).
 - Android backs nothing up (`allowBackup`, `data_extraction_rules.xml`): a
   restore of Android cannot read the encrypted key.
-- The audio files stay out too. After a restore, the downloads with no file
-  leave the list, and the app deletes the downloaded files that no row lists.
+- The audio files stay out too. A restore deletes none: they are in the
+  podcasts folder, and the scan finds them again
+  ([decision 0009](decision/0009-downloads-in-the-folder.md)).

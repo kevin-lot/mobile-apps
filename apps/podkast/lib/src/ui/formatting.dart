@@ -47,6 +47,10 @@ String formatDuration(Duration duration) {
   return '${duration.inSeconds} s';
 }
 
+/// `1 episode` or `12 episodes`.
+String formatEpisodeCount(int count) =>
+    count == 1 ? '1 episode' : '$count episodes';
+
 /// The date of a file on the device: [formatDate], or `2026` for 1 January,
 /// which is most often a tag with only a year.
 String formatFileDate(DateTime date) {

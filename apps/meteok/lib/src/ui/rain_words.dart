@@ -1,4 +1,4 @@
-/// The words of the rain screen: the main sentence and the lines under it.
+/// The words of the views: the headlines, the lines under them, the problems.
 library;
 
 import '../place.dart';
@@ -88,13 +88,13 @@ bool needsUser(Object error) => switch (error) {
 String problem(Object error) => switch (error) {
   LocationOff() => 'The location of the phone is off. Turn it on.',
   LocationRefused() =>
-    'Meteok needs your location to show the rain where you are.',
+    'Meteok needs your location to show the weather where you are.',
   NoPosition() => "Can't find where you are. Go near a window, then try again.",
   NoRainForecastHere() => 'Rainbow has no rain forecast here.',
-  NoRainbowKey() => 'Enter the Rainbow API key to see the rain.',
+  NoRainbowKey() => 'Enter the Rainbow API key to see the forecast.',
   SourceError(statusCode: 401 || 403) => 'Rainbow refused the API key.',
   SourceError(statusCode: 429) =>
-    'The free requests of Rainbow are used for now. Try again later.',
+    'The free requests are used for now. Try again later.',
   _ => "Can't get the forecast. Check the connection, then try again.",
 };
 

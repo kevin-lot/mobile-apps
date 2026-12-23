@@ -11,7 +11,7 @@ podcasts, in the same screens as the online podcasts. `LocalLibrary` and
 
 ### Access
 - The user picks the folder in the screen of Android, from the settings or
-  before a first save. This gives the app its access, to read and to write.
+  before a first download. This gives the app its access, to read and to write.
   The app asks for no permission: see
   [decision 0006](../decision/0006-access-to-the-picked-folder.md).
 - Before this choice there is no folder: no card, and no question.

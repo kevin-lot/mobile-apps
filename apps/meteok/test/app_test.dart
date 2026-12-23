@@ -2657,6 +2657,28 @@ void main() {
       expect(find.text('No town in France with this name.'), findsOneWidget);
     });
 
+    testWidgets('slow loading: the bar of the search stays 4 seconds', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        app(slow: true, towns: () => http.Response('[]', 200)),
+      );
+      await tester.pump(SlowLoading.shortest);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Paris'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add a place'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Bzz');
+      await tester.pump(PlaceSearchScreen.pause);
+      await tester.pump();
+      expect(find.text('No town in France with this name.'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      await tester.pump(SlowLoading.shortest);
+      await tester.pumpAndSettle();
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+    });
+
     testWidgets('no location: a saved place shows its weather', (tester) async {
       // Each problem of the location: refused, off, or no position in time.
       for (final problem in const <LocationProblem>[

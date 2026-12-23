@@ -572,8 +572,8 @@ class PodcastRow extends DataClass implements Insertable<PodcastRow> {
   final String? etag;
   final String? lastModified;
 
-  /// Last successful read of the source (200, 304 or a scan of the folder),
-  /// and last time the content of an online feed changed.
+  /// [fetchedAt] also moves with a 304 or a scan of the folder. [changedAt]
+  /// moves only with new content.
   final DateTime? fetchedAt;
   final DateTime? changedAt;
 

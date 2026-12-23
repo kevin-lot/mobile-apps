@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'motion.dart';
 
-/// A round play button whose outline fills as the episode is listened to:
-/// a faint ring, with a purple arc growing clockwise from 12 o'clock.
+/// The outline of a play button: an arc, in the primary color of the theme,
+/// tells how much of the episode was played.
 class ProgressPlayIcon extends StatelessWidget {
   const ProgressPlayIcon({
     super.key,

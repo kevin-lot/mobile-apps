@@ -1,4 +1,4 @@
-/// The parts that the views of the rain share.
+/// The parts that the views of the rain and of the temperature share.
 library;
 
 import 'dart:async';
@@ -12,6 +12,50 @@ import 'place_menu.dart';
 import 'rain_colors.dart';
 import 'rain_icons.dart';
 import 'rain_words.dart';
+
+/// A graph and the times under it, the same for the rain and the temperature.
+/// A screen reader gets [words] in their place.
+class GraphFrame extends StatelessWidget {
+  const GraphFrame({
+    super.key,
+    required this.graph,
+    required this.times,
+    required this.words,
+  });
+
+  static const height = 120.0;
+
+  final Widget graph;
+
+  final List<Widget> times;
+
+  final String? words;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = TextTheme.of(context).labelMedium!
+        .copyWith(color: ColorScheme.of(context).onSurfaceVariant);
+    return Semantics(
+      container: true,
+      label: words,
+      child: ExcludeSemantics(
+        child: Column(
+          children: [
+            SizedBox(height: height, child: graph),
+            const SizedBox(height: 6),
+            SizedBox(
+              height: lineHeight(context, style),
+              child: DefaultTextStyle(
+                style: style,
+                child: Row(mainAxisAlignment: .spaceBetween, children: times),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 /// What the user reads first: an icon, a sentence and a fact beside it. Its
 /// height is the same for each sentence, with or without the chip.
@@ -177,7 +221,7 @@ class RainGraph extends StatelessWidget {
     required this.words,
   });
 
-  static const barHeight = 120.0;
+  static const barHeight = GraphFrame.height;
 
   final List<Widget> bars;
 
@@ -186,33 +230,11 @@ class RainGraph extends StatelessWidget {
   final String? words;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = ColorScheme.of(context);
-    final style = TextTheme.of(context).labelMedium!
-        .copyWith(color: colors.onSurfaceVariant);
-    return Semantics(
-      container: true,
-      label: words,
-      child: ExcludeSemantics(
-        child: Column(
-          children: [
-            SizedBox(
-              height: barHeight,
-              child: Row(crossAxisAlignment: .stretch, children: bars),
-            ),
-            const SizedBox(height: 6),
-            SizedBox(
-              height: lineHeight(context, style),
-              child: DefaultTextStyle(
-                style: style,
-                child: Row(mainAxisAlignment: .spaceBetween, children: times),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => GraphFrame(
+    graph: Row(crossAxisAlignment: .stretch, children: bars),
+    times: times,
+    words: words,
+  );
 }
 
 /// The top of each view, rain or temperature: where, the headline, then the

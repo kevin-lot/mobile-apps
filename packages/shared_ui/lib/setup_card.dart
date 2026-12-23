@@ -3,6 +3,8 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'layout.dart';
+
 /// A thing that the user must set, at the top of the screen with the other
 /// cards. The button, or a tap on the card, sets it or opens its settings line.
 class SetupCard extends StatelessWidget {
@@ -33,7 +35,7 @@ class SetupCard extends StatelessWidget {
     );
     final button = TextButton(onPressed: onAction, child: Text(action));
     return Material(
-      borderRadius: .circular(12),
+      borderRadius: cardRadius,
       clipBehavior: .antiAlias,
       color: colors.secondaryContainer,
       child: InkWell(

@@ -18,7 +18,7 @@ import 'scanned_show.dart';
 
 export 'scanned_show.dart';
 
-/// Audio formats the players handle (ExoPlayer and mpv), by extension.
+/// The audio formats that ExoPlayer plays, by extension.
 const audioMimeTypes = {
   '.mp3': 'audio/mpeg',
   '.m4a': 'audio/mp4',
@@ -38,8 +38,8 @@ const _coverNames = ['cover', 'folder', 'artwork', 'front'];
 
 const _imageExtensions = ['.jpg', '.jpeg', '.png', '.webp'];
 
-/// `2026-11-25 - Title`: how saved podcasts name their files (see
-/// `PodcastArchive`), the date when tags have none.
+/// `2026-11-25 - Title`: how downloads name their files. The date
+/// when tags have none.
 final _datedName = RegExp(
   r'^(?<y>\d{4})-(?<m>\d{2})-(?<d>\d{2}) - (?<title>.+)$',
 );
@@ -185,8 +185,7 @@ String? _nonEmpty(String? value) {
   return trimmed == null || trimmed.isEmpty ? null : trimmed;
 }
 
-String _normalize(String path) =>
-    path.length > 1 && path.endsWith(Platform.pathSeparator)
+String _normalize(String path) => path.length > 1 && path.endsWith('/')
     ? path.substring(0, path.length - 1)
     : path;
 

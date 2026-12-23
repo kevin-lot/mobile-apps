@@ -49,7 +49,7 @@ Uri aromeImage(LatLngBounds zone, {required DateTime time}) =>
       'request': 'GetMap',
       'service': 'WMS',
       'styles': '',
-      'time': _wmsTime(time),
+      'time': portalTime(time),
       'transparent': 'true',
       'version': '1.3.0',
       'width': _pixels(zone.east - zone.west),
@@ -80,13 +80,13 @@ bool isPng(Uint8List bytes) =>
     listEquals(bytes.sublist(0, _pngStart.length), _pngStart) &&
     listEquals(bytes.sublist(bytes.length - _pngEnd.length), _pngEnd);
 
+/// "2026-12-11T23:00:00Z": a time for the API portal of Météo-France.
+String portalTime(DateTime time) =>
+    '${time.toUtc().toIso8601String().substring(0, 19)}Z';
+
 /// As many pixels for a degree of latitude as of longitude: if not, the WMS
 /// leaves a part of the image empty.
 String _pixels(double degrees) => '${(degrees * _pixelsForDegree).round()}';
-
-/// "2026-12-11T23:00:00Z": the format of the times of the WMS.
-String _wmsTime(DateTime time) =>
-    '${time.toUtc().toIso8601String().substring(0, 19)}Z';
 
 /// The images of the model, with the key of the user.
 class AromeClient {

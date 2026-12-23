@@ -5,8 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_theme.dart';
 
-/// An underlined link, for the action of a section. In the violet of the app
-/// when [brand] (Clear, Delete all), grey when [onPressed] is null.
+/// The action of a section. [brand] is for an action on the full list, as
+/// Clear or Delete all.
 class TextLink extends StatelessWidget {
   const TextLink(
     this.label, {

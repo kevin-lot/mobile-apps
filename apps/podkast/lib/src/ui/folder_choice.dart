@@ -1,4 +1,4 @@
-/// The choice of the podcasts folder, from the settings or before a save.
+/// The choice of the podcasts folder, from the settings or before a download.
 library;
 
 import 'package:flutter/services.dart' show PlatformException;
@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../providers/services.dart';
+import 'confirm.dart';
 import 'messages.dart';
 
 /// The folder that the user picks in the screen of Android, which gives its
@@ -32,30 +33,18 @@ Future<String?> podcastsFolderOrPick(
   final library = ref.read(localLibraryProvider);
   if (await library.canUseFolder()) return library.folder;
   if (!context.mounted) return null;
-  final go = await showDialog<bool>(
-    builder: (context) => AlertDialog(
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('Choose folder'),
-        ),
-      ],
-      content: const Text(
+  final go = await confirm(
+    context,
+    action: 'Choose folder',
+    icon: Icons.folder_open,
+    text:
         'Choose the folder where Podkast keeps your podcasts. Podkast can read '
         'and write only this folder.',
-      ),
-      icon: const Icon(Icons.folder_open),
-      title: const Text('Podcasts folder'),
-    ),
-    context: context,
+    title: 'Podcasts folder',
   );
-  if (go != true || !context.mounted) return null;
+  if (!go || !context.mounted) return null;
   final path = await pickPodcastsFolder(context, ref);
-  // The save does not wait for the scan.
+  // The download does not wait for the scan.
   if (path != null) library.changeFolder(path).ignore();
   return path;
 }

@@ -10,7 +10,7 @@ import 'package:http/retry.dart';
 
 import '../api_key.dart';
 import '../place.dart';
-import '../rain/arome.dart' show portalKeyHeader;
+import '../rain/arome.dart' show portalKeyHeader, portalTime;
 import '../rain/hourly_forecast.dart';
 import '../rain/source_error.dart';
 import 'grib.dart';
@@ -55,7 +55,7 @@ Uri temperatureCoverage(
     'format': 'application/wmo-grib',
     'service': 'WCS',
     'subset': [
-      'time(${_time(time)})',
+      'time(${portalTime(time)})',
       'lat(${zone.south},${zone.north})',
       'long(${zone.west},${zone.east})',
       'height(2)',
@@ -65,12 +65,7 @@ Uri temperatureCoverage(
 );
 
 /// "2026-12-16T23.00.00Z": the run in the name of the data.
-String _runName(DateTime run) =>
-    '${run.toUtc().toIso8601String().substring(0, 19).replaceAll(':', '.')}Z';
-
-/// "2026-12-16T23:00:00Z": a time of the WCS.
-String _time(DateTime time) =>
-    '${time.toUtc().toIso8601String().substring(0, 19)}Z';
+String _runName(DateTime run) => portalTime(run).replaceAll(':', '.');
 
 /// A model of the portal: its address, its runs and its steps.
 enum TemperatureModel {

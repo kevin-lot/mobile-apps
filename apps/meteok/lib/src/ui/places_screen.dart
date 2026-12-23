@@ -36,7 +36,7 @@ class PlacesScreen extends ConsumerWidget {
           header: places.isEmpty
               ? const ListTile(
                   title: Text(
-                    'No saved place yet. Add a town, then choose it with '
+                    'No saved place yet. Add a place, then choose it with '
                     'the place name at the top of each view.',
                   ),
                 )

@@ -13,8 +13,9 @@ the root (code generation, schema changes). Don't copy them here.
 - Prefer the best Android solution (for example the native Google Cast
   SDK).
 - No HTTP server on the phone (for example to cast local files).
-- A Play Store release for a few people is not decided: ask before you
-  plan for it or for other platforms.
+- The app comes from the internal test of Google Play
+  ([decision 0010](../../design/decision/0010-playstore.md)). Ask before you
+  plan for a public release or for other platforms.
 
 ## Design
 

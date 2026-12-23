@@ -1,5 +1,5 @@
-/// The main screen of the app: the rain, then the temperature, where the phone
-/// is or at a saved place, in the next hour and in the next 48 hours.
+/// The first screen: the rain, then the temperature. Each one has a view of the
+/// next hour, of +24 h and of +48 h.
 library;
 
 import 'dart:async';
@@ -274,13 +274,7 @@ class _Notices extends ConsumerWidget {
     };
     // A key can open AROME and not AROME-PI: only this forecast tells it.
     final noAromePi = fromPortal && keyRefused;
-    // Not value: it keeps the answer for the old key.
-    final refused =
-        needsPortal &&
-        switch (ref.watch(portalKeyRefusedProvider)) {
-          AsyncData(:final value) => value,
-          _ => false,
-        };
+    final refused = needsPortal && isPortalKeyRefused(ref);
     final noPortalKey = needsPortal && ref.watch(portalKeyProvider) == null;
     final keyProblem = switch (error) {
       NoPortalKey() => null,
@@ -718,10 +712,7 @@ class _ViewPageState extends ConsumerState<_ViewPage>
       case (final HourlyForecast forecast, final period?):
         final start = period.start(now);
         final end = start.add(RainPeriod.length);
-        final steps = [
-          for (final step in forecast.temperatures)
-            if (!step.time.isBefore(start) && !step.time.isAfter(end)) step,
-        ];
+        final steps = forecast.temperaturesOf(period, now);
         final range = forecast.day(period, now).range;
         if (steps.isEmpty || range == null) return null;
         return TemperatureView(

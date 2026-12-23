@@ -14,8 +14,8 @@ typedef FolderFile = ({DateTime modified, String path, int sizeInBytes});
 /// The [bytes] are null when the image still has the version known.
 typedef FolderImageRead = ({Uint8List? bytes, String version});
 
-/// Reads and writes the podcasts folder with the access that the user gives
-/// when they pick it, the only one of the app. A path is the one of the phone.
+/// The podcasts folder, with the access that the user gives when they pick it.
+/// The app has no other access. A path is the one of the phone.
 abstract interface class FolderAccess {
   /// Deletes the file at [path] in the folder [root].
   Future<void> delete(String root, String path);

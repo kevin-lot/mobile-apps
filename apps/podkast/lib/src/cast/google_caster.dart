@@ -10,10 +10,8 @@ import '../models/on_device.dart';
 import '../models/podcast_episode.dart';
 import 'caster.dart';
 
-/// Google Cast through the official SDK (Android only).
+/// The speakers of the network, driven by the Cast SDK of Google.
 class GoogleCaster extends Caster {
-  GoogleCaster._();
-
   static const _connectTimeout = Duration(seconds: 20);
 
   final _subscriptions = <StreamSubscription<Object?>>[];
@@ -45,9 +43,6 @@ class GoogleCaster extends Caster {
   bool get isPlaying => _playing;
 
   @override
-  bool get isSupported => true;
-
-  @override
   PodcastEpisode? get item => _castingTo == null ? null : _item;
 
   @override
@@ -58,8 +53,6 @@ class GoogleCaster extends Caster {
 
   @override
   double? get volume => _volume;
-
-  static Caster create() => GoogleCaster._();
 
   @override
   Future<void> cast(

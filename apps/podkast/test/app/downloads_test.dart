@@ -204,7 +204,7 @@ void main() {
     await tester.tap(find.text('Delete all'));
     await tester.pumpAndSettle();
     expect(
-      find.text('1 episode, 1 KB. Their files go from the phone.'),
+      find.text('1 episode, 1 KB. Their files go from this phone.'),
       findsOneWidget,
     );
     await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
@@ -316,7 +316,7 @@ void main() {
   final markedTile = find.byWidgetPredicate(
     (widget) =>
         widget is Tooltip &&
-        (widget.message ?? '').startsWith('Dart Weekly · on the phone'),
+        (widget.message ?? '').startsWith('Dart Weekly · on this phone'),
   );
 
   testWidgets('one tile for a podcast and its folder; unsubscribing keeps the '
@@ -363,8 +363,8 @@ void main() {
     await tester.tap(find.byTooltip('Delete from phone'));
     await tester.pumpAndSettle();
     expect(find.text('Delete 1 episode?'), findsOneWidget);
-    expect(find.text('Their files go from the phone.'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+    expect(find.text('Their files go from this phone.'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
     await settleIo(tester, () => app.downloads.all.isEmpty);
 
     expect(app.downloads.all, isEmpty);
@@ -386,7 +386,7 @@ void main() {
     });
     await settleIo(tester, () => app.downloads.all.length == 2);
 
-    expect(find.text('Other files on the phone'), findsOneWidget);
+    expect(find.text('Other files on this phone'), findsOneWidget);
     await tester.dragUntilVisible(
       find.text('old talk'),
       find.byType(CustomScrollView),

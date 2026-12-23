@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/layout.dart';
 import 'package:shared_ui/motion.dart';
 
 import '../place.dart';
@@ -41,7 +42,7 @@ class MapTime extends StatelessWidget {
     final colors = ColorScheme.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: .circular(12),
+        borderRadius: cardRadius,
         color: colors.surface.withValues(alpha: 0.85),
       ),
       child: Padding(
@@ -79,7 +80,7 @@ class RainFrames extends StatefulWidget {
 }
 
 /// The map of the rain of [view] around [place], in its middle. The finger
-/// does not move it: the place is where the phone is.
+/// does not move it: the place comes from the phone, or from the saved ones.
 class RainMap extends ConsumerStatefulWidget {
   const RainMap({
     super.key,
@@ -289,13 +290,7 @@ class _RainMapState extends ConsumerState<RainMap> {
     final view = widget.view;
     final isNow = view.period == null;
     final arome = isNow ? null : ref.watch(aromeProvider);
-    // Not value: it keeps the answer for the old key.
-    final refused =
-        !isNow &&
-        switch (ref.watch(portalKeyRefusedProvider)) {
-          AsyncData(:final value) => value,
-          _ => false,
-        };
+    final refused = !isNow && isPortalKeyRefused(ref);
     // The layers of AROME are gone: the next ones start again.
     if (!isNow && (arome == null || refused)) _images.clear();
     final steps = view.steps(ref.watch(clockProvider)());
@@ -336,12 +331,8 @@ class _RainMapState extends ConsumerState<RainMap> {
     AromeClient client,
     List<DateTime> steps,
   ) {
-    // The key is read again with the forecast. Not the first time: the images
-    // load then too.
-    ref.listen(portalKeyRefusedProvider, (old, next) {
-      final isFirst = old == null || !old.hasValue && !old.hasError;
-      if (!isFirst && !next.isLoading) setState(() => _readings++);
-    });
+    // The key is read again with the forecast.
+    listenPortalKey(ref, () => setState(() => _readings++));
     _images.removeWhere((time, _) => !steps.contains(time));
     return (
       failed: steps.every((time) => _images[time] == false),

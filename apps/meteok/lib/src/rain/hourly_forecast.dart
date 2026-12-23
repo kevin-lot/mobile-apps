@@ -97,8 +97,7 @@ class HourlyForecast {
     final start = period.start(now);
     final end = start.add(RainPeriod.length);
     final degrees = [
-      for (final (:time, :value) in temperatures)
-        if (!time.isBefore(start) && !time.isAfter(end)) value,
+      for (final (time: _, :value) in temperaturesOf(period, now)) value,
     ];
     return DayForecast(
       end: end,
@@ -114,6 +113,16 @@ class HourlyForecast {
           if (!step.start.isBefore(start) && step.start.isBefore(end)) step,
       ],
     );
+  }
+
+  /// The temperatures of [period] at [now], with the ones at its two ends.
+  List<Temperature> temperaturesOf(RainPeriod period, DateTime now) {
+    final start = period.start(now);
+    final end = start.add(RainPeriod.length);
+    return [
+      for (final step in temperatures)
+        if (!step.time.isBefore(start) && !step.time.isAfter(end)) step,
+    ];
   }
 
   /// This forecast with the rain of [minutes] in their hours. The source makes

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../place_name.dart';
 import '../providers.dart';
+import 'long_wait.dart';
 
 /// A field for the name of a town, and the towns that have it. A tap on a town
 /// closes the screen with it.
@@ -50,6 +51,9 @@ class _PlaceSearchScreenState extends ConsumerState<PlaceSearchScreen> {
   /// The text of the last search: an older answer comes too late.
   var _asked = '';
 
+  /// How many searches started: each has its loading animation.
+  var _searches = 0;
+
   AsyncValue<List<Town>> _towns = const AsyncData([]);
 
   Timer? _pause;
@@ -57,12 +61,16 @@ class _PlaceSearchScreenState extends ConsumerState<PlaceSearchScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      bottom: _towns.isLoading
-          ? const PreferredSize(
-              preferredSize: Size.fromHeight(4),
-              child: LinearProgressIndicator(),
-            )
-          : null,
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(4),
+        child: LongWait(
+          builder: (_, {required held}) => held
+              ? const LinearProgressIndicator()
+              : const SizedBox(height: 4),
+          run: _asked.isEmpty ? null : _searches,
+          waiting: _towns.isLoading,
+        ),
+      ),
       title: TextField(
         autofocus: true,
         decoration: const InputDecoration(
@@ -123,6 +131,7 @@ class _PlaceSearchScreenState extends ConsumerState<PlaceSearchScreen> {
   Future<void> _search(String name) async {
     setState(() {
       _asked = name;
+      _searches++;
       _towns = const AsyncLoading();
     });
     final towns = await AsyncValue.guard(

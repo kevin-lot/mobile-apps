@@ -12,6 +12,7 @@ import '../../models/episode.dart';
 import '../../models/podcast.dart';
 import '../../models/podcast_episode.dart';
 import '../../providers/services.dart';
+import '../confirm.dart';
 import '../folder_choice.dart';
 import '../formatting.dart';
 
@@ -39,11 +40,7 @@ Future<int> downloadEpisodes(
   final plan = DownloadPlan(wanted, freeBytes: await storage.freeBytes(root));
   if (plan.needsConfirmation) {
     if (!context.mounted) return 0;
-    final go = await showDialog<bool>(
-      builder: (context) => _LowSpaceDialog(plan: plan),
-      context: context,
-    );
-    if (go != true) return 0;
+    if (!await _confirmLowSpace(context, plan)) return 0;
   }
   for (final episode in wanted) {
     // Each completes when its file is there: the badges show progress.
@@ -52,37 +49,20 @@ Future<int> downloadEpisodes(
   return wanted.length;
 }
 
-class _LowSpaceDialog extends StatelessWidget {
-  const _LowSpaceDialog({required this.plan});
-
-  final DownloadPlan plan;
-
-  @override
-  Widget build(BuildContext context) {
-    final count = plan.episodes.length;
-    final what = count == 1 ? 'This episode' : '$count episodes';
-    final freeBytes = plan.freeBytes!;
-    final size = formatBytes(plan.bytes);
-    final free = formatBytes(freeBytes);
-    final left = formatBytes((freeBytes - plan.bytes).clamp(0, freeBytes));
-    return AlertDialog(
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text(plan.fits ? 'Download' : 'Download anyway'),
-        ),
-      ],
-      content: Text(
-        plan.fits
-            ? '$what: about $size. Only $left would be left on the phone.'
-            : '$what: about $size, but only $free is free on the phone.',
-      ),
-      icon: const Icon(Icons.sd_storage_outlined),
-      title: Text(plan.fits ? 'Little space left' : 'Not enough space'),
-    );
-  }
+Future<bool> _confirmLowSpace(BuildContext context, DownloadPlan plan) {
+  final count = plan.episodes.length;
+  final what = count == 1 ? 'This episode' : formatEpisodeCount(count);
+  final freeBytes = plan.freeBytes!;
+  final size = formatBytes(plan.bytes);
+  final free = formatBytes(freeBytes);
+  final left = formatBytes((freeBytes - plan.bytes).clamp(0, freeBytes));
+  return confirm(
+    context,
+    action: plan.fits ? 'Download' : 'Download anyway',
+    icon: Icons.sd_storage_outlined,
+    text: plan.fits
+        ? '$what: about $size. Only $left would be left on this phone.'
+        : '$what: about $size, but only $free is free on this phone.',
+    title: plan.fits ? 'Little space left' : 'Not enough space',
+  );
 }

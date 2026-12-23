@@ -65,8 +65,8 @@ Duration? _duration(RandomAccessFile raf) {
     return _microseconds(samples / header.sampleRate);
   }
 
-  // No frame count: assume CBR. If the first frame is a tag frame without a
-  // count, its bitrate may differ, so measure from the next frame.
+  // No frame count: assume CBR. A tag frame without a count can have
+  // another bitrate: measure from the next frame.
   var dataStart = audioStart + offset;
   var bitrate = header.bitrate;
   if (_hasTag(window, tagOffset) || _hasVbri(window, vbriOffset)) {
@@ -80,8 +80,8 @@ Duration? _duration(RandomAccessFile raf) {
   return _microseconds(audioBytes * 8 / bitrate);
 }
 
-/// First valid frame header at or after [start], confirmed by a second
-/// header right after it (random bytes often look like a sync word).
+/// The first frame header at or after [start]. A second header must follow it:
+/// random bytes often look like a sync word.
 (int, _FrameHeader)? _findFrame(Uint8List bytes, int start) {
   for (var i = start; i + 4 <= bytes.length; i++) {
     if (bytes[i] != 0xFF) continue;

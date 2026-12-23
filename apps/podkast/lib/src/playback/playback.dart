@@ -7,9 +7,6 @@ import 'sleep_timer.dart';
 
 /// What the UI needs from the audio player.
 abstract interface class Playback {
-  /// Whether [setBoost] can make anything louder here (Android).
-  bool get canBoost;
-
   /// Saved listening progress, updated as episodes play.
   ListeningHistory get history;
 

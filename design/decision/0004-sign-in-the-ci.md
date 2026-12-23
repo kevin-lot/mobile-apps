@@ -10,13 +10,8 @@ and a pull request tested the signature in the job `package`, with a temporary k
 - A test of the signed APKs had no place: the CI ended before the signature.
 
 ## Decision
-The job `sign-apk` is in `ci.yml`, after `package`, for the two apps. The input `release` of the
-workflow chooses the key:
-
-| Run | Key |
-|---|---|
-| Pull request | A temporary key, that the job makes and forgets |
-| Release | The release key, from the environment `signing` |
+The job `sign-apk` is in `ci.yml`, after `package`, for the two apps. A pull request signs with a
+temporary key: its APKs are never those of a release.
 
 `release.yml` keeps three jobs: `create-tag`, `ci` and `create-release`. All the rest of decision
 0003 stays.
@@ -29,8 +24,6 @@ workflow chooses the key:
 ## Consequences
 - A test of the signed APKs is one more job after `sign-apk`, and its name in the `needs` of
   `check-all-jobs`.
-- `release.yml` calls the CI with `secrets: inherit`. Only `sign-apk` names the environment
-  `signing`, which accepts only `main`.
-- Without the release key, `check-all-jobs` of a release fails too, and nothing is public.
+- When the signature fails, `check-all-jobs` of a release fails too, and nothing is public.
 - A pull request gives signed APKs (`dist-android`), but with another key: the phone refuses them as
   an update.

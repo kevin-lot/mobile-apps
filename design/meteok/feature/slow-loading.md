@@ -19,6 +19,7 @@ off at first, and the app keeps it for the next start.
 | The gray graph that moves: bars for the rain, a line for the temperature | The first time that each view shows, also with its data already there, then each refresh by hand |
 | The wave on a map | The same |
 | The logo at the top of the screen | Each refresh |
+| The bar of the search of a town | Each search |
 
 - The data load as before, under the animation. Which animation shows for
   each wait: [the loaders](rain-next-hour.md#loaders).

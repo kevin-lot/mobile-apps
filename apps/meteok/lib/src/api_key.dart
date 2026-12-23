@@ -38,7 +38,8 @@ class ApiKey {
 /// A key of the user, in the private storage of the app. Never in the
 /// code: anyone with the APK could read it.
 class ApiKeyStore extends ChangeNotifier {
-  /// The key of the API portal of Météo-France: the maps of AROME.
+  /// The key of the API portal of Météo-France: the maps, and the
+  /// temperature of now.
   ApiKeyStore.portal() : this._('meteo_france_portal_key');
 
   /// The key of Rainbow: the forecasts, and the map of now.

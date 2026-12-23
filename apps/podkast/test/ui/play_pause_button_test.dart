@@ -18,7 +18,6 @@ void main() {
     duration: null,
     isConnecting: isConnecting,
     isPlaying: isPlaying,
-    isSupported: true,
     position: Duration.zero,
     targets: const [],
   );

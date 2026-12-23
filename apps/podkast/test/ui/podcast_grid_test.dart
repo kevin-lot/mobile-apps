@@ -8,6 +8,7 @@ import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/providers/feeds.dart';
 import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ui/artwork.dart';
+import 'package:podkast/src/ui/layout.dart';
 import 'package:podkast/src/ui/motion.dart';
 import 'package:podkast/src/ui/podcast_colors.dart';
 import 'package:podkast/src/ui/podcast_grid.dart';
@@ -246,12 +247,14 @@ void main() {
     handle.dispose();
   });
 
-  /// The grid's columns on a [width] × [height] screen (logical pixels).
+  /// The columns of the grid on a [width] × [height] screen, beside a player of
+  /// [side].
   Future<int> columnsOn(
     WidgetTester tester,
     double width,
-    double height,
-  ) async {
+    double height, {
+    double side = 0,
+  }) async {
     tester.view.physicalSize = Size(width, height);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -272,7 +275,10 @@ void main() {
           listeningCountsProvider.overrideWith((_) => Stream.value({})),
         ],
         child: MaterialApp(
-          home: Scaffold(body: PodcastGrid(tiles: tiles)),
+          home: Padding(
+            padding: EdgeInsets.only(left: side),
+            child: Scaffold(body: PodcastGrid(tiles: tiles)),
+          ),
         ),
       ),
     );
@@ -289,8 +295,7 @@ void main() {
   testWidgets('a phone: 5 per row in landscape, beside the side player', (
     tester,
   ) async {
-    // 800 wide, less the 280 of the side player.
-    expect(await columnsOn(tester, 520, 360), 5);
+    expect(await columnsOn(tester, 800, 360, side: PlayerDock.sideWidth), 5);
   });
 
   testWidgets('more on a wide window', (tester) async {
@@ -395,7 +400,7 @@ void main() {
     expect(find.byIcon(Icons.library_music), findsOneWidget);
     expect(find.byIcon(Icons.done_all), findsOneWidget);
     expect(
-      find.byTooltip('Dart Weekly · 3 new · 2 started · 37 unplayed'),
+      find.byTooltip('Dart Weekly · 3 new · 2 in progress · 37 unplayed'),
       findsOneWidget,
     );
     // New episodes: a badge on the artwork's corner, only where there are.
@@ -457,7 +462,7 @@ void main() {
     expect(
       find.descendant(
         matching: mark,
-        of: find.byTooltip('Archive Talk · on the phone'),
+        of: find.byTooltip('Archive Talk · on this phone'),
       ),
       findsOneWidget,
     );
@@ -489,10 +494,8 @@ void main() {
               podcast.feedUrl: (started: 1, unplayed: 3, fresh: 0),
             }),
           ),
-          coverSeedProvider(
-            cover,
-            0,
-          ).overrideWith((_) async => Colors.orange.toARGB32()),
+          coverSeedProvider((artworkUrl: cover, revision: 0))
+              .overrideWith((_) async => Colors.orange.toARGB32()),
         ],
         child: MaterialApp(
           home: Scaffold(

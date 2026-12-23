@@ -46,7 +46,7 @@ class EqualizerBars extends StatelessWidget {
   );
 }
 
-/// On a tile's corner: the podcast is a folder of the phone, not a feed.
+/// On the corner of a tile: the episodes of the podcast are on this phone.
 class LocalMark extends StatelessWidget {
   const LocalMark({super.key, required this.colors});
 
@@ -60,7 +60,7 @@ class LocalMark extends StatelessWidget {
     ),
     key: const ValueKey('local-mark'),
     padding: const EdgeInsets.all(3),
-    // No label of its own: the tile's tooltip says "on the phone".
+    // No label of its own: the tile's tooltip says "on this phone".
     child: Icon(Icons.folder, color: colors.onSecondaryContainer, size: 14),
   );
 }

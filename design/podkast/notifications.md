@@ -58,8 +58,8 @@ Podkast sends no other notification: not for new episodes, not for errors.
   - A new channel id: the id stays the same, and the phone gets the new
     importance with an uninstall and a new install.
 - **Consequence**: a phone that had the LOW channel keeps it until the app
-  is uninstalled. Export the subscriptions (OPML) first: an uninstall
-  deletes the database and the downloads.
+  is uninstalled. Make a backup in the settings first: an uninstall deletes
+  the database. The audio files stay in the podcasts folder.
 
 ### The notification permission: asked at the first download
 

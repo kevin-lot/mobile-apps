@@ -1,4 +1,4 @@
-/// The state of the app: the place, its rain forecast and its rain maps.
+/// The state of the app: the place, its forecasts, its maps and the settings.
 library;
 
 import 'dart:ui' as ui;
@@ -105,8 +105,8 @@ final placeSourceProvider = Provider<PlaceSource>(
   (ref) => placeSourceFor(defaultTargetPlatform),
 );
 
-/// The key of the API portal of Météo-France, for the maps of AROME. Null
-/// while none is entered.
+/// The key of the API portal of Météo-France, for the maps and the temperature
+/// of now. Null while none is entered.
 final portalKeyProvider = Provider<ApiKey?>(
   (ref) => _keyOf(ref, portalKeyStoreProvider),
 );
@@ -232,6 +232,22 @@ final tileClientProvider = Provider<http.Client>(
         error is http.ClientException && error is! http.RequestAbortedException,
   ),
 );
+
+/// Météo-France refused the key of now. An answer for the key before does not
+/// count: a provider that reloads keeps it as its value.
+bool isPortalKeyRefused(WidgetRef ref) =>
+    switch (ref.watch(portalKeyRefusedProvider)) {
+      AsyncData(:final value) => value,
+      _ => false,
+    };
+
+/// Runs [onRead] after each new reading of the key. Not after the first one:
+/// the maps load with it.
+void listenPortalKey(WidgetRef ref, VoidCallback onRead) =>
+    ref.listen(portalKeyRefusedProvider, (old, next) {
+      final isFirst = old == null || !old.hasValue && !old.hasError;
+      if (!isFirst && !next.isLoading) onRead();
+    });
 
 /// No retry: the user starts it, and a retry of the location permission
 /// shows its question again.

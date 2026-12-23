@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/layout.dart';
 
 import '../../playback/playback.dart';
 import '../../playback/podcast_sound.dart';
@@ -18,7 +19,7 @@ import 'queue_screen.dart';
 const _speeds = [0.8, 0.9, 1.1, 1.2, 1.3];
 
 /// The gain boost of the podcast playing, for quiet ones: a menu of
-/// [boostLevels]. Kept for that podcast. Android only.
+/// [boostLevels]. Kept for that podcast.
 class BoostButton extends ConsumerWidget {
   const BoostButton({super.key, required this.playback});
 
@@ -26,7 +27,6 @@ class BoostButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!playback.canBoost) return const SizedBox.shrink();
     final boost = ref.watch(currentSoundProvider)?.boostDb ?? 0;
     return PopupMenuButton<int>(
       borderRadius: LabelledIcon.inkRadius,
@@ -62,7 +62,7 @@ class LabelledIcon extends StatelessWidget {
   static const gap = 4.0;
 
   /// The shape of the ink of every action, menu or not.
-  static const inkRadius = BorderRadius.all(Radius.circular(12));
+  static const inkRadius = cardRadius;
 
   /// Above the icon: the ink is larger than what the eye sees. The animations
   /// of the icon go there.

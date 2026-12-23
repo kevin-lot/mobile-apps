@@ -73,7 +73,7 @@ class _OfflineBanner extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: cardRadius,
         color: colors.secondaryContainer,
       ),
       margin: const EdgeInsets.fromLTRB(screenMargin, 0, screenMargin, 8),
@@ -284,7 +284,7 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
                       episodes(),
                       if (others.isNotEmpty) ...[
                         const SliverToBoxAdapter(
-                          child: SectionHeading('Other files on the phone'),
+                          child: SectionHeading('Other files on this phone'),
                         ),
                         SliverList.separated(
                           itemBuilder: (_, i) =>

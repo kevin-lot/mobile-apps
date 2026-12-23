@@ -188,7 +188,7 @@ void main() {
 
       await tester.tap(find.byTooltip('Mark as played'));
       await settle(tester);
-      await tester.tap(find.widgetWithText(TextButton, 'Mark as played'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Mark as played'));
       await settle(tester);
       expect(find.text('10 episodes marked as played'), findsOneWidget);
       expect(

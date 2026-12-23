@@ -23,8 +23,8 @@ void closeSlideUps(BuildContext context) {
   });
 }
 
-/// The position of a sheet from the left, 0 closed to 1 open, for a finger
-/// that drags it out of the side player (see [slideInPreview]).
+/// The position of a sheet from the left: 0 closed, 1 open. A finger drags it
+/// out of the side player: see [slideInPreview].
 AnimationController slideInController(BuildContext context) =>
     AnimationController(
       duration: motionDuration(context, _SlideInRoute.duration),
@@ -120,8 +120,8 @@ Route<void> slideUpRoute(
 Color _barrierColor(BuildContext context) =>
     Theme.of(context).bottomSheetTheme.modalBarrierColor ?? Colors.black54;
 
-/// From where the finger let the bottom sheet go, the curve of the sheet
-/// only for the rest of the way: it does not jump. Null: the default.
+/// The curve of the bottom sheet from where the finger let it go: the sheet
+/// does not jump. Null: the default.
 AnimationStyle? _restOfTheWay(AnimationController? controller) {
   final from = controller?.value ?? 0;
   if (from == 0) return null;
@@ -133,7 +133,7 @@ AnimationStyle? _restOfTheWay(AnimationController? controller) {
 CapturedThemes _themesOf(BuildContext context) =>
     InheritedTheme.capture(from: context, to: Navigator.of(context).context);
 
-/// A screen title with a muted count after it: "Subscriptions  12".
+/// A screen title with a muted count after it: "Podcasts  12".
 class CountedTitle extends StatelessWidget {
   const CountedTitle({
     super.key,
@@ -190,8 +190,8 @@ class ListDivider extends StatelessWidget {
   Widget build(BuildContext context) => const Divider(height: 1);
 }
 
-/// Closes the enclosing route when a list inside is pulled down past its
-/// top, so a sheet whose content scrolls can still be swiped away.
+/// Closes its route when the finger pulls a list down past its top. Without
+/// it, a sheet whose content scrolls would not close with a swipe.
 class PullDownToClose extends StatefulWidget {
   const PullDownToClose({super.key, required this.child});
 

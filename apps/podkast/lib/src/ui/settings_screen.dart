@@ -1,5 +1,4 @@
-/// The settings, opened from the logo: downloads, the Podcast Index key, the
-/// subscriptions as OPML, the backup, the podcasts folder, and the sources.
+/// The settings: the logo of the first screen opens them.
 library;
 
 import 'dart:io' show File, FileSystemException;
@@ -15,6 +14,7 @@ import '../library/subscriptions_transfer.dart';
 import '../local/local_library.dart';
 import '../providers/services.dart';
 import '../providers/state.dart';
+import 'confirm.dart';
 import 'folder_choice.dart';
 import 'formatting.dart';
 import 'messages.dart';
@@ -44,8 +44,6 @@ Future<void> _chooseFolder(BuildContext context, WidgetRef ref) async {
   final path = await pickPodcastsFolder(context, ref);
   if (path != null) await library.changeFolder(path);
 }
-
-String _episodes(int n) => n == 1 ? '1 episode' : '$n episodes';
 
 Future<void> _export(BuildContext context, WidgetRef ref) async {
   final messenger = ScaffoldMessenger.of(context);
@@ -122,27 +120,15 @@ Future<void> _restore(BuildContext context, WidgetRef ref) async {
     return;
   }
   if (!context.mounted) return;
-  final sure = await showDialog<bool>(
-    builder: (context) => AlertDialog(
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('Restore'),
-        ),
-      ],
-      content: const Text(
-        'It replaces all the data on this device. Podkast closes: open it '
+  final sure = await confirm(
+    context,
+    action: 'Restore',
+    text:
+        'It replaces all the data on this phone. Podkast closes: open it '
         'again to finish.',
-      ),
-      title: const Text('Restore this backup?'),
-    ),
-    context: context,
+    title: 'Restore this backup?',
   );
-  if (sure != true) return;
+  if (!sure) return;
   try {
     await backups.stageRestore(path);
   } on Object catch (e) {
@@ -168,28 +154,16 @@ Future<void> _stopUsingFolder(
   String folder,
 ) async {
   final library = ref.read(localLibraryProvider);
-  final sure = await showDialog<bool>(
-    builder: (context) => AlertDialog(
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('Stop using'),
-        ),
-      ],
-      content: Text(
+  final sure = await confirm(
+    context,
+    action: 'Stop using',
+    text:
         'Podkast gives up its access to ${folderName(folder)}, and its podcasts '
-        'leave the list. Your files stay on the phone. Choose the folder again '
+        'leave the list. Your files stay on this phone. Choose the folder again '
         'to resume where you were.',
-      ),
-      title: const Text('Stop using this folder?'),
-    ),
-    context: context,
+    title: 'Stop using this folder?',
   );
-  if (sure == true) await library.stopUsingFolder();
+  if (sure) await library.stopUsingFolder();
 }
 
 class SettingsScreen extends ConsumerWidget {
@@ -229,7 +203,7 @@ class SettingsScreen extends ConsumerWidget {
           subtitle: Text(
             doneCount == 0
                 ? 'Nothing on this phone'
-                : '${_episodes(doneCount)} · ${formatBytes(bytesOnDisk)} '
+                : '${formatEpisodeCount(doneCount)} · ${formatBytes(bytesOnDisk)} '
                       'on this phone',
           ),
           title: const Text('Storage'),
@@ -258,10 +232,10 @@ class SettingsScreen extends ConsumerWidget {
         ListTile(
           leading: const Icon(Icons.restore),
           onTap: () => _restore(context, ref),
-          subtitle: const Text('Replaces all the data on this device'),
+          subtitle: const Text('Replaces all the data on this phone'),
           title: const Text('Restore a backup'),
         ),
-        const SectionHeading('On this device'),
+        const SectionHeading('On this phone'),
         ListTile(
           key: folderLine,
           leading: const Icon(Icons.folder_open),
@@ -277,7 +251,7 @@ class SettingsScreen extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.folder_off_outlined),
             onTap: () => _stopUsingFolder(context, ref, folder),
-            subtitle: const Text('Your files stay on the phone'),
+            subtitle: const Text('Your files stay on this phone'),
             title: const Text('Stop using this folder'),
           ),
         // Podcast Index asks for the source in its terms.

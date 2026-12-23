@@ -9,11 +9,12 @@ import '../../models/podcast_episode.dart';
 import '../../playback/playback.dart';
 import '../../providers/services.dart';
 import '../../providers/state.dart';
+import '../confirm.dart';
 import '../messages.dart';
 import 'action_icons.dart';
 import 'player_actions.dart';
 
-/// Google Cast: pick a speaker, or stop. Greyed out for files on the device,
+/// Google Cast: pick a speaker, or stop. Greyed out for files on the phone,
 /// because a speaker cannot reach them.
 class CastButton extends ConsumerWidget {
   const CastButton({
@@ -28,12 +29,13 @@ class CastButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cast = ref.watch(castStateProvider);
-    if (!cast.isSupported) return const SizedBox.shrink();
     final caster = ref.read(casterProvider);
     final speaker = cast.castingTo;
     final enabled = speaker != null || canCast(nowPlaying);
     return Tooltip(
-      message: enabled ? 'Cast' : 'Can\u2019t cast episodes on the device',
+      message: enabled
+          ? 'Cast'
+          : 'Can\u2019t cast an episode stored on this phone',
       child: InkWell(
         borderRadius: LabelledIcon.inkRadius,
         onTap: switch (speaker) {
@@ -58,24 +60,14 @@ class CastButton extends ConsumerWidget {
     Caster caster,
     CastTarget speaker,
   ) async {
-    final stop = await showDialog<bool>(
-      builder: (context) => AlertDialog(
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep casting'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Stop casting'),
-          ),
-        ],
-        content: const Text('Stop casting and continue on this phone?'),
-        title: Text('Playing on ${speaker.name}'),
-      ),
-      context: context,
+    final stop = await confirm(
+      context,
+      action: 'Stop casting',
+      cancel: 'Keep casting',
+      text: 'Stop casting and continue on this phone?',
+      title: 'Playing on ${speaker.name}',
     );
-    if (stop != true) return;
+    if (!stop) return;
     // Back on the phone, paused where the speaker was.
     final at = await caster.stopCasting();
     await playback.seek(at);
@@ -83,7 +75,7 @@ class CastButton extends ConsumerWidget {
 
   Future<void> _pickSpeaker(BuildContext context, Caster caster) async {
     await caster.startDiscovery();
-    // The player closed during the start: nothing else stops the discovery.
+    // The player closed during the start: only this stops the discovery.
     if (!context.mounted) return caster.stopDiscovery();
     final target = await showModalBottomSheet<CastTarget>(
       builder: (context) => Consumer(
@@ -134,7 +126,7 @@ class CastButton extends ConsumerWidget {
       debugPrint('Cast to ${target.name} failed: $e');
       if (wasPlaying) await playback.play();
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).say('Couldn\u2019t play on ${target.name}');
+      ScaffoldMessenger.of(context).say('Can\u2019t play on ${target.name}');
     }
   }
 }

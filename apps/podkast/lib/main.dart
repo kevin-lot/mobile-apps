@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_ui/app_flavor.dart';
 import 'package:shared_ui/app_theme.dart';
 
+import 'src/app_lifecycle.dart';
 import 'src/cast/cast_sync.dart';
 import 'src/cast/google_caster.dart';
 import 'src/data/cached_directory.dart';
@@ -124,14 +125,11 @@ Future<void> main() async {
     sounds: sounds,
   );
 
-  // Scans now and at each return; then the cut downloads start again: a file
-  // there wins.
+  // The cut downloads start again after the scan: a file there wins.
   unawaited(downloads.resumeAfter(library.init()));
-  library.rescanOnResume();
 
-  // Google Cast: Android only (no Cast button elsewhere).
-  final caster = GoogleCaster.create();
-  if (caster is GoogleCaster) unawaited(caster.init());
+  final caster = GoogleCaster();
+  unawaited(caster.init());
   // Progress saved, and the queue carrying on, while a speaker plays.
   CastSync(caster: caster, playback: playback).start();
   final chapters = PlayerChapters(
@@ -146,8 +144,13 @@ Future<void> main() async {
     db: db,
     fetcher: RssFeedClient(),
   );
-  // Subscriptions older than 6 hours: now, and on every return to the app.
-  FeedRefresher(feeds: feeds, subscriptions: subscriptions).start();
+  final refresher = FeedRefresher(feeds: feeds, subscriptions: subscriptions);
+  unawaited(refresher.refreshNow());
+  followAppLifecycle(
+    refreshFeeds: refresher.refreshNow,
+    rescanFolder: library.rescanOnReturn,
+    saveProgress: playback.saveProgress,
+  );
   final podcastIndex = PodcastIndexClient(
     credentials: () => podcastIndexKey.credentials,
   );

@@ -13,6 +13,8 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 | Action of a list ("Clear", "Delete all") | `TextLink(brand: true)` | Underlined, in the violet of the app (`AppColors.brand`), as its title |
 | Action that is off | `TextLink(onPressed: null)` | Grey, as a Material control that is off |
 | Remove a row of a list | `SwipeToRemove` (Podkast) | Swipe to either side, or the action of a screen reader; a grey area with a red icon, and the row folds away |
+| Question before an action | `confirm` (Podkast) | A dialog: "Cancel", then the action as a `FilledButton` |
+| Form of a key | `KeyDialog` | The same buttons as a question |
 | Group of settings | `SectionHeading` in a `SettingsPage` | As a section title |
 
 ## Colors
@@ -37,6 +39,8 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 | `homeBar` | `home_bar.dart` | The top bar of the first screen |
 | `SpinningRefresh` | `spinning_refresh.dart` | Pull to refresh |
 | `SpinningMark` | `spinning_refresh.dart` | The logo that turns in its disc |
+| `cardRadius` | `layout.dart` | The corners of the cards, of the maps and of the inks: 12 px |
+| `KeyDialog`, `KeyTile` | `key_form.dart` | The form of a key, and its line in the settings |
 | `SetupCard` | `setup_card.dart` | A card that asks for a setup step |
 
 ### Podkast (`apps/podkast/lib/src/ui`)
@@ -46,6 +50,8 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 | `EpisodeRow` | `episode_row.dart` | An episode in the colors of its podcast: strip, cover, titles |
 | `SwipeToRemove` | `swipe_to_remove.dart` | A row that a swipe removes, and that unfolds when it comes |
 | `EpisodeTile` | `podcast/episode_tile.dart` | An episode of a podcast page: badges, progress, play, menu |
+| `confirm` | `confirm.dart` | The question before an action |
+| `LoadFailed` | `load_failed.dart` | Episodes that do not load, with "Retry" |
 | `DownloadBadge` | `podcast/episode_tile.dart` | The state of a download: ring, check, red icon |
 | `PodcastColors` | `podcast_colors.dart` | The colors of a podcast for a part of a page |
 

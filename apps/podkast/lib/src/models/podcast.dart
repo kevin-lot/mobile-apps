@@ -73,8 +73,8 @@ class Podcast {
   final String? author;
   final String? description;
 
-  /// What a directory says of the feed, to tell search results apart (the
-  /// same show is often listed under several feeds). Not stored.
+  /// From a directory, not stored. It tells search results apart: a show often
+  /// has several feeds.
   final int? episodeCount;
 
   final Uri feedUrl;
@@ -95,8 +95,8 @@ class Podcast {
   @override
   int get hashCode => feedUrl.hashCode;
 
-  /// Builds a [Podcast] from an iTunes Search result, or null without a
-  /// feed URL (Apple lists some shows it doesn't give the feed of).
+  /// From a result of iTunes Search. Null without a feed URL: Apple lists
+  /// some shows and does not give their feed.
   static Podcast? fromItunes(Map<String, dynamic> json) {
     final feed = _uri(_nonEmpty(json['feedUrl']));
     if (feed == null || !feed.hasScheme) return null;
