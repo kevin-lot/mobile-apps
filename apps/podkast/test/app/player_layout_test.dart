@@ -16,13 +16,16 @@ import 'package:podkast/src/ui/progress_outline.dart';
 
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
+import '../support/roboto.dart';
 
-/// The theme's line height of a label, 1.43 × 14 sp, is 20.02 px: the test
-/// font draws it in 20 px.
+/// The theme's line height of a label, 1.43 × 14 sp, is 20.02 px: the text
+/// takes 20 px.
 const _subPixel = 0.1;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+
+  setUpAll(loadRoboto);
 
   /// The texts drawn under [of], with their place on the screen.
   List<(String, Rect)> textsIn(WidgetTester tester, Finder of) => [
@@ -91,8 +94,7 @@ void main() {
     WidgetTester tester, {
     List<Chapter> chapters = const [],
   }) async {
-    // Wider than a phone: the font of the tests is wider than Roboto.
-    tester.view.physicalSize = const Size(480, 915);
+    tester.view.physicalSize = const Size(412, 915);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final episode = Episode(
