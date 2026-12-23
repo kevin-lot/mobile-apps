@@ -129,7 +129,7 @@ void main() {
     }
   });
 
-  test('a rate of rain: one decimal under 1 mm/h, else a whole number', () {
+  test('a rate of rain: one decimal under 1 mm/h, or a whole number', () {
     expect(rateText(0.115), '0.1');
     expect(rateText(0.64), '0.6');
     expect(rateText(2.05), '2');

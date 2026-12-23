@@ -17,7 +17,7 @@ import '../slow_loading.dart';
 import 'key_forms.dart';
 import 'places_screen.dart';
 
-/// The places, the keys, the display and the sources. The logo of the rain screen opens it.
+/// The logo of the first screen opens it.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, this.target});
 
@@ -44,7 +44,7 @@ class SettingsScreen extends StatelessWidget {
         store: rainbowKeyStoreProvider,
         title: rainbowKeyTitle,
         value: rainbowKeyProvider,
-        without: 'no rain forecast',
+        without: 'no forecast',
       ),
       _KeyTile(
         form: portalKeyForm,

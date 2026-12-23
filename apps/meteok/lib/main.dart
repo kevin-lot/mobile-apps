@@ -42,7 +42,7 @@ Future<void> main() async {
 ThemeData _theme(Brightness brightness) =>
     appTheme(brightness: brightness, seed: AppLogo.color);
 
-/// The app: one screen, the rain of the next hour where the phone is.
+/// The root of the app: its theme and the first screen.
 class MeteokApp extends StatelessWidget {
   const MeteokApp({super.key});
 

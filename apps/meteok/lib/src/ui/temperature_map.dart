@@ -214,11 +214,8 @@ class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
     if (isOther && grid.isLoading) _tellReads();
     // Each reading of the forecast reads the key again: a failed grid then
     // tries again.
-    ref.listen(portalKeyRefusedProvider, (old, next) {
-      final isFirst = old == null || !old.hasValue && !old.hasError;
-      if (!isFirst && !next.isLoading && ref.read(request).hasError) {
-        ref.invalidate(request);
-      }
+    listenPortalKey(ref, () {
+      if (ref.read(request).hasError) ref.invalidate(request);
     });
     // After the first answer: the map waits for the next one too.
     ref.listen(request, (old, next) {
