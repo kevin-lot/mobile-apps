@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_storage/secret_storage.dart';
 import 'package:shared_ui/app_flavor.dart';
 import 'package:shared_ui/app_theme.dart';
 
@@ -14,8 +15,9 @@ import 'src/ui/rain_screen.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Before the first screen: if not, it asks for a key that is there.
-  final portalKey = ApiKeyStore.portal();
-  final rainbowKey = ApiKeyStore.rainbow();
+  const secrets = DeviceSecretStorage();
+  final portalKey = ApiKeyStore.portal(secrets);
+  final rainbowKey = ApiKeyStore.rainbow(secrets);
   final savedPlaces = SavedPlacesStore();
   final (_, _, _, rainProgram, slowLoading) = await (
     portalKey.load(),

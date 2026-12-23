@@ -26,6 +26,7 @@
 - [meteok/decision/0011-plan-ign-vector-in-gray.md](meteok/decision/0011-plan-ign-vector-in-gray.md)
 - [meteok/decision/0012-temperature-from-rainbow-and-arome.md](meteok/decision/0012-temperature-from-rainbow-and-arome.md)
 - [meteok/decision/0013-android-only.md](meteok/decision/0013-android-only.md)
+- [meteok/decision/0014-encrypted-keys.md](meteok/decision/0014-encrypted-keys.md)
 - [meteok/feature/rain-map.md](meteok/feature/rain-map.md)
 - [meteok/feature/rain-next-48-hours.md](meteok/feature/rain-next-48-hours.md)
 - [meteok/feature/rain-next-hour.md](meteok/feature/rain-next-hour.md)

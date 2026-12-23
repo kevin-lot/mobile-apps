@@ -85,8 +85,8 @@ The sources, with one client each
   flutter_map
   ([decision 0009](decision/0009-rain-in-the-layers-of-flutter-map.md)).
 - The keys of Rainbow and of the portal are personal: the user enters them,
-  and they stay in the private storage of the app, not encrypted
-  ([decision 0003](decision/0003-token-in-the-code.md)).
+  and they stay on the device, encrypted with a key of the Android Keystore
+  ([decision 0014](decision/0014-encrypted-keys.md)).
 - The keys go in a header, never in an address. They are never in a log, in
   an error, in the repository or in a build.
 - Android makes no backup of the app (`allowBackup` is false): the keys stay

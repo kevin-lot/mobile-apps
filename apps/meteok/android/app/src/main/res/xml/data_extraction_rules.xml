@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Nothing leaves the device: the key of the user is not encrypted. -->
+<!-- Nothing leaves the device: a restore cannot read the encrypted keys of the user. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="database" path="." />

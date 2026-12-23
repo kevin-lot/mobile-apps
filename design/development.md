@@ -69,6 +69,9 @@ only when the second app needs it
 ([decision 0001](decision/0001-monorepo.md)). An app adds the package as a
 path dependency.
 
+- `shared_storage`: what the apps keep on the phone. Now, the secrets of the
+  user (`secret_storage.dart`): encrypted on the device, in memory for the tests
+  ([decision 0014](meteok/decision/0014-encrypted-keys.md)).
 - `shared_ui`: the design of the two apps, the same in each
   ([decision 0002](decision/0002-one-design-for-the-apps.md)): the theme,
   the sizes, the bar at the top, the settings with the sources and the form

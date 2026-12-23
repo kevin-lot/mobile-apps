@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/data/podcast_index_client.dart';
 import 'package:podkast/src/library/podcast_index_key.dart';
 import 'package:podkast/src/ui/settings_screen.dart';
+import 'package:shared_storage/secret_storage.dart';
 import 'package:shared_ui/settings.dart';
 import 'package:shared_ui/setup_card.dart';
 

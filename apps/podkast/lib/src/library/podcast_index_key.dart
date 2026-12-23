@@ -4,48 +4,9 @@ library;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show PlatformException;
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_storage/secret_storage.dart';
 
 import '../data/podcast_index_client.dart';
-
-/// Short secret strings kept on the device.
-abstract interface class SecretStorage {
-  Future<void> delete(String name);
-  Future<String?> read(String name);
-  Future<void> write(String name, String value);
-}
-
-/// Encrypted on the device with the Android Keystore. Not in the phone's
-/// backups.
-class DeviceSecretStorage implements SecretStorage {
-  const DeviceSecretStorage();
-
-  static const _storage = FlutterSecureStorage();
-
-  @override
-  Future<void> delete(String name) => _storage.delete(key: name);
-
-  @override
-  Future<String?> read(String name) => _storage.read(key: name);
-
-  @override
-  Future<void> write(String name, String value) =>
-      _storage.write(key: name, value: value);
-}
-
-/// In memory only: tests.
-class MemorySecretStorage implements SecretStorage {
-  final values = <String, String>{};
-
-  @override
-  Future<void> delete(String name) async => values.remove(name);
-
-  @override
-  Future<String?> read(String name) async => values[name];
-
-  @override
-  Future<void> write(String name, String value) async => values[name] = value;
-}
 
 /// The user's own Podcast Index key and secret. Never in the code: anyone
 /// with the APK could read them.
