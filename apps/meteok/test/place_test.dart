@@ -1,9 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show TargetPlatform;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator_platform_interface/geolocator_platform_interface.dart';
 import 'package:meteok/src/place.dart';
+import 'package:meteok/src/providers.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 void main() {
@@ -39,6 +40,17 @@ void main() {
       await expectLater(currentPlace(), throwsA(isA<NoPosition>()));
     },
   );
+
+  test('the place of the phone comes from the location service', () async {
+    GeolocatorPlatform.instance = _FakeGeolocator(
+      permission: LocationPermission.whileInUse,
+    );
+    final container = ProviderContainer.test();
+    expect(await container.read(devicePlaceProvider.future), (
+      latitude: 48.86,
+      longitude: 2.35,
+    ));
+  });
 
   test('Android stops its request at the time limit', () async {
     final geolocator = _FakeGeolocator(
@@ -77,16 +89,6 @@ void main() {
     expect(error, isNull);
     await tester.pump(const Duration(seconds: 1));
     expect(error, isA<NoPosition>());
-  });
-
-  test('Linux: Bordeaux, without the location service', () async {
-    final source = placeSourceFor(TargetPlatform.linux);
-    expect(source, isA<FixedPlace>());
-    expect(await source.current(), bordeaux);
-  });
-
-  test('Android: the location service', () {
-    expect(placeSourceFor(TargetPlatform.android), isA<DevicePlace>());
   });
 }
 

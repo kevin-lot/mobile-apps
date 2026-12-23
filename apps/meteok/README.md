@@ -43,12 +43,3 @@ Google Play, with its own data and a logo with "DEV".
 Do not use `flutter run` on the phone: its build number is 1, so it
 uninstalls the dev app and all its data. The tasks set a higher build
 number.
-
-## Test on Linux
-
-The app also runs on Linux, to try a change without the phone. Its place
-is always Bordeaux. From `apps/meteok`:
-
-```bash
-mise run local:run-linux
-```

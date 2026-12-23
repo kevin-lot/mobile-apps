@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meteok/src/place.dart';
@@ -48,9 +47,10 @@ void main() {
       asked = 0;
       container = ProviderContainer.test(
         overrides: [
-          placeSourceProvider.overrideWithValue(
-            _CountedPlace(phone, () => asked++),
-          ),
+          devicePlaceProvider.overrideWith((_) {
+            asked++;
+            return phone;
+          }),
           savedPlacesStoreProvider.overrideWithValue(store),
         ],
       );
@@ -82,19 +82,4 @@ void main() {
       expect(await container.read(placeProvider.future), phone);
     });
   });
-}
-
-/// The [place] of the phone; [onAsk] counts the requests.
-final class _CountedPlace implements PlaceSource {
-  const _CountedPlace(this.place, this.onAsk);
-
-  final VoidCallback onAsk;
-
-  final Place place;
-
-  @override
-  Future<Place> current() async {
-    onAsk();
-    return place;
-  }
 }
