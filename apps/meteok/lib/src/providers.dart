@@ -39,10 +39,8 @@ final chosenPlaceProvider = NotifierProvider<ChosenPlace, Place?>(
 /// The time now. Tests give a fixed time.
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
-/// The place of the phone, or a fixed place on Linux.
-final devicePlaceProvider = FutureProvider<Place>(
-  (ref) => ref.watch(placeSourceProvider).current(),
-);
+/// The place of the phone.
+final devicePlaceProvider = FutureProvider<Place>((ref) => currentPlace());
 
 /// The forecast of the next 48 hours, with the minutes in its first hours.
 final hourlyProvider = FutureProvider<HourlyForecast>((ref) async {
@@ -100,10 +98,6 @@ final placeProvider = FutureProvider<Place>((ref) async {
   if (saved != null) return saved;
   return ref.watch(devicePlaceProvider.future);
 });
-
-final placeSourceProvider = Provider<PlaceSource>(
-  (ref) => placeSourceFor(defaultTargetPlatform),
-);
 
 /// The key of the API portal of Météo-France, for the maps and the temperature
 /// of now. Null while none is entered.

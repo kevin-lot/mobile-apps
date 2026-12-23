@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show TargetPlatform;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator_platform_interface/geolocator_platform_interface.dart';
 import 'package:meteok/src/place.dart';
@@ -77,16 +76,6 @@ void main() {
     expect(error, isNull);
     await tester.pump(const Duration(seconds: 1));
     expect(error, isA<NoPosition>());
-  });
-
-  test('Linux: Bordeaux, without the location service', () async {
-    final source = placeSourceFor(TargetPlatform.linux);
-    expect(source, isA<FixedPlace>());
-    expect(await source.current(), bordeaux);
-  });
-
-  test('Android: the location service', () {
-    expect(placeSourceFor(TargetPlatform.android), isA<DevicePlace>());
   });
 }
 

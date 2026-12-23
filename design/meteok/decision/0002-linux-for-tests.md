@@ -1,6 +1,6 @@
 # 0002. Linux is a second platform, for tests
 - Date: 2026-12-11
-- Status: accepted
+- Status: replaced by [0013](0013-android-only.md)
 
 ## Context
 [Decision 0001 of the repository](../../decision/0001-monorepo.md) makes

@@ -1,9 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:meteok/src/place.dart';
 import 'package:meteok/src/place_name.dart';
 import 'package:meteok/src/rain/source_error.dart';
+
+import 'places.dart';
 
 void main() {
   Future<String?> town(String body, {int status = 200}) => townOf(

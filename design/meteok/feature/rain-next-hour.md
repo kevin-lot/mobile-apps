@@ -29,7 +29,6 @@ is. The bar at the bottom shows the other views
   of the 240 that Rainbow gives.
 - Each minute has a level, from its rain in mm/h: dry under 0.1, light to
   2.5, moderate to 7.6, then heavy. The snow counts as rain.
-- On Linux (tests only), the place is always the middle of Bordeaux.
 - A position must come in 20 seconds. Android can give at once a position of
   the last 2 minutes: while the phone does not move, it may find no new
   one.

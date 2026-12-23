@@ -82,6 +82,7 @@ import 'package:shared_ui/spinning_refresh.dart';
 import 'blank_tiles.dart';
 import 'forecasts.dart';
 import 'grib_fixture.dart';
+import 'places.dart';
 
 /// All the cards are at the top of the screen, above the forecast.
 void expectAboveTheForecast(WidgetTester tester, Finder card) => expect(

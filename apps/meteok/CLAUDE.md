@@ -6,11 +6,8 @@ README of this folder (install on the phone). Don't copy them here.
 
 ## Scope
 
-- Android (the user's phone) is the platform, Android 15 and later, as
-  Podkast ([decision 0001](../../design/decision/0001-monorepo.md)). Linux
-  is for tests only, with no release
-  ([decision 0002](../../design/meteok/decision/0002-linux-for-tests.md)):
-  the code must work on both.
+- Android (the user's phone) is the only platform, Android 15 and later, as
+  Podkast ([decision 0013](../../design/meteok/decision/0013-android-only.md)).
 - Five features for now: the rain of the next hour where the phone is
   (`design/meteok/feature/rain-next-hour.md`), the map of the rain around
   it (`design/meteok/feature/rain-map.md`), the rain of the next

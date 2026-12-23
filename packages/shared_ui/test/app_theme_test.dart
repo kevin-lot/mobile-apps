@@ -53,10 +53,7 @@ void main() {
           child: const Text('open'),
         ),
       ),
-      theme: appTheme(
-        brightness: .light,
-        seed: Colors.teal,
-      ).copyWith(platform: TargetPlatform.android),
+      theme: appTheme(brightness: .light, seed: Colors.teal),
     );
 
     testWidgets('the new screen comes from the right', (tester) async {
