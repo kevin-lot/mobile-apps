@@ -37,7 +37,7 @@ lib/
   src/ratings/         Apple ratings
   src/providers/       Riverpod providers
   src/ui/              Screens; player/ and podcast/ for their parts
-../../packages/        The code of the two apps: the settings, the HTTP client, the design
+../../packages/        The code of the two apps: the settings, the secrets, the HTTP client, the design
 drift_schemas/         The schema at every version
 test/                  Same layout as lib/src; app/ tests the whole app
 ```

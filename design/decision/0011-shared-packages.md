@@ -39,7 +39,7 @@ Each app chooses its values, and they stay different:
 | | Podkast | Meteok |
 |---|---|---|
 | Longest silence of a server | 30 seconds | 20 seconds |
-| Longest wait for a whole answer | None: a download is long | 20 seconds for the data, none for the images of the maps |
+| Longest wait for a whole answer | None: a download is long | 20 seconds for the data and the images of AROME, none for the tiles |
 | New try after a closed connection | No | Yes. Not for the names of the towns |
 
 ## Other options
@@ -53,6 +53,6 @@ Each app chooses its values, and they stay different:
 ## Consequences
 - Meteok does not read `shared_preferences` itself: `Settings` does it, and the
   tests use `MemorySettings`.
-- The images of the maps of Meteok had no limit. Now, a server that is silent
-  for 20 seconds stops their request.
+- The tiles of the maps of Meteok (Rainbow and the base map) had no limit. Now,
+  a server that is silent for 20 seconds stops their request.
 - A change of a shared package changes the two apps: look at both.
