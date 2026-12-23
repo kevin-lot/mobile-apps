@@ -40,7 +40,7 @@ Each app chooses its values, and they stay different:
 |---|---|---|
 | Longest silence of a server | 30 seconds | 20 seconds |
 | Longest wait for a whole answer | None: a download is long | 20 seconds for the data and the images of AROME, none for the tiles |
-| New try after a closed connection | No | Yes. Not for the names of the towns |
+| New try after a closed connection | No | Yes. Not for the names of the towns, nor for the base map: its library tries its tiles again |
 
 ## Other options
 - The version and the flavor stay in `shared_ui`: code with no widget needs the
