@@ -21,8 +21,7 @@ tag or builds a release on a computer.
   | All the others (`fix:`, `docs:`, `ci:`…) | `1.2.4` |
 
 - GitHub writes the notes of the release from the pull requests.
-- The CI signs the bundles: with the upload key for a release, and with a key that it forgets for a
-  pull request. Google Play signs the APKs with the release key.
+- The CI signs the bundles. Google Play signs the APKs that the phones get.
 - If only `publish-playstore` fails, run the failed jobs again: each app has its own job.
 - A check that fails stops the release: the commit keeps its tag, with no release. Run the failed
   jobs again, or merge a fix.

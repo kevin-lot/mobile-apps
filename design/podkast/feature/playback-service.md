@@ -32,7 +32,7 @@ the screen off or locked. `PodkastAudioHandler` does this.
 - With nothing queued, the player empties. The episode starts from the
   beginning when it plays again.
 - With the sleep timer at the end of the episode, the player stops.
-- Else the next queued episode plays.
+- If not, the next queued episode plays.
 - The player still says "playing" when an episode ends, and while the next
   one loads. On Android, the service then stays in the foreground with its
   wake lock.

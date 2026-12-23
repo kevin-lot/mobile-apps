@@ -62,7 +62,7 @@ What the podcast app does, screen by screen.
 - "Delete from phone", in the menu of an episode, deletes its file in the
   folder, also for the files that you put there yourself.
 - A file of the folder that is no episode of the feed (renamed, or gone from
-  the feed) shows at the end of the page, under "Other files on the phone".
+  the feed) shows at the end of the page, under "Other files on this phone".
 - The queue ("Up next"): play next, reorder by drag, remove with a swipe of the
   row to the left or to the right. The playing episode is above it, also when
   the queue is empty. When an episode ends, the next one starts, also with the
@@ -136,7 +136,7 @@ What the podcast app does, screen by screen.
   and the choices. It does not keep the audio files or the Podcast Index
   key. A restore replaces all the data on the device. Podkast closes:
   open it again to finish. A backup from a newer Podkast is refused.
-  When the podcasts folder of the backup does not exist on this device,
+  When the podcasts folder of the backup does not exist on this phone,
   the folder of this device stays.
 - Storage: every audio file of the folder and the running downloads, with
   the space used. The newest first at each opening; a button sorts them by

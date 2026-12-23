@@ -11,7 +11,7 @@ row with a swipe. The design system gives one way for each role
 
 ## Feature
 - The title of the list gives the number of episodes and the space that they
-  take: "3 episodes · 120 MB on this device". It is a `SectionHeading`.
+  take: "3 episodes · 120 MB on this phone". It is a `SectionHeading`.
 - "Delete all" is on the line of this title, as a violet `TextLink` (`brand`). It asks
   first.
 - Each row is an `EpisodeRow`: the strip and the colors of its podcast, its

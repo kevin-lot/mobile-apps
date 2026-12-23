@@ -23,14 +23,12 @@ this sequence:
 2. `ci` runs the full CI on this commit, with the output `version` of
    `create-tag`. Its job `package` builds the APK of each app with
    `mise run local:package`, and this version in `RELEASE_VERSION`.
-3. `sign-apk` runs `mise run local:sign-apk`. Only this job can read the
-   release key, and it runs no code of the packages.
+3. `sign-apk` signs the APKs. It runs no code of the packages.
 4. `create-release` runs `mise run generated:hardening:create-release` with
    the output `tag` of `create-tag`: one GitHub release, with the two APKs.
 
 The workflow has a queue (`queue: max`): two close merges give two releases,
-in their order. Without the key, the release stops at `sign-apk`, and nothing
-is public.
+in their order. When a job fails, the release stops and nothing is public.
 
 ### One version for the two apps
 The tags are `v<version>`, for the two apps. This replaces the tags
@@ -46,9 +44,9 @@ computer, has the version `0.0.0+<commit>` and the build number
 
 ### A pull request tests the release
 The CI of a pull request builds the two APKs with the version
-`0.0.0+<commit>`, then runs `local:sign-apk` with a key that it makes and
-forgets. Only the version of `create-tag`, the real key and the publication
-come after the merge. `mise-tasks/local/lib/version.test.sh` tests the
+`0.0.0+<commit>`, then signs them with a temporary key. Only the version of
+`create-tag`, the signature of the release and the publication come after the
+merge. `mise-tasks/local/lib/version.test.sh` tests the
 version and the build number of a release.
 
 ## Other options

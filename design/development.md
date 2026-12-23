@@ -9,9 +9,9 @@ member. Run the pub commands at the root:
 flutter pub get
 ```
 
-Regenerate the drift and Riverpod code of all the apps after a change of a
-database or a provider (or `dart run build_runner build -d` in the folder
-of one app):
+Regenerate the drift code of Podkast after a change of the database (or
+`dart run build_runner build -d` in `apps/podkast`). The providers are written
+by hand in the two apps:
 
 ```bash
 dart run build_runner build -d --workspace

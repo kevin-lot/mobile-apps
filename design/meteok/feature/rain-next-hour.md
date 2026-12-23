@@ -133,7 +133,7 @@ The other problems are a text with a button:
 |---|---|
 | No position in time, for example indoors | Try again |
 | No forecast at this place | Try again |
-| The free requests of Rainbow are used | Try again |
+| The free requests are used | Try again |
 | No connection, or an error of the API | Try again |
 
 ## Examples
