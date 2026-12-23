@@ -33,7 +33,9 @@ class CastButton extends ConsumerWidget {
     final speaker = cast.castingTo;
     final enabled = speaker != null || canCast(nowPlaying);
     return Tooltip(
-      message: enabled ? 'Cast' : 'Can\u2019t cast episodes on this phone',
+      message: enabled
+          ? 'Cast'
+          : 'Can\u2019t cast an episode stored on this phone',
       child: InkWell(
         borderRadius: LabelledIcon.inkRadius,
         onTap: switch (speaker) {

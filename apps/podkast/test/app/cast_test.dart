@@ -133,7 +133,7 @@ void main() {
       expect(find.byIcon(Icons.cast), findsOneWidget);
     });
 
-    testWidgets('Cast is greyed out for an episode on the device', (
+    testWidgets('Cast is greyed out for an episode stored on the phone', (
       tester,
     ) async {
       final caster = FakeCaster();
@@ -150,6 +150,10 @@ void main() {
       await tester.tap(find.text('Old episode 2'));
       await tester.pumpAndSettle();
       await openPlayer(tester, 'Old episode 2');
+      expect(
+        find.byTooltip('Can\u2019t cast an episode stored on this phone'),
+        findsOneWidget,
+      );
 
       final cast = tester.widget<InkWell>(
         find
