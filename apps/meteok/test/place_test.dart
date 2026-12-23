@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator_platform_interface/geolocator_platform_interface.dart';
 import 'package:meteok/src/place.dart';
+import 'package:meteok/src/providers.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 void main() {
@@ -38,6 +40,17 @@ void main() {
       await expectLater(currentPlace(), throwsA(isA<NoPosition>()));
     },
   );
+
+  test('the place of the phone comes from the location service', () async {
+    GeolocatorPlatform.instance = _FakeGeolocator(
+      permission: LocationPermission.whileInUse,
+    );
+    final container = ProviderContainer.test();
+    expect(await container.read(devicePlaceProvider.future), (
+      latitude: 48.86,
+      longitude: 2.35,
+    ));
+  });
 
   test('Android stops its request at the time limit', () async {
     final geolocator = _FakeGeolocator(

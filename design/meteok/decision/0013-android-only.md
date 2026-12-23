@@ -7,7 +7,7 @@
 the phone. It was temporary, and it had a cost:
 
 - The app had a layer for the place, `PlaceSource`, only to give a fixed place
-  on Linux. The phone never used that code.
+  on Linux. The phone needs only the location service.
 - A new API of Android needed an answer for Linux.
 - The keys stayed out of the encrypted storage, because its Linux part needs a
   library of the system.
