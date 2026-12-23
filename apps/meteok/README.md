@@ -26,7 +26,7 @@ mise run local:deploy-apk
 ```
 
 The app asks for two free keys in its settings (the logo at the top left).
-They stay on the device:
+They stay on the device, encrypted:
 
 - Rainbow (developer.rainbow.ai): the forecasts and the map of Now. Without
   it, the app shows no forecast.

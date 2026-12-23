@@ -1427,6 +1427,7 @@ void main() {
     expectTarget(tester, SettingsScreen.rainbowKeyLine);
     await tester.tap(find.text(rainbowKeyTitle));
     await tester.pumpAndSettle();
+    expect(find.textContaining('on this phone, encrypted'), findsOneWidget);
     await tester.enterText(find.byType(TextField), ' a-key ');
     // Save turns on with the text.
     await tester.pump();
@@ -2222,6 +2223,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(portalKeyTitle));
     await tester.pumpAndSettle();
+    expect(find.textContaining('on this phone, encrypted'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'a-\u200bkey\u00e9 ');
     await tester.pump();
     await tester.tap(find.text('Save'));

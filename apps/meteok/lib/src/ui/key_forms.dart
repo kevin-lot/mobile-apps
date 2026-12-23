@@ -16,7 +16,8 @@ KeyDialog portalKeyForm(ApiKeyStore store) => _form(
   store,
   help:
       'Get a free key at portail-api.meteofrance.fr. Subscribe to AROME '
-      'and AROME-PI first, then make the key. It stays on this phone.',
+      'and AROME-PI first, then make the key. It stays on this phone, '
+      'encrypted.',
   title: portalKeyTitle,
 );
 
@@ -25,7 +26,7 @@ KeyDialog rainbowKeyForm(ApiKeyStore store) => _form(
   store,
   help:
       'Get a free key at developer.rainbow.ai, with no bank card. It '
-      'stays on this phone.',
+      'stays on this phone, encrypted.',
   title: rainbowKeyTitle,
 );
 

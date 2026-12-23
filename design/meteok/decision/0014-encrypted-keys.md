@@ -28,6 +28,9 @@ This decision replaces the storage of the key in decision 0003.
 - Code that moves the old keys: it runs one time, and it stays in the app.
 
 ## Consequences
+- The old copy of a key stays on the phone, not encrypted, after the update from
+  a version before this decision. The user removes it: "Remove" for each key
+  before the update, or the data of the app cleared after it.
 - A key that the Keystore cannot decrypt counts as no key: the app starts, and
   the user enters it again.
 - A new secret of an app goes in `SecretStorage`, never in
