@@ -44,7 +44,6 @@ dependencies:
   permission_handler: ^13.0.2
   podcasts_folder:
     path: plugins/podcasts_folder
-  riverpod_annotation: ^4.0.8
   shared_preferences: ^2.5.6
   shared_ui:
     path: ../../packages/shared_ui
@@ -58,7 +57,6 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   just_audio_platform_interface: ^4.6.0
-  riverpod_generator: ^4.0.10
   riverpod_lint: ^3.2.0
   shared_preferences_platform_interface: ^2.4.2
 

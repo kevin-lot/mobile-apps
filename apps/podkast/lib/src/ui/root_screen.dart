@@ -10,8 +10,7 @@ import 'library_screen.dart';
 import 'player/player_frame.dart';
 import 'settings_screen.dart';
 
-/// Top level: the logo (settings), "Podcasts" with how many, the search,
-/// every podcast in one grid, and the mini player at the bottom.
+/// The first screen: every podcast in one grid. The logo opens the settings.
 class RootScreen extends ConsumerWidget {
   const RootScreen({super.key});
 

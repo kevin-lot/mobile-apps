@@ -34,8 +34,8 @@ class BodyTooLarge implements Exception {
   String toString() => 'BodyTooLarge: more than $maxBytes bytes from $url';
 }
 
-/// Stops a request when the server is silent for [timeout]. Else a silent
-/// server blocks a refresh or a download for ever.
+/// Stops a request when the server is silent for [timeout]: it
+/// would block a refresh or a download for ever.
 class TimeoutClient extends http.BaseClient {
   TimeoutClient(this._inner, {this.timeout = httpTimeout});
 

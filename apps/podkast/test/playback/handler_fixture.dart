@@ -1,5 +1,5 @@
-/// A [PodkastAudioHandler] on a fake audio backend, set up afresh for each
-/// test, and the podcast and episodes the player tests use.
+/// A new [PodkastAudioHandler] on a fake audio backend for each test. The
+/// podcast and the episodes of the player tests are here too.
 library;
 
 import 'package:flutter_test/flutter_test.dart';

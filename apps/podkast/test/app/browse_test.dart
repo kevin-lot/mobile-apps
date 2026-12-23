@@ -105,7 +105,7 @@ void main() {
     final directory = FakeDirectory()..offline = true;
     await pumpApp(tester, directory: directory);
     await openFindPodcasts(tester);
-    expect(find.text('Could not reach the podcast directory.'), findsOneWidget);
+    expect(find.text('Can’t reach the podcast directory.'), findsOneWidget);
     expect(find.byIcon(Icons.cloud_off), findsOneWidget);
 
     directory.offline = false;
@@ -187,10 +187,7 @@ void main() {
       await openFindPodcasts(tester);
       await tester.enterText(find.byType(SearchBar), 'dart');
       await waitForSearch(tester);
-      expect(
-        find.text('Podcast Index rejected the API credentials.'),
-        findsOneWidget,
-      );
+      expect(find.text('Podcast Index refused your key.'), findsOneWidget);
 
       directory.error = const PodcastIndexException('No key.');
       await tester.tap(find.text('Retry'));

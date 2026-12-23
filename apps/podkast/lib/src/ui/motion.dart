@@ -32,7 +32,7 @@ class ArtworkHero extends StatelessWidget {
 }
 
 /// Item [index] fades in and rises, [step] after the one before, in the
-/// window of its [EntranceStagger]. Else it shows at once.
+/// window of its [EntranceStagger]. After this window, it shows at once.
 class Entrance extends StatefulWidget {
   const Entrance({super.key, required this.child, required this.index});
 

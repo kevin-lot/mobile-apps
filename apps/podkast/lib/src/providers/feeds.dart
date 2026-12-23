@@ -2,7 +2,7 @@
 /// from the database, and the state of the last refresh.
 library;
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/rss_feed.dart';
 import '../library/podcast_stats.dart';
@@ -12,27 +12,34 @@ import '../ratings/apple_ratings.dart';
 import 'services.dart';
 import 'state.dart';
 
-part 'feeds.g.dart';
-
 /// The Apple Podcasts rating of an online podcast, or null.
-@riverpod
-Future<AppleRating?> appleRating(Ref ref, Podcast podcast) =>
-    ref.watch(ratingsProvider).ratingFor(podcast);
+final appleRatingProvider = FutureProvider.autoDispose
+    .family<AppleRating?, Podcast>(
+      (ref, podcast) => ref.watch(ratingsProvider).ratingFor(podcast),
+    );
+
+/// The last refresh of a podcast's episodes: null before any, loading,
+/// done, or failed (e.g. offline: what's shown may be old).
+final feedRefreshProvider = NotifierProvider.autoDispose
+    .family<FeedRefresh, AsyncValue<void>?, Podcast>(FeedRefresh.new);
 
 /// The latest episodes of the subscriptions, newest first, live.
-@riverpod
-Stream<List<PodcastEpisode>> latestEpisodes(Ref ref) =>
-    ref.watch(feedsProvider).watchLatest();
+final latestEpisodesProvider = StreamProvider.autoDispose<List<PodcastEpisode>>(
+  (ref) => ref.watch(feedsProvider).watchLatest(),
+);
 
 /// Started and unplayed episodes, by podcast (online and on the device),
 /// live: the line under each tile.
-@riverpod
-Stream<Map<Uri, ListeningCounts>> listeningCounts(Ref ref) =>
-    ref.watch(feedsProvider).watchCounts();
+final listeningCountsProvider =
+    StreamProvider.autoDispose<Map<Uri, ListeningCounts>>(
+      (ref) => ref.watch(feedsProvider).watchCounts(),
+    );
 
 /// How many episodes of an online podcast have a file in the folder, live.
-@riverpod
-int offlineCount(Ref ref, Podcast podcast) {
+final offlineCountProvider = Provider.autoDispose.family<int, Podcast>((
+  ref,
+  podcast,
+) {
   if (podcast.feedUrl.isScheme('file')) return 0;
   // The files change with the shows of the folder.
   ref.watch(localFolderProvider);
@@ -41,34 +48,47 @@ int offlineCount(Ref ref, Podcast podcast) {
   return [...?feed?.episodes]
       .where((e) => library.fileOf(PodcastEpisode(podcast, e)) != null)
       .length;
-}
+});
 
 /// A podcast and its episodes, live. Null while never read.
-@riverpod
-Stream<PodcastFeed?> podcastFeed(Ref ref, Podcast podcast) =>
-    ref.watch(episodeSourceProvider(podcast.feedUrl)).watch(podcast);
+final podcastFeedProvider = StreamProvider.autoDispose
+    .family<PodcastFeed?, Podcast>(
+      (ref, podcast) =>
+          ref.watch(episodeSourceProvider(podcast.feedUrl)).watch(podcast),
+    );
 
 /// The listening summary of a podcast, live.
-@riverpod
-Stream<PodcastStats> podcastStats(Ref ref, Podcast podcast) =>
-    ref.watch(episodeSourceProvider(podcast.feedUrl)).watchStats(podcast);
+final podcastStatsProvider = StreamProvider.autoDispose
+    .family<PodcastStats, Podcast>(
+      (ref, podcast) =>
+          ref.watch(episodeSourceProvider(podcast.feedUrl)).watchStats(podcast),
+    );
 
-/// Podcast Index results for [query] (3 letters or more).
-@riverpod
-Future<List<Podcast>> searchResults(Ref ref, String query) =>
-    ref.watch(directoryProvider).search(query);
+/// The results of the directories for a search (3 letters or more).
+final searchResultsProvider = FutureProvider.autoDispose
+    .family<List<Podcast>, String>(
+      (ref, query) => ref.watch(directoryProvider).search(query),
+    );
 
 /// Podcast Index's "Trending", stored: live, null while never fetched.
-@riverpod
-Stream<List<Podcast>?> trendingPodcasts(Ref ref) =>
-    ref.watch(trendingProvider).watch();
+final trendingPodcastsProvider = StreamProvider.autoDispose<List<Podcast>?>(
+  (ref) => ref.watch(trendingProvider).watch(),
+);
 
-/// The last refresh of a podcast's episodes: null before any, loading,
-/// done, or failed (e.g. offline: what's shown may be old).
-@riverpod
-class FeedRefresh extends _$FeedRefresh with _LastRefresh {
+/// The last refresh of "Trending" (see [feedRefreshProvider]).
+final trendingRefreshProvider =
+    NotifierProvider.autoDispose<TrendingRefresh, AsyncValue<void>?>(
+      TrendingRefresh.new,
+    );
+
+/// The refresh of [podcast]: see [feedRefreshProvider].
+class FeedRefresh extends Notifier<AsyncValue<void>?> with _LastRefresh {
+  FeedRefresh(this.podcast);
+
+  final Podcast podcast;
+
   @override
-  AsyncValue<void>? build(Podcast podcast) => null;
+  AsyncValue<void>? build() => null;
 
   /// Reads the episodes again; without [force], only when stale.
   Future<void> refresh({bool force = true}) => _run(
@@ -78,9 +98,8 @@ class FeedRefresh extends _$FeedRefresh with _LastRefresh {
   );
 }
 
-/// The last refresh of "Trending" (see [FeedRefresh]).
-@riverpod
-class TrendingRefresh extends _$TrendingRefresh with _LastRefresh {
+/// The refresh of "Trending": see [trendingRefreshProvider].
+class TrendingRefresh extends Notifier<AsyncValue<void>?> with _LastRefresh {
   @override
   AsyncValue<void>? build() => null;
 

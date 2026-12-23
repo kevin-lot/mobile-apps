@@ -91,7 +91,8 @@ void main() {
     WidgetTester tester, {
     List<Chapter> chapters = const [],
   }) async {
-    tester.view.physicalSize = const Size(412, 915);
+    // Wider than a phone: the font of the tests is wider than Roboto.
+    tester.view.physicalSize = const Size(480, 915);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final episode = Episode(

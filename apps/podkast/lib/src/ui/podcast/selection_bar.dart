@@ -9,6 +9,8 @@ import '../../models/episode.dart';
 import '../../models/podcast.dart';
 import '../../models/podcast_episode.dart';
 import '../../providers/services.dart';
+import '../confirm.dart';
+import '../formatting.dart';
 import '../messages.dart';
 import 'download_episodes.dart';
 
@@ -43,37 +45,16 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
 
-  static Future<bool> _confirm(
-    BuildContext context,
-    String what,
-    int count,
-  ) async =>
-      await showDialog<bool>(
-        builder: (context) => AlertDialog(
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(what),
-            ),
-          ],
-          content: Text(
-            what == 'Delete'
-                ? 'Their files go from the phone.'
-                : 'This applies to every selected episode.',
-          ),
-          icon: const Icon(Icons.checklist),
-          title: Text('$what ${_count(count)}?'),
-        ),
-        context: context,
-      ) ??
-      false;
-
-  static String _count(int episodes) =>
-      episodes == 1 ? '1 episode' : '$episodes episodes';
+  static Future<bool> _confirm(BuildContext context, String what, int count) =>
+      confirm(
+        context,
+        action: what,
+        icon: Icons.checklist,
+        text: what == 'Delete'
+            ? 'Their files go from this phone.'
+            : 'This applies to every selected episode.',
+        title: '$what ${formatEpisodeCount(count)}?',
+      );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -128,7 +109,7 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
     ];
     if (items.isEmpty) return 'Nothing to delete';
     await downloads.deleteAll(items);
-    return '${_count(items.length)} deleted';
+    return '${formatEpisodeCount(items.length)} deleted';
   }
 
   Future<String> _download(
@@ -139,7 +120,7 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
     final started = await downloadEpisodes(context, ref, podcast, episodes);
     return started == 0
         ? 'Nothing to download'
-        : 'Downloading ${_count(started)}';
+        : 'Downloading ${formatEpisodeCount(started)}';
   }
 
   Future<String> _markPlayed(
@@ -158,7 +139,7 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
     if (episodes.any(playing)) {
       await playback.markPlayed(inPlayer!);
     }
-    return '${_count(episodes.length)} marked as played';
+    return '${formatEpisodeCount(episodes.length)} marked as played';
   }
 
   Future<String> _markUnplayed(
@@ -167,7 +148,7 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
     List<Episode> episodes,
   ) async {
     await ref.read(historyProvider).markAllUnplayed(podcast, episodes);
-    return '${_count(episodes.length)} marked as unplayed';
+    return '${formatEpisodeCount(episodes.length)} marked as unplayed';
   }
 
   /// Runs [action] ([what] it does, for the question), then ends selecting

@@ -94,8 +94,8 @@ class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
 
   void close() => _http.close();
 
-  /// The Apple id Podcast Index has for [podcast] (by feed id, or by
-  /// feed URL), for podcasts saved before ids were kept.
+  /// The Apple id that Podcast Index has for [podcast]. The podcasts saved
+  /// before the app kept the ids need it.
   @override
   Future<int?> itunesIdFor(Podcast podcast) async {
     final body = await switch (podcast.id) {

@@ -39,9 +39,6 @@ class FakeCaster extends Caster {
   bool get isPlaying => _playing;
 
   @override
-  bool get isSupported => true;
-
-  @override
   PodcastEpisode? get item => _castingTo == null ? null : _item;
 
   @override

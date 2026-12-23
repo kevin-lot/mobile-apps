@@ -1,6 +1,5 @@
 import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
 import 'package:drift/native.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/feed_refresher.dart';
@@ -12,9 +11,7 @@ import '../support/fakes.dart';
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
-  testWidgets('refreshes subscriptions at start, and on return after 6 h', (
-    tester,
-  ) async {
+  test('refreshes the subscriptions older than 6 hours', () async {
     final db = AppDatabase(
       DatabaseConnection(
         NativeDatabase.memory(),
@@ -30,35 +27,16 @@ void main() {
       feeds: FeedRepository(clock: () => now, db: db, fetcher: network),
       subscriptions: subscriptions,
     );
-    addTearDown(refresher.dispose);
 
-    Future<void> backToTheApp() async {
-      for (final state in [
-        AppLifecycleState.inactive,
-        AppLifecycleState.hidden,
-        AppLifecycleState.paused,
-        AppLifecycleState.hidden,
-        AppLifecycleState.inactive,
-        AppLifecycleState.resumed,
-      ]) {
-        tester.binding.handleAppLifecycleStateChanged(state);
-      }
-      // The run it started (database work completes as frames pass).
-      for (var i = 0; i < 5; i++) {
-        await tester.pump();
-      }
-    }
-
-    refresher.start();
     await refresher.refreshNow();
     expect(network.requests, hasLength(1));
 
     now = now.add(const Duration(hours: 5));
-    await backToTheApp();
+    await refresher.refreshNow();
     expect(network.requests, hasLength(1));
 
     now = now.add(const Duration(hours: 2));
-    await backToTheApp();
+    await refresher.refreshNow();
     expect(network.requests, hasLength(2));
   });
 }

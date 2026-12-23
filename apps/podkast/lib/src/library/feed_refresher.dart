@@ -1,27 +1,17 @@
 /// Keeps subscriptions fresh while the app is used: see [FeedRefresher].
 library;
 
-import 'dart:async';
-
-import 'package:flutter/widgets.dart';
-
 import 'feed_repository.dart';
 import 'subscriptions.dart';
 
-/// Refreshes the subscriptions older than [FeedRepository.startMaxAge] at
-/// start and on return. Never in the background; one run at a time.
+/// Refreshes the subscriptions older than [FeedRepository.startMaxAge], one
+/// run at a time.
 class FeedRefresher {
   FeedRefresher({required this._feeds, required this._subscriptions});
 
   final FeedRepository _feeds;
-  AppLifecycleListener? _lifecycle;
   Future<void>? _running;
   final SubscriptionStore _subscriptions;
-
-  void dispose() {
-    _lifecycle?.dispose();
-    _lifecycle = null;
-  }
 
   /// The run in progress, or a new one.
   Future<void> refreshNow() => _running ??= _feeds
@@ -29,10 +19,4 @@ class FeedRefresher {
       .whenComplete(() {
         _running = null;
       });
-
-  /// Refreshes now, then on every return to the foreground.
-  void start() {
-    _lifecycle ??= AppLifecycleListener(onResume: refreshNow);
-    refreshNow();
-  }
 }

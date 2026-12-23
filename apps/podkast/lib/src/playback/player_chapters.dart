@@ -62,8 +62,8 @@ class PlayerChapters {
 
   bool get _onSpeaker => _caster?.isCasting ?? false;
 
-  /// Loads the chapters of each episode of [nowPlaying], and again when a
-  /// read of its feed changes them, or when [caster] starts or stops.
+  /// Loads the chapters of each episode of [nowPlaying]. They load again when
+  /// its feed changes them, and when [caster] starts or stops.
   void follow(ValueListenable<PodcastEpisode?> nowPlaying, {Caster? caster}) {
     _caster = caster;
     void changed() => _show(nowPlaying.value);

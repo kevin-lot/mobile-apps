@@ -28,15 +28,6 @@ void main() {
       expect(find.byType(PlayerScreen), findsOneWidget);
     }
 
-    testWidgets('no Cast button where casting is unavailable', (tester) async {
-      await pumpApp(tester);
-      await openDartWeekly(tester);
-      await tester.tap(find.text('Null safety deep dive'));
-      await tester.pumpAndSettle();
-      await openPlayer(tester, 'Null safety deep dive');
-      expect(find.byIcon(Icons.cast), findsNothing);
-    });
-
     testWidgets('the player closes while the discovery starts: it stops', (
       tester,
     ) async {
@@ -133,7 +124,7 @@ void main() {
       await tester.tap(find.text('Kitchen'));
       await tester.pumpAndSettle();
       // On the player and the screen behind it.
-      expect(find.text('Couldn\u2019t play on Kitchen'), findsWidgets);
+      expect(find.text('Can\u2019t play on Kitchen'), findsWidgets);
       expect(caster.isCasting, isFalse);
       expect(playback.calls.sublist(playback.calls.length - 2), [
         'pause',

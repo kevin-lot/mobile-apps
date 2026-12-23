@@ -21,7 +21,7 @@ KeyDialog podcastIndexKeyForm(PodcastIndexKeyStore store) {
     ],
     help:
         'Get a free key and secret at api.podcastindex.org/signup. '
-        'They stay on this device, encrypted.',
+        'They stay on this phone, encrypted.',
     onRemove: credentials == null ? null : store.clear,
     onSave: (values) => store.save(apiKey: values[0], apiSecret: values[1]),
     title: _title,

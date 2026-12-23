@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../library/artworks.dart';
 import '../providers/services.dart';
 import '../providers/state.dart';
+import 'motion.dart';
 
 /// The image at [url]. The widget builds again when the image changes.
 ImageProvider artworkImage(WidgetRef ref, Uri url) {
@@ -157,7 +158,10 @@ class _ArtworkState extends ConsumerState<Artwork> {
                     children: [
                       placeholder,
                       AnimatedOpacity(
-                        duration: const Duration(milliseconds: 150),
+                        duration: motionDuration(
+                          context,
+                          const Duration(milliseconds: 150),
+                        ),
                         opacity: frame == null ? 0 : 1,
                         child: child,
                       ),

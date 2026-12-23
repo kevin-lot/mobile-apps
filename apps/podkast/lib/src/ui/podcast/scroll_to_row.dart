@@ -71,8 +71,8 @@ class ScrollToRow {
   /// The user scrolls or taps: the page must not move on its own.
   void stop() => _stopped = true;
 
-  /// Where the row at [fraction] of the list is in the middle of the page, from
-  /// the length that the list has for now.
+  /// The scroll that puts the row at [fraction] of the list in the middle of
+  /// the page. The length of the list is an estimate.
   double? _guess(double fraction, ScrollPosition position) {
     final list = listKey.currentContext?.findRenderObject();
     if (list is! RenderSliver) return null;

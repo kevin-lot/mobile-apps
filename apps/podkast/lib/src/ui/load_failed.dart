@@ -10,7 +10,7 @@ class LoadFailed extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     mainAxisSize: .min,
     children: [
-      const Text('Could not load episodes.'),
+      const Text('Can’t load episodes.'),
       const SizedBox(height: 16),
       FilledButton.tonal(onPressed: onRetry, child: const Text('Retry')),
     ],

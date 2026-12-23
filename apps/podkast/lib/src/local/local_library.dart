@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart' show AppLifecycleListener;
 
 import '../data/rss_feed.dart';
 import '../db/database.dart';
@@ -85,8 +84,6 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   /// When set, progress saved for files that disappeared from the folder is
   /// forgotten after each successful scan.
   final ListeningHistory? _history;
-
-  AppLifecycleListener? _lifecycle;
 
   /// [linkedFolders], until [_links] changes.
   Map<Uri, Uri>? _linked;
@@ -199,12 +196,6 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     await scanChanged(shows);
   }
 
-  @override
-  void dispose() {
-    _lifecycle?.dispose();
-    super.dispose();
-  }
-
   /// The feed of [folder] when it is the folder linked to this feed.
   Uri? feedOf(Uri folder) => switch (_links['$folder']) {
     final feed? when linkedFolders[feed] == folder => feed,
@@ -305,15 +296,11 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     if (isStale(_scannedAt, openMaxAge, now: now())) await rescan();
   }
 
-  /// Rescans the folder when the app comes back to the foreground, and takes a
-  /// folder picked while the app was away.
-  void rescanOnResume() {
-    _lifecycle ??= AppLifecycleListener(
-      onResume: () async {
-        await findPicked();
-        await rescanIfStale();
-      },
-    );
+  /// For a return to the app: the user can have picked a folder or changed
+  /// its files.
+  Future<void> rescanOnReturn() async {
+    await findPicked();
+    await rescanIfStale();
   }
 
   /// Scans the shows at [paths] that the app just changed, after the scans

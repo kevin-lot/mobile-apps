@@ -33,9 +33,6 @@ class FakePlayback implements Playback {
   final sounds = PodcastSoundStore(MemorySettings());
 
   @override
-  bool canBoost = true;
-
-  @override
   final ValueNotifier<List<PodcastEpisode>> upNext = ValueNotifier(const []);
 
   @override

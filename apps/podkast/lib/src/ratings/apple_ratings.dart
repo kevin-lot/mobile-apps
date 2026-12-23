@@ -135,7 +135,7 @@ class AppleRatings {
           );
       return rating;
     } on Exception catch (e) {
-      // Offline or Apple changed: keep the last known rating.
+      // Offline, or a page that Apple changed: keep the last known rating.
       debugPrint('Apple rating for ${podcast.title}: $e');
       return _ratingOf(cached);
     }

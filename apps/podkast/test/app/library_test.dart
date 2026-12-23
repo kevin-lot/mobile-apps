@@ -211,7 +211,7 @@ void main() {
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
     // Storage counts the files of the folder too.
-    expect(find.textContaining('on this phone'), findsOneWidget);
+    expect(find.textContaining(' B on this phone'), findsOneWidget);
     // The folder and the version are at the end of the list.
     await tester.scrollUntilVisible(find.text('Podkast Dev dev'), 200);
     // Not built by a `local:` build task: no version from a git tag.
@@ -278,7 +278,7 @@ void main() {
 
     await tester.tap(line);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, 'Stop using'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Stop using'));
     await tester.pumpAndSettle();
     expect(folder.released, 1);
     expect(line, findsNothing);
@@ -371,7 +371,7 @@ void main() {
     await app.db.customStatement('DROP TABLE episodes');
     await tester.tap(find.byTooltip('Latest episodes'));
     await tester.pumpAndSettle();
-    expect(find.text('Could not load episodes.'), findsOneWidget);
+    expect(find.text('Can’t load episodes.'), findsOneWidget);
     expect(find.bySemanticsLabel('Updating'), findsNothing);
 
     // Retry reads again: the table is back.

@@ -10,6 +10,7 @@ import '../models/podcast_episode.dart';
 import '../providers/services.dart';
 import '../providers/state.dart';
 import 'common.dart';
+import 'confirm.dart';
 import 'episode_row.dart';
 import 'formatting.dart';
 import 'motion.dart';
@@ -47,8 +48,6 @@ List<DownloadInfo> byPodcast(
   );
   return [for (final entry in indexed) entry.info];
 }
-
-String _episodes(int n) => n == 1 ? '1 episode' : '$n episodes';
 
 /// Every episode on the phone and every download, to free up space:
 /// design/podkast/feature/storage.md.
@@ -169,7 +168,7 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
                 itemBuilder: (context, index) {
                   if (index == 0) {
                     return SectionHeading(
-                      '${_episodes(items.length)} · '
+                      '${formatEpisodeCount(items.length)} · '
                       '${formatBytes(bytesOnDisk)} on this phone',
                       action: TextLink(
                         'Delete all',
@@ -223,29 +222,15 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
     final bytes = items
         .where((d) => d.isDone)
         .fold(0, (sum, d) => sum + (d.totalBytes ?? d.receivedBytes));
-    final confirmed = await showDialog<bool>(
-      builder: (context) => AlertDialog(
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(all ? 'Delete all' : 'Delete'),
-          ),
-        ],
-        content: Text(
-          '${_episodes(items.length)}, ${formatBytes(bytes)}. Their files '
-          'go from the phone.',
-        ),
-        title: Text(
-          all ? 'Delete all from this phone?' : 'Delete from this phone?',
-        ),
-      ),
-      context: context,
+    final confirmed = await confirm(
+      context,
+      action: all ? 'Delete all' : 'Delete',
+      text:
+          '${formatEpisodeCount(items.length)}, ${formatBytes(bytes)}. Their '
+          'files go from this phone.',
+      title: all ? 'Delete all from this phone?' : 'Delete from this phone?',
     );
-    if (confirmed != true) return;
+    if (!confirmed) return;
     if (mounted) setState(() => _selection = null);
     await downloads.deleteAll([for (final DownloadInfo(:item) in items) item]);
   }

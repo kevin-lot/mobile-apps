@@ -9,7 +9,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_color_utilities/material_color_utilities.dart'
     show QuantizerCelebi, Score;
 import 'package:material_ui/material_ui.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../models/podcast.dart';
 import '../providers/services.dart';
@@ -17,15 +16,16 @@ import '../providers/state.dart';
 import 'artwork.dart';
 import 'motion.dart';
 
-part 'podcast_colors.g.dart';
-
-/// The dominant colour of the cover at its [revision], read at 48 px.
+/// The dominant colour of a cover at its revision, read at 48 px.
 /// [CoverSeeds] keeps it, so later starts do not read the cover again.
-@Riverpod(keepAlive: true)
-Future<int> coverSeed(Ref ref, Uri artworkUrl, int revision) async {
+final coverSeedProvider = FutureProvider.family<int, CoverRevision>((
+  ref,
+  cover,
+) async {
+  final (:artworkUrl, :revision) = cover;
   final artworks = ref.watch(artworksProvider);
-  final cover = ArtworkImage(artworks, artworkUrl);
-  final image = await _decode(ResizeImage(cover, height: 48, width: 48));
+  final source = ArtworkImage(artworks, artworkUrl);
+  final image = await _decode(ResizeImage(source, height: 48, width: 48));
   try {
     final bytes = await image.toByteData();
     if (bytes == null) throw StateError('No pixels in $artworkUrl');
@@ -45,7 +45,22 @@ Future<int> coverSeed(Ref ref, Uri artworkUrl, int revision) async {
   } finally {
     image.dispose();
   }
-}
+});
+
+/// A podcast's colour scheme from its seed, readable for the brightness, with
+/// the seed kept close (`fidelity`).
+final seedColorsProvider = Provider.family<ColorScheme, SeedColors>(
+  (ref, colors) => ColorScheme.fromSeed(
+    brightness: colors.brightness,
+    dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
+    seedColor: Color(colors.seed),
+  ),
+);
+
+/// The image of a cover, and how many times it changed.
+typedef CoverRevision = ({Uri artworkUrl, int revision});
+
+typedef SeedColors = ({Brightness brightness, int seed});
 
 /// [podcast]'s colours, from its cover's dominant colour. Without a readable
 /// cover, from the colour of its title tile ([TitleArtwork.colorOf]).
@@ -57,18 +72,10 @@ ColorScheme podcastColors(
   final theme = Theme.of(context);
   final seed = _seedOf(ref, podcast);
   if (seed == null) return theme.colorScheme;
-  return ref.watch(seedColorsProvider(seed, theme.brightness));
+  return ref.watch(
+    seedColorsProvider((brightness: theme.brightness, seed: seed)),
+  );
 }
-
-/// A podcast's colour scheme from its [seed], readable for [brightness], with
-/// the seed kept close (`fidelity`).
-@Riverpod(keepAlive: true)
-ColorScheme seedColors(Ref ref, int seed, Brightness brightness) =>
-    ColorScheme.fromSeed(
-      brightness: brightness,
-      dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
-      seedColor: Color(seed),
-    );
 
 /// The pixels come as AABBGGRR: AARRGGBB.
 int _argbFromAbgr(int abgr) =>
@@ -110,7 +117,9 @@ int? _seedOf(WidgetRef ref, Podcast podcast) {
   final stored = ref.read(coverSeedsProvider)[url];
   if (stored != null && revision == 0) return stored;
   // The old colour stays while the new one is read.
-  return switch (ref.watch(coverSeedProvider(url, revision))) {
+  return switch (ref.watch(
+    coverSeedProvider((artworkUrl: url, revision: revision)),
+  )) {
     AsyncData(:final value) => value,
     AsyncError() => stored ?? fromTitle,
     _ => stored,

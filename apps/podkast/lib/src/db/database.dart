@@ -42,8 +42,8 @@ class Subscriptions extends Table {
   Set<Column> get primaryKey => {feedUrl};
 }
 
-/// Every online podcast whose feed was read (subscribed or browsed), with
-/// what's needed to read it again cheaply.
+/// Every podcast that was read: a feed, subscribed or not, or a folder. The
+/// headers of the last answer make the next read cheap.
 @DataClassName('PodcastRow')
 class Podcasts extends Table {
   TextColumn get feedUrl => text()();
@@ -62,8 +62,8 @@ class Podcasts extends Table {
   TextColumn get etag => text().nullable()();
   TextColumn get lastModified => text().nullable()();
 
-  /// Last successful read of the source (200, 304 or a scan of the folder),
-  /// and last time the content of an online feed changed.
+  /// [fetchedAt] also moves with a 304 or a scan of the folder. [changedAt]
+  /// moves only with new content.
   DateTimeColumn get fetchedAt => dateTime().nullable()();
   DateTimeColumn get changedAt => dateTime().nullable()();
 
@@ -215,8 +215,8 @@ class QueueItems extends Table {
   TextColumn get episodeKey => text()();
 }
 
-/// The episode loaded in the player when the app last ran (one row), so
-/// the mini player can offer to resume it.
+/// The episode in the player when the app last ran, in one row. The mini
+/// player offers to resume it.
 @DataClassName('CurrentEpisodeRow')
 class CurrentEpisode extends Table {
   IntColumn get id => integer().withDefault(const Constant(0))();
@@ -306,7 +306,7 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(schema.episodes, schema.episodes.chapters);
         await m.addColumn(schema.episodes, schema.episodes.chaptersUrl);
         await m.addColumn(schema.episodes, schema.episodes.fetchedChapters);
-        // Else a 304 keeps the rows without chapters: read each feed again.
+        // Read each feed again: a 304 would keep the rows without chapters.
         await m.database.customStatement(
           'UPDATE podcasts SET etag = NULL, last_modified = NULL',
         );

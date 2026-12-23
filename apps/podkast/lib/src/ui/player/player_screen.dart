@@ -200,7 +200,7 @@ class _PlayerControls extends ConsumerWidget {
         // To the icons: their ink is above them.
         const SizedBox(height: gap - LabelledIcon.inset),
         // With a larger font, the row gets smaller to fit, not past the
-        // screen. Else it takes the full width.
+        // screen. If not, it takes the full width.
         LayoutBuilder(
           builder: (context, box) => FittedBox(
             fit: BoxFit.scaleDown,

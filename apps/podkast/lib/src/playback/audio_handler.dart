@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:just_audio/just_audio.dart';
 
 import '../library/settings.dart' show MemorySettings;
@@ -114,15 +113,8 @@ class PodkastAudioHandler extends BaseAudioHandler
       _player.durationStream.listen(_onDuration),
       _player.positionStream.listen(_onPosition),
     ];
-    // Save before the OS may suspend or kill the app.
-    _lifecycle = AppLifecycleListener(
-      onDetach: saveProgress,
-      onHide: saveProgress,
-      onInactive: saveProgress,
-    );
   }
 
-  late final AppLifecycleListener _lifecycle;
   late final List<StreamSubscription<Object?>> _subscriptions;
 
   /// The episode in [nowPlaying] was restored and not loaded in the player.
@@ -166,9 +158,6 @@ class PodkastAudioHandler extends BaseAudioHandler
   Duration? _seekedBeforeLoad;
 
   @override
-  bool get canBoost => _boost is! NoLoudnessBoost;
-
-  @override
   PodcastEpisode? get inPlayer => _nowPlaying.value;
 
   @override
@@ -194,7 +183,6 @@ class PodkastAudioHandler extends BaseAudioHandler
     await saveProgress();
     disposeSleepTimer();
     disposeQueue();
-    _lifecycle.dispose();
     for (final subscription in _subscriptions) {
       await subscription.cancel();
     }
@@ -327,8 +315,8 @@ class PodkastAudioHandler extends BaseAudioHandler
     await super.stop();
   }
 
-  /// Loads and plays [next], without touching the queue's order (used as
-  /// is by the queue's own chaining, "next", and resuming at startup).
+  /// Loads and plays [next]. The queue keeps its order: its own chaining, "next"
+  /// and the resume at the start need it.
   @override
   Future<void> switchTo(PodcastEpisode next) async {
     final PodcastEpisode(:episode, :podcast) = next;
@@ -366,15 +354,15 @@ class PodkastAudioHandler extends BaseAudioHandler
         AudioSource.uri(uri, tag: item),
         initialPosition: resumeAt,
       );
-      // Once loaded: on the episode before, still "completed", a speed
-      // change would be seen as its end again, and chain the queue twice.
+      // Once loaded: the episode before is still "completed". A speed change
+      // would look like a second end, and chain the queue twice.
       await _applySound(podcast);
     } on PlayerInterruptedException {
       return; // Another episode was requested while this one was loading.
     } on PlayerException catch (e) {
       return onPlayerError(e);
     } on Exception {
-      // e.g. a PlatformException from a missing or broken audio backend.
+      // e.g. a PlatformException from the player of Android.
       return fail('Playback failed');
     }
     await play();
