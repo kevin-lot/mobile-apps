@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'motion.dart';
 
-/// The outline of a play button: an arc, in the color of the podcast, tells how
-/// much of the episode was played.
+/// The outline of a play button: an arc, in the primary color of the theme,
+/// tells how much of the episode was played.
 class ProgressPlayIcon extends StatelessWidget {
   const ProgressPlayIcon({
     super.key,

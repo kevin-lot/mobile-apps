@@ -107,12 +107,25 @@ void main() {
       expect(library.folder, isNull);
 
       access.kept = '/music/Podcasts';
-      await library.findPicked();
+      await library.rescanOnReturn();
 
       expect(library.folder, '/music/Podcasts');
       expect(library.shows, sameFeeds([localShow]));
     },
   );
+
+  test('a return to the app scans the folder only when it is old', () async {
+    final scanner = FakeScanner(shows: [localShow]);
+    final library = fakeLibrary(clock: () => now, db: db, scanner: scanner);
+    await library.init();
+
+    await library.rescanOnReturn();
+    expect(scanner.scanned, hasLength(1));
+
+    now = now.add(MaxAge.device);
+    await library.rescanOnReturn();
+    expect(scanner.scanned, hasLength(2));
+  });
 
   test('a return to the app during a stop keeps the folder away', () async {
     final library = fakeLibrary(

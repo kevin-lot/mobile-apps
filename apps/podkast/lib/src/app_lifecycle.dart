@@ -4,8 +4,8 @@ library;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-/// The one place that follows the app: the stores and the player know nothing
-/// of Flutter's life cycle.
+/// Follows the app for the services: the stores and the player know nothing of
+/// Flutter's life cycle.
 AppLifecycleListener followAppLifecycle({
   required AsyncCallback refreshFeeds,
   required AsyncCallback rescanFolder,

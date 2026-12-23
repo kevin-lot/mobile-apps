@@ -16,9 +16,10 @@ Flutter widgets.
     rebuilds only when its value changes.
 - **UI** (`lib/src/ui/`): widgets that watch providers and call services.
 
-`lib/src/app_lifecycle.dart` is the one place that follows the app. When the
-user leaves, it saves the progress. On the return, it refreshes the old feeds and
-scans the folder.
+`lib/src/app_lifecycle.dart` follows the app for the services. When the user
+leaves, it saves the progress. On the return, it refreshes the old feeds and scans
+the folder. A widget can follow the app for its own animation
+(`EntranceStagger`).
 
 Riverpod's automatic retry is off: a failure shows a Retry button.
 
