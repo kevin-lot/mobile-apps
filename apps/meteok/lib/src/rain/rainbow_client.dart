@@ -5,7 +5,6 @@ library;
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
-import 'package:http/retry.dart';
 
 import '../api_key.dart';
 import '../place.dart';
@@ -137,10 +136,7 @@ DateTime _time(int timestamp) =>
 /// The API of Rainbow, with the key of the user.
 class RainbowClient {
   RainbowClient(http.Client client, {required this._key})
-    : _http = RetryClient(
-        client,
-        whenError: (error, _) => error is http.ClientException,
-      );
+    : _http = sourceClient(client);
 
   final http.Client _http;
   final ApiKey _key;
@@ -185,9 +181,10 @@ class RainbowClient {
   Future<http.Response> _get(Uri address) async {
     final http.Response response;
     try {
-      response = await _http
-          .get(address, headers: {rainbowKeyHeader: _key.value})
-          .timeout(sourceTimeout);
+      response = await _http.get(
+        address,
+        headers: {rainbowKeyHeader: _key.value},
+      );
     } on http.ClientException {
       throw const SourceUnreachable();
     }

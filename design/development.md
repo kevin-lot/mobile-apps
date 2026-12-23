@@ -64,14 +64,20 @@ reason = "<package>, no fixed version. <Why it does not touch the apps.>"
 
 ## Shared packages
 
-A package of `packages/` keeps the code that two apps use. Code goes there
-only when the second app needs it
-([decision 0001](decision/0001-monorepo.md)). An app adds the package as a
-path dependency.
+A package of `packages/` keeps the code of the two apps for one subject
+([decision 0011](decision/0011-shared-packages.md)). Code goes there when the
+two apps need it, or when it is a component that names nothing of its app. An
+app adds the package as a path dependency.
 
-- `shared_storage`: what the apps keep on the phone. Now, the secrets of the
-  user (`secret_storage.dart`): encrypted on the device, in memory for the tests
-  ([decision 0014](meteok/decision/0014-encrypted-keys.md)).
+- `shared_app`: what the app is, its version and its flavor (`app_version.dart`,
+  `app_flavor.dart`), and how its Riverpod providers work (`providers.dart`: no
+  new try by itself, and `follow` for a provider that reads a store).
+- `shared_http`: the HTTP client (`http_client.dart`). Each app chooses how long
+  it waits, and if it tries again.
+- `shared_storage`: what the apps keep on the phone, each with a version in
+  memory for the tests: the settings (`settings.dart`), and the secrets of the
+  user, encrypted (`secret_storage.dart`,
+  [decision 0014](meteok/decision/0014-encrypted-keys.md)).
 - `shared_ui`: the design of the two apps, the same in each
   ([decision 0002](decision/0002-one-design-for-the-apps.md)): the theme,
   the sizes, the bar at the top, the settings with the sources and the form
@@ -80,8 +86,10 @@ path dependency.
   under the bar of the title, with the other cards; for a key or a folder, it
   opens the settings, and the line to set blinks, with no form), the loader (a
   pull to refresh, and the wait of a screen with nothing to show yet), the logo
-  (`logo_layers.dart`, and `logo.gradle.kts` for the launcher), and the
-  system setting that removes the animations (`motion.dart`).
+  (`logo_layers.dart`, and `logo.gradle.kts` for the launcher), the question
+  before an action (`confirm.dart`), the short messages (`messages.dart`), the
+  data that did not load (`load_failed.dart`), and the system setting that
+  removes the animations (`motion.dart`).
 
 The rules of the common design:
 

@@ -2,8 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:podkast/src/data/chapters_file.dart';
-import 'package:podkast/src/data/http_client.dart';
 import 'package:podkast/src/models/chapter.dart';
+import 'package:shared_http/http_client.dart';
 
 final _url = Uri.parse('https://example.com/chapters.json');
 

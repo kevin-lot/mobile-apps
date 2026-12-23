@@ -4,8 +4,8 @@ import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:shared_storage/settings.dart' show MemorySettings;
 
-import '../library/settings.dart' show MemorySettings;
 import '../models/on_device.dart';
 import '../models/podcast.dart';
 import '../models/podcast_episode.dart';

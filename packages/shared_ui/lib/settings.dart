@@ -5,8 +5,8 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_app/app_version.dart';
 
-import 'app_version.dart';
 import 'layout.dart';
 import 'motion.dart';
 import 'section_heading.dart';

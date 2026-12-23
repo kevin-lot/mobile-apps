@@ -3,14 +3,15 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:shared_http/http_client.dart';
 import 'package:xml/xml.dart';
 
 import '../models/chapter.dart';
 import '../models/episode.dart';
 import '../models/podcast.dart';
 import 'episode_identity.dart';
-import 'http_client.dart';
 import 'podcast_index_client.dart' show PodcastIndexClient;
+import 'size_limits.dart';
 
 const _contentNs = 'http://purl.org/rss/1.0/modules/content/';
 const _itunesNs = 'http://www.itunes.com/dtds/podcast-1.0.dtd';

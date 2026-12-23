@@ -30,13 +30,14 @@ lib/
   src/models/          Podcast, Episode, PodcastEpisode, Chapter
   src/data/            Podcast Index, Apple search, RSS, episode identity
   src/db/              SQLite schema, migrations, migration data imports
-  src/library/         Feeds, subscriptions, downloads, OPML, backup, settings
+  src/library/         Feeds, subscriptions, downloads, OPML, backup
   src/local/           The podcasts folder: scan, tags, MP3 durations
   src/playback/        Player, queue, progress, sleep timer, speed and boost
   src/cast/            Google Cast
   src/ratings/         Apple ratings
   src/providers/       Riverpod providers
   src/ui/              Screens; player/ and podcast/ for their parts
+../../packages/        The code of the two apps: the settings, the HTTP client, the design
 drift_schemas/         The schema at every version
 test/                  Same layout as lib/src; app/ tests the whole app
 ```

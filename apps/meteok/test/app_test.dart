@@ -70,9 +70,9 @@ import 'package:meteok/src/ui/settings_screen.dart';
 import 'package:meteok/src/ui/temperature_map.dart';
 import 'package:meteok/src/ui/temperature_view.dart';
 import 'package:meteok/src/ui/view_skeleton.dart';
-import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
-import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:shared_app/providers.dart';
 import 'package:shared_storage/secret_storage.dart';
+import 'package:shared_storage/settings.dart';
 import 'package:shared_ui/app_theme.dart';
 import 'package:shared_ui/key_form.dart';
 import 'package:shared_ui/layout.dart';
@@ -130,9 +130,10 @@ void main() {
     matching: find.byType(Text),
   );
 
+  late MemorySettings settings;
+
   setUp(() {
-    SharedPreferencesAsyncPlatform.instance =
-        InMemorySharedPreferencesAsync.empty();
+    settings = MemorySettings();
     // The images of the other tests.
     TestWidgetsFlutterBinding.ensureInitialized();
     imageCache
@@ -251,8 +252,10 @@ void main() {
       rainbowKeyStoreProvider.overrideWithValue(
         rainbowKeys ?? ApiKeyStore.rainbow(MemorySecretStorage()),
       ),
-      savedPlacesStoreProvider.overrideWithValue(places ?? SavedPlacesStore()),
-      slowLoadingProvider.overrideWith(() => SlowLoading(slow)),
+      savedPlacesStoreProvider.overrideWithValue(
+        places ?? SavedPlacesStore(settings),
+      ),
+      slowLoadingProvider.overrideWith(() => SlowLoading(settings, slow)),
     ],
     retry: noRetry,
     child: Builder(
@@ -1710,7 +1713,7 @@ void main() {
     await tester.tap(find.text('Slow loading'));
     await tester.pumpAndSettle();
     expect(isOn(), isTrue);
-    expect(await SlowLoading.stored(), isTrue);
+    expect(await SlowLoading.stored(settings), isTrue);
   });
 
   testWidgets('the rain loads: moving bars at the place of the graph', (
@@ -2081,6 +2084,7 @@ void main() {
           ),
           rainProgramProvider.overrideWithValue(rainProgram),
           rainbowKeyProvider.overrideWithValue(ApiKey.of('a-key')),
+          slowLoadingProvider.overrideWith(() => SlowLoading(settings)),
         ],
         retry: noRetry,
         child: const MaterialApp(
@@ -2180,6 +2184,7 @@ void main() {
           ),
           portalKeyStoreProvider.overrideWithValue(keys),
           rainProgramProvider.overrideWithValue(rainProgram),
+          slowLoadingProvider.overrideWith(() => SlowLoading(settings)),
         ],
         retry: noRetry,
         child: MaterialApp(
@@ -2544,7 +2549,7 @@ void main() {
 
     /// A store with [places] in it.
     Future<SavedPlacesStore> saved(List<SavedPlace> places) async {
-      final store = SavedPlacesStore();
+      final store = SavedPlacesStore(settings);
       for (final place in places) {
         await store.add(place);
       }
@@ -2601,7 +2606,7 @@ void main() {
     testWidgets('a new place: found by its name, saved, then shown', (
       tester,
     ) async {
-      final store = SavedPlacesStore();
+      final store = SavedPlacesStore(settings);
       await tester.pumpWidget(
         app(
           places: store,

@@ -5,7 +5,9 @@ import 'dart:io' show File, FileSystemException;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_ui/app_flavor.dart';
+import 'package:shared_app/app_flavor.dart';
+import 'package:shared_ui/confirm.dart';
+import 'package:shared_ui/messages.dart';
 import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/settings.dart';
 
@@ -14,10 +16,8 @@ import '../library/subscriptions_transfer.dart';
 import '../local/local_library.dart';
 import '../providers/services.dart';
 import '../providers/state.dart';
-import 'confirm.dart';
 import 'folder_choice.dart';
 import 'formatting.dart';
-import 'messages.dart';
 import 'podcast_index_key_tile.dart';
 import 'storage_screen.dart';
 

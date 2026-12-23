@@ -5,9 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/subscriptions.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
-import 'package:podkast/src/providers/provider_scope.dart';
 import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/providers/state.dart';
+import 'package:shared_app/providers.dart';
 
 import '../support/fakes.dart';
 

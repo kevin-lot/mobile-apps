@@ -7,8 +7,8 @@ import 'dart:typed_data';
 
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_http/http_client.dart';
 
-import '../data/http_client.dart';
 import '../local/folder_access.dart';
 import 'freshness.dart';
 

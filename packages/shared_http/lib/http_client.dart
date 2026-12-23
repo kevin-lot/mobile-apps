@@ -1,4 +1,5 @@
-/// The app's HTTP client, with timeouts, and the size limits of a body.
+/// The HTTP client of an app: how long it waits, if it tries again, and the
+/// size limit of a body. Each app chooses its values.
 library;
 
 import 'dart:async';
@@ -7,21 +8,26 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
+import 'package:http/retry.dart';
 
-/// The longest wait for a server: to connect, to answer, and for the next
-/// data of a body.
+/// The longest silence of a server, for an app that does not choose its own.
 const httpTimeout = Duration(seconds: 30);
 
-/// The largest audio file.
-const maxAudioBytes = 2 * 1024 * 1024 * 1024;
+/// A new client. A server that is silent for [timeout] stops the request with
+/// a [TimeoutException]: to connect, to answer, and for the next data of a
+/// body.
+http.Client newHttpClient({Duration timeout = httpTimeout}) => TimeoutClient(
+  IOClient(HttpClient()..connectionTimeout = timeout),
+  timeout: timeout,
+);
 
-/// The largest feed: the longest feeds are about 20 MB.
-const maxFeedBytes = 50 * 1024 * 1024;
-
-/// A new HTTP client for the app: a server that sends nothing for
-/// [httpTimeout] stops the request with a [TimeoutException].
-http.Client newHttpClient() =>
-    TimeoutClient(IOClient(HttpClient()..connectionTimeout = httpTimeout));
+/// Tries a request again when its connection closes, or when the server is
+/// too busy (503). Not a request that the app stopped.
+http.Client retryingClient(http.Client client) => RetryClient(
+  client,
+  whenError: (error, _) =>
+      error is http.ClientException && error is! http.RequestAbortedException,
+);
 
 /// A body larger than its limit: see [LimitedBody].
 class BodyTooLarge implements Exception {
@@ -99,6 +105,38 @@ extension LimitedBody on http.StreamedResponse {
           sink.close();
         },
       ),
+    );
+  }
+}
+
+/// Stops a request with a [TimeoutException] when the whole answer is not
+/// there after [timeout]. It keeps the body in memory: for a small answer, not
+/// for a download.
+class WholeAnswerClient extends http.BaseClient {
+  WholeAnswerClient(this._inner, {required this.timeout});
+
+  final Duration timeout;
+  final http.Client _inner;
+
+  @override
+  void close() => _inner.close();
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) =>
+      _answer(request).timeout(timeout);
+
+  Future<http.StreamedResponse> _answer(http.BaseRequest request) async {
+    final response = await _inner.send(request);
+    final body = await response.stream.toBytes();
+    return http.StreamedResponse(
+      Stream.value(body),
+      response.statusCode,
+      contentLength: body.length,
+      headers: response.headers,
+      isRedirect: response.isRedirect,
+      persistentConnection: response.persistentConnection,
+      reasonPhrase: response.reasonPhrase,
+      request: response.request,
     );
   }
 }

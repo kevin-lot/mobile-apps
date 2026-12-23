@@ -6,9 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meteok/src/place.dart';
+import 'package:meteok/src/providers.dart';
+import 'package:meteok/src/slow_loading.dart';
 import 'package:meteok/src/ui/base_map.dart';
 import 'package:meteok/src/ui/place_map.dart';
 import 'package:meteok/src/ui/view_skeleton.dart';
+import 'package:shared_storage/settings.dart';
 
 void main() {
   Widget map(
@@ -21,6 +24,7 @@ void main() {
       baseMapStyleProvider.overrideWith(
         (ref) => base?.call() ?? Future.value(),
       ),
+      slowLoadingProvider.overrideWith(() => SlowLoading(MemorySettings())),
     ],
     child: MaterialApp(
       home: PlaceMap(

@@ -4,12 +4,12 @@ library;
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:podkast/src/library/settings.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/listening_history.dart';
 import 'package:podkast/src/playback/playback.dart';
 import 'package:podkast/src/playback/podcast_sound.dart';
 import 'package:podkast/src/playback/sleep_timer.dart';
+import 'package:shared_storage/settings.dart';
 
 /// In-memory [Playback] that records calls and updates state instantly.
 class FakePlayback implements Playback {

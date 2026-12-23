@@ -7,12 +7,12 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
+import 'package:shared_storage/settings.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../db/database.dart';
 import '../local/folder_preference.dart';
 import 'export_name.dart';
-import 'settings.dart';
 
 /// The version of the file layout. A change that an older app cannot read
 /// increases it.

@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_storage/settings.dart';
 
 import '../cast/caster.dart';
 import '../data/episode_source.dart';
@@ -17,7 +18,6 @@ import '../library/downloads.dart';
 import '../library/feed_repository.dart';
 import '../library/library_order.dart';
 import '../library/podcast_index_key.dart';
-import '../library/settings.dart';
 import '../library/storage_space.dart';
 import '../library/subscriptions.dart';
 import '../library/trending_store.dart';

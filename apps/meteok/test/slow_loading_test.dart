@@ -3,41 +3,34 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meteok/src/providers.dart';
 import 'package:meteok/src/slow_loading.dart';
-import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
-import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
-import 'package:shared_preferences_platform_interface/types.dart';
+import 'package:shared_storage/settings.dart';
 
 void main() {
-  setUp(
-    () => SharedPreferencesAsyncPlatform.instance =
-        InMemorySharedPreferencesAsync.empty(),
+  ProviderContainer containerWith(Settings settings) => ProviderContainer.test(
+    overrides: [slowLoadingProvider.overrideWith(() => SlowLoading(settings))],
   );
 
   test('off at first, then kept for the next start', () async {
-    expect(await SlowLoading.stored(), isFalse);
-    final container = ProviderContainer.test();
+    final settings = MemorySettings();
+    expect(await SlowLoading.stored(settings), isFalse);
+    final container = containerWith(settings);
     expect(container.read(slowLoadingProvider), isFalse);
     await container.read(slowLoadingProvider.notifier).change(on: true);
     expect(container.read(slowLoadingProvider), isTrue);
-    expect(await SlowLoading.stored(), isTrue);
+    expect(await SlowLoading.stored(settings), isTrue);
   });
 
   test('a storage that refuses: on until the app closes', () async {
-    SharedPreferencesAsyncPlatform.instance = _FullStorage();
-    final container = ProviderContainer.test();
+    final settings = _FullSettings();
+    final container = containerWith(settings);
     await container.read(slowLoadingProvider.notifier).change(on: true);
     expect(container.read(slowLoadingProvider), isTrue);
-    expect(await SlowLoading.stored(), isFalse);
+    expect(await SlowLoading.stored(settings), isFalse);
   });
 }
 
-base class _FullStorage extends InMemorySharedPreferencesAsync {
-  _FullStorage() : super.empty();
-
+class _FullSettings extends MemorySettings {
   @override
-  Future<bool> setBool(
-    String key,
-    bool value,
-    SharedPreferencesOptions options,
-  ) => throw PlatformException(code: 'full');
+  Future<void> setBool(String key, bool value) =>
+      throw PlatformException(code: 'full');
 }

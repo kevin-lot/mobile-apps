@@ -42,6 +42,9 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 | `cardRadius` | `layout.dart` | The corners of the cards, of the maps and of the inks: 12 px |
 | `KeyDialog`, `KeyTile` | `key_form.dart` | The form of a key, and its line in the settings |
 | `SetupCard` | `setup_card.dart` | A card that asks for a setup step |
+| `confirm` | `confirm.dart` | The question before an action |
+| `Messages` | `messages.dart` | A short message at the bottom of the screen |
+| `LoadFailed` | `load_failed.dart` | Data that did not load, with "Retry" |
 
 ### Podkast (`apps/podkast/lib/src/ui`)
 
@@ -50,8 +53,6 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 | `EpisodeRow` | `episode_row.dart` | An episode in the colors of its podcast: strip, cover, titles |
 | `SwipeToRemove` | `swipe_to_remove.dart` | A row that a swipe removes, and that unfolds when it comes |
 | `EpisodeTile` | `podcast/episode_tile.dart` | An episode of a podcast page: badges, progress, play, menu |
-| `confirm` | `confirm.dart` | The question before an action |
-| `LoadFailed` | `load_failed.dart` | Episodes that do not load, with "Retry" |
 | `DownloadBadge` | `podcast/episode_tile.dart` | The state of a download: ring, check, red icon |
 | `PodcastColors` | `podcast_colors.dart` | The colors of a podcast for a part of a page |
 

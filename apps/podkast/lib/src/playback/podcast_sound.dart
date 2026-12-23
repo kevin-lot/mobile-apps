@@ -5,8 +5,7 @@ library;
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-
-import '../library/settings.dart';
+import 'package:shared_storage/settings.dart';
 
 /// The boosts offered, in dB: off, then louder and louder (and the more,
 /// the more a loud passage may distort).

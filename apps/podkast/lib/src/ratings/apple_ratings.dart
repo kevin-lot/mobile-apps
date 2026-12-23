@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_http/http_client.dart';
 
-import '../data/http_client.dart';
 import '../data/podcast_index_client.dart';
 import '../db/database.dart';
 import '../library/freshness.dart';

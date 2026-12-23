@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meteok/src/providers.dart';
 import 'package:meteok/src/slow_loading.dart';
 import 'package:meteok/src/ui/long_wait.dart';
+import 'package:shared_storage/settings.dart';
 
 void main() {
   Widget wait({
@@ -12,7 +13,11 @@ void main() {
     bool onScreen = true,
     int? run = 0,
   }) => ProviderScope(
-    overrides: [slowLoadingProvider.overrideWith(() => SlowLoading(slow))],
+    overrides: [
+      slowLoadingProvider.overrideWith(
+        () => SlowLoading(MemorySettings(), slow),
+      ),
+    ],
     child: MaterialApp(
       home: TickerMode(
         enabled: onScreen,

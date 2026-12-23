@@ -4,14 +4,14 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/confirm.dart';
+import 'package:shared_ui/messages.dart';
 
 import '../../models/episode.dart';
 import '../../models/podcast.dart';
 import '../../models/podcast_episode.dart';
 import '../../providers/services.dart';
-import '../confirm.dart';
 import '../formatting.dart';
-import '../messages.dart';
 import 'download_episodes.dart';
 
 typedef _Action = Future<String> Function(

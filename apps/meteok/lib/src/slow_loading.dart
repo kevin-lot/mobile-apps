@@ -4,24 +4,26 @@ library;
 
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_storage/settings.dart';
 
 /// On: each loading animation stays at least [shortest]. Off at first: it ends
 /// with its data.
 class SlowLoading extends Notifier<bool> {
   /// [_stored] is the value from [stored], read before the first screen.
-  SlowLoading([this._stored = false]);
+  SlowLoading(this._settings, [this._stored = false]);
 
   static const shortest = Duration(seconds: 4);
 
   static const _name = 'slow_loading';
 
+  final Settings _settings;
+
   final bool _stored;
 
   /// The value of the last start. One that the storage cannot read is off.
-  static Future<bool> stored() async {
+  static Future<bool> stored(Settings settings) async {
     try {
-      return await SharedPreferencesAsync().getBool(_name) ?? false;
+      return await settings.getBool(_name) ?? false;
     } on PlatformException {
       return false;
     }
@@ -34,7 +36,7 @@ class SlowLoading extends Notifier<bool> {
   Future<void> change({required bool on}) async {
     state = on;
     try {
-      await SharedPreferencesAsync().setBool(_name, on);
+      await _settings.setBool(_name, on);
     } on PlatformException {
       // The setting holds until the app closes.
     }

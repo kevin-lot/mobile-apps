@@ -7,8 +7,7 @@ import 'package:meteok/src/providers.dart';
 import 'package:meteok/src/rain/hourly_forecast.dart';
 import 'package:meteok/src/rain/rain_forecast.dart';
 import 'package:meteok/src/saved_places.dart';
-import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
-import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:shared_storage/settings.dart';
 
 void main() {
   test('the minutes do not wait for the hours', () async {
@@ -40,9 +39,7 @@ void main() {
     late ProviderContainer container;
 
     setUp(() async {
-      SharedPreferencesAsyncPlatform.instance =
-          InMemorySharedPreferencesAsync.empty();
-      store = SavedPlacesStore();
+      store = SavedPlacesStore(MemorySettings());
       await store.add(home);
       asked = 0;
       container = ProviderContainer.test(

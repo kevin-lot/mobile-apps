@@ -14,16 +14,14 @@ typedef Town = ({String? department, String name, Place place});
 /// The towns whose name is like [text], the largest first. Two towns can have
 /// the same name: [Town.department] tells them apart.
 Future<List<Town>> searchTowns(String text, http.Client client) async {
-  final response = await client
-      .get(
-        Uri.https('geo.api.gouv.fr', '/communes', {
-          'boost': 'population',
-          'fields': 'centre,codeDepartement,nom',
-          'limit': '10',
-          'nom': text,
-        }),
-      )
-      .timeout(sourceTimeout);
+  final response = await wholeAnswers(client).get(
+    Uri.https('geo.api.gouv.fr', '/communes', {
+      'boost': 'population',
+      'fields': 'centre,codeDepartement,nom',
+      'limit': '10',
+      'nom': text,
+    }),
+  );
   if (response.statusCode != 200) throw SourceError(response.statusCode);
   return switch (jsonDecode(utf8.decode(response.bodyBytes))) {
     final List<Object?> items => [
@@ -50,15 +48,13 @@ Future<List<Town>> searchTowns(String text, http.Client client) async {
 
 /// The town of [place]. Null outside France.
 Future<String?> townOf(Place place, http.Client client) async {
-  final response = await client
-      .get(
-        Uri.https('geo.api.gouv.fr', '/communes', {
-          'fields': 'nom',
-          'lat': '${place.latitude}',
-          'lon': '${place.longitude}',
-        }),
-      )
-      .timeout(sourceTimeout);
+  final response = await wholeAnswers(client).get(
+    Uri.https('geo.api.gouv.fr', '/communes', {
+      'fields': 'nom',
+      'lat': '${place.latitude}',
+      'lon': '${place.longitude}',
+    }),
+  );
   if (response.statusCode != 200) throw SourceError(response.statusCode);
   return switch (jsonDecode(utf8.decode(response.bodyBytes))) {
     [{'nom': final String name}, ...] => name,

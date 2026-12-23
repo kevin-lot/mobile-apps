@@ -7,9 +7,10 @@ import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_http/http_client.dart';
 
-import '../data/http_client.dart';
 import '../data/podcast_index_client.dart' show PodcastIndexClient;
+import '../data/size_limits.dart';
 import '../db/database.dart';
 import '../local/local_library.dart';
 import '../local/local_scanner.dart' show LocalFolderMissing, showPathOf;

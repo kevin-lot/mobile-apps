@@ -3,14 +3,14 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/confirm.dart';
+import 'package:shared_ui/messages.dart';
 
 import '../../cast/caster.dart';
 import '../../models/podcast_episode.dart';
 import '../../playback/playback.dart';
 import '../../providers/services.dart';
 import '../../providers/state.dart';
-import '../confirm.dart';
-import '../messages.dart';
 import 'action_icons.dart';
 import 'player_actions.dart';
 
