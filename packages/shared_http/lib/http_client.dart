@@ -61,9 +61,8 @@ class TimeoutClient extends http.BaseClient {
   }
 }
 
-/// Stops a request with a [TimeoutException] when the whole answer is not
-/// there after [timeout]. It keeps the body in memory: for a small answer, not
-/// for a download.
+/// Stops a request whose whole answer is not there after [timeout]. For a
+/// small answer, not for a download: the body stays in memory.
 class WholeAnswerClient extends http.BaseClient {
   WholeAnswerClient(this._inner, {required this.timeout});
 
@@ -125,9 +124,8 @@ extension LimitedBody on http.StreamedResponse {
   }
 }
 
-/// A new client. A server that is silent for [timeout] stops the request with
-/// a [TimeoutException]: to connect, to answer, and for the next data of a
-/// body.
+/// A new client. A server that is silent for [timeout], also in the middle of
+/// a body, stops the request with a [TimeoutException].
 http.Client newHttpClient({Duration timeout = httpTimeout}) => TimeoutClient(
   IOClient(HttpClient()..connectionTimeout = timeout),
   timeout: timeout,

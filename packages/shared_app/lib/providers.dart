@@ -13,8 +13,6 @@ void follow(Ref ref, Listenable source) {
   ref.onDispose(() => source.removeListener(changed));
 }
 
-/// For the `retry` of a `ProviderScope`. Riverpod 3 retries failed providers
-/// by itself. The apps do not: the user starts a new try, a retry of the
-/// location permission shows its question again, and pending timers break
-/// widget tests.
+/// The `retry` of a `ProviderScope`. The user starts a new try: the retry of
+/// Riverpod shows the location question again, and its timers break the tests.
 Duration? noRetry(int retryCount, Object error) => null;
