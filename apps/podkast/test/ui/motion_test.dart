@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/ui/motion.dart';
 
 void main() {
@@ -113,7 +114,7 @@ void main() {
                 builder: (_) => Align(
                   alignment: Alignment.topLeft,
                   child: ArtworkHero(
-                    feedUrl: feed,
+                    feedUrl: FeedUrl(feed),
                     child: const SizedBox.square(
                       dimension: 200,
                       key: Key('large'),
@@ -123,7 +124,7 @@ void main() {
               ),
             ),
             child: ArtworkHero(
-              feedUrl: feed,
+              feedUrl: FeedUrl(feed),
               child: const SizedBox.square(dimension: 50, key: Key('small')),
             ),
           ),
@@ -174,7 +175,7 @@ void main() {
                             alignment: Alignment.topLeft,
                             child: FliesWhenVisible(
                               child: ArtworkHero(
-                                feedUrl: feed,
+                                feedUrl: FeedUrl(feed),
                                 child: const SizedBox.square(dimension: 200),
                               ),
                             ),
@@ -185,7 +186,7 @@ void main() {
                   ),
                 ),
                 child: ArtworkHero(
-                  feedUrl: feed,
+                  feedUrl: FeedUrl(feed),
                   child: const ColoredBox(
                     color: Colors.red,
                     key: small,

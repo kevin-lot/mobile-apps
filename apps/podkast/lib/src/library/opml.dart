@@ -7,6 +7,7 @@ import 'dart:io' show HttpDate;
 import 'package:shared_result/result.dart';
 import 'package:xml/xml.dart';
 
+import '../models/addresses.dart';
 import '../models/podcast.dart';
 
 /// The text is not an OPML document.
@@ -31,7 +32,7 @@ Result<List<Podcast>, NotOpml> readOpml(String text) {
   final body = document.getElement('opml')?.getElement('body');
   if (body == null) return const Err(NotOpml('No body'));
 
-  final seen = <Uri>{};
+  final seen = <FeedUrl>{};
   return Ok([
     for (final outline in body.findAllElements('outline'))
       if (_feedOf(outline) case final podcast? when seen.add(podcast.feedUrl))
@@ -78,13 +79,11 @@ String writeOpml(List<Podcast> podcasts, {required DateTime now}) {
 }
 
 Podcast? _feedOf(XmlElement outline) {
-  final url = Uri.tryParse(outline.getAttribute('xmlUrl')?.trim() ?? '');
-  if (url == null || !url.isScheme('http') && !url.isScheme('https')) {
-    return null;
-  }
+  final url = FeedUrl.tryParse(outline.getAttribute('xmlUrl')?.trim());
+  if (url == null || url.isFolder) return null;
   final title = [outline.getAttribute('title'), outline.getAttribute('text')]
       .map((t) => t?.trim() ?? '')
-      .firstWhere((t) => t.isNotEmpty, orElse: () => url.host);
+      .firstWhere((t) => t.isNotEmpty, orElse: () => url.value.host);
   final site = outline.getAttribute('htmlUrl')?.trim();
   return Podcast(
     feedUrl: url,

@@ -49,7 +49,7 @@ class ScannedFile {
     sizeInBytes: sizeInBytes,
   );
 
-  String get path => episode.guid;
+  String get path => episode.guid.value;
 
   /// The file on disk is still the one that was read.
   bool isCurrent(int size, DateTime modified) =>

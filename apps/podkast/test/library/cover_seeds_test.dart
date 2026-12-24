@@ -3,12 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/cover_seeds.dart';
 
+import 'package:podkast/src/models/addresses.dart';
+
 import '../support/fake_storage.dart';
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
-  final cover = Uri.parse('https://example.com/cover.jpg');
+  final cover = ArtworkUrl(Uri.parse('https://example.com/cover.jpg'));
 
   /// A database with a podcast that has [cover].
   Future<AppDatabase> withPodcast() async {
@@ -48,7 +50,7 @@ void main() {
 
   test('the colour of a cover no podcast has any more goes', () async {
     final db = await withPodcast();
-    final old = Uri.parse('https://example.com/old.jpg');
+    final old = ArtworkUrl(Uri.parse('https://example.com/old.jpg'));
     final seeds = await CoverSeeds.load(db);
     await seeds.save(cover, 0xFF336699);
     await seeds.save(old, 0xFF993366);

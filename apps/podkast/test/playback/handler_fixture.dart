@@ -5,7 +5,9 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart' show AudioPlayer;
 import 'package:just_audio_platform_interface/just_audio_platform_interface.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/audio_handler.dart';
@@ -17,7 +19,7 @@ import 'package:shared_storage/settings.dart';
 import 'fake_audio_platform.dart';
 
 final podcast = Podcast(
-  feedUrl: Uri.parse('https://example.com/feed.xml'),
+  feedUrl: FeedUrl(Uri.parse('https://example.com/feed.xml')),
   title: 'Example Show',
 );
 
@@ -50,7 +52,7 @@ class HandlerFixture {
   late PodcastSoundStore sounds;
   late InMemoryProgressStore store;
 
-  String key(Episode episode) => PodcastEpisode(podcast, episode).key;
+  EpisodeKey key(Episode episode) => PodcastEpisode(podcast, episode).key;
 
   /// A player that leaves interruptions and the audio session alone.
   AudioPlayer newPlayer() => createAudioPlayer(
@@ -75,8 +77,8 @@ class HandlerFixture {
 }
 
 Episode anEpisode(String id) => Episode(
-  audioUrl: Uri.parse('https://example.com/$id.mp3'),
-  guid: id,
+  audioUrl: AudioUrl(Uri.parse('https://example.com/$id.mp3')),
+  guid: EpisodeId(id),
   title: 'Episode $id',
 );
 

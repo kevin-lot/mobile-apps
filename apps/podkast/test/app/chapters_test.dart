@@ -5,6 +5,7 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/data/rss_feed.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/chapter.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/ui/player/chapters_sheet.dart';
@@ -67,7 +68,7 @@ void main() {
     final withFile = Episode(
       audioUrl: _chaptered.audioUrl,
       chapters: _chaptered.chapters,
-      chaptersUrl: Uri.parse('https://example.com/1.json'),
+      chaptersUrl: ChaptersUrl(Uri.parse('https://example.com/1.json')),
       duration: _chaptered.duration,
       guid: _chaptered.guid,
       title: _chaptered.title,

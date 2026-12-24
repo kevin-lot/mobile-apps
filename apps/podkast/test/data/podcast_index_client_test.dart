@@ -5,6 +5,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:podkast/src/data/podcast_index_client.dart';
 import 'package:podkast/src/data/source_failure.dart';
+import 'package:podkast/src/models/addresses.dart';
+import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:shared_result/testing.dart';
 
@@ -88,8 +90,8 @@ void main() {
       String title = 'Les pieds sur terre',
     }) => Podcast(
       episodeCount: count,
-      feedUrl: Uri.parse(url),
-      itunesId: itunesId,
+      feedUrl: FeedUrl(Uri.parse(url)),
+      itunesId: ItunesId.tryParse(itunesId),
       lastEpisodeAt: lastEpisode ?? last,
       title: title,
     );
@@ -158,7 +160,11 @@ void main() {
         });
       });
       final id = await client.itunesIdFor(
-        Podcast(feedUrl: Uri.parse('https://x/f.xml'), id: 7, title: 'T'),
+        Podcast(
+          feedUrl: FeedUrl(Uri.parse('https://x/f.xml')),
+          id: PodcastIndexId(7),
+          title: 'T',
+        ),
       );
       expect(valueOf(id), 1200361736);
       expect(asked.path, endsWith('podcasts/byfeedid'));
@@ -175,7 +181,7 @@ void main() {
         });
       });
       final id = await client.itunesIdFor(
-        Podcast(feedUrl: Uri.parse('https://x/f.xml'), title: 'T'),
+        Podcast(feedUrl: FeedUrl(Uri.parse('https://x/f.xml')), title: 'T'),
       );
       expect(valueOf(id), isNull);
       expect(asked.path, endsWith('podcasts/byfeedurl'));

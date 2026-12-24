@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import '../db/database.dart';
 import '../models/episode.dart';
+import '../models/ids.dart';
 import '../models/podcast.dart';
 import '../models/podcast_episode.dart';
 
@@ -47,7 +48,7 @@ class DatabaseProgressStore implements ProgressStore {
     EpisodeProgress p,
   ) => EpisodeProgressEntriesCompanion.insert(
     durationMs: Value(p.duration?.inMilliseconds),
-    episodeKey: key,
+    episodeKey: key.value,
     finished: Value(p.completed),
     positionMs: p.position.inMilliseconds,
     updatedAtMs: p.updatedAt.millisecondsSinceEpoch,
@@ -77,8 +78,9 @@ class DatabaseProgressStore implements ProgressStore {
   Future<void> removeAll(Set<EpisodeKey> keys) async {
     if (keys.isEmpty) return;
     await (_db.delete(
-      _db.episodeProgressEntries,
-    )..where((e) => e.episodeKey.isIn(keys))).go();
+          _db.episodeProgressEntries,
+        )..where((e) => e.episodeKey.isIn({for (final key in keys) key.value})))
+        .go();
   }
 
   @override
@@ -189,23 +191,16 @@ class ListeningHistory extends ChangeNotifier {
   int get length => _entries.length;
 
   /// The episodes of [podcast] listened to the end, by guid.
-  Set<String> finishedGuidsOf(Podcast podcast) {
-    final prefix = EpisodeKey(podcast.feedUrl, '');
-    return {
-      for (final MapEntry(:key, :value) in _entries.entries)
-        if (value.isFinished && key.startsWith(prefix))
-          key.substring(prefix.length),
-    };
-  }
+  Set<EpisodeId> finishedGuidsOf(Podcast podcast) => {
+    for (final MapEntry(:key, :value) in _entries.entries)
+      if (value.isFinished) ?key.idIn(podcast.feedUrl),
+  };
 
-  /// Forgets every episode whose feed URL and guid match [test], e.g. local
-  /// files that were deleted. Returns how many were forgotten.
-  Future<int> forgetWhere(
-    bool Function(String feedUrl, String guid) test,
-  ) async {
+  /// Forgets every episode whose key matches [test], e.g. local files that were deleted. Returns how many were forgotten.
+  Future<int> forgetWhere(bool Function(EpisodeKey key) test) async {
     final stale = {
       for (final key in _entries.keys)
-        if (test(key.feedUrl, key.guid)) key,
+        if (test(key)) key,
     };
     if (stale.isEmpty) return 0;
     _entries.removeWhere((key, _) => stale.contains(key));

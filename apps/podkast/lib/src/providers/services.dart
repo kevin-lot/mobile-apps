@@ -26,6 +26,7 @@ import '../library/trending_store.dart';
 import '../local/folder_access.dart';
 import '../local/folder_failure.dart';
 import '../local/local_library.dart';
+import '../models/addresses.dart';
 import '../playback/listening_history.dart';
 import '../playback/playback.dart';
 import '../playback/player_chapters.dart';
@@ -79,8 +80,8 @@ final downloadsProvider = Provider<DownloadManager>(
 
 /// Where a podcast's episodes come from: its folder on the device, or its
 /// feed stored in the database.
-final episodeSourceProvider = Provider.family<EpisodeSource, Uri>(
-  (ref, feedUrl) => feedUrl.isScheme('file')
+final episodeSourceProvider = Provider.family<EpisodeSource, FeedUrl>(
+  (ref, feedUrl) => feedUrl.isFolder
       ? ref.watch(localLibraryProvider)
       : ref.watch(feedsProvider),
 );

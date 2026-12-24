@@ -11,6 +11,8 @@ import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/motion.dart';
 
+import '../models/addresses.dart';
+
 export 'package:shared_ui/motion.dart';
 
 /// The artwork of [feedUrl] flies from its tile to its page's header and back.
@@ -19,10 +21,10 @@ class ArtworkHero extends StatelessWidget {
   const ArtworkHero({super.key, required this.child, required this.feedUrl});
 
   final Widget child;
-  final Uri feedUrl;
+  final FeedUrl feedUrl;
 
   /// One tag for each podcast: a route shows each podcast's artwork once.
-  static Object tagOf(Uri feedUrl) => ('artwork', feedUrl);
+  static Object tagOf(FeedUrl feedUrl) => ('artwork', feedUrl);
 
   @override
   Widget build(BuildContext context) {

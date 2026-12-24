@@ -18,6 +18,7 @@ import '../local/folder_failure.dart';
 import '../local/local_library.dart';
 import '../local/local_scanner.dart' show showPathOf;
 import '../local/podcast_folders.dart';
+import '../models/addresses.dart';
 import '../models/episode.dart';
 import '../models/podcast_episode.dart';
 import 'download_keep_alive.dart';
@@ -176,7 +177,7 @@ class DownloadManager extends ChangeNotifier {
       for (final PhoneFile(:item, :modified, :sizeInBytes) in _library.files)
         DownloadInfo(
           createdAt: modified,
-          filePath: item.episode.guid,
+          filePath: item.episode.guid.value,
           item: item,
           receivedBytes: sizeInBytes,
           status: DownloadStatus.done,
@@ -199,8 +200,8 @@ class DownloadManager extends ChangeNotifier {
 
   /// Unique, filesystem-safe name; keeps the audio extension.
   static String _fileName(EpisodeKey key, Episode episode) {
-    final hash = sha1.convert(utf8.encode(key)).toString();
-    final segment = episode.audioUrl.pathSegments.lastOrNull ?? '';
+    final hash = sha1.convert(utf8.encode(key.value)).toString();
+    final segment = episode.audioUrl.value.pathSegments.lastOrNull ?? '';
     final match = RegExp(r'\.([A-Za-z0-9]{2,4})$').firstMatch(segment);
     return '$hash.${match?.group(1)?.toLowerCase() ?? 'mp3'}';
   }
@@ -213,7 +214,7 @@ class DownloadManager extends ChangeNotifier {
   }
 
   /// Stops or forgets every download of one podcast. The files stay.
-  Future<void> cancelAllFor(Uri feedUrl) async {
+  Future<void> cancelAllFor(FeedUrl feedUrl) async {
     for (final info in _byKey.values.toList()) {
       if (info.item.podcast.feedUrl == feedUrl) await cancel(info.item);
     }
@@ -230,8 +231,8 @@ class DownloadManager extends ChangeNotifier {
     for (final item in items) {
       if (_byKey.containsKey(item.key)) await cancel(item);
       final path = switch (item.episode.audioUrl) {
-        final url when url.isScheme('file') => url.toFilePath(),
-        _ => _library.fileOf(item)?.guid,
+        final url when url.isFile => url.value.toFilePath(),
+        _ => _library.fileOf(item)?.guid.value,
       };
       if (path != null) paths.add(path);
     }
@@ -256,7 +257,7 @@ class DownloadManager extends ChangeNotifier {
   /// it ends.
   Future<void> download(PodcastEpisode item) async {
     final PodcastEpisode(:episode, :key) = item;
-    if (episode.audioUrl.isScheme('file') || hasFile(item)) return;
+    if (episode.audioUrl.isFile || hasFile(item)) return;
     if (_byKey[key]?.isDownloading ?? false) return;
 
     // Its own file: a cancelled transfer of the same episode can still write.
@@ -288,19 +289,19 @@ class DownloadManager extends ChangeNotifier {
   /// Whether [item] has a file in the folder: a file of the folder itself,
   /// or the file of a feed episode in its linked folder.
   bool hasFile(PodcastEpisode item) =>
-      item.episode.audioUrl.isScheme('file') || _library.fileOf(item) != null;
+      item.episode.audioUrl.isFile || _library.fileOf(item) != null;
 
   /// The download of [item]: running, failed, or done when it has a file.
   DownloadInfo? infoFor(PodcastEpisode item) {
     if (_byKey[item.key] case final info?) return info;
-    final file = item.episode.audioUrl.isScheme('file')
+    final file = item.episode.audioUrl.isFile
         ? item.episode
         : _library.fileOf(item);
     if (file == null) return null;
     final size = file.sizeInBytes ?? 0;
     return DownloadInfo(
       createdAt: DateTime.fromMillisecondsSinceEpoch(0),
-      filePath: file.guid,
+      filePath: file.guid.value,
       item: item,
       receivedBytes: size,
       status: DownloadStatus.done,
@@ -345,10 +346,11 @@ class DownloadManager extends ChangeNotifier {
 
   /// The file to play instead of streaming: the one of [item] in its linked
   /// folder.
-  Uri? localFileFor(PodcastEpisode item) => switch (_library.fileOf(item)) {
-    final file? => file.audioUrl,
-    null => null,
-  };
+  AudioUrl? localFileFor(PodcastEpisode item) =>
+      switch (_library.fileOf(item)) {
+        final file? => file.audioUrl,
+        null => null,
+      };
 
   /// Downloads again from zero what the end of the app cut, after the first
   /// scan: a file there wins. Completes when they end.
@@ -401,8 +403,9 @@ class DownloadManager extends ChangeNotifier {
     }
   }
 
-  Future<void> _deleteRow(EpisodeKey key) =>
-      (_db.delete(_db.downloads)..where((d) => d.episodeKey.equals(key))).go();
+  Future<void> _deleteRow(EpisodeKey key) => (_db.delete(
+    _db.downloads,
+  )..where((d) => d.episodeKey.equals(key.value))).go();
 
   /// Fetches the audio of [item] into [part], with the progress.
   Future<Result<void, SourceFailure>> _fetch(
@@ -410,7 +413,7 @@ class DownloadManager extends ChangeNotifier {
     File part,
     _Transfer transfer,
   ) async {
-    final request = http.Request('GET', item.episode.audioUrl)
+    final request = http.Request('GET', item.episode.audioUrl.value)
       ..headers['User-Agent'] = PodcastIndexClient.userAgent;
     switch (await openedOf(_http.send(request))) {
       case Err(:final failure):
@@ -456,7 +459,7 @@ class DownloadManager extends ChangeNotifier {
         .insertOnConflictUpdate(
           DownloadsCompanion.insert(
             createdAt: createdAt,
-            episodeKey: item.key,
+            episodeKey: item.key.value,
             filePath: part.path,
             status: DownloadStatus.downloading,
           ),
@@ -489,9 +492,8 @@ class DownloadManager extends ChangeNotifier {
   }
 
   Future<void> _setStatus(EpisodeKey key, DownloadStatus status) =>
-      (_db.update(_db.downloads)..where((d) => d.episodeKey.equals(key))).write(
-        DownloadsCompanion(status: Value(status)),
-      );
+      (_db.update(_db.downloads)..where((d) => d.episodeKey.equals(key.value)))
+          .write(DownloadsCompanion(status: Value(status)));
 
   /// Shows the download of [item] as failed, and logs why.
   void _showFailed(PodcastEpisode item, Result<void, DownloadFailure>? result) {

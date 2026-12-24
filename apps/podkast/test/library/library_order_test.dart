@@ -6,7 +6,9 @@ import 'package:podkast/src/library/library_order.dart';
 import 'package:podkast/src/library/subscriptions.dart';
 import 'package:podkast/src/local/local_show_store.dart';
 import 'package:podkast/src/local/scanned_show.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/podcast.dart';
 
 final _alpha = _podcast('Alpha');
@@ -39,7 +41,7 @@ void main() {
   }
 
   test('the places first, then the podcasts without a place, by title', () {
-    final positions = {_gamma.feedUrl.toString(): 0};
+    final positions = {_gamma.feedUrl: 0};
     expect(inLibraryOrder([_beta, _gamma, _alpha], positions), [
       _gamma,
       _alpha,
@@ -125,14 +127,14 @@ void main() {
       final next = LibraryOrderStore(db);
       await next.load();
       addTearDown(next.dispose);
-      expect(next.positions[_gamma.feedUrl.toString()], 2);
+      expect(next.positions[_gamma.feedUrl], 2);
     },
   );
 
   test('a new show of the folder goes at the end', () async {
     await subscriptions.subscribe(_gamma);
     final folderShow = Podcast(
-      feedUrl: Uri.directory('/podcasts/Aaa'),
+      feedUrl: FeedUrl(Uri.directory('/podcasts/Aaa')),
       title: 'Aaa',
     );
     await LocalShowStore(db).store(
@@ -140,8 +142,8 @@ void main() {
         files: [
           ScannedFile(
             episode: Episode(
-              audioUrl: Uri.file('/podcasts/Aaa/1.mp3'),
-              guid: '/podcasts/Aaa/1.mp3',
+              audioUrl: AudioUrl(Uri.file('/podcasts/Aaa/1.mp3')),
+              guid: EpisodeId('/podcasts/Aaa/1.mp3'),
               title: 'One',
             ),
             modified: DateTime(2026),
@@ -158,6 +160,6 @@ void main() {
 }
 
 Podcast _podcast(String title) => Podcast(
-  feedUrl: Uri.parse('https://example.com/${title.toLowerCase()}.xml'),
+  feedUrl: FeedUrl(Uri.parse('https://example.com/${title.toLowerCase()}.xml')),
   title: title,
 );

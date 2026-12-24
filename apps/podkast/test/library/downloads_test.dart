@@ -14,7 +14,9 @@ import 'package:podkast/src/local/folder_failure.dart';
 import 'package:podkast/src/local/local_library.dart';
 import 'package:podkast/src/local/local_scanner.dart';
 import 'package:podkast/src/local/podcast_folders.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:shared_result/result.dart';
@@ -26,16 +28,18 @@ import '../support/fake_storage.dart';
 final _bytes = List.generate(3000, (i) => i % 256);
 
 final _episode = Episode(
-  audioUrl: Uri.parse('https://cdn.example.com/audio/ep1.MP3?token=x'),
-  guid: 'ep-1',
+  audioUrl: AudioUrl(
+    Uri.parse('https://cdn.example.com/audio/ep1.MP3?token=x'),
+  ),
+  guid: EpisodeId('ep-1'),
   title: 'Episode 1',
 );
 
 final _item = PodcastEpisode(_show, _episode);
 
 final _show = Podcast(
-  artworkUrl: Uri.parse('https://example.com/art.png'),
-  feedUrl: Uri.parse('https://example.com/feed.xml'),
+  artworkUrl: ArtworkUrl(Uri.parse('https://example.com/art.png')),
+  feedUrl: FeedUrl(Uri.parse('https://example.com/feed.xml')),
   title: 'Show',
 );
 
@@ -76,7 +80,7 @@ class _GatedScanner extends LocalScanner {
   Future<Result<List<ScannedShow>, FolderFailure>> scanAll(
     String rootPath, {
     KnownFiles known = const KnownFiles.none(),
-    Future<void> Function(Map<String, Uri> links)? onLinks,
+    Future<void> Function(Map<FolderUrl, FeedUrl> links)? onLinks,
     Future<void> Function(ScannedShow show)? onPart,
   }) async {
     final shows = await super.scanAll(
@@ -339,8 +343,11 @@ void main() {
       await library.rescan();
 
       expect(library.folderOf(_show.feedUrl), Uri.directory('$root/A'));
-      expect(library.feedOf(Uri.directory('$root/A')), _show.feedUrl);
-      expect(library.feedOf(Uri.directory('$root/B')), isNull);
+      expect(
+        library.feedOf(FolderUrl(Uri.directory('$root/A'))),
+        _show.feedUrl,
+      );
+      expect(library.feedOf(FolderUrl(Uri.directory('$root/B'))), isNull);
     },
   );
 
@@ -623,7 +630,7 @@ void main() {
         .insert(
           DownloadsCompanion.insert(
             createdAt: DateTime(2026),
-            episodeKey: _item.key,
+            episodeKey: _item.key.value,
             filePath: '${dir.path}/temp/x.part',
             status: DownloadStatus.downloading,
           ),
@@ -730,7 +737,7 @@ void main() {
 }
 
 Episode _numbered(int i) => Episode(
-  audioUrl: Uri.parse('https://cdn.example.com/$i.mp3'),
-  guid: 'ep-$i',
+  audioUrl: AudioUrl(Uri.parse('https://cdn.example.com/$i.mp3')),
+  guid: EpisodeId('ep-$i'),
   title: 'Episode $i',
 );

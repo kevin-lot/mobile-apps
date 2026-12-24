@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/podcast_sound.dart';
@@ -7,7 +8,7 @@ import 'package:shared_storage/settings.dart';
 import 'handler_fixture.dart';
 
 final _other = Podcast(
-  feedUrl: Uri.parse('https://example.com/quiet.xml'),
+  feedUrl: FeedUrl(Uri.parse('https://example.com/quiet.xml')),
   title: 'Quiet Show',
 );
 

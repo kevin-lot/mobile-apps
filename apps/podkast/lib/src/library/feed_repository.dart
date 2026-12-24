@@ -12,6 +12,7 @@ import '../data/episode_source.dart';
 import '../data/rss_feed.dart';
 import '../data/source_failure.dart';
 import '../db/database.dart';
+import '../models/addresses.dart';
 import '../models/podcast.dart';
 import '../models/podcast_episode.dart';
 import 'artworks.dart';
@@ -35,7 +36,7 @@ class FeedRepository with StoredSource {
        stored = StoredFeeds(_db);
 
   /// Refreshes in flight, shared by concurrent callers.
-  final _inFlight = <Uri, Future<Result<void, SourceFailure>>>{};
+  final _inFlight = <FeedUrl, Future<Result<void, SourceFailure>>>{};
 
   @override
   final Artworks? artworks;
@@ -78,13 +79,13 @@ class FeedRepository with StoredSource {
       date == null ? null : date.millisecondsSinceEpoch ~/ 1000;
 
   /// Forgets a feed and its episodes (unsubscribed, or browsed only).
-  Future<void> forget(Uri feedUrl) => forgetAll([feedUrl]);
+  Future<void> forget(FeedUrl feedUrl) => forgetAll([feedUrl]);
 
-  Future<void> forgetAll(Iterable<Uri> feedUrls) =>
+  Future<void> forgetAll(Iterable<FeedUrl> feedUrls) =>
       stored.forgetFeeds(feedUrls);
 
   /// Its page is open: the episodes stored so far are no longer new.
-  Future<void> markSeen(Uri feedUrl) =>
+  Future<void> markSeen(FeedUrl feedUrl) =>
       (_db.update(_db.podcasts)
             ..where((p) => p.feedUrl.equals(feedUrl.toString())))
           .write(PodcastsCompanion(seenAt: Value(_clock())));
@@ -93,7 +94,7 @@ class FeedRepository with StoredSource {
   DateTime now() => _clock();
 
   /// The stored feed, or null when never read.
-  Future<PodcastFeed?> read(Uri feedUrl) => stored.read(feedUrl);
+  Future<PodcastFeed?> read(FeedUrl feedUrl) => stored.read(feedUrl);
 
   @override
   Future<Result<void, RefreshFailure>> readSource(
@@ -120,14 +121,14 @@ class FeedRepository with StoredSource {
   ], force: false);
 
   /// Every stored feed URL.
-  Future<List<Uri>> storedFeeds() async => [
+  Future<List<FeedUrl>> storedFeeds() async => [
     for (final row in await _db.select(_db.podcasts).get())
-      Uri.parse(row.feedUrl),
+      ?FeedUrl.tryParse(row.feedUrl),
   ];
 
   /// Started and unplayed episodes, by podcast: every stored podcast, the
   /// device folder's included (see [StoredFeeds.watchCounts]).
-  Stream<Map<Uri, ListeningCounts>> watchCounts() => stored.watchCounts();
+  Stream<Map<FeedUrl, ListeningCounts>> watchCounts() => stored.watchCounts();
 
   /// The latest episodes of the subscriptions (see
   /// [StoredFeeds.watchLatest]).
@@ -161,7 +162,7 @@ class FeedRepository with StoredSource {
 
   /// Which of [keys] have listening progress, a download, or a place in
   /// the queue or the player.
-  Future<Set<String>> _inUse(Iterable<String> keys) async {
+  Future<Set<EpisodeKey>> _inUse(Iterable<EpisodeKey> keys) async {
     final list = keys.toList();
     final marks = List.filled(list.length, '?').join(', ');
     final rows = await _db
@@ -175,10 +176,10 @@ class FeedRepository with StoredSource {
             _db.queueItems,
             _db.currentEpisode,
           },
-          variables: [for (final key in list) Variable<String>(key)],
+          variables: [for (final key in list) Variable<String>(key.value)],
         )
         .get();
-    return {for (final row in rows) row.read<String>('k')};
+    return {for (final row in rows) EpisodeKey.stored(row.read<String>('k'))};
   }
 
   Future<void> _merge(
@@ -194,7 +195,7 @@ class FeedRepository with StoredSource {
         for (final row in await (_db.select(
           _db.episodes,
         )..where((e) => e.feedUrl.equals(url))).get())
-          row.episodeKey: row,
+          EpisodeKey.stored(row.episodeKey): row,
       };
       var changed = stored == null;
       final rows = <EpisodesCompanion>[];
@@ -229,13 +230,12 @@ class FeedRepository with StoredSource {
         changed = true;
         final inUse = await _inUse(existing.keys);
         final keep = [
-          for (final row in existing.values)
-            if (inUse.contains(row.episodeKey) && row.removedAt == null)
-              row.episodeKey,
+          for (final MapEntry(:key, value: row) in existing.entries)
+            if (inUse.contains(key) && row.removedAt == null) key.value,
         ];
         final drop = [
           for (final key in existing.keys)
-            if (!inUse.contains(key)) key,
+            if (!inUse.contains(key)) key.value,
         ];
         if (keep.isNotEmpty) {
           await (_db.update(_db.episodes)
@@ -264,10 +264,10 @@ class FeedRepository with StoredSource {
               etag: Value(fetched.etag),
               feedUrl: url,
               fetchedAt: Value(now),
-              itunesId: Value(known.itunesId ?? stored?.itunesId),
+              itunesId: Value(known.itunesId?.value ?? stored?.itunesId),
               lastModified: Value(fetched.lastModified),
               link: Value(podcast.link?.toString()),
-              podcastIndexId: Value(known.id ?? stored?.podcastIndexId),
+              podcastIndexId: Value(known.id?.value ?? stored?.podcastIndexId),
               // First read: what it has isn't new.
               seenAt: stored == null ? Value(now) : const Value.absent(),
               title: podcast.title,

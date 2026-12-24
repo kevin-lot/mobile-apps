@@ -6,6 +6,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_result/result.dart';
 
+import '../../models/addresses.dart';
 import '../../models/podcast.dart';
 import '../../models/stored_copy.dart';
 import '../database.steps.dart';
@@ -44,8 +45,8 @@ class SubscriptionsImporter {
             'description': Variable(podcast.description),
             'artwork_url': Variable(podcast.artworkUrl?.toString()),
             'link': Variable(podcast.link?.toString()),
-            'podcast_index_id': Variable(podcast.id),
-            'itunes_id': Variable(podcast.itunesId),
+            'podcast_index_id': Variable(podcast.id?.value),
+            'itunes_id': Variable(podcast.itunesId?.value),
           }),
           mode: InsertMode.insertOrIgnore,
         );
@@ -59,15 +60,17 @@ class SubscriptionsImporter {
       [
         podcast.artworkUrl?.toString(),
         podcast.link?.toString(),
-        podcast.id,
-        podcast.itunesId,
+        podcast.id?.value,
+        podcast.itunesId?.value,
         url,
       ],
     );
   }
 
-  Future<void> _keepTitleOnly(String url, UnreadableCopy failure) {
+  Future<void> _keepTitleOnly(String url, UnreadableCopy failure) async {
     debugPrint('Migration 9: $url: unreadable copy, title only: $failure');
-    return _keep(url, Podcast(feedUrl: Uri.parse(url), title: url));
+    final feedUrl = FeedUrl.tryParse(url);
+    if (feedUrl == null) return;
+    await _keep(url, Podcast(feedUrl: feedUrl, title: url));
   }
 }

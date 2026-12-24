@@ -3,6 +3,8 @@ import 'package:podkast/src/data/itunes_search_client.dart';
 import 'package:podkast/src/data/merged_directory.dart';
 import 'package:podkast/src/data/podcast_index_client.dart';
 import 'package:podkast/src/data/source_failure.dart';
+import 'package:podkast/src/models/addresses.dart';
+import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:shared_http/status_code.dart';
 import 'package:shared_result/result.dart';
@@ -145,11 +147,11 @@ void main() {
 Podcast _podcast(String title, String feed, {int? id, int? itunesId}) =>
     Podcast(
       description: id == null ? null : 'From Podcast Index',
-      feedUrl: Uri.parse(feed),
+      feedUrl: FeedUrl(Uri.parse(feed)),
       foundBy: {
         id == null ? DirectorySource.apple : DirectorySource.podcastIndex,
       },
-      id: id,
-      itunesId: itunesId,
+      id: PodcastIndexId.tryParse(id),
+      itunesId: ItunesId.tryParse(itunesId),
       title: title,
     );

@@ -8,6 +8,7 @@ import 'dart:typed_data';
 
 import 'package:podkast/src/local/folder_access.dart';
 import 'package:podkast/src/local/folder_failure.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:shared_result/result.dart';
 
 class FakeFolderAccess implements FolderAccess {
@@ -17,7 +18,7 @@ class FakeFolderAccess implements FolderAccess {
   final images = <String, List<int>>{};
 
   /// What [open] was asked for, one list for each call.
-  final opened = <List<Uri>>[];
+  final opened = <List<AudioUrl>>[];
 
   /// Files that Android lists but does not open, or does not write.
   bool Function(String path) refuses = (_) => false;
@@ -47,6 +48,9 @@ class FakeFolderAccess implements FolderAccess {
 
   static String _pathOf(Uri url) =>
       Uri.decodeComponent(url.path.split('/').last);
+
+  @override
+  AudioUrl audioUrlOf(String root, String path) => AudioUrl(addressOf(path));
 
   @override
   Future<Result<void, FolderFailure>> delete(String root, String path) async {
@@ -93,10 +97,15 @@ class FakeFolderAccess implements FolderAccess {
   }
 
   @override
-  Future<Result<List<File?>, FolderFailure>> open(List<Uri> urls) async {
+  ArtworkUrl imageUrlOf(String root, String path) =>
+      ArtworkUrl(addressOf(path));
+
+  @override
+  Future<Result<List<File?>, FolderFailure>> open(List<AudioUrl> urls) async {
     opened.add(urls);
     return Ok([
-      for (final url in urls) refuses(_pathOf(url)) ? null : File(_pathOf(url)),
+      for (final url in urls)
+        refuses(_pathOf(url.value)) ? null : File(_pathOf(url.value)),
     ]);
   }
 
@@ -121,10 +130,10 @@ class FakeFolderAccess implements FolderAccess {
 
   @override
   Future<Result<FolderImageRead, FolderFailure>> readImage(
-    Uri image, {
+    ArtworkUrl image, {
     String? known,
   }) async {
-    final bytes = images[_pathOf(image)];
+    final bytes = images[_pathOf(image.value)];
     if (!granted || bytes == null) return Err(FolderMissing('$image'));
     final version = '$bytes';
     return Ok(
@@ -160,7 +169,4 @@ class FakeFolderAccess implements FolderAccess {
     source.copySync('${target.parent.path}/$part').renameSync(path);
     return const Ok(null);
   }
-
-  @override
-  Uri urlOf(String root, String path) => addressOf(path);
 }

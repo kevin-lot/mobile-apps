@@ -2,7 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/local/folder_names.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/models/ids.dart';
 
 void main() {
   test('file names: date, safe title, the audio extension', () {
@@ -15,8 +17,8 @@ void main() {
     expect(
       episodeFileName(
         Episode(
-          audioUrl: Uri.parse('https://x.com/play?id=2'),
-          guid: '2',
+          audioUrl: AudioUrl(Uri.parse('https://x.com/play?id=2')),
+          guid: EpisodeId('2'),
           mimeType: 'audio/mpeg',
           title: 'Trailer...',
         ),
@@ -61,8 +63,8 @@ void main() {
 }
 
 Episode _episode(String id, {DateTime? date, String? title}) => Episode(
-  audioUrl: Uri.parse('https://rf.net/$id.m4a'),
-  guid: id,
+  audioUrl: AudioUrl(Uri.parse('https://rf.net/$id.m4a')),
+  guid: EpisodeId(id),
   publishedAt: date,
   title: title ?? 'Episode $id',
 );

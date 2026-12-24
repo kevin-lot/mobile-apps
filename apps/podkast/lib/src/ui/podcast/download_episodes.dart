@@ -28,7 +28,7 @@ Future<int> downloadEpisodes(
   final storage = ref.read(storageSpaceProvider);
   bool isWanted(Episode episode) {
     final info = downloads.infoFor(PodcastEpisode(podcast, episode));
-    return !episode.audioUrl.isScheme('file') &&
+    return !episode.audioUrl.isFile &&
         (info == null || !(info.isDone || info.isDownloading));
   }
 

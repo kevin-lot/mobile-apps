@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/local/folder_access.dart';
 import 'package:podkast/src/local/folder_failure.dart';
 import 'package:podkast/src/local/opened_file.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:shared_result/testing.dart';
 
 /// A [file], with the [descriptor] that Android gives.
@@ -61,7 +62,7 @@ void main() {
 
   test('an address is the one that Android makes', () {
     expect(
-      '${access.urlOf(_root, "$_root/L'été (1)/a & b.mp3")}',
+      '${access.audioUrlOf(_root, "$_root/L'été (1)/a & b.mp3")}',
       'content://com.android.externalstorage.documents/tree/'
           "primary%3APodcasts/document/primary%3APodcasts%2FL'%C3%A9t%C3%A9%20(1)"
           '%2Fa%20%26%20b.mp3',
@@ -71,8 +72,8 @@ void main() {
   test('the storage of another user of the phone', () {
     const root = '/storage/emulated/10/Podcasts';
     expect(
-      access.urlOf(root, '$root/a.mp3'),
-      access.urlOf(_root, '$_root/a.mp3'),
+      access.audioUrlOf(root, '$root/a.mp3'),
+      access.audioUrlOf(_root, '$_root/a.mp3'),
     );
   });
 
@@ -118,7 +119,7 @@ void main() {
     final _OpenFile(:descriptor, file: open) = descriptorOf(file);
     addTearDown(open.closeSync);
     answer('podkast/folder', () => [descriptor, -1]);
-    final url = access.urlOf(_root, '$_root/ep.mp3');
+    final url = access.audioUrlOf(_root, '$_root/ep.mp3');
 
     final [opened, closed] = valueOf(await access.open([url, url]));
     expect(closed, isNull);
@@ -152,12 +153,14 @@ void main() {
         'version': '1-2',
       },
     );
-    final read = valueOf(await access.readImage(url));
+    final read = valueOf(await access.readImage(ArtworkUrl(url)));
     expect(read.bytes, [1]);
     expect(read.version, '1-2');
 
     answer('podkast/folder', () => {'version': '1-2'});
-    final again = valueOf(await access.readImage(url, known: '1-2'));
+    final again = valueOf(
+      await access.readImage(ArtworkUrl(url), known: '1-2'),
+    );
     expect((again.bytes, again.version), (null, '1-2'));
     expect(calls, [
       [

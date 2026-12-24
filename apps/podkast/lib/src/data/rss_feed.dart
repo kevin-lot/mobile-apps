@@ -7,6 +7,7 @@ import 'package:shared_http/status_code.dart';
 import 'package:shared_result/result.dart';
 import 'package:xml/xml.dart';
 
+import '../models/addresses.dart';
 import '../models/chapter.dart';
 import '../models/episode.dart';
 import '../models/podcast.dart';
@@ -55,7 +56,7 @@ sealed class FeedFetch {
 /// the previous response, an unchanged feed costs a body-less 304.
 abstract interface class FeedFetcher {
   Future<Result<FeedFetch, SourceFailure>> fetchFeed(
-    Uri feedUrl, {
+    FeedUrl feedUrl, {
     String? etag,
     String? lastModified,
   });
@@ -102,11 +103,11 @@ class RssFeedClient implements FeedFetcher {
 
   @override
   Future<Result<FeedFetch, SourceFailure>> fetchFeed(
-    Uri feedUrl, {
+    FeedUrl feedUrl, {
     String? etag,
     String? lastModified,
   }) async {
-    final request = http.Request('GET', feedUrl)
+    final request = http.Request('GET', feedUrl.value)
       ..headers.addAll({
         'User-Agent': PodcastIndexClient.userAgent,
         'If-None-Match': ?etag,
@@ -131,7 +132,7 @@ class RssFeedClient implements FeedFetcher {
 
   Future<Result<PodcastFeed, SourceFailure>> _read(
     http.StreamedResponse response,
-    Uri feedUrl,
+    FeedUrl feedUrl,
   ) async => switch (await answerOf(response.bytesUpTo(maxFeedBytes))) {
     Err(:final failure) => Err(AnswerNotRead(failure)),
     // Off the UI's isolate: a long-running show's feed is megabytes of XML.
@@ -209,7 +210,7 @@ DateTime? parseRfc822Date(String? value) {
 /// Parses an RSS 2.0 podcast feed (with iTunes extensions).
 Result<PodcastFeed, SourceFailure> parseRssFeed(
   String xml, {
-  required Uri feedUrl,
+  required FeedUrl feedUrl,
 }) {
   final XmlDocument document;
   try {
@@ -224,8 +225,14 @@ Result<PodcastFeed, SourceFailure> parseRssFeed(
   }
 
   final channelImage =
-      _uri(_itunes(channel, 'image')?.getAttribute('href')) ??
-      _uri(channel.getElement('image')?.getElement('url')?.innerText);
+      _online(
+        _itunes(channel, 'image')?.getAttribute('href'),
+        ArtworkUrl.new,
+      ) ??
+      _online(
+        channel.getElement('image')?.getElement('url')?.innerText,
+        ArtworkUrl.new,
+      );
 
   final podcast = Podcast(
     artworkUrl: channelImage,
@@ -247,12 +254,12 @@ Result<PodcastFeed, SourceFailure> parseRssFeed(
 }
 
 /// The Podcasting 2.0 chapters file of [item], when it is JSON.
-Uri? _chaptersUrl(XmlElement item) {
+ChaptersUrl? _chaptersUrl(XmlElement item) {
   for (final element in item.findElements('chapters', namespaceUri: '*')) {
     if (!_podcastNs.contains(element.namespaceUri)) continue;
     final type = element.getAttribute('type') ?? '';
     if (!type.contains('json')) continue;
-    return _uri(element.getAttribute('url'));
+    return _online(element.getAttribute('url'), ChaptersUrl.new);
   }
   return null;
 }
@@ -271,9 +278,9 @@ int _newestFirst(Episode a, Episode b) {
   return db.compareTo(da);
 }
 
-Episode? _parseEpisode(XmlElement item, {Uri? fallbackImage}) {
+Episode? _parseEpisode(XmlElement item, {ArtworkUrl? fallbackImage}) {
   final enclosure = item.getElement('enclosure');
-  final audioUrl = _uri(enclosure?.getAttribute('url'));
+  final audioUrl = _online(enclosure?.getAttribute('url'), AudioUrl.new);
   if (audioUrl == null) return null; // Not playable: skip it.
 
   final publishedAt = parseRfc822Date(_text(item, 'pubDate'));
@@ -292,7 +299,8 @@ Episode? _parseEpisode(XmlElement item, {Uri? fallbackImage}) {
       publishedAt: publishedAt,
     ),
     imageUrl:
-        _uri(_itunes(item, 'image')?.getAttribute('href')) ?? fallbackImage,
+        _online(_itunes(item, 'image')?.getAttribute('href'), ArtworkUrl.new) ??
+        fallbackImage,
     link: _uri(_text(item, 'link')),
     mimeType: enclosure?.getAttribute('type'),
     publishedAt: publishedAt,
@@ -316,6 +324,13 @@ List<Chapter> _podloveChapters(XmlElement item) {
   ]);
 }
 
+/// [value] as a [type] of address, when it is an `http` or `https` URL. A feed
+/// must not point the player at a local file or another protocol.
+T? _online<T>(String? value, T Function(Uri) type) => switch (_uri(value)) {
+  final url? => type(url),
+  null => null,
+};
+
 String? _text(XmlElement parent, String name, {String? namespace}) {
   final element = namespace == null
       ? parent.getElement(name)
@@ -324,8 +339,6 @@ String? _text(XmlElement parent, String name, {String? namespace}) {
   return text == null || text.isEmpty ? null : text;
 }
 
-/// An `http` or `https` URL, or null. A feed must not point the player at a
-/// local file or another protocol.
 Uri? _uri(String? value) {
   final trimmed = value?.trim();
   if (trimmed == null || trimmed.isEmpty) return null;

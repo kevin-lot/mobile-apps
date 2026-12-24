@@ -7,6 +7,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_storage/settings.dart';
 
+import '../models/addresses.dart';
+
 /// The boosts offered, in dB: off, then louder and louder (and the more,
 /// the more a loud passage may distort).
 const boostLevels = [0, 5, 10, 15];
@@ -50,7 +52,7 @@ class PodcastSoundStore extends ChangeNotifier {
 
   static const _key = SettingKey('playback.perPodcast');
 
-  final _byFeed = <Uri, PodcastSound>{};
+  final _byFeed = <FeedUrl, PodcastSound>{};
 
   final Settings _settings;
 
@@ -64,7 +66,7 @@ class PodcastSoundStore extends ChangeNotifier {
         ..clear()
         ..addAll({
           for (final MapEntry(:key, :value) in json.entries)
-            Uri.parse(key): PodcastSound.fromJson(
+            ?FeedUrl.tryParse(key): PodcastSound.fromJson(
               value! as Map<String, Object?>,
             ),
         });
@@ -74,15 +76,15 @@ class PodcastSoundStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  PodcastSound of(Uri feedUrl) => _byFeed[feedUrl] ?? const PodcastSound();
+  PodcastSound of(FeedUrl feedUrl) => _byFeed[feedUrl] ?? const PodcastSound();
 
-  Future<void> setBoost(Uri feedUrl, int boostDb) =>
+  Future<void> setBoost(FeedUrl feedUrl, int boostDb) =>
       _set(feedUrl, of(feedUrl).copyWith(boostDb: boostDb));
 
-  Future<void> setSpeed(Uri feedUrl, double speed) =>
+  Future<void> setSpeed(FeedUrl feedUrl, double speed) =>
       _set(feedUrl, of(feedUrl).copyWith(speed: speed));
 
-  Future<void> _set(Uri feedUrl, PodcastSound sound) async {
+  Future<void> _set(FeedUrl feedUrl, PodcastSound sound) async {
     if (of(feedUrl) == sound) return;
     // Back to the defaults: nothing to keep.
     _byFeed.remove(feedUrl);

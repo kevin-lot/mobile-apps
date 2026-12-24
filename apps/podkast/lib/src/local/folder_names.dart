@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
+import '../models/addresses.dart';
 import '../models/episode.dart';
 import 'local_scanner.dart' show audioMimeTypes;
 
@@ -42,7 +43,7 @@ bool isPartName(String name) => name.startsWith('.') && name.contains('.part.');
 
 /// The feed that a [linkFileName] names. Null when it names none: the folder is
 /// a show of its own.
-Uri? linkedFeed(Uint8List link) {
+FeedUrl? linkedFeed(Uint8List link) {
   final Object? json;
   try {
     json = jsonDecode(utf8.decode(link));
@@ -50,11 +51,10 @@ Uri? linkedFeed(Uint8List link) {
     return null;
   }
   final feed = switch (json) {
-    {'feedUrl': final String url} => Uri.tryParse(url),
+    {'feedUrl': final String url} => FeedUrl.tryParse(url),
     _ => null,
   };
-  if (feed == null) return null;
-  return feed.isScheme('http') || feed.isScheme('https') ? feed : null;
+  return feed == null || feed.isFolder ? null : feed;
 }
 
 /// The hidden file of a copy to [path]: a short name, one for each [source].
@@ -88,7 +88,7 @@ String safeFileName(String name, {int maxBytes = _maxNameBytes}) {
 }
 
 String _audioExtension(Episode episode) {
-  final fromUrl = extensionOf(episode.audioUrl.path);
+  final fromUrl = extensionOf(episode.audioUrl.value.path);
   if (audioMimeTypes.containsKey(fromUrl)) return fromUrl;
   for (final MapEntry(:key, :value) in audioMimeTypes.entries) {
     if (value == episode.mimeType) return key;

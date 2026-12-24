@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/layout.dart';
 
 import '../library/podcast_stats.dart';
+import '../models/addresses.dart';
 import '../models/podcast.dart';
 import '../providers/feeds.dart';
 import '../providers/state.dart';
@@ -89,7 +90,7 @@ class _PodcastGridState extends State<PodcastGrid> {
   final _scroll = ScrollController();
 
   /// One for each podcast: a new key would build the tile again.
-  final _tooltips = <Uri, GlobalKey<TooltipState>>{};
+  final _tooltips = <FeedUrl, GlobalKey<TooltipState>>{};
 
   var _columns = 1;
   var _tileWidth = 0.0;
@@ -133,7 +134,7 @@ class _PodcastGridState extends State<PodcastGrid> {
           controller: _scroll,
           // The lifted tile keeps its state at its new place.
           findChildIndexCallback: (key) => switch (key) {
-            ValueKey<Uri>(:final value) => switch (order.indexWhere(
+            ValueKey<FeedUrl>(:final value) => switch (order.indexWhere(
               (i) => widget.tiles[i].podcast.feedUrl == value,
             )) {
               // A podcast gone from the grid: no index, not -1.
@@ -181,7 +182,7 @@ class _PodcastGridState extends State<PodcastGrid> {
   void didUpdateWidget(PodcastGrid oldWidget) {
     super.didUpdateWidget(oldWidget);
     // New tiles during a drag (a refresh): the places of the drag are wrong.
-    List<Uri> feeds(PodcastGrid grid) => [
+    List<FeedUrl> feeds(PodcastGrid grid) => [
       for (final tile in grid.tiles) tile.podcast.feedUrl,
     ];
     if (_from == null || listEquals(feeds(oldWidget), feeds(widget))) return;
@@ -346,7 +347,7 @@ class _PodcastTile extends ConsumerWidget {
       listeningCountsProvider.select((all) => all.value?[podcast.feedUrl]),
     );
     final colors = podcastColors(context, ref, podcast);
-    final local = data.onPhone || podcast.feedUrl.isScheme('file');
+    final local = data.onPhone || podcast.feedUrl.isFolder;
     final shown = Tooltip(
       key: tooltip,
       message: [

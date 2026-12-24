@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/data/audio_source.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/models/ids.dart';
 
 void main() {
-  String host(String url) => audioHost(Uri.parse(url));
+  String host(String url) => audioHost(AudioUrl(Uri.parse(url)));
 
   test('the host of a plain URL, without www.', () {
     expect(
@@ -44,8 +46,11 @@ void main() {
   });
 
   test('hosts by episode count, the most used first', () {
-    Episode episode(String url) =>
-        Episode(audioUrl: Uri.parse(url), guid: url, title: url);
+    Episode episode(String url) => Episode(
+      audioUrl: AudioUrl(Uri.parse(url)),
+      guid: EpisodeId(url),
+      title: url,
+    );
     expect(
       audioHosts([
         episode('https://old.example.com/1.mp3'),

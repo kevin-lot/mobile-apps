@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/stored_feeds.dart';
 import 'package:podkast/src/local/folder_failure.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/chapter.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
@@ -26,12 +27,12 @@ void main() {
   late AppDatabase db;
   late FakeChaptersFetcher network;
   late List<String> filesRead;
-  Uri? downloaded;
+  AudioUrl? downloaded;
 
   final episode = Episode(
     audioUrl: nullSafetyEpisode.audioUrl,
     chapters: _inFeed,
-    chaptersUrl: Uri.parse('https://example.com/1.json'),
+    chaptersUrl: ChaptersUrl(Uri.parse('https://example.com/1.json')),
     guid: nullSafetyEpisode.guid,
     title: nullSafetyEpisode.title,
   );
@@ -42,7 +43,7 @@ void main() {
     db: db,
     fetcher: network,
     readFile: (audio) async {
-      filesRead.add(audio.toFilePath());
+      filesRead.add(audio.value.toFilePath());
       return Ok(inFile);
     },
   );
@@ -111,7 +112,7 @@ void main() {
   });
 
   test('downloaded: the chapters of the file first', () async {
-    downloaded = Uri.file('/data/downloads/1.mp3');
+    downloaded = AudioUrl(Uri.file('/data/downloads/1.mp3'));
     expect(await chapters().load(item), _inFile);
     expect(filesRead, ['/data/downloads/1.mp3']);
     expect(network.asked, isEmpty);
@@ -127,7 +128,7 @@ void main() {
       final store = chapters()..follow(nowPlaying);
       expect(store.chapters.value, isEmpty);
 
-      downloaded = Uri.file('/data/downloads/1.mp3');
+      downloaded = AudioUrl(Uri.file('/data/downloads/1.mp3'));
       nowPlaying.value = item;
       await pumpEventQueue();
       expect(store.chapters.value, _inFile);
@@ -155,7 +156,7 @@ void main() {
     final slow = Completer<Result<List<Chapter>, FolderFailure>>();
     final nowPlaying = ValueNotifier<PodcastEpisode?>(item);
     var reads = 0;
-    downloaded = Uri.file('/data/downloads/1.mp3');
+    downloaded = AudioUrl(Uri.file('/data/downloads/1.mp3'));
     final store = PlayerChapters(
       audioUriFor: (_) => downloaded!,
       db: db,
@@ -181,7 +182,7 @@ void main() {
       'feed: the speaker streams from the server', () async {
     final caster = FakeCaster();
     final nowPlaying = ValueNotifier<PodcastEpisode?>(item);
-    downloaded = Uri.file('/data/downloads/1.mp3');
+    downloaded = AudioUrl(Uri.file('/data/downloads/1.mp3'));
     final store = chapters()..follow(nowPlaying, caster: caster);
     await pumpEventQueue();
     expect(store.chapters.value, _inFile);
@@ -199,7 +200,7 @@ void main() {
   test('a file that does not open: the chapters file next', () async {
     final nowPlaying = ValueNotifier<PodcastEpisode?>(item);
     final store = PlayerChapters(
-      audioUriFor: (_) => Uri.file('/data/downloads/1.mp3'),
+      audioUriFor: (_) => AudioUrl(Uri.file('/data/downloads/1.mp3')),
       db: db,
       fetcher: network,
       readFile: (_) async => const Err(FolderMissing('1.mp3')),

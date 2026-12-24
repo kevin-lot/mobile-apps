@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ui/artwork.dart';
@@ -30,12 +31,16 @@ void main() {
     seedColor: TitleArtwork.colorOf('Dart Weekly'),
   );
 
-  final cover = Uri.file(File('test/fixtures/cover.png').absolute.path);
-  final broken = Uri.file(File('test/fixtures/nope.png').absolute.path);
+  final cover = ArtworkUrl(
+    Uri.file(File('test/fixtures/cover.png').absolute.path),
+  );
+  final broken = ArtworkUrl(
+    Uri.file(File('test/fixtures/nope.png').absolute.path),
+  );
 
   /// The primary colour that [PodcastColors] gives to a podcast with
   /// [artworkUrl], in the first frame.
-  Future<Color> pumpShown(WidgetTester tester, Uri? artworkUrl) async {
+  Future<Color> pumpShown(WidgetTester tester, ArtworkUrl? artworkUrl) async {
     late Color shown;
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -44,7 +49,7 @@ void main() {
           home: PodcastColors(
             podcast: Podcast(
               artworkUrl: artworkUrl,
-              feedUrl: Uri.parse('https://example.com/feed.xml'),
+              feedUrl: FeedUrl(Uri.parse('https://example.com/feed.xml')),
               title: 'Dart Weekly',
             ),
             child: Builder(
@@ -67,7 +72,7 @@ void main() {
   }
 
   /// The primary colour for [artworkUrl], once its cover is read.
-  Future<Color> shownFor(WidgetTester tester, Uri? artworkUrl) async {
+  Future<Color> shownFor(WidgetTester tester, ArtworkUrl? artworkUrl) async {
     if (artworkUrl != null) {
       // Read first, in real time: image decoding does not progress in the
       // test's fake time.
@@ -92,7 +97,7 @@ void main() {
       () => ColorScheme.fromImageProvider(
         dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
         provider: ResizeImage(
-          FileImage(File(cover.toFilePath())),
+          FileImage(File(cover.value.toFilePath())),
           height: 48,
           width: 48,
         ),
@@ -173,7 +178,7 @@ void main() {
 
   group('a change of podcast', () {
     Podcast show(String title) => Podcast(
-      feedUrl: Uri.parse('https://example.com/$title.xml'),
+      feedUrl: FeedUrl(Uri.parse('https://example.com/$title.xml')),
       title: title,
     );
     Color primaryOf(String title) => ColorScheme.fromSeed(

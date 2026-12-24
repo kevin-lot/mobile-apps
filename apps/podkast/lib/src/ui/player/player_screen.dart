@@ -7,6 +7,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../models/addresses.dart';
 import '../../models/podcast_episode.dart';
 import '../../playback/playback.dart';
 import '../../providers/services.dart';
@@ -71,7 +72,7 @@ class _ArtworkWithControls extends ConsumerWidget {
   static const buttonAlpha = 0.92;
 
   final Playback playback;
-  final Uri? url;
+  final ArtworkUrl? url;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

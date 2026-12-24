@@ -10,6 +10,7 @@ import '../library/artworks.dart';
 import '../library/freshness.dart';
 import '../library/stored_feeds.dart';
 import '../library/stored_source.dart';
+import '../models/addresses.dart';
 import '../models/episode.dart';
 import '../models/podcast.dart';
 import '../models/podcast_episode.dart';
@@ -70,13 +71,13 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   bool _folderMissing = false;
 
   /// Single-show scans in flight, shared by concurrent callers.
-  final _inFlight = <Uri, Future<Result<void, FolderFailure>>>{};
+  final _inFlight = <FolderUrl, Future<Result<void, FolderFailure>>>{};
 
   /// What the scans read of each file: its date and size.
   KnownFiles _known = const KnownFiles.none();
 
-  /// The feed that `.podkast.json` names, by folder URL: see [folderOf].
-  Map<String, Uri> _links = const {};
+  /// The feed that `.podkast.json` names in each folder: see [folderOf].
+  Map<FolderUrl, FeedUrl> _links = const {};
 
   @override
   final Artworks? artworks;
@@ -92,7 +93,7 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   final AppDatabase _db;
 
   /// The files of each show, by lower-case name: see [fileOf].
-  Map<Uri, Map<String, Episode>>? _filesByName;
+  Map<FolderUrl, Map<String, Episode>>? _filesByName;
 
   String? _folder;
   final FolderAccess _folderAccess;
@@ -103,15 +104,15 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   final ListeningHistory? _history;
 
   /// [linkedFolders], until [_links] changes.
-  Map<Uri, Uri>? _linked;
+  Map<FeedUrl, FolderUrl>? _linked;
 
   /// The links that downloads wrote during the full scan that runs: it listed
   /// the folder before them.
-  Map<String, Uri>? _linksDuringScan;
+  Map<FolderUrl, FeedUrl>? _linksDuringScan;
 
   /// Told the audio files that disappeared from the folder (to drop them
   /// from the queue).
-  final Future<void> Function(Set<Uri> audioUrls)? _onFilesGone;
+  final Future<void> Function(Set<AudioUrl> audioUrls)? _onFilesGone;
 
   /// The rescan of the whole folder that runs.
   Future<void>? _rescanning;
@@ -136,10 +137,12 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
         PhoneFile(
           item: PodcastEpisode(podcast, episode),
           modified:
-              _known[episode.guid]?.modified ??
+              _known[episode.guid.value]?.modified ??
               DateTime.fromMillisecondsSinceEpoch(0),
           sizeInBytes:
-              _known[episode.guid]?.sizeInBytes ?? episode.sizeInBytes ?? 0,
+              _known[episode.guid.value]?.sizeInBytes ??
+              episode.sizeInBytes ??
+              0,
         ),
   ];
 
@@ -150,10 +153,11 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   bool get isScanning => _scanning;
 
   /// The folder of each feed that a folder names: the first by path.
-  Map<Uri, Uri> get linkedFolders => _linked ??= () {
-    final linked = <Uri, Uri>{};
-    for (final folder in _links.keys.toList()..sort()) {
-      linked.putIfAbsent(_links[folder]!, () => Uri.parse(folder));
+  Map<FeedUrl, FolderUrl> get linkedFolders => _linked ??= () {
+    final linked = <FeedUrl, FolderUrl>{};
+    final folders = _links.keys.toList()..sort((a, b) => '$a'.compareTo('$b'));
+    for (final folder in folders) {
+      linked.putIfAbsent(_links[folder]!, () => folder);
     }
     return linked;
   }();
@@ -163,13 +167,13 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
 
   /// Keeps that the folder at [path] names [feed]: a download just wrote its
   /// `.podkast.json`.
-  Future<void> addLink(String path, Uri feed) async {
-    final url = Uri.directory(path).toString();
+  Future<void> addLink(String path, FeedUrl feed) async {
+    final url = FolderUrl.ofPath(path);
     if (_links[url] == feed) return;
     await _db
         .into(_db.folderLinks)
         .insertOnConflictUpdate(
-          FolderLinksCompanion.insert(feedUrl: '$feed', folderUrl: url),
+          FolderLinksCompanion.insert(feedUrl: '$feed', folderUrl: '$url'),
         );
     _linksDuringScan?[url] = feed;
     _setLinks({..._links, url: feed});
@@ -219,7 +223,7 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   }
 
   /// The feed of [folder] when it is the folder linked to this feed.
-  Uri? feedOf(Uri folder) => switch (_links['$folder']) {
+  FeedUrl? feedOf(FolderUrl folder) => switch (_links[folder]) {
     final feed? when linkedFolders[feed] == folder => feed,
     _ => null,
   };
@@ -248,7 +252,7 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   }
 
   /// The folder that a download of [feed] uses: see [linkedFolders].
-  Uri? folderOf(Uri feed) => linkedFolders[feed];
+  FolderUrl? folderOf(FeedUrl feed) => linkedFolders[feed];
 
   /// Loads the folder setting and, with the access, the stored shows, then
   /// scans the folder. Nothing to do before the user picks one.
@@ -274,7 +278,7 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
 
   /// The files of the folder linked to [feed] that are no episode of
   /// [episodes]: renamed, or gone from the feed.
-  List<Episode> otherFiles(Uri feed, List<Episode> episodes) {
+  List<Episode> otherFiles(FeedUrl feed, List<Episode> episodes) {
     final folder = linkedFolders[feed];
     if (folder == null) return const [];
     final known = {
@@ -287,13 +291,13 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   }
 
   /// The address that a player opens for the [audio] of an episode.
-  Uri playableUrl(Uri audio) {
+  AudioUrl playableUrl(AudioUrl audio) {
     final folder = _folder;
     final isInFolder =
-        folder != null &&
-        audio.isScheme('file') &&
-        '$audio'.startsWith(folderUrl(folder));
-    return isInFolder ? _folderAccess.urlOf(folder, audio.toFilePath()) : audio;
+        folder != null && FolderUrl.ofPath(folder).holds(audio.value);
+    return isInFolder
+        ? _folderAccess.audioUrlOf(folder, audio.value.toFilePath())
+        : audio;
   }
 
   /// Rescans the show's folder: only its new or changed files, or all with
@@ -303,7 +307,11 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     Podcast podcast, {
     required bool force,
   }) async {
-    final scan = await scanShow(podcast.feedUrl, force: force);
+    final folder = podcast.feedUrl.folder;
+    if (folder == null) {
+      throw ArgumentError.value(podcast, 'podcast', 'Not a local podcast');
+    }
+    final scan = await scanShow(folder, force: force);
     return scan.mapFailure(FolderNotRead.new);
   }
 
@@ -340,32 +348,32 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     Iterable<String> paths,
   ) async {
     for (final path in paths) {
-      final show = Uri.directory(path);
+      final show = FolderUrl.ofPath(path);
       await _settled([?_rescanning, ?_inFlight[show]]);
       if (await scanShow(show) case Err(:final failure)) return Err(failure);
     }
     return const Ok(null);
   }
 
-  /// Scans one show's folder and stores it. With [force], reads all its files,
-  /// after the scans in flight: they can store what they knew.
+  /// Scans the show in this folder and stores it. With [force], reads all its
+  /// files, after the scans in flight: they can store what they knew.
   Future<Result<void, FolderFailure>> scanShow(
-    Uri feedUrl, {
+    FolderUrl show, {
     bool force = false,
   }) {
-    final running = _inFlight[feedUrl];
+    final running = _inFlight[show];
     if (running != null && !force) return running;
     final scan = _scanShow(
-      feedUrl,
+      show,
       after: [?running, if (force) ?_rescanning],
       force: force,
     );
-    _inFlight[feedUrl] = scan;
+    _inFlight[show] = scan;
     return scan.whenComplete(() {
-      if (!identical(_inFlight[feedUrl], scan)) return;
+      if (!identical(_inFlight[show], scan)) return;
       // This is the future that the callers have: they read it.
       // ignore: hardening/no_ignored_result
-      _inFlight.remove(feedUrl);
+      _inFlight.remove(show);
     });
   }
 
@@ -389,19 +397,19 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   /// [_onFilesGone] those it had stored.
   Future<void> _forgetGone({
     required List<ScannedShow> found,
-    required bool Function(String feedUrl) inFeed,
+    required bool Function(EpisodeKey key) inFeed,
     required KnownFiles known,
   }) async {
     final present = {
       for (final show in found)
-        for (final file in show.files) file.path,
+        for (final file in show.files) file.episode.guid,
     };
     await _history?.forgetWhere(
-      (feed, guid) => inFeed(feed) && !present.contains(guid),
+      (key) => inFeed(key) && !present.contains(key.id),
     );
     final gone = {
       for (final file in known.files)
-        if (!present.contains(file.path)) file.episode.audioUrl,
+        if (!present.contains(file.episode.guid)) file.episode.audioUrl,
     };
     if (gone.isNotEmpty) await _onFilesGone?.call(gone);
   }
@@ -418,15 +426,15 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     _shows = null;
     _filesByName = null;
     if (before != null) {
-      final prefix = folderUrl(before);
-      bool inFolder(String feed) => feed.startsWith(prefix);
+      final url = FolderUrl.ofPath(before);
+      bool inFolder(FeedUrl feed) => url.holds(feed.value);
       final known = await _rows.knownFiles(inFolder);
       await _onFilesGone?.call({
         for (final file in known.files) file.episode.audioUrl,
       });
       await _db.transaction(() async {
         await _rows.delete(inFolder, keepInUse: true);
-        await _rows.deleteLinks(inFolder);
+        await _rows.deleteLinks(url);
       });
     }
     _setLinks(const {});
@@ -435,12 +443,12 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   }
 
   /// The files of the show at [folder], by lower-case name.
-  Map<String, Episode> _namesOf(Uri folder) {
+  Map<String, Episode> _namesOf(FolderUrl folder) {
     final index = _filesByName ??= {
       for (final PodcastFeed(:podcast, :episodes) in _shows ?? const [])
-        podcast.feedUrl: {
+        ?podcast.feedUrl.folder: {
           for (final episode in episodes)
-            episode.guid.split('/').last.toLowerCase(): episode,
+            episode.guid.value.split('/').last.toLowerCase(): episode,
         },
     };
     return index[folder] ?? const {};
@@ -478,11 +486,10 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   }
 
   Future<void> _scanFolder(String folder) async {
-    final prefix = folderUrl(folder);
-    bool inFolder(String feed) => feed.startsWith(prefix);
+    final url = FolderUrl.ofPath(folder);
     try {
-      final known = await _rows.knownFiles(inFolder);
-      var links = const <String, Uri>{};
+      final known = await _rows.knownFiles((feed) => url.holds(feed.value));
+      var links = const <FolderUrl, FeedUrl>{};
       _linksDuringScan = {};
       final scan = await _checkAccess(folder)
           ? await _scanner.scanAll(
@@ -512,22 +519,19 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   }
 
   Future<Result<void, FolderFailure>> _scanShow(
-    Uri feedUrl, {
+    FolderUrl url, {
     required List<Future<void>> after,
     required bool force,
   }) async {
     await _settled(after);
     final folder = _folder;
-    if (!feedUrl.isScheme('file')) {
-      throw ArgumentError.value(feedUrl, 'feedUrl', 'Not a local podcast');
-    }
-    if (folder == null) return Err(FolderMissing(feedUrl.toFilePath()));
-    final url = feedUrl.toString();
-    final known = await _rows.knownFiles((feed) => feed == url);
+    final path = url.value.toFilePath();
+    if (folder == null) return Err(FolderMissing(path));
+    final known = await _rows.knownFiles((feed) => feed == url.feed);
     final ScannedShow show;
     switch (await _scanner.scanShow(
       folder,
-      feedUrl.toFilePath(),
+      path,
       known: force ? known.outdated : known,
     )) {
       case Err(:final failure):
@@ -536,14 +540,12 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
         show = value;
     }
     if (folder != _folder) return const Ok(null);
-    // The scanner names the show from the folder: same URL, normalized.
-    final stored = show.podcast.feedUrl.toString();
     final changed = await _db.transaction(() => _rows.store(show));
     await _noteRead([show]);
     if (!changed) return const Ok(null);
     await _forgetGone(
       found: [show],
-      inFeed: (feed) => feed == stored,
+      inFeed: (key) => key.idIn(url.feed) != null,
       known: known,
     );
     await _showStored(folder);
@@ -551,7 +553,7 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     return const Ok(null);
   }
 
-  void _setLinks(Map<String, Uri> links) {
+  void _setLinks(Map<FolderUrl, FeedUrl> links) {
     _links = links;
     _linked = null;
   }
@@ -565,10 +567,10 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
 
   /// Nothing when the user left [folder] during the read.
   Future<void> _showStored(String folder) async {
-    final prefix = folderUrl(folder);
-    final shows = await _rows.storedShows(folder);
-    final links = await _rows.links(folder);
-    final known = await _rows.knownFiles((feed) => feed.startsWith(prefix));
+    final url = FolderUrl.ofPath(folder);
+    final shows = await _rows.storedShows(url);
+    final links = await _rows.links(url);
+    final known = await _rows.knownFiles((feed) => url.holds(feed.value));
     if (folder != _folder) return;
     _shows = shows;
     _setLinks(links);
@@ -590,20 +592,25 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     String folder,
     List<ScannedShow> shows, {
     required KnownFiles known,
-    required Map<String, Uri> links,
+    required Map<FolderUrl, FeedUrl> links,
   }) async {
-    final prefix = folderUrl(folder);
-    bool inFolder(String feed) => feed.startsWith(prefix);
+    final url = FolderUrl.ofPath(folder);
     await _db.transaction(() async {
       for (final show in shows) {
         await _rows.store(show);
       }
-      await _rows.deleteLinks(inFolder);
+      await _rows.deleteLinks(url);
       await _rows.storeLinks({...links, ...?_linksDuringScan});
-      final found = {for (final s in shows) s.podcast.feedUrl.toString()};
-      await _rows.delete((feed) => inFolder(feed) && !found.contains(feed));
+      final found = {for (final s in shows) s.podcast.feedUrl};
+      await _rows.delete(
+        (feed) => url.holds(feed.value) && !found.contains(feed),
+      );
     });
-    await _forgetGone(found: shows, inFeed: inFolder, known: known);
+    await _forgetGone(
+      found: shows,
+      inFeed: (key) => key.isIn(url),
+      known: known,
+    );
     await _noteRead(shows);
     if (folder != _folder) return;
     _scannedAt = now();

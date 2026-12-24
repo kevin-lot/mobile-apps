@@ -7,7 +7,7 @@ import 'package:flutter/services.dart' show PlatformException;
 import 'package:just_audio/just_audio.dart';
 import 'package:shared_storage/settings.dart' show MemorySettings;
 
-import '../models/on_device.dart';
+import '../models/addresses.dart';
 import '../models/podcast.dart';
 import '../models/podcast_episode.dart';
 import 'audio_player.dart';
@@ -24,10 +24,10 @@ import 'remote_volume.dart';
 import 'sleep_timer_control.dart';
 
 /// The file of the app's copy of an image. Null when it does not open.
-typedef ArtworkFile = Future<String?> Function(Uri artwork);
+typedef ArtworkFile = Future<String?> Function(ArtworkUrl artwork);
 
 /// Where to play an episode from: a downloaded file, or its URL.
-typedef AudioUriResolver = Uri Function(PodcastEpisode item);
+typedef AudioUriResolver = AudioUrl Function(PodcastEpisode item);
 
 /// Bridges just_audio to `audio_service` (system media controls) and to
 /// [Playback]. The queue methods are in [QueueControl].
@@ -311,7 +311,7 @@ class PodkastAudioHandler extends BaseAudioHandler
     final uri = _uriOf(next);
     try {
       await _player.setAudioSource(
-        AudioSource.uri(uri, tag: item),
+        AudioSource.uri(uri.value, tag: item),
         initialPosition: resumeAt,
       );
       // Once loaded: the episode before is still "completed". A speed change
@@ -333,7 +333,7 @@ class PodkastAudioHandler extends BaseAudioHandler
   /// The play does not wait for it.
   Future<void> _addFolderArtwork(PodcastEpisode shown) async {
     final artwork = shown.artworkUrl;
-    if (artwork == null || !isOfFolder(artwork)) return;
+    if (artwork == null || !artwork.isInFolder) return;
     final path = await _artworkFile?.call(artwork);
     final item = mediaItem.value;
     // Another episode can be in the player since.
@@ -480,7 +480,7 @@ class PodkastAudioHandler extends BaseAudioHandler
     final preloader = _preloader;
     if (preloader == null) return;
     final next = upNext.value.firstOrNull;
-    final streamed = next != null && !isOnDevice(_uriOf(next));
+    final streamed = next != null && !_uriOf(next).isOnDevice;
     if (preloader.fetching case final fetching?
         when !streamed || fetching != next) {
       preloader.cancel();
@@ -561,9 +561,9 @@ class PodkastAudioHandler extends BaseAudioHandler
 
   /// Where [item] plays from: its download, or its fetched file (see
   /// [NextPreloader]), or its URL.
-  Uri _uriOf(PodcastEpisode item) {
+  AudioUrl _uriOf(PodcastEpisode item) {
     final uri = _audioUriFor(item);
-    if (isOnDevice(uri)) return uri;
+    if (uri.isOnDevice) return uri;
     return _preloader?.fileFor(item) ?? uri;
   }
 }

@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_app/providers.dart';
 import 'package:shared_result/result.dart';
 
+import '../models/addresses.dart';
 import '../models/podcast.dart';
 import '../providers/services.dart';
 import '../providers/state.dart';
@@ -19,11 +20,13 @@ import 'artwork.dart';
 import 'motion.dart';
 
 /// The image of a cover, and how many times it changed.
-extension type const CoverRevision._(({Uri artworkUrl, int revision}) _value) {
-  const CoverRevision({required Uri artworkUrl, required int revision})
+extension type const CoverRevision._(
+  ({ArtworkUrl artworkUrl, int revision}) _value,
+) {
+  const CoverRevision({required ArtworkUrl artworkUrl, required int revision})
     : this._((artworkUrl: artworkUrl, revision: revision));
 
-  Uri get artworkUrl => _value.artworkUrl;
+  ArtworkUrl get artworkUrl => _value.artworkUrl;
 
   int get revision => _value.revision;
 }

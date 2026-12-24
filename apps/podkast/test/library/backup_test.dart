@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/backup.dart';
 import 'package:podkast/src/library/subscriptions.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:shared_result/result.dart';
 import 'package:shared_result/testing.dart';
@@ -304,7 +305,10 @@ void main() {
     test('refuses a damaged database', () async {
       for (var i = 0; i < 200; i++) {
         await SubscriptionStore(db).subscribe(
-          Podcast(feedUrl: Uri.parse('https://e.com/$i'), title: 'Show $i'),
+          Podcast(
+            feedUrl: FeedUrl(Uri.parse('https://e.com/$i')),
+            title: 'Show $i',
+          ),
         );
       }
       final file = await export();

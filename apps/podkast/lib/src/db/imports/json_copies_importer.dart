@@ -58,8 +58,8 @@ class JsonCopiesImporter {
             'description': Variable(podcast.description),
             'artwork_url': Variable(podcast.artworkUrl?.toString()),
             'link': Variable(podcast.link?.toString()),
-            'podcast_index_id': Variable(podcast.id),
-            'itunes_id': Variable(podcast.itunesId),
+            'podcast_index_id': Variable(podcast.id?.value),
+            'itunes_id': Variable(podcast.itunesId?.value),
           }),
           mode: InsertMode.insertOrIgnore,
         );
@@ -67,9 +67,11 @@ class JsonCopiesImporter {
         .into(_schema.episodes)
         .insert(
           RawValuesInsertable({
-            'episode_key': Variable(EpisodeKey(podcast.feedUrl, episode.guid)),
+            'episode_key': Variable(
+              EpisodeKey(podcast.feedUrl, episode.guid).value,
+            ),
             'feed_url': Variable(url),
-            'guid': Variable(episode.guid),
+            'guid': Variable(episode.guid.value),
             'title': Variable(episode.title),
             'audio_url': Variable(episode.audioUrl.toString()),
             'mime_type': Variable(episode.mimeType),

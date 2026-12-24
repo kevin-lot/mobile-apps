@@ -11,6 +11,7 @@ import 'package:shared_app/providers.dart';
 import 'package:shared_http/http_client.dart';
 
 import '../local/folder_access.dart';
+import '../models/addresses.dart';
 import 'freshness.dart';
 
 /// The same for each copy: the cache library deletes the old file before the
@@ -36,19 +37,20 @@ class ArtworkSource extends FileService {
     String url, {
     Map<String, String>? headers,
   }) async {
-    final uri = Uri.parse(url);
+    final artwork = ArtworkUrl(Uri.parse(url));
     final known = headers?[HttpHeaders.ifNoneMatchHeader];
-    if (uri.isScheme('file')) {
-      return _ofDevice(await _readFile(File(uri.toFilePath()), known));
-    }
-    if (uri.isScheme('content')) {
-      final image = await _folder.readImage(uri, known: known);
+    if (artwork.isInFolder) {
+      final image = await _folder.readImage(artwork, known: known);
       return _ofDevice(valueOrThrow(image));
     }
-    final request = http.Request('GET', uri)..headers.addAll(headers ?? {});
+    if (artwork.isOnDevice) {
+      return _ofDevice(await _readFile(File.fromUri(artwork.value), known));
+    }
+    final request = http.Request('GET', artwork.value)
+      ..headers.addAll(headers ?? {});
     return _OnlineImage(
       await _http.send(request),
-      uri,
+      artwork,
       validTill: _clock().add(MaxAge.onlineArtwork),
     );
   }
@@ -102,8 +104,8 @@ class _DeviceImage implements FileServiceResponse {
 
 /// Checked after [MaxAge.onlineArtwork], whatever the server says.
 class _OnlineImage extends HttpGetResponse {
-  _OnlineImage(this._response, Uri uri, {required this.validTill})
-    : super(_response, uri);
+  _OnlineImage(this._response, ArtworkUrl url, {required this.validTill})
+    : super(_response, url.value);
 
   @override
   final DateTime validTill;

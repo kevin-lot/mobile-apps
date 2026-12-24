@@ -23,7 +23,7 @@ class PodcastHeader extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final author = podcast.author;
     final description = podcast.description;
-    final online = !podcast.feedUrl.isScheme('file');
+    final online = !podcast.feedUrl.isFolder;
     return Padding(
       padding: const EdgeInsets.all(screenMargin),
       child: Column(

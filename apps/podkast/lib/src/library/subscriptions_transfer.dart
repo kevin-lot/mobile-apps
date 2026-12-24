@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:shared_result/result.dart';
 
+import '../models/addresses.dart';
 import '../models/podcast.dart';
 import 'export_name.dart';
 import 'feed_repository.dart';
@@ -43,7 +44,7 @@ final class ExportNotWritten implements Failure {
 Future<Result<File, ExportNotWritten>> exportSubscriptions(
   SubscriptionStore subscriptions,
   String folder, {
-  required Map<String, int> positions,
+  required Map<FeedUrl, int> positions,
   DateTime? now,
 }) async {
   final at = now ?? DateTime.now();

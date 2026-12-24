@@ -1,6 +1,8 @@
 import 'package:shared_result/result.dart';
 
+import 'addresses.dart';
 import 'chapter.dart';
+import 'ids.dart';
 import 'stored_copy.dart';
 
 /// A single podcast episode, read from an RSS `<item>`.
@@ -20,23 +22,21 @@ class Episode {
     this.sizeInBytes,
   });
 
-  final Uri audioUrl;
+  final AudioUrl audioUrl;
 
   /// Inline in the feed (Podlove Simple Chapters), in the order of their
   /// start.
   final List<Chapter> chapters;
 
   /// The Podcasting 2.0 chapters file (JSON), read when the episode plays.
-  final Uri? chaptersUrl;
+  final ChaptersUrl? chaptersUrl;
 
   final String? description;
   final Duration? duration;
 
-  /// Identifier within the feed: the `<guid>`, or a computed `h1:` one
-  /// (see `episodeIdFor`).
-  final String guid;
+  final EpisodeId guid;
 
-  final Uri? imageUrl;
+  final ArtworkUrl? imageUrl;
   final Uri? link;
   final String? mimeType;
   final DateTime? publishedAt;
@@ -55,8 +55,8 @@ class Episode {
             'guid': final String guid,
             'title': final String title,
           } =>
-            switch (Uri.tryParse(url)) {
-              final audioUrl? => Ok(
+            switch ((AudioUrl.tryParse(url), EpisodeId.tryParse(guid))) {
+              (final audioUrl?, final guid?) => Ok(
                 Episode(
                   audioUrl: audioUrl,
                   description: _text(json['description']),
@@ -65,7 +65,7 @@ class Episode {
                     _ => null,
                   },
                   guid: guid,
-                  imageUrl: _uri(json['imageUrl']),
+                  imageUrl: ArtworkUrl.tryParse(_text(json['imageUrl'])),
                   link: _uri(json['link']),
                   mimeType: _text(json['mimeType']),
                   publishedAt: switch (json['publishedAt']) {
@@ -79,7 +79,9 @@ class Episode {
                   title: title,
                 ),
               ),
-              null => const Err(UnreadableCopy('Audio with no address')),
+              _ => const Err(
+                UnreadableCopy('Audio with no address, or no identifier'),
+              ),
             },
           _ => const Err(UnreadableCopy('Not an episode')),
         },
@@ -87,7 +89,7 @@ class Episode {
 
   /// For storage (database rows).
   Map<String, Object?> toJson() => {
-    'guid': guid,
+    'guid': guid.value,
     'title': title,
     'audioUrl': audioUrl.toString(),
     'mimeType': ?mimeType,
@@ -103,7 +105,7 @@ class Episode {
   String toString() => 'Episode($title, $audioUrl)';
 
   /// The same episode under another identifier (see `uniqueEpisodes`).
-  Episode withGuid(String guid) => Episode(
+  Episode withGuid(EpisodeId guid) => Episode(
     audioUrl: audioUrl,
     chapters: chapters,
     chaptersUrl: chaptersUrl,

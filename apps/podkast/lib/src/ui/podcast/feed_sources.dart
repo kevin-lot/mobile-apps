@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/layout.dart';
 
 import '../../data/audio_source.dart';
+import '../../models/addresses.dart';
 import '../../models/episode.dart';
 import '../search_result_details.dart' show feedHost;
 
@@ -14,7 +15,7 @@ class FeedSources extends StatelessWidget {
   const FeedSources({super.key, required this.episodes, required this.feedUrl});
 
   final List<Episode> episodes;
-  final Uri feedUrl;
+  final FeedUrl feedUrl;
 
   @override
   Widget build(BuildContext context) {

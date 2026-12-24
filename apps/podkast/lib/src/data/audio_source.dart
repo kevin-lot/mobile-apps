@@ -1,6 +1,7 @@
 /// Where a podcast's audio files are served from. See [audioHost].
 library;
 
+import '../models/addresses.dart';
 import '../models/episode.dart';
 
 /// How many [episodes] a [host] serves.
@@ -22,8 +23,8 @@ final _hostName = RegExp(r'^([a-z0-9-]+\.)+[a-z]{2,}$', caseSensitive: false);
 
 /// The host of [audioUrl], without `www.`. Measurement redirects (podtrac,
 /// chtbl) carry the real host in their path: it is read there.
-String audioHost(Uri audioUrl) {
-  var url = audioUrl;
+String audioHost(AudioUrl audioUrl) {
+  var url = audioUrl.value;
   while (true) {
     final segments = url.pathSegments;
     if (segments.isEmpty) break;

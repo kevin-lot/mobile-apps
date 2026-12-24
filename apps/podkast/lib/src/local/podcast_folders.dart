@@ -12,6 +12,7 @@ import 'package:shared_result/result.dart';
 
 import '../data/podcast_index_client.dart' show PodcastIndexClient;
 import '../data/source_failure.dart';
+import '../models/addresses.dart';
 import '../models/podcast.dart';
 import '../models/podcast_episode.dart';
 import 'folder_access.dart';
@@ -41,7 +42,7 @@ class PodcastFolders {
   final _covers = <String>{};
 
   /// The folder of each podcast being found: two downloads make one folder.
-  final _finding = <Uri, Future<Result<String, FolderFailure>>>{};
+  final _finding = <FeedUrl, Future<Result<String, FolderFailure>>>{};
 
   /// Where a cover goes when the folder refuses images: see `savedCoverFile`.
   final String _coversDirectory;
@@ -101,7 +102,7 @@ class PodcastFolders {
   ) async {
     final feed = podcast.feedUrl;
     if (_library.folderOf(feed) case final linked?) {
-      final path = _withoutSlash(linked.toFilePath());
+      final path = _withoutSlash(linked.value.toFilePath());
       if (await _linkOf(root, path) == feed) return Ok(path);
     }
     for (var n = 1; n <= _maxFolders; n++) {
@@ -124,7 +125,7 @@ class PodcastFolders {
   }
 
   /// The feed that `.podkast.json` names in the folder at [path], if any.
-  Future<Uri?> _linkOf(String root, String path) async =>
+  Future<FeedUrl?> _linkOf(String root, String path) async =>
       switch (await _folder.read(root, '$path/$linkFileName')) {
         Err() => null,
         Ok(value: final link) => linkedFeed(link),
@@ -143,7 +144,7 @@ class PodcastFolders {
     final hasCover = files.any((f) => _nameKey(f.path).startsWith('cover.'));
     final inApp = savedCoverFile(_coversDirectory, folder);
     if (hasCover || inApp.existsSync() || !_covers.add(folder)) return;
-    final extension = switch (extensionOf(artwork.path)) {
+    final extension = switch (extensionOf(artwork.value.path)) {
       '.png' => '.png',
       '.webp' => '.webp',
       _ => '.jpg',
@@ -151,7 +152,7 @@ class PodcastFolders {
     final temp = File('$_tempDirectory/cover-${_hash(folder)}.tmp');
     final image = await bodyOf(
       _httpClient.get(
-        artwork,
+        artwork.value,
         headers: {'User-Agent': PodcastIndexClient.userAgent},
       ),
     );

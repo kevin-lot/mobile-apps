@@ -13,7 +13,9 @@ import '../data/podcast_index_client.dart';
 import '../data/rss_feed.dart';
 import '../library/downloads.dart';
 import '../local/local_library.dart';
+import '../models/addresses.dart';
 import '../models/chapter.dart';
+import '../models/ids.dart';
 import '../models/podcast.dart';
 import '../models/podcast_episode.dart';
 import '../playback/listening_history.dart';
@@ -87,7 +89,7 @@ extension type const LocalFolderState._(
     String? folder,
     bool folderMissing,
     bool isScanning,
-    Map<Uri, Uri> linkedFolders,
+    Map<FeedUrl, FolderUrl> linkedFolders,
     List<PodcastFeed>? shows,
   })
   _value,
@@ -97,7 +99,7 @@ extension type const LocalFolderState._(
     required String? folder,
     required bool folderMissing,
     required bool isScanning,
-    required Map<Uri, Uri> linkedFolders,
+    required Map<FeedUrl, FolderUrl> linkedFolders,
     required List<PodcastFeed>? shows,
   }) : this._((
          access: access,
@@ -116,13 +118,13 @@ extension type const LocalFolderState._(
 
   bool get isScanning => _value.isScanning;
 
-  Map<Uri, Uri> get linkedFolders => _value.linkedFolders;
+  Map<FeedUrl, FolderUrl> get linkedFolders => _value.linkedFolders;
 
   List<PodcastFeed>? get shows => _value.shows;
 }
 
 /// How many times the image at [url] changed: what shows it watches this.
-final artworkRevisionProvider = Provider.autoDispose.family<int, Uri>((
+final artworkRevisionProvider = Provider.autoDispose.family<int, ArtworkUrl>((
   ref,
   url,
 ) {
@@ -201,14 +203,14 @@ final episodeProgressProvider = Provider.autoDispose
 /// kept across runs.
 final hidePlayedProvider = NotifierProvider<HidePlayed, bool>(HidePlayed.new);
 
-final isSubscribedProvider = Provider.autoDispose.family<bool, Uri>(
+final isSubscribedProvider = Provider.autoDispose.family<bool, FeedUrl>(
   (ref, feedUrl) => ref
       .watch(subscribedPodcastsProvider)
       .any((podcast) => podcast.feedUrl == feedUrl),
 );
 
 /// The place of each podcast in the library, as the user ordered them.
-final libraryPositionsProvider = Provider.autoDispose<Map<String, int>>((ref) {
+final libraryPositionsProvider = Provider.autoDispose<Map<FeedUrl, int>>((ref) {
   final store = ref.watch(libraryOrderProvider);
   follow(ref, store);
   return store.positions;
@@ -243,7 +245,7 @@ final playbackStatusProvider = Provider.autoDispose<PlaybackStatus>(
 
 /// The guids of the finished episodes of a podcast, live: see [PlayedEpisodes].
 final playedEpisodesProvider = NotifierProvider.autoDispose
-    .family<PlayedEpisodes, Set<String>, Podcast>(PlayedEpisodes.new);
+    .family<PlayedEpisodes, Set<EpisodeId>, Podcast>(PlayedEpisodes.new);
 
 /// The played share of the episode, 0 to 1, on the phone or on the Cast
 /// speaker. 0 while the length is not known.
@@ -306,20 +308,20 @@ class HidePlayed extends Notifier<bool> {
 
 /// Only a different set notifies: the page of [podcast] must not rebuild every
 /// 5 s while playing.
-class PlayedEpisodes extends Notifier<Set<String>> {
+class PlayedEpisodes extends Notifier<Set<EpisodeId>> {
   PlayedEpisodes(this.podcast);
 
   final Podcast podcast;
 
   @override
-  Set<String> build() {
+  Set<EpisodeId> build() {
     final history = ref.watch(historyProvider);
     follow(ref, history);
     return history.finishedGuidsOf(podcast);
   }
 
   @override
-  bool updateShouldNotify(Set<String> previous, Set<String> next) =>
+  bool updateShouldNotify(Set<EpisodeId> previous, Set<EpisodeId> next) =>
       !setEquals(previous, next);
 }
 

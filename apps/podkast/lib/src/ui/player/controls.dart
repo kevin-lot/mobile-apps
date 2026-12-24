@@ -4,6 +4,7 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../models/addresses.dart';
 import '../../models/podcast_episode.dart';
 import '../../playback/audio_player.dart'
     show fastForwardInterval, rewindInterval;
@@ -21,7 +22,7 @@ const miniIconSize = 32.0;
 class FittedArtwork extends StatelessWidget {
   const FittedArtwork({super.key, required this.url});
 
-  final Uri? url;
+  final ArtworkUrl? url;
 
   @override
   Widget build(BuildContext context) => FittedSquare(

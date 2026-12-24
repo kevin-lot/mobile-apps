@@ -9,7 +9,9 @@ import 'package:shared_result/result.dart';
 
 /// A Cast SDK stand-in that records calls, with one speaker on the network.
 class FakeCaster extends Caster {
-  FakeCaster({this.speakers = const [CastTarget(id: 'k', name: 'Kitchen')]});
+  FakeCaster({
+    this.speakers = const [CastTarget(id: SpeakerId('k'), name: 'Kitchen')],
+  });
 
   /// Makes the next [cast] fail, like an unreachable speaker.
   bool failNextCast = false;

@@ -97,7 +97,7 @@ void main() {
     final next = LibraryOrderStore(app.db);
     await next.load();
     addTearDown(next.dispose);
-    expect(next.positions[dartPodcast.feedUrl.toString()], 0);
+    expect(next.positions[dartPodcast.feedUrl], 0);
     handle.dispose();
   });
 

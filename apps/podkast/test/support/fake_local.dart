@@ -9,6 +9,7 @@ import 'package:podkast/src/library/artworks.dart';
 import 'package:podkast/src/local/folder_failure.dart';
 import 'package:podkast/src/local/local_library.dart';
 import 'package:podkast/src/local/local_scanner.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/playback/listening_history.dart';
 import 'package:shared_result/result.dart';
 
@@ -29,7 +30,7 @@ class FakeScanner extends LocalScanner {
   final modified = <String, DateTime>{};
 
   /// The feed that `.podkast.json` names, by folder URL.
-  Map<String, Uri> links = {};
+  Map<FolderUrl, FeedUrl> links = {};
 
   /// Folders that don't exist.
   Set<String> missing;
@@ -46,7 +47,7 @@ class FakeScanner extends LocalScanner {
   Future<Result<List<ScannedShow>, FolderFailure>> scanAll(
     String rootPath, {
     KnownFiles known = const KnownFiles.none(),
-    Future<void> Function(Map<String, Uri> links)? onLinks,
+    Future<void> Function(Map<FolderUrl, FeedUrl> links)? onLinks,
     Future<void> Function(ScannedShow show)? onPart,
   }) async {
     scanned.add(rootPath);
@@ -125,7 +126,7 @@ LocalLibrary fakeLibrary({
   MemoryFolderPreference? folder,
   FakeFolderAccess? folderAccess,
   ListeningHistory? history,
-  Future<void> Function(Set<Uri> audioUrls)? onFilesGone,
+  Future<void> Function(Set<AudioUrl> audioUrls)? onFilesGone,
   LocalScanner? scanner,
 }) => LocalLibrary(
   artworks: artworks,

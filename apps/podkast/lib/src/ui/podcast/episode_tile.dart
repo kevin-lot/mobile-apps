@@ -81,7 +81,7 @@ class EpisodeTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final playback = ref.watch(playbackProvider);
     final PodcastEpisode(:episode, :podcast) = item;
-    final canDownload = !episode.audioUrl.isScheme('file');
+    final canDownload = !episode.audioUrl.isFile;
     // Only what this row shows: it rebuilds when one of these changes.
     final queuedAt = ref.watch(
       upNextProvider.select((queue) => queue.indexOf(item) + 1),
@@ -113,9 +113,7 @@ class EpisodeTile extends ConsumerWidget {
     final meta = [
       if (showPodcast) podcast.title,
       if (episode.publishedAt case final date?)
-        podcast.feedUrl.isScheme('file')
-            ? formatFileDate(date)
-            : formatDate(date),
+        podcast.feedUrl.isFolder ? formatFileDate(date) : formatDate(date),
       ?length,
     ].join(' · ');
 

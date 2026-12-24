@@ -84,9 +84,9 @@ void main() {
     expect(tagged.duration!.inMilliseconds, closeTo(3000, 100));
     expect(tagged.sizeInBytes, _tagged.lengthSync());
     // Embedded cover extracted to the cache.
-    expect(tagged.imageUrl!.toFilePath(), startsWith(cache));
+    expect(tagged.imageUrl!.value.toFilePath(), startsWith(cache));
     expect(
-      File.fromUri(tagged.imageUrl!).readAsBytesSync(),
+      File.fromUri(tagged.imageUrl!.value).readAsBytesSync(),
       _cover.readAsBytesSync(),
     );
     // No date in the tags.
@@ -343,7 +343,7 @@ void main() {
   test('a full scan deletes the covers no file uses', () async {
     put(_tagged, 'Show/tagged.mp3');
     final first = valueOf(await scanner().scanAll(root));
-    final oldCover = File.fromUri(first.single.episodes.single.imageUrl!);
+    final oldCover = File.fromUri(first.single.episodes.single.imageUrl!.value);
     final old = DateTime.now().subtract(const Duration(hours: 1));
     oldCover.setLastModifiedSync(old);
     // An unused cover, and one written by a scan running at the same time.
@@ -356,7 +356,7 @@ void main() {
     File('$root/Show/tagged.mp3').setLastModifiedSync(DateTime(2030));
     final again = valueOf(await scanner().scanAll(root));
 
-    final newCover = File.fromUri(again.single.episodes.single.imageUrl!);
+    final newCover = File.fromUri(again.single.episodes.single.imageUrl!.value);
     final left = Directory(cache).listSync().map((f) => f.path).toSet();
     expect(left, {newCover.path, '$cache/just-written.jpg'});
     expect(oldCover.existsSync(), isFalse);

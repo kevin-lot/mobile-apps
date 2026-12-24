@@ -6,6 +6,9 @@ import 'package:shared_result/result.dart';
 import '../models/podcast_episode.dart';
 import '../playback/playback.dart';
 
+/// The identifier that Google Cast gives to a speaker.
+extension type const SpeakerId(String value) implements Object {}
+
 /// Sends the current episode to a Cast speaker and controls it there. The
 /// speaker fetches the audio, so files on the phone cannot be cast.
 abstract class Caster extends ChangeNotifier implements RemoteVolume {
@@ -98,7 +101,7 @@ final class EpisodeNotCast implements Failure {
 class CastTarget {
   const CastTarget({required this.id, required this.name, this.model});
 
-  final String id;
+  final SpeakerId id;
   final String? model;
   final String name;
 
@@ -165,4 +168,4 @@ class NoCaster extends Caster {
 }
 
 /// Whether [item] can be cast: online episodes only.
-bool canCast(PodcastEpisode item) => !item.episode.audioUrl.isScheme('file');
+bool canCast(PodcastEpisode item) => !item.episode.audioUrl.isFile;

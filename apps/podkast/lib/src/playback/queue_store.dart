@@ -53,7 +53,10 @@ class DatabaseQueueStore implements QueueStore {
     await _db.batch((batch) {
       batch.insertAll(_db.queueItems, [
         for (final (index, item) in queue.indexed)
-          QueueItemsCompanion.insert(episodeKey: item.key, position: index),
+          QueueItemsCompanion.insert(
+            episodeKey: item.key.value,
+            position: index,
+          ),
       ]);
     });
   });
@@ -69,7 +72,7 @@ class DatabaseQueueStore implements QueueStore {
         .into(_db.currentEpisode)
         .insertOnConflictUpdate(
           CurrentEpisodeCompanion.insert(
-            episodeKey: current.key,
+            episodeKey: current.key.value,
             id: const Value(0),
           ),
         );

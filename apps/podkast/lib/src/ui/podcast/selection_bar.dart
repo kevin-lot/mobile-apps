@@ -58,7 +58,7 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final local = podcast.feedUrl.isScheme('file');
+    final local = podcast.feedUrl.isFolder;
     Future<void> run(String what, _Action action, {bool ask = false}) =>
         _run(context, ref, what, action, ask: ask);
     return AppBar(

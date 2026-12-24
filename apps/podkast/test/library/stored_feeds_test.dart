@@ -9,7 +9,9 @@ import 'package:podkast/src/data/rss_feed.dart';
 import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/feed_repository.dart';
 import 'package:podkast/src/library/podcast_stats.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/listening_history.dart';
 import 'package:shared_result/testing.dart';
@@ -34,9 +36,9 @@ void main() {
 
   group('listening summary, by the database', () {
     Episode episode(int n, {DateTime? at, int? minutes}) => Episode(
-      audioUrl: Uri.parse('https://example.com/e$n.mp3'),
+      audioUrl: AudioUrl(Uri.parse('https://example.com/e$n.mp3')),
       duration: minutes == null ? null : Duration(minutes: minutes),
-      guid: 'e$n',
+      guid: EpisodeId('e$n'),
       publishedAt: at,
       title: 'E$n',
     );
@@ -122,7 +124,7 @@ void main() {
       final repo = await stored();
       final history = ListeningHistory(DatabaseProgressStore(db));
       await history.load();
-      final counts = <Map<Uri, ListeningCounts>>[];
+      final counts = <Map<FeedUrl, ListeningCounts>>[];
       final subscription = repo.watchCounts().listen(counts.add);
       addTearDown(subscription.cancel);
       await pumpEventQueue();

@@ -3,6 +3,7 @@
 library;
 
 import '../db/database.dart';
+import '../models/addresses.dart';
 
 /// The dominant colour of each cover read, by artwork URL. Loaded at start,
 /// so the tiles have their colours in the first frame.
@@ -13,7 +14,7 @@ class CoverSeeds {
   CoverSeeds._stored(AppDatabase this._db, this._seeds);
 
   final AppDatabase? _db;
-  final Map<String, int> _seeds;
+  final Map<ArtworkUrl, int> _seeds;
 
   /// Every stored colour, in one query. Colours of covers not used any more go
   /// first, so the table does not grow for ever.
@@ -24,13 +25,13 @@ class CoverSeeds {
     );
     final rows = await db.select(db.coverColors).get();
     return CoverSeeds._stored(db, {
-      for (final row in rows) row.artworkUrl: row.seed,
+      for (final row in rows) ?ArtworkUrl.tryParse(row.artworkUrl): row.seed,
     });
   }
 
   /// The cover at [artworkUrl] changed: its colour is read again. The old one
   /// stays in memory until then.
-  Future<void> forget(Uri artworkUrl) async {
+  Future<void> forget(ArtworkUrl artworkUrl) async {
     final db = _db;
     if (db == null) return;
     await (db.delete(
@@ -39,8 +40,8 @@ class CoverSeeds {
   }
 
   /// Keeps the colour of the cover at [artworkUrl].
-  Future<void> save(Uri artworkUrl, int seed) async {
-    _seeds[artworkUrl.toString()] = seed;
+  Future<void> save(ArtworkUrl artworkUrl, int seed) async {
+    _seeds[artworkUrl] = seed;
     final db = _db;
     if (db == null) return;
     await db
@@ -54,5 +55,5 @@ class CoverSeeds {
   }
 
   /// The colour of the cover at [artworkUrl], when read before.
-  int? operator [](Uri artworkUrl) => _seeds[artworkUrl.toString()];
+  int? operator [](ArtworkUrl artworkUrl) => _seeds[artworkUrl];
 }

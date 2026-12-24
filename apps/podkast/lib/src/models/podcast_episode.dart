@@ -3,22 +3,32 @@ library;
 
 import 'package:flutter/foundation.dart';
 
+import 'addresses.dart';
 import 'episode.dart';
+import 'ids.dart';
 import 'podcast.dart';
 
 /// The key of an episode across tables (progress, downloads, episodes): its
-/// feed and its identifier in the feed. A type, so a guid is never taken for it.
-extension type const EpisodeKey._(String _value) implements String {
-  EpisodeKey(Uri feedUrl, String guid) : this._('$feedUrl#$guid');
+/// feed and its identifier in the feed.
+extension type const EpisodeKey._(String value) implements Object {
+  EpisodeKey(FeedUrl feedUrl, EpisodeId id) : this._('$feedUrl#${id.value}');
 
   /// A key read from the database.
   const EpisodeKey.stored(String value) : this._(value);
 
   /// The first `#` splits the key. Feed URLs write `#` as `%23`, or put it in
   /// a fragment, which feeds do not use.
-  String get feedUrl => _value.split('#').first;
+  EpisodeId? get id =>
+      EpisodeId.tryParse(value.substring(value.indexOf('#') + 1));
 
-  String get guid => _value.substring(_value.indexOf('#') + 1);
+  /// The identifier in [feedUrl]. Null for an episode of another feed.
+  EpisodeId? idIn(FeedUrl feedUrl) {
+    final prefix = '$feedUrl#';
+    if (!value.startsWith(prefix)) return null;
+    return EpisodeId.tryParse(value.substring(prefix.length));
+  }
+
+  bool isIn(FolderUrl folder) => value.startsWith('$folder');
 }
 
 /// An episode and the podcast it is from: what plays, waits in the queue,
@@ -30,7 +40,7 @@ class PodcastEpisode {
   final Episode episode;
   final Podcast podcast;
 
-  Uri? get artworkUrl => episode.imageUrl ?? podcast.artworkUrl;
+  ArtworkUrl? get artworkUrl => episode.imageUrl ?? podcast.artworkUrl;
 
   @override
   int get hashCode => Object.hash(episode, podcast);

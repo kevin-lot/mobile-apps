@@ -10,6 +10,7 @@ import 'package:shared_http/http_client.dart';
 import 'package:shared_result/result.dart';
 
 import '../local/folder_failure.dart';
+import '../models/addresses.dart';
 import 'artwork_files.dart';
 import 'cover_seeds.dart';
 import 'freshness.dart';
@@ -36,12 +37,12 @@ class Artworks extends ChangeNotifier {
        _copies = copies ?? artworkCopies();
 
   /// Checks in progress, shared as [_copying]: one change counts once.
-  final _checking = <Uri, Future<void>>{};
+  final _checking = <ArtworkUrl, Future<void>>{};
 
   /// First copies in progress, shared by concurrent callers.
-  final _copying = <Uri, Future<Result<Uint8List, ArtworkNotRead>>>{};
+  final _copying = <ArtworkUrl, Future<Result<Uint8List, ArtworkNotRead>>>{};
 
-  final _revisions = <Uri, int>{};
+  final _revisions = <ArtworkUrl, int>{};
 
   final DateTime Function() _clock;
   final BaseCacheManager _copies;
@@ -49,7 +50,7 @@ class Artworks extends ChangeNotifier {
 
   /// The file of the copy of [url], checked first when it is old. Null when the
   /// image does not open.
-  Future<String?> fileOf(Uri url) async {
+  Future<String?> fileOf(ArtworkUrl url) async {
     await refresh(url);
     if (await _copies.getFileFromCache('$url') == null) {
       if (await _firstCopy(url) case Err(:final failure)) {
@@ -62,7 +63,7 @@ class Artworks extends ChangeNotifier {
 
   /// The image at [url], from the copy: made now when there is none. An old
   /// copy is checked after, so it shows at once.
-  Future<Result<Uint8List, ArtworkNotRead>> load(Uri url) async {
+  Future<Result<Uint8List, ArtworkNotRead>> load(ArtworkUrl url) async {
     final copy = await _copies.getFileFromCache('$url');
     if (copy == null) return _firstCopy(url);
     final bytes = await _bytesOf(copy);
@@ -72,7 +73,7 @@ class Artworks extends ChangeNotifier {
 
   /// Checks the source of [url] when the copy is old, or at once with [force].
   /// A new image replaces the copy. After a failure, the copy stays.
-  Future<void> refresh(Uri url, {bool force = false}) async {
+  Future<void> refresh(ArtworkUrl url, {bool force = false}) async {
     final copy = await _copies.getFileFromCache('$url');
     // Never shown: [load] makes the copy.
     if (copy == null) return;
@@ -83,7 +84,7 @@ class Artworks extends ChangeNotifier {
   }
 
   /// How many times the image at [url] changed since the start of the app.
-  int revisionOf(Uri url) => _revisions[url] ?? 0;
+  int revisionOf(ArtworkUrl url) => _revisions[url] ?? 0;
 
   /// The image in [copy]. The system can empty the cache at any time.
   Future<Result<Uint8List, ArtworkNotRead>> _bytesOf(FileInfo copy) async {
@@ -94,14 +95,14 @@ class Artworks extends ChangeNotifier {
     }
   }
 
-  Future<void> _check(Uri url) async {
+  Future<void> _check(ArtworkUrl url) async {
     if (!await _replaceCopy(url)) return;
     await _noteChange(url);
   }
 
   /// The new copy that the cache library makes. It throws what [ArtworkSource]
   /// throws.
-  Future<Result<FileInfo, ArtworkNotRead>> _download(Uri url) async {
+  Future<Result<FileInfo, ArtworkNotRead>> _download(ArtworkUrl url) async {
     try {
       final copy = await answerOf(_copies.downloadFile('$url'));
       return copy.mapFailure((failure) => ArtworkNotRead(failure.message));
@@ -110,7 +111,7 @@ class Artworks extends ChangeNotifier {
     }
   }
 
-  Future<Result<Uint8List, ArtworkNotRead>> _firstCopy(Uri url) =>
+  Future<Result<Uint8List, ArtworkNotRead>> _firstCopy(ArtworkUrl url) =>
       _copying[url] ??= _makeCopy(url).whenComplete(() {
         // This is the future that the callers have: they read it.
         // ignore: hardening/no_ignored_result
@@ -124,7 +125,7 @@ class Artworks extends ChangeNotifier {
     return left > Duration.zero && left <= MaxAge.onlineArtwork;
   }
 
-  Future<Result<Uint8List, ArtworkNotRead>> _makeCopy(Uri url) async {
+  Future<Result<Uint8List, ArtworkNotRead>> _makeCopy(ArtworkUrl url) async {
     switch (await _download(url)) {
       case Err(:final failure):
         return Err(failure);
@@ -137,14 +138,14 @@ class Artworks extends ChangeNotifier {
   }
 
   /// The revision first: a read of the old colour then stores nothing.
-  Future<void> _noteChange(Uri url) async {
+  Future<void> _noteChange(ArtworkUrl url) async {
     _revisions[url] = revisionOf(url) + 1;
     await _seeds.forget(url);
     notifyListeners();
   }
 
   /// Asks the source for the image. Whether another image is in the copy now.
-  Future<bool> _replaceCopy(Uri url) async {
+  Future<bool> _replaceCopy(ArtworkUrl url) async {
     final before = await _copies.getFileFromCache('$url');
     final old = before == null ? null : await _bytesOf(before);
     switch (await _download(url)) {

@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/library/download_plan.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/models/ids.dart';
 
 void main() {
   const mb = 1000 * 1000;
@@ -38,9 +40,9 @@ void main() {
 }
 
 Episode _episode({Duration? duration, int? size}) => Episode(
-  audioUrl: Uri.parse('https://example.com/e.mp3'),
+  audioUrl: AudioUrl(Uri.parse('https://example.com/e.mp3')),
   duration: duration,
-  guid: 'e',
+  guid: EpisodeId('e'),
   sizeInBytes: size,
   title: 'E',
 );

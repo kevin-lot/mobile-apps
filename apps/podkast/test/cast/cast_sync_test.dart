@@ -8,7 +8,7 @@ import 'package:shared_result/testing.dart';
 import '../support/fakes.dart';
 
 void main() {
-  const kitchen = CastTarget(id: 'k', name: 'Kitchen');
+  const kitchen = CastTarget(id: SpeakerId('k'), name: 'Kitchen');
   late FakeCaster caster;
   late FakePlayback playback;
   late CastSync sync;

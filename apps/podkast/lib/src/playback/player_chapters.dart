@@ -12,34 +12,37 @@ import '../cast/caster.dart';
 import '../data/chapters_file.dart';
 import '../db/database.dart';
 import '../local/folder_failure.dart';
+import '../models/addresses.dart';
 import '../models/chapter.dart';
-import '../models/on_device.dart';
 import '../models/podcast_episode.dart';
 import 'audio_handler.dart' show AudioUriResolver;
 
 /// Reads the chapters of an audio file of the phone.
 typedef FileChapterReader =
-    Future<Result<List<Chapter>, FolderFailure>> Function(Uri audio);
+    Future<Result<List<Chapter>, FolderFailure>> Function(AudioUrl audio);
 
 /// The chapters in an episode's row, from its feed.
-extension type const _FeedChapters._(({String? chapters, String? url}) _value) {
-  const _FeedChapters({required String? chapters, required String? url})
+extension type const _FeedChapters._(
+  ({String? chapters, ChaptersUrl? url}) _value,
+) {
+  const _FeedChapters({required String? chapters, required ChaptersUrl? url})
     : this._((chapters: chapters, url: url));
 
   String? get chapters => _value.chapters;
 
-  /// The address of the chapters file.
-  String? get url => _value.url;
+  ChaptersUrl? get url => _value.url;
 }
 
 /// The chapters file at [url], for the episode of [key].
-extension type const _FileRequest._(({EpisodeKey key, Uri url}) _value) {
-  const _FileRequest({required EpisodeKey key, required Uri url})
+extension type const _FileRequest._(
+  ({EpisodeKey key, ChaptersUrl url}) _value,
+) {
+  const _FileRequest({required EpisodeKey key, required ChaptersUrl url})
     : this._((key: key, url: url));
 
   EpisodeKey get key => _value.key;
 
-  Uri get url => _value.url;
+  ChaptersUrl get url => _value.url;
 }
 
 /// Loads the chapters of each episode that the player loads. The database
@@ -101,7 +104,7 @@ class PlayerChapters {
   Future<List<Chapter>> load(PodcastEpisode item) async {
     final source = _audioUriFor(item);
     // A speaker streams from the server: the file can have other ads.
-    if (isOnDevice(source) && !_onSpeaker) {
+    if (source.isOnDevice && !_onSpeaker) {
       switch (await _readFile(source)) {
         case Err(:final failure):
           debugPrint('Chapters of the file of ${item.episode.title}: $failure');
@@ -113,8 +116,8 @@ class PlayerChapters {
     final row = await _row(item);
     final url = row == null
         ? item.episode.chaptersUrl
-        : Uri.tryParse(row.chaptersUrl ?? '');
-    if (url != null && url.hasScheme) {
+        : ChaptersUrl.tryParse(row.chaptersUrl);
+    if (url != null) {
       final fromUrl = await _chaptersFile(item, row, url);
       if (fromUrl.isNotEmpty) return fromUrl;
     }
@@ -126,7 +129,7 @@ class PlayerChapters {
   Future<List<Chapter>> _chaptersFile(
     PodcastEpisode item,
     EpisodeRow? row,
-    Uri url,
+    ChaptersUrl url,
   ) async {
     if (row?.fetchedChapters case final stored?
         when row?.chaptersUrl == '$url') {
@@ -158,7 +161,7 @@ class PlayerChapters {
     if (chapters.isEmpty) return chapters;
     // Only while the feed still gives this file.
     await (_db.update(_db.episodes)..where(
-          (e) => e.episodeKey.equals(key) & e.chaptersUrl.equals('$url'),
+          (e) => e.episodeKey.equals(key.value) & e.chaptersUrl.equals('$url'),
         ))
         .write(
           EpisodesCompanion(fetchedChapters: Value(encodeChapters(chapters))),
@@ -172,12 +175,12 @@ class PlayerChapters {
     final key = item.key;
     return (_db.selectOnly(episodes)
           ..addColumns([episodes.chapters, episodes.chaptersUrl])
-          ..where(episodes.episodeKey.equals(key)))
+          ..where(episodes.episodeKey.equals(key.value)))
         .watchSingleOrNull()
         .map(
           (row) => _FeedChapters(
             chapters: row?.read(episodes.chapters),
-            url: row?.read(episodes.chaptersUrl),
+            url: ChaptersUrl.tryParse(row?.read(episodes.chaptersUrl)),
           ),
         )
         .distinct();
@@ -205,7 +208,7 @@ class PlayerChapters {
     final key = item.key;
     return (_db.select(
       _db.episodes,
-    )..where((e) => e.episodeKey.equals(key))).getSingleOrNull();
+    )..where((e) => e.episodeKey.equals(key.value))).getSingleOrNull();
   }
 
   void _show(PodcastEpisode? item) {

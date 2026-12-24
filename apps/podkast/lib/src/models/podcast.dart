@@ -1,5 +1,7 @@
 import 'package:shared_result/result.dart';
 
+import 'addresses.dart';
+import 'ids.dart';
 import 'stored_copy.dart';
 
 /// A podcast directory a search result came from.
@@ -28,7 +30,7 @@ class Podcast {
     this.link,
   });
 
-  final Uri? artworkUrl;
+  final ArtworkUrl? artworkUrl;
   final String? author;
   final String? description;
 
@@ -36,16 +38,16 @@ class Podcast {
   /// has several feeds.
   final int? episodeCount;
 
-  final Uri feedUrl;
+  final FeedUrl feedUrl;
 
   /// The directories that found it, for search results. Not stored.
   final Set<DirectorySource> foundBy;
 
-  /// Podcast Index feed id, when the podcast came from the directory.
-  final int? id;
+  /// Null when the podcast did not come from Podcast Index.
+  final PodcastIndexId? id;
 
-  /// Apple Podcasts id, when known (for its ratings).
-  final int? itunesId;
+  /// When known, for its ratings.
+  final ItunesId? itunesId;
 
   final DateTime? lastEpisodeAt;
   final Uri? link;
@@ -59,15 +61,15 @@ class Podcast {
       copyOf(text).andThen(
         (json) => switch (json) {
           {'feedUrl': final String url, 'title': final String title} =>
-            switch (Uri.tryParse(url)) {
+            switch (FeedUrl.tryParse(url)) {
               final feedUrl? => Ok(
                 Podcast(
-                  artworkUrl: _uri(json['artworkUrl']),
+                  artworkUrl: ArtworkUrl.tryParse(_text(json['artworkUrl'])),
                   author: _text(json['author']),
                   description: _text(json['description']),
                   feedUrl: feedUrl,
-                  id: _number(json['id']),
-                  itunesId: _number(json['itunesId']),
+                  id: PodcastIndexId.tryParse(_number(json['id'])),
+                  itunesId: ItunesId.tryParse(_number(json['itunesId'])),
                   link: _uri(json['link']),
                   title: title,
                 ),
@@ -81,17 +83,17 @@ class Podcast {
   /// From a result of iTunes Search. Null without a feed URL: Apple lists
   /// some shows and does not give their feed.
   static Podcast? fromItunes(Map<String, dynamic> json) {
-    final feed = _uri(_nonEmpty(json['feedUrl']));
-    if (feed == null || !feed.hasScheme) return null;
+    final feed = _onlineFeed(json['feedUrl']);
+    if (feed == null) return null;
     return Podcast(
-      artworkUrl: _uri(
+      artworkUrl: ArtworkUrl.tryParse(
         _nonEmpty(json['artworkUrl600']) ?? _nonEmpty(json['artworkUrl100']),
       ),
       author: _nonEmpty(json['artistName']),
       episodeCount: _positive(json['trackCount']),
       feedUrl: feed,
       foundBy: const {DirectorySource.apple},
-      itunesId: _positive(json['collectionId']),
+      itunesId: ItunesId.tryParse(_number(json['collectionId'])),
       lastEpisodeAt: switch (json['releaseDate']) {
         final String date => DateTime.tryParse(date),
         _ => null,
@@ -102,17 +104,19 @@ class Podcast {
 
   /// From a `feed` object of Podcast Index. Null without a feed URL.
   static Podcast? fromPodcastIndex(Map<String, dynamic> json) {
-    final feed = _uri(json['url']);
+    final feed = _onlineFeed(json['url']);
     if (feed == null) return null;
     return Podcast(
-      artworkUrl: _uri(_nonEmpty(json['artwork']) ?? _nonEmpty(json['image'])),
+      artworkUrl: ArtworkUrl.tryParse(
+        _nonEmpty(json['artwork']) ?? _nonEmpty(json['image']),
+      ),
       author: _nonEmpty(json['author']) ?? _nonEmpty(json['ownerName']),
       description: _nonEmpty(json['description']),
       episodeCount: _positive(json['episodeCount']),
       feedUrl: feed,
       foundBy: const {DirectorySource.podcastIndex},
-      id: _number(json['id']),
-      itunesId: _positive(json['itunesId']),
+      id: PodcastIndexId.tryParse(_number(json['id'])),
+      itunesId: ItunesId.tryParse(_number(json['itunesId'])),
       lastEpisodeAt: switch (json['newestItemPubdate']) {
         final int seconds when seconds > 0 =>
           DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true),
@@ -143,8 +147,8 @@ class Podcast {
   Map<String, Object?> toJson() => {
     'title': title,
     'feedUrl': feedUrl.toString(),
-    'id': ?id,
-    'itunesId': ?itunesId,
+    'id': ?id?.value,
+    'itunesId': ?itunesId?.value,
     'author': ?author,
     'description': ?description,
     'artworkUrl': ?artworkUrl?.toString(),
@@ -166,6 +170,13 @@ String? _nonEmpty(Object? value) {
 }
 
 int? _number(Object? value) => value is int ? value : null;
+
+/// A directory lists no show of this device.
+FeedUrl? _onlineFeed(Object? value) =>
+    switch (FeedUrl.tryParse(_nonEmpty(value))) {
+      final feed? when !feed.isFolder => feed,
+      _ => null,
+    };
 
 int? _positive(Object? value) => switch (value) {
   final int number when number > 0 => number,

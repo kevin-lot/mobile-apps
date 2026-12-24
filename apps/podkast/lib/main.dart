@@ -37,6 +37,7 @@ import 'src/local/id3_chapters.dart';
 import 'src/local/local_library.dart';
 import 'src/local/local_scanner.dart';
 import 'src/local/podcast_folders.dart';
+import 'src/models/addresses.dart';
 import 'src/models/podcast_episode.dart';
 import 'src/playback/audio_handler.dart';
 import 'src/playback/listening_history.dart';
@@ -127,7 +128,7 @@ Future<void> main() async {
   await library.loadFolder();
   // Downloaded episodes play from their file in the folder, so they work
   // offline.
-  Uri audioUriFor(PodcastEpisode item) => library.playableUrl(
+  AudioUrl audioUriFor(PodcastEpisode item) => library.playableUrl(
     downloads.localFileFor(item) ?? item.episode.audioUrl,
   );
   playback = await initPlayback(
@@ -213,7 +214,7 @@ ThemeData _theme(Brightness brightness) =>
     appTheme(brightness: brightness, seed: Colors.deepPurple);
 
 /// Takes the files deleted from the podcasts folder out of the queue.
-Future<void> _unqueue(Playback playback, Set<Uri> audioUrls) async {
+Future<void> _unqueue(Playback playback, Set<AudioUrl> audioUrls) async {
   final queued = playback.upNext.value;
   for (var i = queued.length - 1; i >= 0; i--) {
     if (audioUrls.contains(queued[i].episode.audioUrl)) {

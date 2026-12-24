@@ -4,7 +4,9 @@ library;
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/listening_history.dart';
@@ -64,7 +66,7 @@ void main() {
     bool inPlayer() => tester.widget<ListTile>(row).selected;
 
     final other = Podcast(
-      feedUrl: Uri.parse('https://example.com/other'),
+      feedUrl: FeedUrl(Uri.parse('https://example.com/other')),
       title: 'Other',
     );
     app.playback.nowPlaying.value = PodcastEpisode(other, olderEpisode);
@@ -98,7 +100,7 @@ void main() {
     await pumpApp(
       tester,
       ratingSource: FakeRatingSource({
-        77: const AppleRating(average: 4.62, count: 1546),
+        ItunesId(77): const AppleRating(average: 4.62, count: 1546),
       }),
     );
     await openDartWeekly(tester, subscribe: false);
@@ -277,8 +279,8 @@ void main() {
       expect(find.byIcon(Icons.queue_music), findsNothing);
 
       final third = Episode(
-        audioUrl: Uri.parse('https://example.com/2.mp3'),
-        guid: '2',
+        audioUrl: AudioUrl(Uri.parse('https://example.com/2.mp3')),
+        guid: EpisodeId('2'),
         title: 'Third',
       );
       await playback.playEpisode(PodcastEpisode(dartPodcast, third));

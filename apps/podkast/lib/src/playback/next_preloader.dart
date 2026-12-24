@@ -14,6 +14,7 @@ import 'package:shared_result/result.dart';
 import '../data/podcast_index_client.dart' show PodcastIndexClient;
 import '../data/size_limits.dart';
 import '../data/source_failure.dart';
+import '../models/addresses.dart';
 import '../models/podcast_episode.dart';
 
 /// Fetches the next queued episode before its turn, so the queue goes on
@@ -53,9 +54,9 @@ class NextPreloader {
   }
 
   /// The fetched file of [item], when whole.
-  Uri? fileFor(PodcastEpisode item) {
+  AudioUrl? fileFor(PodcastEpisode item) {
     final file = File(_pathOf(item));
-    return file.existsSync() ? file.uri : null;
+    return file.existsSync() ? AudioUrl(file.uri) : null;
   }
 
   /// Fetches [next], unless done, on its way, or failed. Deletes the files of
@@ -97,7 +98,7 @@ class NextPreloader {
     if (await answerOf(_makeRoom(part, keepPaths)) case Err(:final failure)) {
       return Err(AnswerNotRead(failure));
     }
-    final request = http.Request('GET', next.episode.audioUrl)
+    final request = http.Request('GET', next.episode.audioUrl.value)
       ..headers['User-Agent'] = PodcastIndexClient.userAgent;
     switch (await openedOf(_http.send(request))) {
       case Err(:final failure):
@@ -137,8 +138,8 @@ class NextPreloader {
   /// One name per episode; the audio extension is kept for the players.
   String _pathOf(PodcastEpisode item) {
     final key = item.key;
-    final hash = sha1.convert(utf8.encode(key)).toString();
-    final segment = item.episode.audioUrl.pathSegments.lastOrNull ?? '';
+    final hash = sha1.convert(utf8.encode(key.value)).toString();
+    final segment = item.episode.audioUrl.value.pathSegments.lastOrNull ?? '';
     final match = RegExp(r'\.([A-Za-z0-9]{2,4})$').firstMatch(segment);
     return '$directory/$hash.${match?.group(1)?.toLowerCase() ?? 'mp3'}';
   }

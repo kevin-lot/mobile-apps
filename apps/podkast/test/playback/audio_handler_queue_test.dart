@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/audio_handler.dart';
 import 'package:podkast/src/playback/audio_player.dart';
@@ -332,7 +333,7 @@ void main() {
     });
 
     test('the next one is in the podcasts folder: nothing to fetch', () async {
-      final url = Uri.parse('content://folder/document/b.mp3');
+      final url = AudioUrl(Uri.parse('content://folder/document/b.mp3'));
       final handler = PodkastAudioHandler(
         audioUriFor: (item) => item.episode.guid == anEpisode('b').guid
             ? url

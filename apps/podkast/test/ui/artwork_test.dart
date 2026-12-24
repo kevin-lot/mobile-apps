@@ -3,13 +3,16 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ui/artwork.dart';
 
 import '../support/fake_artworks.dart';
 
 void main() {
-  final cover = Uri.file(File('test/fixtures/cover.png').absolute.path);
+  final cover = ArtworkUrl(
+    Uri.file(File('test/fixtures/cover.png').absolute.path),
+  );
 
   late FakeArtworks artworks;
   late ProviderContainer container;

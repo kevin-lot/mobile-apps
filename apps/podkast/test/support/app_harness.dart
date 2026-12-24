@@ -24,6 +24,7 @@ import 'package:podkast/src/local/id3_chapters.dart';
 import 'package:podkast/src/local/local_library.dart';
 import 'package:podkast/src/local/local_scanner.dart';
 import 'package:podkast/src/local/podcast_folders.dart';
+import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/playback/listening_history.dart';
 import 'package:podkast/src/playback/player_chapters.dart';
 import 'package:podkast/src/providers/services.dart';
@@ -234,7 +235,7 @@ Future<TestApp> pumpApp(
         ratingsProvider.overrideWithValue(
           AppleRatings(
             db: db,
-            lookup: FakeItunesIdLookup(77),
+            lookup: FakeItunesIdLookup(ItunesId(77)),
             source: ratingSource ?? FakeRatingSource(),
           ),
         ),

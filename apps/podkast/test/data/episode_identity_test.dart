@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/data/episode_identity.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/models/ids.dart';
 
 void main() {
   final date = DateTime.utc(2026, 11, 20, 12);
@@ -8,24 +10,30 @@ void main() {
   group('episodeIdFor', () {
     test('the guid when the feed gives one', () {
       expect(
-        episodeIdFor(audioUrl: Uri.parse('https://x/a.mp3'), guid: ' abc '),
+        episodeIdFor(
+          audioUrl: AudioUrl(Uri.parse('https://x/a.mp3')),
+          guid: ' abc ',
+        ),
         'abc',
       );
     });
 
     test('without a guid, h1: and the full SHA-1 of audio URL and date', () {
       final id = episodeIdFor(
-        audioUrl: Uri.parse('https://x/a.mp3'),
+        audioUrl: AudioUrl(Uri.parse('https://x/a.mp3')),
         guid: null,
         publishedAt: date,
       );
       expect(id, startsWith(computedIdPrefix));
-      expect(id.length, computedIdPrefix.length + 40);
+      expect(id.value.length, computedIdPrefix.length + 40);
     });
 
     test('idempotent, and blind to tracking parameters and case', () {
-      String id(String url) =>
-          episodeIdFor(audioUrl: Uri.parse(url), guid: '', publishedAt: date);
+      EpisodeId id(String url) => episodeIdFor(
+        audioUrl: AudioUrl(Uri.parse(url)),
+        guid: '',
+        publishedAt: date,
+      );
       final plain = id('https://cdn.example.com/a.mp3?id=7');
       expect(id('https://cdn.example.com/a.mp3?id=7'), plain);
       expect(
@@ -36,7 +44,7 @@ void main() {
       expect(id('https://cdn.example.com/a.mp3?id=8'), isNot(plain));
       expect(
         episodeIdFor(
-          audioUrl: Uri.parse('https://cdn.example.com/a.mp3?id=7'),
+          audioUrl: AudioUrl(Uri.parse('https://cdn.example.com/a.mp3?id=7')),
           guid: null,
           publishedAt: date.add(const Duration(days: 1)),
         ),
@@ -67,5 +75,8 @@ void main() {
   });
 }
 
-Episode _episode(String guid, String audio) =>
-    Episode(audioUrl: Uri.parse(audio), guid: guid, title: guid);
+Episode _episode(String guid, String audio) => Episode(
+  audioUrl: AudioUrl(Uri.parse(audio)),
+  guid: EpisodeId(guid),
+  title: guid,
+);

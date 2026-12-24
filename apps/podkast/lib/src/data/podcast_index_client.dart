@@ -8,6 +8,7 @@ import 'package:shared_app/app_version.dart';
 import 'package:shared_http/http_client.dart';
 import 'package:shared_result/result.dart';
 
+import '../models/ids.dart';
 import '../models/podcast.dart';
 import 'source_failure.dart';
 
@@ -38,7 +39,7 @@ const searchSize = 60;
 
 /// Finds a podcast's Apple Podcasts id.
 abstract interface class ItunesIdLookup {
-  Future<Result<int?, SourceFailure>> itunesIdFor(Podcast podcast);
+  Future<Result<ItunesId?, SourceFailure>> itunesIdFor(Podcast podcast);
 }
 
 /// Searches and browses a podcast directory.
@@ -124,14 +125,14 @@ class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
   /// The Apple id that Podcast Index has for [podcast]. The podcasts saved
   /// before the app kept the ids need it.
   @override
-  Future<Result<int?, SourceFailure>> itunesIdFor(Podcast podcast) async {
+  Future<Result<ItunesId?, SourceFailure>> itunesIdFor(Podcast podcast) async {
     final body = await switch (podcast.id) {
-      final id? => _get('podcasts/byfeedid', {'id': '$id'}),
+      final id? => _get('podcasts/byfeedid', {'id': '${id.value}'}),
       null => _get('podcasts/byfeedurl', {'url': podcast.feedUrl.toString()}),
     };
     return body.map(
       (body) => switch (body['feed']) {
-        {'itunesId': final int id} when id > 0 => id,
+        {'itunesId': final int id} => ItunesId.tryParse(id),
         _ => null,
       },
     );

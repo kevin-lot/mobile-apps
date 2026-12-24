@@ -6,6 +6,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../models/addresses.dart';
 import 'artwork.dart';
 import 'motion.dart';
 
@@ -40,7 +41,7 @@ class _Flight extends StatefulWidget {
   /// The size of the artwork when it starts.
   static const size = 48.0;
 
-  final Uri? artworkUrl;
+  final ArtworkUrl? artworkUrl;
   final Rect from;
   final VoidCallback onLanded;
   final Rect to;
@@ -151,7 +152,7 @@ class _FlightTargetState extends State<FlightTarget>
 
 /// Flies [artworkUrl] from [from] to the compact player. Nothing without
 /// animations or without a compact player on screen.
-void flyToPlayer(BuildContext from, Uri? artworkUrl) {
+void flyToPlayer(BuildContext from, ArtworkUrl? artworkUrl) {
   if (animationsOff(from)) return;
   final target = _FlightTargetState.current;
   final start = _rectOf(from);

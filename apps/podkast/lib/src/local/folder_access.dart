@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:shared_result/result.dart';
 
+import '../models/addresses.dart';
 import 'folder_failure.dart';
 import 'opened_file.dart';
 
@@ -41,6 +42,9 @@ extension type const FolderImageRead._(
 /// The podcasts folder, with the access that the user gives when they pick it.
 /// The app has no other access. A path is the one of the phone.
 abstract interface class FolderAccess {
+  /// The address of the audio file at [path], for a player.
+  AudioUrl audioUrlOf(String root, String path);
+
   /// Deletes the file at [path] in the folder [root].
   Future<Result<void, FolderFailure>> delete(String root, String path);
 
@@ -58,9 +62,12 @@ abstract interface class FolderAccess {
 
   Future<Result<bool, FolderFailure>> hasAccess(String folder);
 
-  /// Opens the files at these addresses of [urlOf], for an isolate too: see
+  /// The address of the image file at [path].
+  ArtworkUrl imageUrlOf(String root, String path);
+
+  /// Opens the files at these addresses of [audioUrlOf], for an isolate too: see
   /// [closeOpened]. Null for a file that does not open.
-  Future<Result<List<File?>, FolderFailure>> open(List<Uri> urls);
+  Future<Result<List<File?>, FolderFailure>> open(List<AudioUrl> urls);
 
   /// The path of the folder that the user picks, with its access in place of
   /// the one before; null when cancelled.
@@ -70,7 +77,7 @@ abstract interface class FolderAccess {
   Future<Result<Uint8List, FolderFailure>> read(String root, String path);
 
   Future<Result<FolderImageRead, FolderFailure>> readImage(
-    Uri image, {
+    ArtworkUrl image, {
     String? known,
   });
 
@@ -85,9 +92,6 @@ abstract interface class FolderAccess {
     required String part,
     required String root,
   });
-
-  /// The address of the file at [path], for a player or an image.
-  Uri urlOf(String root, String path);
 }
 
 /// The Storage Access Framework, in `PodcastsFolder.kt`.
@@ -122,11 +126,20 @@ class AndroidFolderAccess implements FolderAccess {
     'primary:${path.replaceFirst(_storage, '').replaceFirst(RegExp(r'/+$'), '')}',
   );
 
+  /// As `DocumentsContract.buildDocumentUriUsingTree` makes it.
+  static Uri _urlOf(String root, String path) => Uri.parse(
+    'content://com.android.externalstorage.documents/'
+    'tree/${_idOf(root)}/document/${_idOf(path)}',
+  );
+
+  @override
+  AudioUrl audioUrlOf(String root, String path) => AudioUrl(_urlOf(root, path));
+
   @override
   Future<Result<void, FolderFailure>> delete(String root, String path) =>
       _asked(
         'delete',
-        _files.invokeMethod<void>('delete', {'url': '${urlOf(root, path)}'}),
+        _files.invokeMethod<void>('delete', {'url': '${_urlOf(root, path)}'}),
         path: path,
       );
 
@@ -174,7 +187,11 @@ class AndroidFolderAccess implements FolderAccess {
   }
 
   @override
-  Future<Result<List<File?>, FolderFailure>> open(List<Uri> urls) async {
+  ArtworkUrl imageUrlOf(String root, String path) =>
+      ArtworkUrl(_urlOf(root, path));
+
+  @override
+  Future<Result<List<File?>, FolderFailure>> open(List<AudioUrl> urls) async {
     final opened = await _asked(
       'open',
       _files.invokeListMethod<int>('open', {
@@ -216,7 +233,7 @@ class AndroidFolderAccess implements FolderAccess {
       'read',
       _files.invokeMapMethod<String, Object?>('read', {
         'known': null,
-        'url': '${urlOf(root, path)}',
+        'url': '${_urlOf(root, path)}',
       }),
       path: path,
     );
@@ -225,7 +242,7 @@ class AndroidFolderAccess implements FolderAccess {
 
   @override
   Future<Result<FolderImageRead, FolderFailure>> readImage(
-    Uri image, {
+    ArtworkUrl image, {
     String? known,
   }) async {
     final read = await _asked(
@@ -263,12 +280,5 @@ class AndroidFolderAccess implements FolderAccess {
       'source': source.path,
     }),
     path: path,
-  );
-
-  /// As `DocumentsContract.buildDocumentUriUsingTree` makes it.
-  @override
-  Uri urlOf(String root, String path) => Uri.parse(
-    'content://com.android.externalstorage.documents/'
-    'tree/${_idOf(root)}/document/${_idOf(path)}',
   );
 }

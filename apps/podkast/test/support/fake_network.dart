@@ -8,7 +8,9 @@ import 'package:podkast/src/data/chapters_file.dart';
 import 'package:podkast/src/data/podcast_index_client.dart';
 import 'package:podkast/src/data/rss_feed.dart';
 import 'package:podkast/src/data/source_failure.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/chapter.dart';
+import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/ratings/apple_ratings.dart';
 import 'package:shared_result/result.dart';
@@ -16,20 +18,20 @@ import 'package:shared_result/result.dart';
 import 'fixtures.dart';
 
 /// A request of a feed, with the `ETag` sent.
-extension type const FeedRequest._(({String? etag, Uri url}) _value) {
-  const FeedRequest({required String? etag, required Uri url})
+extension type const FeedRequest._(({String? etag, FeedUrl url}) _value) {
+  const FeedRequest({required String? etag, required FeedUrl url})
     : this._((etag: etag, url: url));
 
   String? get etag => _value.etag;
 
-  Uri get url => _value.url;
+  FeedUrl get url => _value.url;
 }
 
 /// Serves [chapters] for every chapters file; records what was asked.
 class FakeChaptersFetcher implements ChaptersFileFetcher {
   FakeChaptersFetcher({this.chapters = const []});
 
-  final asked = <Uri>[];
+  final asked = <ChaptersUrl>[];
 
   /// Fails like a phone offline.
   bool offline = false;
@@ -40,7 +42,9 @@ class FakeChaptersFetcher implements ChaptersFileFetcher {
   Future<void>? slow;
 
   @override
-  Future<Result<List<Chapter>, SourceFailure>> fetchChapters(Uri url) async {
+  Future<Result<List<Chapter>, SourceFailure>> fetchChapters(
+    ChaptersUrl url,
+  ) async {
     asked.add(url);
     await slow;
     if (offline) return const Err(offlineFailure);
@@ -111,7 +115,7 @@ class FakeFeedFetcher implements FeedFetcher {
 
   @override
   Future<Result<FeedFetch, SourceFailure>> fetchFeed(
-    Uri feedUrl, {
+    FeedUrl feedUrl, {
     String? etag,
     String? lastModified,
   }) async {
@@ -129,10 +133,10 @@ class FakeItunesIdLookup implements ItunesIdLookup {
 
   final asked = <Podcast>[];
 
-  final int? id;
+  final ItunesId? id;
 
   @override
-  Future<Result<int?, SourceFailure>> itunesIdFor(Podcast podcast) async {
+  Future<Result<ItunesId?, SourceFailure>> itunesIdFor(Podcast podcast) async {
     asked.add(podcast);
     return Ok(id);
   }
@@ -142,15 +146,17 @@ class FakeItunesIdLookup implements ItunesIdLookup {
 class FakeRatingSource implements AppleRatingSource {
   FakeRatingSource([this.ratings = const {}]);
 
-  final asked = <int>[];
+  final asked = <ItunesId>[];
 
   /// Fails like a phone offline.
   bool fail = false;
 
-  final Map<int, AppleRating> ratings;
+  final Map<ItunesId, AppleRating> ratings;
 
   @override
-  Future<Result<AppleRating?, SourceFailure>> ratingFor(int itunesId) async {
+  Future<Result<AppleRating?, SourceFailure>> ratingFor(
+    ItunesId itunesId,
+  ) async {
     asked.add(itunesId);
     if (fail) return const Err(offlineFailure);
     return Ok(ratings[itunesId]);
