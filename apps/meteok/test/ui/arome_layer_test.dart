@@ -11,6 +11,24 @@ import 'package:meteok/src/ui/arome_layer.dart';
 
 import '../blank_tiles.dart';
 
+/// The disk cache, in memory.
+class _Cache implements MapCachingProvider {
+  final images = <String, CachedMapTile>{};
+
+  @override
+  bool get isSupported => true;
+
+  @override
+  Future<CachedMapTile?> getTile(String url) async => images[url];
+
+  @override
+  Future<void> putTile({
+    required CachedMapTileMetadata metadata,
+    required String url,
+    Uint8List? bytes,
+  }) async => images[url] = (bytes: bytes!, metadata: metadata);
+}
+
 void main() {
   final address = Uri.parse('https://example.com/rain');
 
@@ -95,22 +113,4 @@ void main() {
     expect(await load(tester, cache, blankRain), isTrue);
     expect(cache.images.keys.single, isNot(contains('a-key')));
   });
-}
-
-/// The disk cache, in memory.
-class _Cache implements MapCachingProvider {
-  final images = <String, CachedMapTile>{};
-
-  @override
-  bool get isSupported => true;
-
-  @override
-  Future<CachedMapTile?> getTile(String url) async => images[url];
-
-  @override
-  Future<void> putTile({
-    required CachedMapTileMetadata metadata,
-    required String url,
-    Uint8List? bytes,
-  }) async => images[url] = (bytes: bytes!, metadata: metadata);
 }

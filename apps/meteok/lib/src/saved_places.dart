@@ -69,9 +69,9 @@ class SavedPlacesStore extends ChangeNotifier {
   /// Its name in the storage. With another one, the user would lose the places.
   static const _name = 'saved_places';
 
-  final Settings _settings;
-
   List<SavedPlace> _places = const [];
+
+  final Settings _settings;
 
   List<SavedPlace> get places => _places;
 

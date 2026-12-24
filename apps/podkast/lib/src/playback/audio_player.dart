@@ -10,20 +10,6 @@ const fastForwardInterval = Duration(seconds: 10);
 /// Skip intervals, shared by the in-app controls and the system ones.
 const rewindInterval = Duration(seconds: 10);
 
-/// Creates the [AudioPlayer]. Its User-Agent lets hosts count Podkast in
-/// their statistics; it goes to the native player, without a proxy.
-AudioPlayer createAudioPlayer({
-  bool handleAudioSessionActivation = true,
-  bool handleInterruptions = true,
-  AudioPipeline? pipeline,
-}) => AudioPlayer(
-  audioPipeline: pipeline,
-  handleAudioSessionActivation: handleAudioSessionActivation,
-  handleInterruptions: handleInterruptions,
-  useProxyForRequestHeaders: false,
-  userAgent: PodcastIndexClient.userAgent,
-);
-
 /// Makes a quiet podcast louder: a gain in dB, beyond the phone's volume.
 /// Loud passages may then clip.
 abstract interface class LoudnessBoost {
@@ -52,3 +38,17 @@ class NoLoudnessBoost implements LoudnessBoost {
   @override
   Future<void> setGain(int db) async {}
 }
+
+/// Creates the [AudioPlayer]. Its User-Agent lets hosts count Podkast in
+/// their statistics; it goes to the native player, without a proxy.
+AudioPlayer createAudioPlayer({
+  bool handleAudioSessionActivation = true,
+  bool handleInterruptions = true,
+  AudioPipeline? pipeline,
+}) => AudioPlayer(
+  audioPipeline: pipeline,
+  handleAudioSessionActivation: handleAudioSessionActivation,
+  handleInterruptions: handleInterruptions,
+  useProxyForRequestHeaders: false,
+  userAgent: PodcastIndexClient.userAgent,
+);

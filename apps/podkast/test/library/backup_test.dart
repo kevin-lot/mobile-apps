@@ -13,6 +13,13 @@ import 'package:sqlite3/sqlite3.dart';
 import '../support/fake_storage.dart';
 import '../support/fixtures.dart';
 
+/// Writing the choices fails: a full disk, for example.
+class _FailingSettings extends MemorySettings {
+  @override
+  Future<void> replaceAll(Map<String, Object?> values) =>
+      Future.error(const FileSystemException('full'));
+}
+
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
@@ -313,10 +320,3 @@ void _setPreferences(String path, String json) => sqlite3.open(path)
     json,
   ])
   ..close();
-
-/// Writing the choices fails: a full disk, for example.
-class _FailingSettings extends MemorySettings {
-  @override
-  Future<void> replaceAll(Map<String, Object?> values) =>
-      Future.error(const FileSystemException('full'));
-}

@@ -5,10 +5,10 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+typedef Id3Frame = ({Uint8List data, String id});
+
 /// The largest tag read: a cover takes some MB, chapters with images more.
 const _maxTagBytes = 64 * 1024 * 1024;
-
-typedef Id3Frame = ({Uint8List data, String id});
 
 /// The frames from [start], with their data unsynchronised and without
 /// their extra bytes. Compressed and encrypted frames are left out.

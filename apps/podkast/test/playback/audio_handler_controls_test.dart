@@ -9,6 +9,20 @@ import 'package:podkast/src/playback/playback.dart';
 
 import 'handler_fixture.dart';
 
+/// A speaker's volume, applied at once.
+class _Speaker extends ChangeNotifier implements RemoteVolume {
+  _Speaker(this.volume);
+
+  @override
+  double? volume;
+
+  @override
+  Future<void> setVolume(double volume) async {
+    this.volume = volume;
+    notifyListeners();
+  }
+}
+
 void main() {
   final f = HandlerFixture.setUp();
 
@@ -115,18 +129,4 @@ void main() {
       expect(speaker.volume, closeTo(0.2, 0.001));
     });
   });
-}
-
-/// A speaker's volume, applied at once.
-class _Speaker extends ChangeNotifier implements RemoteVolume {
-  _Speaker(this.volume);
-
-  @override
-  double? volume;
-
-  @override
-  Future<void> setVolume(double volume) async {
-    this.volume = volume;
-    notifyListeners();
-  }
 }

@@ -8,131 +8,6 @@ import 'motion.dart';
 /// previews of the sheets.
 const sheetBarrierCurve = Curves.ease;
 
-/// Closes the sheet or the slide-in page of [context] and all routes above
-/// it: "Up next", a menu, a dialog.
-void closeSlideUps(BuildContext context) {
-  final sheet = ModalRoute.of(context);
-  if (sheet is! _SlideUpRoute && sheet is! _SlideInRoute) return;
-  // Already closing: popUntil would not meet it and would close more.
-  if (!sheet!.isActive) return;
-  var closed = false;
-  Navigator.of(context).popUntil((route) {
-    if (closed) return true;
-    closed = route == sheet;
-    return false;
-  });
-}
-
-/// The position of a sheet from the left: 0 closed, 1 open. A finger drags it
-/// out of the side player: see [slideInPreview].
-AnimationController slideInController(BuildContext context) =>
-    AnimationController(
-      duration: motionDuration(context, _SlideInRoute.duration),
-      vsync: Navigator.of(context),
-    );
-
-/// The sheet of [slideInRoute] at [sheet], before its route: a push would
-/// cancel the pointers, and so the drag.
-OverlayEntry slideInPreview(
-  BuildContext context,
-  WidgetBuilder builder, {
-  required Animation<double> sheet,
-  Widget Function(Widget child)? colors,
-}) {
-  final barrier = _barrierColor(context);
-  final themes = _themesOf(context);
-  final frame = Builder(
-    builder: (context) => _SideSheet(onClose: () {}, child: builder(context)),
-  );
-  return OverlayEntry(
-    builder: (_) => ExcludeSemantics(
-      child: IgnorePointer(
-        child: AnimatedBuilder(
-          animation: sheet,
-          builder: (context, child) {
-            final open = sheet.value.clamp(0.0, 1.0);
-            return Stack(
-              children: [
-                Positioned.fill(
-                  child: ColoredBox(
-                    color: barrier.withValues(
-                      alpha: barrier.a * sheetBarrierCurve.transform(open),
-                    ),
-                  ),
-                ),
-                Positioned.fill(
-                  child: FractionalTranslation(
-                    translation: Offset(open - 1, 0),
-                    child: child,
-                  ),
-                ),
-              ],
-            );
-          },
-          child: themes.wrap(colors?.call(frame) ?? frame),
-        ),
-      ),
-    ),
-  );
-}
-
-/// A sheet from the left edge, where the side player is (landscape). The
-/// route disposes of [controller] ([slideInController]).
-Route<void> slideInRoute(
-  BuildContext context,
-  WidgetBuilder builder, {
-  Widget Function(Widget child)? colors,
-  AnimationController? controller,
-}) => _SlideInRoute(
-  barrierColor: _barrierColor(context),
-  barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-  builder: builder,
-  colors: colors,
-  themes: _themesOf(context),
-  transitionController: controller,
-  transitionDuration: motionDuration(context, _SlideInRoute.duration),
-);
-
-/// Opens a screen as a full-height sheet that slides up. The route disposes
-/// of [controller], with which the mini player moves it.
-Route<void> slideUpRoute(
-  BuildContext context,
-  WidgetBuilder builder, {
-  AnimationController? controller,
-}) => _SlideUpRoute(
-  // The screen's own colour, so the drag handle strip blends in.
-  backgroundColor: Theme.of(context).colorScheme.surface,
-  builder: (context) =>
-      _ClosesOnTurn(child: PullDownToClose(child: builder(context))),
-  // Full width on wide windows too (sheets cap it at 640 by default).
-  constraints: const BoxConstraints(),
-  enableDrag: true,
-  isScrollControlled: true,
-  sheetAnimationStyle: animationsOff(context)
-      ? AnimationStyle.noAnimation
-      : _restOfTheWay(controller),
-  showDragHandle: true,
-  transitionAnimationController: controller,
-  useSafeArea: true,
-);
-
-/// The default of a bottom sheet route, as for [slideUpRoute].
-Color _barrierColor(BuildContext context) =>
-    Theme.of(context).bottomSheetTheme.modalBarrierColor ?? Colors.black54;
-
-/// The curve of the bottom sheet from where the finger let it go: the sheet
-/// does not jump. Null: the default.
-AnimationStyle? _restOfTheWay(AnimationController? controller) {
-  final from = controller?.value ?? 0;
-  if (from == 0) return null;
-  // As a bottom sheet after a drag on it ([BottomSheet]).
-  return AnimationStyle(curve: Split(from, endCurve: Easing.legacyDecelerate));
-}
-
-/// The colours of the caller, as a bottom sheet keeps them.
-CapturedThemes _themesOf(BuildContext context) =>
-    InheritedTheme.capture(from: context, to: Navigator.of(context).context);
-
 /// A screen title with a muted count after it: "Podcasts  12".
 class CountedTitle extends StatelessWidget {
   const CountedTitle({
@@ -561,3 +436,128 @@ class _SlideUpRoute extends ModalBottomSheetRoute<void> {
     transitionAnimationController?.dispose();
   }
 }
+
+/// Closes the sheet or the slide-in page of [context] and all routes above
+/// it: "Up next", a menu, a dialog.
+void closeSlideUps(BuildContext context) {
+  final sheet = ModalRoute.of(context);
+  if (sheet is! _SlideUpRoute && sheet is! _SlideInRoute) return;
+  // Already closing: popUntil would not meet it and would close more.
+  if (!sheet!.isActive) return;
+  var closed = false;
+  Navigator.of(context).popUntil((route) {
+    if (closed) return true;
+    closed = route == sheet;
+    return false;
+  });
+}
+
+/// The position of a sheet from the left: 0 closed, 1 open. A finger drags it
+/// out of the side player: see [slideInPreview].
+AnimationController slideInController(BuildContext context) =>
+    AnimationController(
+      duration: motionDuration(context, _SlideInRoute.duration),
+      vsync: Navigator.of(context),
+    );
+
+/// The sheet of [slideInRoute] at [sheet], before its route: a push would
+/// cancel the pointers, and so the drag.
+OverlayEntry slideInPreview(
+  BuildContext context,
+  WidgetBuilder builder, {
+  required Animation<double> sheet,
+  Widget Function(Widget child)? colors,
+}) {
+  final barrier = _barrierColor(context);
+  final themes = _themesOf(context);
+  final frame = Builder(
+    builder: (context) => _SideSheet(onClose: () {}, child: builder(context)),
+  );
+  return OverlayEntry(
+    builder: (_) => ExcludeSemantics(
+      child: IgnorePointer(
+        child: AnimatedBuilder(
+          animation: sheet,
+          builder: (context, child) {
+            final open = sheet.value.clamp(0.0, 1.0);
+            return Stack(
+              children: [
+                Positioned.fill(
+                  child: ColoredBox(
+                    color: barrier.withValues(
+                      alpha: barrier.a * sheetBarrierCurve.transform(open),
+                    ),
+                  ),
+                ),
+                Positioned.fill(
+                  child: FractionalTranslation(
+                    translation: Offset(open - 1, 0),
+                    child: child,
+                  ),
+                ),
+              ],
+            );
+          },
+          child: themes.wrap(colors?.call(frame) ?? frame),
+        ),
+      ),
+    ),
+  );
+}
+
+/// A sheet from the left edge, where the side player is (landscape). The
+/// route disposes of [controller] ([slideInController]).
+Route<void> slideInRoute(
+  BuildContext context,
+  WidgetBuilder builder, {
+  Widget Function(Widget child)? colors,
+  AnimationController? controller,
+}) => _SlideInRoute(
+  barrierColor: _barrierColor(context),
+  barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+  builder: builder,
+  colors: colors,
+  themes: _themesOf(context),
+  transitionController: controller,
+  transitionDuration: motionDuration(context, _SlideInRoute.duration),
+);
+
+/// Opens a screen as a full-height sheet that slides up. The route disposes
+/// of [controller], with which the mini player moves it.
+Route<void> slideUpRoute(
+  BuildContext context,
+  WidgetBuilder builder, {
+  AnimationController? controller,
+}) => _SlideUpRoute(
+  // The screen's own colour, so the drag handle strip blends in.
+  backgroundColor: Theme.of(context).colorScheme.surface,
+  builder: (context) =>
+      _ClosesOnTurn(child: PullDownToClose(child: builder(context))),
+  // Full width on wide windows too (sheets cap it at 640 by default).
+  constraints: const BoxConstraints(),
+  enableDrag: true,
+  isScrollControlled: true,
+  sheetAnimationStyle: animationsOff(context)
+      ? AnimationStyle.noAnimation
+      : _restOfTheWay(controller),
+  showDragHandle: true,
+  transitionAnimationController: controller,
+  useSafeArea: true,
+);
+
+/// The default of a bottom sheet route, as for [slideUpRoute].
+Color _barrierColor(BuildContext context) =>
+    Theme.of(context).bottomSheetTheme.modalBarrierColor ?? Colors.black54;
+
+/// The curve of the bottom sheet from where the finger let it go: the sheet
+/// does not jump. Null: the default.
+AnimationStyle? _restOfTheWay(AnimationController? controller) {
+  final from = controller?.value ?? 0;
+  if (from == 0) return null;
+  // As a bottom sheet after a drag on it ([BottomSheet]).
+  return AnimationStyle(curve: Split(from, endCurve: Easing.legacyDecelerate));
+}
+
+/// The colours of the caller, as a bottom sheet keeps them.
+CapturedThemes _themesOf(BuildContext context) =>
+    InheritedTheme.capture(from: context, to: Navigator.of(context).context);

@@ -12,6 +12,19 @@ import 'folder_access.dart';
 import 'id3_tag.dart';
 import 'opened_file.dart';
 
+/// A table of contents: a `CTOC` frame.
+class _Toc {
+  const _Toc({
+    required this.element,
+    required this.entries,
+    required this.topLevel,
+  });
+
+  final String element;
+  final List<String> entries;
+  final bool topLevel;
+}
+
 /// The chapters of the file at [audio]: of the app, or of the podcasts folder.
 Future<List<Chapter>> deviceChapters(
   Uri audio, {
@@ -114,17 +127,4 @@ _Toc? _toc(Uint8List data) {
     entries: entries,
     topLevel: data[end + 1] & 0x02 != 0,
   );
-}
-
-/// A table of contents: a `CTOC` frame.
-class _Toc {
-  const _Toc({
-    required this.element,
-    required this.entries,
-    required this.topLevel,
-  });
-
-  final String element;
-  final List<String> entries;
-  final bool topLevel;
 }

@@ -28,47 +28,6 @@ typedef ArtworkFile = Future<String?> Function(Uri artwork);
 /// Where to play an episode from: a downloaded file, or its URL.
 typedef AudioUriResolver = Uri Function(PodcastEpisode item);
 
-/// Starts the background audio service and returns the [Playback].
-Future<PodkastAudioHandler> initPlayback({
-  required ListeningHistory history,
-  required PodcastSoundStore sounds,
-  ArtworkFile? artworkFile,
-  AudioUriResolver? audioUriFor,
-  NextPreloader? preloader,
-  QueueStore? queueStore,
-}) async {
-  final session = await AudioSession.instance;
-  await session.configure(const AudioSessionConfiguration.speech());
-
-  final handler = await AudioService.init(
-    builder: () {
-      // Android's loudness enhancer, on the player's audio session.
-      final boost = AndroidLoudnessBoost();
-      return PodkastAudioHandler(
-        artworkFile: artworkFile,
-        audioUriFor: audioUriFor,
-        boost: boost,
-        history: history,
-        player: createAudioPlayer(pipeline: boost.pipeline),
-        preloader: preloader,
-        queueStore: queueStore,
-        sounds: sounds,
-      );
-    },
-    config: const AudioServiceConfig(
-      androidNotificationChannelId: 'me.kevinlot.podkast.playback',
-      androidNotificationChannelName: 'Playback',
-      // Stays in the foreground while paused: Android refuses to start it again
-      // from the background, and then no network (design/podkast/feature/playback-service.md).
-      androidStopForegroundOnPause: false,
-      fastForwardInterval: fastForwardInterval,
-      rewindInterval: rewindInterval,
-    ),
-  );
-  await handler.loadQueue();
-  return handler;
-}
-
 /// Bridges just_audio to `audio_service` (system media controls) and to
 /// [Playback]. The queue methods are in [QueueControl].
 class PodkastAudioHandler extends BaseAudioHandler
@@ -606,4 +565,45 @@ class PodkastAudioHandler extends BaseAudioHandler
     if (isOnDevice(uri)) return uri;
     return _preloader?.fileFor(item) ?? uri;
   }
+}
+
+/// Starts the background audio service and returns the [Playback].
+Future<PodkastAudioHandler> initPlayback({
+  required ListeningHistory history,
+  required PodcastSoundStore sounds,
+  ArtworkFile? artworkFile,
+  AudioUriResolver? audioUriFor,
+  NextPreloader? preloader,
+  QueueStore? queueStore,
+}) async {
+  final session = await AudioSession.instance;
+  await session.configure(const AudioSessionConfiguration.speech());
+
+  final handler = await AudioService.init(
+    builder: () {
+      // Android's loudness enhancer, on the player's audio session.
+      final boost = AndroidLoudnessBoost();
+      return PodkastAudioHandler(
+        artworkFile: artworkFile,
+        audioUriFor: audioUriFor,
+        boost: boost,
+        history: history,
+        player: createAudioPlayer(pipeline: boost.pipeline),
+        preloader: preloader,
+        queueStore: queueStore,
+        sounds: sounds,
+      );
+    },
+    config: const AudioServiceConfig(
+      androidNotificationChannelId: 'me.kevinlot.podkast.playback',
+      androidNotificationChannelName: 'Playback',
+      // Stays in the foreground while paused: Android refuses to start it again
+      // from the background, and then no network (design/podkast/feature/playback-service.md).
+      androidStopForegroundOnPause: false,
+      fastForwardInterval: fastForwardInterval,
+      rewindInterval: rewindInterval,
+    ),
+  );
+  await handler.loadQueue();
+  return handler;
 }

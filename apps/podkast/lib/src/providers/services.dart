@@ -28,6 +28,20 @@ import '../playback/playback.dart';
 import '../playback/player_chapters.dart';
 import '../ratings/apple_ratings.dart';
 
+typedef AppExit = Future<void> Function();
+
+/// Where exports go: the Download folder, which any app may write to.
+typedef ExportFolder = Future<String> Function();
+
+typedef FilePathPicker = Future<String?> Function();
+
+/// Picks a folder; `null` when cancelled. The system picker, but tests.
+typedef FolderPicker = Future<String?> Function({String? initialDirectory});
+
+/// Picks a file and reads it as text; `null` when cancelled. The system
+/// picker, but tests.
+typedef TextFilePicker = Future<String?> Function();
+
 /// Ends the app: a restore applies at the next start.
 final appExitProvider = Provider<AppExit>(
   (ref) =>
@@ -146,20 +160,6 @@ final textFilePickerProvider = Provider<TextFilePicker>(
 final trendingProvider = Provider<TrendingStore>(
   (ref) => _notOverridden('trending'),
 );
-
-typedef AppExit = Future<void> Function();
-
-/// Where exports go: the Download folder, which any app may write to.
-typedef ExportFolder = Future<String> Function();
-
-typedef FilePathPicker = Future<String?> Function();
-
-/// Picks a folder; `null` when cancelled. The system picker, but tests.
-typedef FolderPicker = Future<String?> Function({String? initialDirectory});
-
-/// Picks a file and reads it as text; `null` when cancelled. The system
-/// picker, but tests.
-typedef TextFilePicker = Future<String?> Function();
 
 Never _notOverridden(String name) =>
     throw UnimplementedError('$name: override it in the ProviderScope');

@@ -5,6 +5,8 @@ import 'dart:async';
 
 import 'package:geolocator/geolocator.dart';
 
+typedef Place = ({double latitude, double longitude});
+
 /// The oldest position that Android can give at once. The default of 5 seconds
 /// is too short: a phone that does not move may find no new position.
 const placeMaxAge = Duration(minutes: 2);
@@ -16,7 +18,28 @@ const placeTimeout = Duration(seconds: 20);
 /// Android refuses a second request.
 Future<LocationPermission>? _asking;
 
-typedef Place = ({double latitude, double longitude});
+/// Why the app has no place.
+sealed class LocationProblem implements Exception {
+  const LocationProblem();
+}
+
+/// The location service of the phone is off.
+final class LocationOff extends LocationProblem {
+  const LocationOff();
+}
+
+/// The user refused the permission. If [forever], Android shows no more
+/// question: only the settings of the app can change it.
+final class LocationRefused extends LocationProblem {
+  const LocationRefused({required this.forever});
+
+  final bool forever;
+}
+
+/// The phone found no position in time, for example indoors.
+final class NoPosition extends LocationProblem {
+  const NoPosition();
+}
 
 /// The place of the phone now. It asks for the permission when Android
 /// can still show the question.
@@ -67,26 +90,3 @@ Place roundedPlace(Place place) =>
     (latitude: _rounded(place.latitude), longitude: _rounded(place.longitude));
 
 double _rounded(double degrees) => (degrees * 1000).round() / 1000;
-
-/// Why the app has no place.
-sealed class LocationProblem implements Exception {
-  const LocationProblem();
-}
-
-/// The location service of the phone is off.
-final class LocationOff extends LocationProblem {
-  const LocationOff();
-}
-
-/// The user refused the permission. If [forever], Android shows no more
-/// question: only the settings of the app can change it.
-final class LocationRefused extends LocationProblem {
-  const LocationRefused({required this.forever});
-
-  final bool forever;
-}
-
-/// The phone found no position in time, for example indoors.
-final class NoPosition extends LocationProblem {
-  const NoPosition();
-}

@@ -34,6 +34,46 @@ const ({double east, double north, double south, double west}) _zone = (
   west: -12,
 );
 
+/// The images of the model, with the key of the user.
+class AromeClient {
+  /// The server refuses some of the connections that open at the same time,
+  /// as for the steps of the map: a new try gets the image.
+  AromeClient(http.Client client, {required this._key})
+    : _http = sourceClient(client);
+
+  final http.Client _http;
+
+  final ApiKey _key;
+
+  /// The image at [address], from [aromeImage].
+  Future<Uint8List> image(Uri address) async {
+    final response = await _get(address);
+    if (response.statusCode != 200) {
+      throw SourceError(response.statusCode);
+    }
+    final image = response.bodyBytes;
+    // A WMS can also give its errors as a text, with the status 200.
+    if (!isPng(image)) throw const FormatException('Not an image');
+    return image;
+  }
+
+  /// Météo-France refuses the key, at [now]: a key opens only the APIs that
+  /// its user had when they made it.
+  Future<bool> refusesKey(DateTime now) async {
+    // The smallest image: only the answer of Météo-France is necessary.
+    final response = await _get(
+      aromeImage(
+        LatLngBounds(const LatLng(46, 2), const LatLng(46.01, 2.01)),
+        time: aromeStep(now),
+      ),
+    );
+    return response.statusCode == 401 || response.statusCode == 403;
+  }
+
+  Future<http.Response> _get(Uri address) =>
+      _http.get(address, headers: {portalKeyHeader: _key.value});
+}
+
 /// The rain at [time] in [zone]. No run in the address: the WMS gives the last
 /// run.
 Uri aromeImage(LatLngBounds zone, {required DateTime time}) =>
@@ -86,43 +126,3 @@ String portalTime(DateTime time) =>
 /// As many pixels for a degree of latitude as of longitude: if not, the WMS
 /// leaves a part of the image empty.
 String _pixels(double degrees) => '${(degrees * _pixelsForDegree).round()}';
-
-/// The images of the model, with the key of the user.
-class AromeClient {
-  /// The server refuses some of the connections that open at the same time,
-  /// as for the steps of the map: a new try gets the image.
-  AromeClient(http.Client client, {required this._key})
-    : _http = sourceClient(client);
-
-  final http.Client _http;
-
-  final ApiKey _key;
-
-  /// The image at [address], from [aromeImage].
-  Future<Uint8List> image(Uri address) async {
-    final response = await _get(address);
-    if (response.statusCode != 200) {
-      throw SourceError(response.statusCode);
-    }
-    final image = response.bodyBytes;
-    // A WMS can also give its errors as a text, with the status 200.
-    if (!isPng(image)) throw const FormatException('Not an image');
-    return image;
-  }
-
-  /// Météo-France refuses the key, at [now]: a key opens only the APIs that
-  /// its user had when they made it.
-  Future<bool> refusesKey(DateTime now) async {
-    // The smallest image: only the answer of Météo-France is necessary.
-    final response = await _get(
-      aromeImage(
-        LatLngBounds(const LatLng(46, 2), const LatLng(46.01, 2.01)),
-        time: aromeStep(now),
-      ),
-    );
-    return response.statusCode == 401 || response.statusCode == 403;
-  }
-
-  Future<http.Response> _get(Uri address) =>
-      _http.get(address, headers: {portalKeyHeader: _key.value});
-}

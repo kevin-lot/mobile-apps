@@ -11,6 +11,30 @@ import 'package:shared_app/providers.dart';
 
 import '../support/fakes.dart';
 
+/// Each refresh waits for its own completer in [calls].
+class _SlowSource implements EpisodeSource {
+  final calls = <Completer<void>>[];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
+  @override
+  Future<void> refresh(Podcast podcast, {bool force = false}) =>
+      (calls..add(Completer())).last.future;
+}
+
+/// Each refresh waits for its own completer in [calls].
+class _SlowTrending implements TrendingStore {
+  final calls = <Completer<void>>[];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
+  @override
+  Future<void> refresh({bool force = false}) =>
+      (calls..add(Completer())).last.future;
+}
+
 void main() {
   late _SlowSource source;
   late _SlowTrending trending;
@@ -106,28 +130,4 @@ void main() {
     await older;
     expect(container.read(trendingRefreshProvider), isA<AsyncError<void>>());
   });
-}
-
-/// Each refresh waits for its own completer in [calls].
-class _SlowSource implements EpisodeSource {
-  final calls = <Completer<void>>[];
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-
-  @override
-  Future<void> refresh(Podcast podcast, {bool force = false}) =>
-      (calls..add(Completer())).last.future;
-}
-
-/// Each refresh waits for its own completer in [calls].
-class _SlowTrending implements TrendingStore {
-  final calls = <Completer<void>>[];
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-
-  @override
-  Future<void> refresh({bool force = false}) =>
-      (calls..add(Completer())).last.future;
 }

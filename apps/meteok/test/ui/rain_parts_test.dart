@@ -6,6 +6,18 @@ import 'package:meteok/src/ui/rain_colors.dart';
 import 'package:meteok/src/ui/rain_icons.dart';
 import 'package:meteok/src/ui/rain_parts.dart';
 
+/// About the curve of Android 14 at 200%: a small text grows more.
+class _LargestText extends TextScaler {
+  const _LargestText();
+
+  @override
+  double get textScaleFactor => 2;
+
+  @override
+  double scale(double fontSize) =>
+      fontSize <= 14 ? fontSize * 26 / 14 : 26 + (fontSize - 14) * 0.75;
+}
+
 void main() {
   testWidgets('the largest text: the chip is not cut', (tester) async {
     const chip = InfoChip(icon: Icons.schedule, text: '22:55', words: '');
@@ -122,16 +134,4 @@ void main() {
     expect(fill(false), rainLevelColor(RainLevel.moderate));
     expect(fill(true).a, lessThan(fill(false).a));
   });
-}
-
-/// About the curve of Android 14 at 200%: a small text grows more.
-class _LargestText extends TextScaler {
-  const _LargestText();
-
-  @override
-  double get textScaleFactor => 2;
-
-  @override
-  double scale(double fontSize) =>
-      fontSize <= 14 ? fontSize * 26 / 14 : 26 + (fontSize - 14) * 0.75;
 }

@@ -3,6 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_app/providers.dart';
 
+class _Source extends ValueNotifier<int> {
+  _Source() : super(0);
+
+  bool get isFollowed => hasListeners;
+}
+
 void main() {
   test('a provider follows its source, until it is disposed', () {
     final source = _Source();
@@ -32,10 +38,4 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 300));
     expect(tries, 1);
   });
-}
-
-class _Source extends ValueNotifier<int> {
-  _Source() : super(0);
-
-  bool get isFollowed => hasListeners;
 }

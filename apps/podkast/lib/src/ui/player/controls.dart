@@ -17,33 +17,6 @@ import '../progress_outline.dart';
 /// Icon size of the mini player's buttons.
 const miniIconSize = 32.0;
 
-/// Seeks wherever the episode plays: on the Cast speaker while casting,
-/// on the phone when not.
-Future<void> seekBy(WidgetRef ref, Playback playback, Duration by) {
-  final caster = ref.read(casterProvider);
-  return caster.isCasting ? caster.seekBy(by) : playback.seekBy(by);
-}
-
-/// Seeks to [position] wherever the episode plays, as [seekBy].
-Future<void> seekTo(WidgetRef ref, Playback playback, Duration position) {
-  final caster = ref.read(casterProvider);
-  return caster.isCasting ? caster.seekTo(position) : playback.seek(position);
-}
-
-/// Plays or pauses wherever the episode plays: on the Cast speaker while
-/// casting, on the phone when not. Nothing while the episode loads.
-Future<void> togglePlay(WidgetRef ref, Playback playback) async {
-  final cast = ref.read(castStateProvider);
-  if (cast.onSpeaker) {
-    final caster = ref.read(casterProvider);
-    return cast.isPlaying ? caster.pause() : caster.play();
-  }
-  final status = ref.read(playbackStatusProvider);
-  if (status.isLoading) return;
-  if (status.playing) return playback.pause();
-  await playback.play();
-}
-
 /// Square artwork as large as the space it's given, in a [PlayedOutline].
 class FittedArtwork extends StatelessWidget {
   const FittedArtwork({super.key, required this.url});
@@ -286,4 +259,31 @@ class TransportButtons extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Seeks wherever the episode plays: on the Cast speaker while casting,
+/// on the phone when not.
+Future<void> seekBy(WidgetRef ref, Playback playback, Duration by) {
+  final caster = ref.read(casterProvider);
+  return caster.isCasting ? caster.seekBy(by) : playback.seekBy(by);
+}
+
+/// Seeks to [position] wherever the episode plays, as [seekBy].
+Future<void> seekTo(WidgetRef ref, Playback playback, Duration position) {
+  final caster = ref.read(casterProvider);
+  return caster.isCasting ? caster.seekTo(position) : playback.seek(position);
+}
+
+/// Plays or pauses wherever the episode plays: on the Cast speaker while
+/// casting, on the phone when not. Nothing while the episode loads.
+Future<void> togglePlay(WidgetRef ref, Playback playback) async {
+  final cast = ref.read(castStateProvider);
+  if (cast.onSpeaker) {
+    final caster = ref.read(casterProvider);
+    return cast.isPlaying ? caster.pause() : caster.play();
+  }
+  final status = ref.read(playbackStatusProvider);
+  if (status.isLoading) return;
+  if (status.playing) return playback.pause();
+  await playback.play();
 }

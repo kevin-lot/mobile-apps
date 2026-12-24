@@ -4,6 +4,22 @@ import 'package:podkast/src/data/merged_directory.dart';
 import 'package:podkast/src/data/podcast_index_client.dart';
 import 'package:podkast/src/models/podcast.dart';
 
+class _Search implements PodcastDirectory, PodcastSearch {
+  _Search(this.results, {this.error});
+
+  final Object? error;
+  final List<Podcast> results;
+
+  @override
+  Future<List<Podcast>> search(String term, {int max = 30}) async {
+    if (error case final error?) throw error;
+    return results;
+  }
+
+  @override
+  Future<List<Podcast>> trending({int max = 30}) async => results;
+}
+
 void main() {
   final popular = _podcast('Popular', 'https://a.com/feed', itunesId: 1);
   final both = _podcast('Both', 'https://b.com/feed', itunesId: 2);
@@ -124,19 +140,3 @@ Podcast _podcast(String title, String feed, {int? id, int? itunesId}) =>
       itunesId: itunesId,
       title: title,
     );
-
-class _Search implements PodcastDirectory, PodcastSearch {
-  _Search(this.results, {this.error});
-
-  final Object? error;
-  final List<Podcast> results;
-
-  @override
-  Future<List<Podcast>> search(String term, {int max = 30}) async {
-    if (error case final error?) throw error;
-    return results;
-  }
-
-  @override
-  Future<List<Podcast>> trending({int max = 30}) async => results;
-}

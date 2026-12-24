@@ -14,6 +14,19 @@ import 'src/ui/app_logo.dart';
 import 'src/ui/rain_colors.dart';
 import 'src/ui/rain_screen.dart';
 
+/// The root of the app: its theme and the first screen.
+class MeteokApp extends StatelessWidget {
+  const MeteokApp({super.key});
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    darkTheme: _theme(.dark),
+    home: const RainScreen(),
+    theme: _theme(.light),
+    title: appTitle('Meteok'),
+  );
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Before the first screen: if not, it asks for a key that is there.
@@ -48,16 +61,3 @@ Future<void> main() async {
 
 ThemeData _theme(Brightness brightness) =>
     appTheme(brightness: brightness, seed: AppLogo.color);
-
-/// The root of the app: its theme and the first screen.
-class MeteokApp extends StatelessWidget {
-  const MeteokApp({super.key});
-
-  @override
-  Widget build(BuildContext context) => MaterialApp(
-    darkTheme: _theme(.dark),
-    home: const RainScreen(),
-    theme: _theme(.light),
-    title: appTitle('Meteok'),
-  );
-}

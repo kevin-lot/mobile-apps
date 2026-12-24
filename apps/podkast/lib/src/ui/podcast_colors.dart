@@ -16,6 +16,11 @@ import '../providers/state.dart';
 import 'artwork.dart';
 import 'motion.dart';
 
+/// The image of a cover, and how many times it changed.
+typedef CoverRevision = ({Uri artworkUrl, int revision});
+
+typedef SeedColors = ({Brightness brightness, int seed});
+
 /// The dominant colour of a cover at its revision, read at 48 px.
 /// [CoverSeeds] keeps it, so later starts do not read the cover again.
 final coverSeedProvider = FutureProvider.family<int, CoverRevision>((
@@ -57,10 +62,54 @@ final seedColorsProvider = Provider.family<ColorScheme, SeedColors>(
   ),
 );
 
-/// The image of a cover, and how many times it changed.
-typedef CoverRevision = ({Uri artworkUrl, int revision});
+/// Gives [child] the colours of the podcast in the player. The same widgets
+/// without one, so [child] keeps its state when the player empties.
+class NowPlayingColors extends ConsumerWidget {
+  const NowPlayingColors({super.key, required this.child});
 
-typedef SeedColors = ({Brightness brightness, int seed});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => PodcastColors(
+    podcast: ref.watch(nowPlayingProvider.select((now) => now?.podcast)),
+    child: child,
+  );
+}
+
+/// Gives [child] [podcast]'s colours, with a fade over [fade] at a change.
+/// Without a podcast: the colours above it.
+class PodcastColors extends ConsumerWidget {
+  const PodcastColors({super.key, required this.child, required this.podcast});
+
+  static const fade = Duration(milliseconds: 400);
+
+  final Widget child;
+  final Podcast? podcast;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final podcast = this.podcast;
+    return AnimatedTheme(
+      data: podcast == null
+          ? theme
+          : theme.copyWith(colorScheme: podcastColors(context, ref, podcast)),
+      duration: motionDuration(context, fade),
+      child: child,
+    );
+  }
+}
+
+/// The colours of listening, the same on a podcast's tile and in its
+/// episode list.
+extension ListeningColors on ColorScheme {
+  /// Episodes started, not finished.
+  Color get started => primary;
+
+  /// Episodes not finished at all: the same hue, softer (towards the
+  /// scheme's grey).
+  Color get unplayed => Color.lerp(primary, onSurfaceVariant, 0.35)!;
+}
 
 /// [podcast]'s colours, from its cover's dominant colour. Without a readable
 /// cover, from the colour of its title tile ([TitleArtwork.colorOf]).
@@ -124,53 +173,4 @@ int? _seedOf(WidgetRef ref, Podcast podcast) {
     AsyncError() => stored ?? fromTitle,
     _ => stored,
   };
-}
-
-/// Gives [child] the colours of the podcast in the player. The same widgets
-/// without one, so [child] keeps its state when the player empties.
-class NowPlayingColors extends ConsumerWidget {
-  const NowPlayingColors({super.key, required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => PodcastColors(
-    podcast: ref.watch(nowPlayingProvider.select((now) => now?.podcast)),
-    child: child,
-  );
-}
-
-/// Gives [child] [podcast]'s colours, with a fade over [fade] at a change.
-/// Without a podcast: the colours above it.
-class PodcastColors extends ConsumerWidget {
-  const PodcastColors({super.key, required this.child, required this.podcast});
-
-  static const fade = Duration(milliseconds: 400);
-
-  final Widget child;
-  final Podcast? podcast;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final podcast = this.podcast;
-    return AnimatedTheme(
-      data: podcast == null
-          ? theme
-          : theme.copyWith(colorScheme: podcastColors(context, ref, podcast)),
-      duration: motionDuration(context, fade),
-      child: child,
-    );
-  }
-}
-
-/// The colours of listening, the same on a podcast's tile and in its
-/// episode list.
-extension ListeningColors on ColorScheme {
-  /// Episodes started, not finished.
-  Color get started => primary;
-
-  /// Episodes not finished at all: the same hue, softer (towards the
-  /// scheme's grey).
-  Color get unplayed => Color.lerp(primary, onSurfaceVariant, 0.35)!;
 }

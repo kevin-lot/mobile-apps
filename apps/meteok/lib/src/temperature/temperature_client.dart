@@ -14,6 +14,9 @@ import '../rain/hourly_forecast.dart';
 import '../rain/source_error.dart';
 import 'grib.dart';
 
+/// A zone of the grid: its edges, in degrees.
+typedef GridZone = ({double east, double north, double south, double west});
+
 /// The name of the data: the air, 2 m above the ground.
 const _coverage = 'TEMPERATURE__SPECIFIC_HEIGHT_LEVEL_ABOVE_GROUND';
 
@@ -26,45 +29,6 @@ const _runKept = Duration(minutes: 15);
 /// The runs tried before the data is missing: a run comes some hours after
 /// its time.
 const _runsTried = 5;
-
-/// A zone of the grid: its edges, in degrees.
-typedef GridZone = ({double east, double north, double south, double west});
-
-/// The steps of the graph of the next hour at [now]: the step of now, then
-/// each 15 minutes to one hour after it.
-List<DateTime> nextHourSteps(DateTime now) {
-  final first = TemperatureModel.aromePi.stepOf(now);
-  return [
-    for (var i = 0; i <= 4; i++) first.add(const Duration(minutes: 15) * i),
-  ];
-}
-
-/// The address of the temperatures of [model] in [zone] at [time], from the
-/// run of [run].
-Uri temperatureCoverage(
-  TemperatureModel model, {
-  required DateTime run,
-  required DateTime time,
-  required GridZone zone,
-}) => Uri.https(
-  'public-api.meteofrance.fr',
-  '/public/${model.service}/GetCoverage',
-  {
-    'coverageid': '${_coverage}___${_runName(run)}',
-    'format': 'application/wmo-grib',
-    'service': 'WCS',
-    'subset': [
-      'time(${portalTime(time)})',
-      'lat(${zone.south},${zone.north})',
-      'long(${zone.west},${zone.east})',
-      'height(2)',
-    ],
-    'version': '2.0.1',
-  },
-);
-
-/// "2026-12-16T23.00.00Z": the run in the name of the data.
-String _runName(DateTime run) => portalTime(run).replaceAll(':', '.');
 
 /// A model of the portal: its address, its runs and its steps.
 enum TemperatureModel {
@@ -200,3 +164,39 @@ class TemperatureClient {
     return response.bodyBytes;
   }
 }
+
+/// The steps of the graph of the next hour at [now]: the step of now, then
+/// each 15 minutes to one hour after it.
+List<DateTime> nextHourSteps(DateTime now) {
+  final first = TemperatureModel.aromePi.stepOf(now);
+  return [
+    for (var i = 0; i <= 4; i++) first.add(const Duration(minutes: 15) * i),
+  ];
+}
+
+/// The address of the temperatures of [model] in [zone] at [time], from the
+/// run of [run].
+Uri temperatureCoverage(
+  TemperatureModel model, {
+  required DateTime run,
+  required DateTime time,
+  required GridZone zone,
+}) => Uri.https(
+  'public-api.meteofrance.fr',
+  '/public/${model.service}/GetCoverage',
+  {
+    'coverageid': '${_coverage}___${_runName(run)}',
+    'format': 'application/wmo-grib',
+    'service': 'WCS',
+    'subset': [
+      'time(${portalTime(time)})',
+      'lat(${zone.south},${zone.north})',
+      'long(${zone.west},${zone.east})',
+      'height(2)',
+    ],
+    'version': '2.0.1',
+  },
+);
+
+/// "2026-12-16T23.00.00Z": the run in the name of the data.
+String _runName(DateTime run) => portalTime(run).replaceAll(':', '.');

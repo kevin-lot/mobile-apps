@@ -49,6 +49,20 @@ import 'src/providers/services.dart';
 import 'src/ratings/apple_ratings.dart';
 import 'src/ui/root_screen.dart';
 
+/// The app's root: themes and the first screen. Its services come from the
+/// enclosing [ProviderScope] (see `providers/services.dart`).
+class PodkastApp extends StatelessWidget {
+  const PodkastApp({super.key});
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    darkTheme: _theme(.dark),
+    home: const RootScreen(),
+    theme: _theme(.light),
+    title: appTitle('Podkast'),
+  );
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final support = await getApplicationSupportDirectory();
@@ -206,18 +220,4 @@ Future<void> _unqueue(Playback playback, Set<Uri> audioUrls) async {
       await playback.removeFromQueue(i);
     }
   }
-}
-
-/// The app's root: themes and the first screen. Its services come from the
-/// enclosing [ProviderScope] (see `providers/services.dart`).
-class PodkastApp extends StatelessWidget {
-  const PodkastApp({super.key});
-
-  @override
-  Widget build(BuildContext context) => MaterialApp(
-    darkTheme: _theme(.dark),
-    home: const RootScreen(),
-    theme: _theme(.light),
-    title: appTitle('Podkast'),
-  );
 }

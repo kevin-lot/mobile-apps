@@ -21,6 +21,105 @@ import 'formatting.dart';
 import 'podcast_index_key_tile.dart';
 import 'storage_screen.dart';
 
+class SettingsScreen extends ConsumerWidget {
+  const SettingsScreen({super.key, this.target});
+
+  static const folderLine = ValueKey('podcasts-folder');
+  static const podcastIndexKeyLine = ValueKey('podcast-index-key');
+
+  /// The line that blinks: see [SettingsPage.target].
+  final Key? target;
+
+  static Route<void> route({Key? target}) =>
+      MaterialPageRoute(builder: (_) => SettingsScreen(target: target));
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final (:all, :bytesOnDisk) = ref.watch(downloadListProvider);
+    final doneCount = all.where((d) => d.isDone).length;
+    final (
+      :access,
+      :folder,
+      folderMissing: _,
+      isScanning: _,
+      linkedFolders: _,
+      shows: _,
+    ) = ref.watch(
+      localFolderProvider,
+    );
+    return SettingsPage(
+      app: appTitle('Podkast'),
+      target: target,
+      children: [
+        const SectionHeading('Online'),
+        ListTile(
+          leading: const Icon(Icons.sd_storage_outlined),
+          onTap: () => Navigator.of(context).push(StorageScreen.route()),
+          subtitle: Text(
+            doneCount == 0
+                ? 'Nothing on this phone'
+                : '${formatEpisodeCount(doneCount)} · ${formatBytes(bytesOnDisk)} '
+                      'on this phone',
+          ),
+          title: const Text('Storage'),
+        ),
+        const PodcastIndexKeyTile(key: podcastIndexKeyLine),
+        const SectionHeading('Subscriptions'),
+        ListTile(
+          leading: const Icon(Icons.upload_file),
+          onTap: () => _export(context, ref),
+          subtitle: const Text('An OPML file in Download, for any app'),
+          title: const Text('Export subscriptions'),
+        ),
+        ListTile(
+          leading: const Icon(Icons.file_open_outlined),
+          onTap: () => _import(context, ref),
+          subtitle: const Text('From an OPML file of any podcast app'),
+          title: const Text('Import subscriptions'),
+        ),
+        const SectionHeading('Backup'),
+        ListTile(
+          leading: const Icon(Icons.save_outlined),
+          onTap: () => _backUp(context, ref),
+          subtitle: const Text('All your data in one file in Download'),
+          title: const Text('Back up'),
+        ),
+        ListTile(
+          leading: const Icon(Icons.restore),
+          onTap: () => _restore(context, ref),
+          subtitle: const Text('Replaces all the data on this phone'),
+          title: const Text('Restore a backup'),
+        ),
+        const SectionHeading('On this phone'),
+        ListTile(
+          key: folderLine,
+          leading: const Icon(Icons.folder_open),
+          onTap: () => _chooseFolder(context, ref),
+          subtitle: Text(
+            access == LocalAccess.lost
+                ? '$folder\nNo more access: choose the folder again'
+                : folder ?? 'Not chosen',
+          ),
+          title: const Text('Podcasts folder'),
+        ),
+        if (folder != null)
+          ListTile(
+            leading: const Icon(Icons.folder_off_outlined),
+            onTap: () => _stopUsingFolder(context, ref, folder),
+            subtitle: const Text('Your files stay on this phone'),
+            title: const Text('Stop using this folder'),
+          ),
+        // Podcast Index asks for the source in its terms.
+        const SourcesSection([
+          'Search and trending: Podcast Index, podcastindex.org',
+          'Search and ratings: Apple Podcasts, podcasts.apple.com',
+          'Episodes, artwork and audio: the servers of each podcast',
+        ]),
+      ],
+    );
+  }
+}
+
 /// A second tap while a backup runs would only write a copy of it.
 Future<void> _backUp(BuildContext context, WidgetRef ref) async {
   final messenger = ScaffoldMessenger.of(context);
@@ -164,103 +263,4 @@ Future<void> _stopUsingFolder(
     title: 'Stop using this folder?',
   );
   if (sure) await library.stopUsingFolder();
-}
-
-class SettingsScreen extends ConsumerWidget {
-  const SettingsScreen({super.key, this.target});
-
-  static const folderLine = ValueKey('podcasts-folder');
-  static const podcastIndexKeyLine = ValueKey('podcast-index-key');
-
-  /// The line that blinks: see [SettingsPage.target].
-  final Key? target;
-
-  static Route<void> route({Key? target}) =>
-      MaterialPageRoute(builder: (_) => SettingsScreen(target: target));
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final (:all, :bytesOnDisk) = ref.watch(downloadListProvider);
-    final doneCount = all.where((d) => d.isDone).length;
-    final (
-      :access,
-      :folder,
-      folderMissing: _,
-      isScanning: _,
-      linkedFolders: _,
-      shows: _,
-    ) = ref.watch(
-      localFolderProvider,
-    );
-    return SettingsPage(
-      app: appTitle('Podkast'),
-      target: target,
-      children: [
-        const SectionHeading('Online'),
-        ListTile(
-          leading: const Icon(Icons.sd_storage_outlined),
-          onTap: () => Navigator.of(context).push(StorageScreen.route()),
-          subtitle: Text(
-            doneCount == 0
-                ? 'Nothing on this phone'
-                : '${formatEpisodeCount(doneCount)} · ${formatBytes(bytesOnDisk)} '
-                      'on this phone',
-          ),
-          title: const Text('Storage'),
-        ),
-        const PodcastIndexKeyTile(key: podcastIndexKeyLine),
-        const SectionHeading('Subscriptions'),
-        ListTile(
-          leading: const Icon(Icons.upload_file),
-          onTap: () => _export(context, ref),
-          subtitle: const Text('An OPML file in Download, for any app'),
-          title: const Text('Export subscriptions'),
-        ),
-        ListTile(
-          leading: const Icon(Icons.file_open_outlined),
-          onTap: () => _import(context, ref),
-          subtitle: const Text('From an OPML file of any podcast app'),
-          title: const Text('Import subscriptions'),
-        ),
-        const SectionHeading('Backup'),
-        ListTile(
-          leading: const Icon(Icons.save_outlined),
-          onTap: () => _backUp(context, ref),
-          subtitle: const Text('All your data in one file in Download'),
-          title: const Text('Back up'),
-        ),
-        ListTile(
-          leading: const Icon(Icons.restore),
-          onTap: () => _restore(context, ref),
-          subtitle: const Text('Replaces all the data on this phone'),
-          title: const Text('Restore a backup'),
-        ),
-        const SectionHeading('On this phone'),
-        ListTile(
-          key: folderLine,
-          leading: const Icon(Icons.folder_open),
-          onTap: () => _chooseFolder(context, ref),
-          subtitle: Text(
-            access == LocalAccess.lost
-                ? '$folder\nNo more access: choose the folder again'
-                : folder ?? 'Not chosen',
-          ),
-          title: const Text('Podcasts folder'),
-        ),
-        if (folder != null)
-          ListTile(
-            leading: const Icon(Icons.folder_off_outlined),
-            onTap: () => _stopUsingFolder(context, ref, folder),
-            subtitle: const Text('Your files stay on this phone'),
-            title: const Text('Stop using this folder'),
-          ),
-        // Podcast Index asks for the source in its terms.
-        const SourcesSection([
-          'Search and trending: Podcast Index, podcastindex.org',
-          'Search and ratings: Apple Podcasts, podcasts.apple.com',
-          'Episodes, artwork and audio: the servers of each podcast',
-        ]),
-      ],
-    );
-  }
 }

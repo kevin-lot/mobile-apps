@@ -13,22 +13,6 @@ import 'package:http/retry.dart';
 /// The longest silence of a server, for an app that does not choose its own.
 const httpTimeout = Duration(seconds: 30);
 
-/// A new client. A server that is silent for [timeout] stops the request with
-/// a [TimeoutException]: to connect, to answer, and for the next data of a
-/// body.
-http.Client newHttpClient({Duration timeout = httpTimeout}) => TimeoutClient(
-  IOClient(HttpClient()..connectionTimeout = timeout),
-  timeout: timeout,
-);
-
-/// Tries a request again when its connection closes, or when the server is
-/// too busy (503). Not a request that the app stopped.
-http.Client retryingClient(http.Client client) => RetryClient(
-  client,
-  whenError: (error, _) =>
-      error is http.ClientException && error is! http.RequestAbortedException,
-);
-
 /// A body larger than its limit: see [LimitedBody].
 class BodyTooLarge implements Exception {
   const BodyTooLarge(this.maxBytes, this.url);
@@ -77,6 +61,38 @@ class TimeoutClient extends http.BaseClient {
   }
 }
 
+/// Stops a request with a [TimeoutException] when the whole answer is not
+/// there after [timeout]. It keeps the body in memory: for a small answer, not
+/// for a download.
+class WholeAnswerClient extends http.BaseClient {
+  WholeAnswerClient(this._inner, {required this.timeout});
+
+  final Duration timeout;
+  final http.Client _inner;
+
+  @override
+  void close() => _inner.close();
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) =>
+      _answer(request).timeout(timeout);
+
+  Future<http.StreamedResponse> _answer(http.BaseRequest request) async {
+    final response = await _inner.send(request);
+    final body = await response.stream.toBytes();
+    return http.StreamedResponse(
+      Stream.value(body),
+      response.statusCode,
+      contentLength: body.length,
+      headers: response.headers,
+      isRedirect: response.isRedirect,
+      persistentConnection: response.persistentConnection,
+      reasonPhrase: response.reasonPhrase,
+      request: response.request,
+    );
+  }
+}
+
 /// The body of a response, with a size limit.
 extension LimitedBody on http.StreamedResponse {
   /// The whole body, at most [maxBytes] (see [limitedTo]).
@@ -109,34 +125,18 @@ extension LimitedBody on http.StreamedResponse {
   }
 }
 
-/// Stops a request with a [TimeoutException] when the whole answer is not
-/// there after [timeout]. It keeps the body in memory: for a small answer, not
-/// for a download.
-class WholeAnswerClient extends http.BaseClient {
-  WholeAnswerClient(this._inner, {required this.timeout});
+/// A new client. A server that is silent for [timeout] stops the request with
+/// a [TimeoutException]: to connect, to answer, and for the next data of a
+/// body.
+http.Client newHttpClient({Duration timeout = httpTimeout}) => TimeoutClient(
+  IOClient(HttpClient()..connectionTimeout = timeout),
+  timeout: timeout,
+);
 
-  final Duration timeout;
-  final http.Client _inner;
-
-  @override
-  void close() => _inner.close();
-
-  @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) =>
-      _answer(request).timeout(timeout);
-
-  Future<http.StreamedResponse> _answer(http.BaseRequest request) async {
-    final response = await _inner.send(request);
-    final body = await response.stream.toBytes();
-    return http.StreamedResponse(
-      Stream.value(body),
-      response.statusCode,
-      contentLength: body.length,
-      headers: response.headers,
-      isRedirect: response.isRedirect,
-      persistentConnection: response.persistentConnection,
-      reasonPhrase: response.reasonPhrase,
-      request: response.request,
-    );
-  }
-}
+/// Tries a request again when its connection closes, or when the server is
+/// too busy (503). Not a request that the app stopped.
+http.Client retryingClient(http.Client client) => RetryClient(
+  client,
+  whenError: (error, _) =>
+      error is http.ClientException && error is! http.RequestAbortedException,
+);

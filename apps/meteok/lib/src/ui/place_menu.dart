@@ -13,30 +13,6 @@ import 'place_search_screen.dart';
 /// phone, or a new place to [add].
 typedef _Choice = ({bool add, Place? place});
 
-/// Shows the menu of the places: the place of the phone, the saved places,
-/// and a search for a new one. A new place is saved, then chosen.
-Future<void> choosePlace(BuildContext context) async {
-  // The menu and the search close before their answer: the app stays.
-  final container = ProviderScope.containerOf(context, listen: false);
-  final navigator = Navigator.of(context);
-  final choice = await showModalBottomSheet<_Choice>(
-    builder: (context) => const _PlaceMenu(),
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-  );
-  if (choice == null) return;
-  final chosen = container.read(chosenPlaceProvider.notifier);
-  if (!choice.add) {
-    chosen.choose(choice.place);
-    return;
-  }
-  final town = await navigator.push(PlaceSearchScreen.route());
-  if (town == null) return;
-  await container.read(savedPlacesStoreProvider).add(SavedPlace.of(town));
-  chosen.choose(town.place);
-}
-
 class _PlaceMenu extends ConsumerWidget {
   const _PlaceMenu();
 
@@ -108,4 +84,28 @@ class _PlaceTile extends StatelessWidget {
     title: Text(title),
     trailing: selected ? const Icon(Icons.check) : null,
   );
+}
+
+/// Shows the menu of the places: the place of the phone, the saved places,
+/// and a search for a new one. A new place is saved, then chosen.
+Future<void> choosePlace(BuildContext context) async {
+  // The menu and the search close before their answer: the app stays.
+  final container = ProviderScope.containerOf(context, listen: false);
+  final navigator = Navigator.of(context);
+  final choice = await showModalBottomSheet<_Choice>(
+    builder: (context) => const _PlaceMenu(),
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+  );
+  if (choice == null) return;
+  final chosen = container.read(chosenPlaceProvider.notifier);
+  if (!choice.add) {
+    chosen.choose(choice.place);
+    return;
+  }
+  final town = await navigator.push(PlaceSearchScreen.route());
+  if (town == null) return;
+  await container.read(savedPlacesStoreProvider).add(SavedPlace.of(town));
+  chosen.choose(town.place);
 }

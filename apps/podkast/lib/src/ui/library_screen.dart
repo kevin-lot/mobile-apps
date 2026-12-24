@@ -19,59 +19,6 @@ import 'podcast/podcast_screen.dart';
 import 'podcast_grid.dart';
 import 'settings_screen.dart';
 
-/// How many podcasts [libraryPodcasts] lists, live: the count in the bar.
-int libraryCount(WidgetRef ref) => _inLibrary(
-  ref.watch(subscribedPodcastsProvider),
-  ref.watch(localFolderProvider),
-).length;
-
-/// The subscriptions and the folder's shows, in one list in the order of the
-/// user: a podcast is a podcast, wherever its episodes come from.
-List<Podcast> libraryPodcasts(
-  List<Podcast> subscribed,
-  LocalFolderState folder,
-  Map<String, int> positions,
-) => inLibraryOrder(_inLibrary(subscribed, folder), positions);
-
-/// The subscriptions with files in the folder: their linked folder has a show.
-Set<Uri> onPhone(List<Podcast> subscribed, LocalFolderState folder) {
-  final shows = {
-    if (_canRead(folder))
-      for (final PodcastFeed(:podcast) in folder.shows ?? const [])
-        podcast.feedUrl,
-  };
-  return {
-    for (final podcast in subscribed)
-      if (folder.linkedFolders[podcast.feedUrl] case final linked?
-          when shows.contains(linked))
-        podcast.feedUrl,
-  };
-}
-
-bool _canRead(LocalFolderState folder) =>
-    folder.access == LocalAccess.granted && !folder.folderMissing;
-
-/// The subscriptions, and the folder's shows but those linked to one of
-/// them: a podcast and its folder are one tile.
-List<Podcast> _inLibrary(List<Podcast> subscribed, LocalFolderState folder) {
-  final linked = {
-    for (final podcast in subscribed) ?folder.linkedFolders[podcast.feedUrl],
-  };
-  final local = _canRead(folder)
-      ? [
-          for (final PodcastFeed(:podcast) in folder.shows ?? const [])
-            if (!linked.contains(podcast.feedUrl)) podcast,
-        ]
-      : const <Podcast>[];
-  return [...subscribed, ...local];
-}
-
-/// How to see the audio files of the user.
-String _ownFiles(String? folder) => folder == null
-    ? 'choose a folder of audio files in the settings.'
-    : 'copy audio files into $folder, one subfolder per podcast, then pull '
-          'down.';
-
 /// The podcasts as a grid, with a card when the folder needs something.
 /// Pulling down refreshes all and scans the folder.
 class LibraryScreen extends ConsumerWidget {
@@ -191,3 +138,56 @@ class _Empty extends StatelessWidget {
     ),
   );
 }
+
+/// How many podcasts [libraryPodcasts] lists, live: the count in the bar.
+int libraryCount(WidgetRef ref) => _inLibrary(
+  ref.watch(subscribedPodcastsProvider),
+  ref.watch(localFolderProvider),
+).length;
+
+/// The subscriptions and the folder's shows, in one list in the order of the
+/// user: a podcast is a podcast, wherever its episodes come from.
+List<Podcast> libraryPodcasts(
+  List<Podcast> subscribed,
+  LocalFolderState folder,
+  Map<String, int> positions,
+) => inLibraryOrder(_inLibrary(subscribed, folder), positions);
+
+/// The subscriptions with files in the folder: their linked folder has a show.
+Set<Uri> onPhone(List<Podcast> subscribed, LocalFolderState folder) {
+  final shows = {
+    if (_canRead(folder))
+      for (final PodcastFeed(:podcast) in folder.shows ?? const [])
+        podcast.feedUrl,
+  };
+  return {
+    for (final podcast in subscribed)
+      if (folder.linkedFolders[podcast.feedUrl] case final linked?
+          when shows.contains(linked))
+        podcast.feedUrl,
+  };
+}
+
+bool _canRead(LocalFolderState folder) =>
+    folder.access == LocalAccess.granted && !folder.folderMissing;
+
+/// The subscriptions, and the folder's shows but those linked to one of
+/// them: a podcast and its folder are one tile.
+List<Podcast> _inLibrary(List<Podcast> subscribed, LocalFolderState folder) {
+  final linked = {
+    for (final podcast in subscribed) ?folder.linkedFolders[podcast.feedUrl],
+  };
+  final local = _canRead(folder)
+      ? [
+          for (final PodcastFeed(:podcast) in folder.shows ?? const [])
+            if (!linked.contains(podcast.feedUrl)) podcast,
+        ]
+      : const <Podcast>[];
+  return [...subscribed, ...local];
+}
+
+/// How to see the audio files of the user.
+String _ownFiles(String? folder) => folder == null
+    ? 'choose a folder of audio files in the settings.'
+    : 'copy audio files into $folder, one subfolder per podcast, then pull '
+          'down.';

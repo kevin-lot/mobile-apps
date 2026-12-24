@@ -1,16 +1,3 @@
-String? _nonEmpty(Object? value) {
-  if (value is! String) return null;
-  final trimmed = value.trim();
-  return trimmed.isEmpty ? null : trimmed;
-}
-
-int? _positive(Object? value) => switch (value) {
-  final int number when number > 0 => number,
-  _ => null,
-};
-
-Uri? _uri(Object? value) => value is String ? Uri.tryParse(value) : null;
-
 /// A podcast directory a search result came from.
 enum DirectorySource {
   apple('Apple'),
@@ -152,3 +139,16 @@ class Podcast {
   bool operator ==(Object other) =>
       other is Podcast && other.feedUrl == feedUrl;
 }
+
+String? _nonEmpty(Object? value) {
+  if (value is! String) return null;
+  final trimmed = value.trim();
+  return trimmed.isEmpty ? null : trimmed;
+}
+
+int? _positive(Object? value) => switch (value) {
+  final int number when number > 0 => number,
+  _ => null,
+};
+
+Uri? _uri(Object? value) => value is String ? Uri.tryParse(value) : null;

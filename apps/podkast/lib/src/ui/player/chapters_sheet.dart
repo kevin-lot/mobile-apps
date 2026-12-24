@@ -11,17 +11,6 @@ import '../formatting.dart';
 import '../motion.dart';
 import 'controls.dart';
 
-/// The chapters of the episode in the player, in a sheet: a tap plays from
-/// the start of one, on the phone or on the Cast speaker.
-Future<void> showChapters(BuildContext context, Playback playback) =>
-    showModalBottomSheet<void>(
-      builder: (_) => _ChapterList(playback: playback),
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      useSafeArea: true,
-    );
-
 /// The chapter that plays, over the seek bar. A tap opens the list of
 /// chapters. It unfolds when the chapters come, and takes no room without.
 class ChapterLine extends ConsumerWidget {
@@ -151,3 +140,14 @@ class _ChapterListState extends ConsumerState<_ChapterList> {
     await seekTo(ref, widget.playback, chapter.start);
   }
 }
+
+/// The chapters of the episode in the player, in a sheet: a tap plays from
+/// the start of one, on the phone or on the Cast speaker.
+Future<void> showChapters(BuildContext context, Playback playback) =>
+    showModalBottomSheet<void>(
+      builder: (_) => _ChapterList(playback: playback),
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+    );

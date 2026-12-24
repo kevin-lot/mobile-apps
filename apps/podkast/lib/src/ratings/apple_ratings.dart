@@ -10,21 +10,6 @@ import '../db/database.dart';
 import '../library/freshness.dart';
 import '../models/podcast.dart';
 
-/// The rating of [itunesId] in an Apple Podcasts page (other shows on the
-/// page have theirs too), or null.
-@visibleForTesting
-AppleRating? parseAppleRating(String html, int itunesId) {
-  final match = RegExp(
-    '"productId":"$itunesId","ratingAverage":([0-9.]+),'
-    '"totalNumberOfRatings":([0-9]+)',
-  ).firstMatch(html);
-  if (match == null) return null;
-  final average = double.tryParse(match[1]!);
-  final count = int.tryParse(match[2]!);
-  if (average == null || count == null || count == 0) return null;
-  return AppleRating(average: average, count: count);
-}
-
 /// Reads a podcast's rating from Apple.
 abstract interface class AppleRatingSource {
   /// Null when the podcast has no ratings.
@@ -140,4 +125,19 @@ class AppleRatings {
       return _ratingOf(cached);
     }
   }
+}
+
+/// The rating of [itunesId] in an Apple Podcasts page (other shows on the
+/// page have theirs too), or null.
+@visibleForTesting
+AppleRating? parseAppleRating(String html, int itunesId) {
+  final match = RegExp(
+    '"productId":"$itunesId","ratingAverage":([0-9.]+),'
+    '"totalNumberOfRatings":([0-9]+)',
+  ).firstMatch(html);
+  if (match == null) return null;
+  final average = double.tryParse(match[1]!);
+  final count = int.tryParse(match[2]!);
+  if (average == null || count == null || count == 0) return null;
+  return AppleRating(average: average, count: count);
 }

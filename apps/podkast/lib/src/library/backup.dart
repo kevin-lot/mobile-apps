@@ -35,6 +35,81 @@ const _pendingName = 'restore-pending.sqlite';
 /// see or replace.
 const _refusedName = {1, 13, 17};
 
+/// A file that this version of Podkast cannot restore. [message] is for the
+/// user.
+class BackupException implements Exception {
+  const BackupException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+/// Writes backups, and gets a backup ready for the next start.
+class Backups {
+  Backups({
+    required this._db,
+    required this._settings,
+    required this._supportFolder,
+  });
+
+  /// The end of the last export: exports share one temp file, so they wait.
+  Future<void> _last = Future.value();
+
+  /// The exports that run or wait.
+  int _running = 0;
+
+  final AppDatabase _db;
+  final Settings _settings;
+  final String _supportFolder;
+
+  /// Whether an export runs or waits.
+  bool get exporting => _running > 0;
+
+  /// Throws a [BackupException] when this version cannot restore the backup
+  /// at [path]. In an isolate: the check reads the whole file.
+  Future<void> check(String path) {
+    final schemaVersion = _db.schemaVersion;
+    return Isolate.run(() => _check(path, schemaVersion));
+  }
+
+  /// Writes `podkast-backup-<yyyy-mm-dd>.sqlite` in [folder]: the database
+  /// and the small choices. The Podcast Index key stays out: it is a secret.
+  Future<File> export(String folder, {DateTime? now}) {
+    _running++;
+    final done = _last
+        .then((_) => _export(folder, now ?? DateTime.now()))
+        .whenComplete(() => _running--);
+    _last = done.then<void>((_) {}, onError: (_) {});
+    return done;
+  }
+
+  /// Checks the backup at [path], then copies it for [applyPendingRestore].
+  Future<void> stageRestore(String path) async {
+    await check(path);
+    final pending = '$_supportFolder/$_pendingName';
+    // A copy cut short must not look like a backup at the next start.
+    final part = await File(path).copy('$pending.part');
+    await part.rename(pending);
+  }
+
+  Future<File> _export(String folder, DateTime now) async {
+    // Built in the app's folder: Download never gets a half-written file.
+    final part = File('$_supportFolder/$_partName');
+    try {
+      // VACUUM INTO refuses a file that exists.
+      if (await part.exists()) await part.delete();
+      await _db.customStatement('VACUUM INTO ?', [part.path]);
+      _addMeta(part.path, await _settings.getAll());
+      await Directory(folder).create(recursive: true);
+      return await _copyToFreeName(part, folder, now);
+    } finally {
+      if (await part.exists()) await part.delete();
+    }
+  }
+}
+
 /// Puts a staged backup in place of the database and the choices. Call it
 /// before the database opens. Returns whether it restored a backup.
 Future<bool> applyPendingRestore(
@@ -202,79 +277,4 @@ Map<String, Object?> _withLocalFolder(
       if (key != localFolderKey) key: value,
     localFolderKey: ?current[localFolderKey],
   };
-}
-
-/// A file that this version of Podkast cannot restore. [message] is for the
-/// user.
-class BackupException implements Exception {
-  const BackupException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => message;
-}
-
-/// Writes backups, and gets a backup ready for the next start.
-class Backups {
-  Backups({
-    required this._db,
-    required this._settings,
-    required this._supportFolder,
-  });
-
-  /// The end of the last export: exports share one temp file, so they wait.
-  Future<void> _last = Future.value();
-
-  /// The exports that run or wait.
-  int _running = 0;
-
-  final AppDatabase _db;
-  final Settings _settings;
-  final String _supportFolder;
-
-  /// Whether an export runs or waits.
-  bool get exporting => _running > 0;
-
-  /// Throws a [BackupException] when this version cannot restore the backup
-  /// at [path]. In an isolate: the check reads the whole file.
-  Future<void> check(String path) {
-    final schemaVersion = _db.schemaVersion;
-    return Isolate.run(() => _check(path, schemaVersion));
-  }
-
-  /// Writes `podkast-backup-<yyyy-mm-dd>.sqlite` in [folder]: the database
-  /// and the small choices. The Podcast Index key stays out: it is a secret.
-  Future<File> export(String folder, {DateTime? now}) {
-    _running++;
-    final done = _last
-        .then((_) => _export(folder, now ?? DateTime.now()))
-        .whenComplete(() => _running--);
-    _last = done.then<void>((_) {}, onError: (_) {});
-    return done;
-  }
-
-  /// Checks the backup at [path], then copies it for [applyPendingRestore].
-  Future<void> stageRestore(String path) async {
-    await check(path);
-    final pending = '$_supportFolder/$_pendingName';
-    // A copy cut short must not look like a backup at the next start.
-    final part = await File(path).copy('$pending.part');
-    await part.rename(pending);
-  }
-
-  Future<File> _export(String folder, DateTime now) async {
-    // Built in the app's folder: Download never gets a half-written file.
-    final part = File('$_supportFolder/$_partName');
-    try {
-      // VACUUM INTO refuses a file that exists.
-      if (await part.exists()) await part.delete();
-      await _db.customStatement('VACUUM INTO ?', [part.path]);
-      _addMeta(part.path, await _settings.getAll());
-      await Directory(folder).create(recursive: true);
-      return await _copyToFreeName(part, folder, now);
-    } finally {
-      if (await part.exists()) await part.delete();
-    }
-  }
 }

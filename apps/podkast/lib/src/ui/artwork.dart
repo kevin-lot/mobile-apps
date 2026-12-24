@@ -10,12 +10,6 @@ import '../providers/services.dart';
 import '../providers/state.dart';
 import 'motion.dart';
 
-/// The image at [url]. The widget builds again when the image changes.
-ImageProvider artworkImage(WidgetRef ref, Uri url) {
-  ref.watch(artworkRevisionProvider(url));
-  return ArtworkImage(ref.watch(artworksProvider), url);
-}
-
 /// Square podcast artwork with rounded corners. Without an image, shows
 /// [fallbackTitle] on a colour, or a podcast icon.
 class Artwork extends ConsumerStatefulWidget {
@@ -183,4 +177,10 @@ class _ArtworkState extends ConsumerState<Artwork> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.url != widget.url) _shown = false;
   }
+}
+
+/// The image at [url]. The widget builds again when the image changes.
+ImageProvider artworkImage(WidgetRef ref, Uri url) {
+  ref.watch(artworkRevisionProvider(url));
+  return ArtworkImage(ref.watch(artworksProvider), url);
 }

@@ -12,6 +12,15 @@ import 'package:shared_storage/settings.dart';
 
 import '../support/app_harness.dart';
 
+/// Its check fails with an error that is not a [BackupException].
+class _BrokenBackups extends Backups {
+  _BrokenBackups(AppDatabase db)
+    : super(db: db, settings: MemorySettings(), supportFolder: '.');
+
+  @override
+  Future<void> check(String path) => Future.error(StateError('broken'));
+}
+
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
@@ -188,13 +197,4 @@ void main() {
     expect(find.text('Can’t read this backup.'), findsOneWidget);
     expect(find.text('Restore this backup?'), findsNothing);
   });
-}
-
-/// Its check fails with an error that is not a [BackupException].
-class _BrokenBackups extends Backups {
-  _BrokenBackups(AppDatabase db)
-    : super(db: db, settings: MemorySettings(), supportFolder: '.');
-
-  @override
-  Future<void> check(String path) => Future.error(StateError('broken'));
 }

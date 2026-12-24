@@ -16,6 +16,59 @@ import 'package:podkast/src/models/podcast_episode.dart';
 import '../support/fake_artworks.dart';
 import '../support/fakes.dart';
 
+/// Holds every download until [gate] opens, counting them.
+class _GatedFetcher implements FeedFetcher {
+  _GatedFetcher(
+    this._inner,
+    this._gate, {
+    required this.onEnd,
+    required this.onStart,
+  });
+
+  var started = 0;
+
+  final void Function() onEnd;
+  final void Function() onStart;
+  final Future<void> _gate;
+  final FeedFetcher _inner;
+
+  @override
+  Future<FeedFetch> fetchFeed(
+    Uri feedUrl, {
+    String? etag,
+    String? lastModified,
+  }) async {
+    started++;
+    onStart();
+    await _gate;
+    onEnd();
+    return _inner.fetchFeed(feedUrl, etag: etag, lastModified: lastModified);
+  }
+}
+
+class _ThrowingFetcher implements FeedFetcher {
+  _ThrowingFetcher(this.error);
+
+  final Exception error;
+
+  @override
+  Future<FeedFetch> fetchFeed(
+    Uri feedUrl, {
+    String? etag,
+    String? lastModified,
+  }) => throw error;
+}
+
+extension on Episode {
+  Episode withTitle(String title) => Episode(
+    audioUrl: audioUrl,
+    duration: duration,
+    guid: guid,
+    publishedAt: publishedAt,
+    title: title,
+  );
+}
+
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   late AppDatabase db;
@@ -499,57 +552,4 @@ void main() {
       ]),
     );
   });
-}
-
-/// Holds every download until [gate] opens, counting them.
-class _GatedFetcher implements FeedFetcher {
-  _GatedFetcher(
-    this._inner,
-    this._gate, {
-    required this.onEnd,
-    required this.onStart,
-  });
-
-  var started = 0;
-
-  final void Function() onEnd;
-  final void Function() onStart;
-  final Future<void> _gate;
-  final FeedFetcher _inner;
-
-  @override
-  Future<FeedFetch> fetchFeed(
-    Uri feedUrl, {
-    String? etag,
-    String? lastModified,
-  }) async {
-    started++;
-    onStart();
-    await _gate;
-    onEnd();
-    return _inner.fetchFeed(feedUrl, etag: etag, lastModified: lastModified);
-  }
-}
-
-class _ThrowingFetcher implements FeedFetcher {
-  _ThrowingFetcher(this.error);
-
-  final Exception error;
-
-  @override
-  Future<FeedFetch> fetchFeed(
-    Uri feedUrl, {
-    String? etag,
-    String? lastModified,
-  }) => throw error;
-}
-
-extension on Episode {
-  Episode withTitle(String title) => Episode(
-    audioUrl: audioUrl,
-    duration: duration,
-    guid: guid,
-    publishedAt: publishedAt,
-    title: title,
-  );
 }

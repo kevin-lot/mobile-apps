@@ -12,9 +12,6 @@ import '../library/stored_feeds.dart';
 import '../models/podcast_episode.dart';
 import 'local_scanner.dart';
 
-/// The prefix shared by the feed URLs of every show under [folder].
-String folderUrl(String folder) => Uri.directory(folder).toString();
-
 /// Writes and reads the rows found by scans of the podcasts folder. The
 /// callers group the writes in transactions.
 class LocalShowStore {
@@ -208,3 +205,6 @@ class LocalShowStore {
       row.read(_db.podcasts.feedUrl)!,
   ];
 }
+
+/// The prefix shared by the feed URLs of every show under [folder].
+String folderUrl(String folder) => Uri.directory(folder).toString();

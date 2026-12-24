@@ -10,9 +10,6 @@ import '../library/podcast_stats.dart';
 import 'motion.dart';
 import 'podcast_colors.dart';
 
-/// Short, so the line fits narrow tiles: the tooltip has the number.
-String _shortCount(int count) => count > 9 ? '9+' : '$count';
-
 /// Three bars that move while [playing]. One small animation, drawn apart
 /// from the rest of the screen. Still without animations.
 class EqualizerBars extends StatelessWidget {
@@ -262,3 +259,6 @@ class _Count extends StatelessWidget {
     ],
   );
 }
+
+/// Short, so the line fits narrow tiles: the tooltip has the number.
+String _shortCount(int count) => count > 9 ? '9+' : '$count';

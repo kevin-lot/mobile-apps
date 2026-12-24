@@ -29,19 +29,6 @@ const sheetTheme = BottomSheetThemeData(
 /// no room above, for example in the top bar.
 const tooltips = TooltipThemeData(preferBelow: false, verticalOffset: 32);
 
-/// The theme of an app, with its own color: [seed].
-ThemeData appTheme({required Brightness brightness, required Color seed}) {
-  final colors = ColorScheme.fromSeed(brightness: brightness, seedColor: seed);
-  return ThemeData(
-    bottomSheetTheme: sheetTheme,
-    colorScheme: colors,
-    extensions: [AppColors(brand: colors.primary)],
-    navigationBarTheme: const NavigationBarThemeData(height: bottomBarHeight),
-    pageTransitionsTheme: pageTransitions,
-    tooltipTheme: tooltips,
-  );
-}
-
 /// The colors of the app. They stay when a part of a page takes other colors,
 /// for example the ones of a podcast: design/decision/0006-design-system.md.
 @immutable
@@ -119,4 +106,17 @@ class ReducibleTransitions extends PageTransitionsBuilder {
       child,
     );
   }
+}
+
+/// The theme of an app, with its own color: [seed].
+ThemeData appTheme({required Brightness brightness, required Color seed}) {
+  final colors = ColorScheme.fromSeed(brightness: brightness, seedColor: seed);
+  return ThemeData(
+    bottomSheetTheme: sheetTheme,
+    colorScheme: colors,
+    extensions: [AppColors(brand: colors.primary)],
+    navigationBarTheme: const NavigationBarThemeData(height: bottomBarHeight),
+    pageTransitionsTheme: pageTransitions,
+    tooltipTheme: tooltips,
+  );
 }

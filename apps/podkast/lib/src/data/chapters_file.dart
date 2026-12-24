@@ -12,32 +12,6 @@ import 'podcast_index_client.dart' show PodcastIndexClient;
 /// The largest chapters file: a long show with images has about 100 KB.
 const maxChaptersFileBytes = 1024 * 1024;
 
-/// The chapters of a chapters file. A chapter with `"toc": false` only
-/// changes the image: it is not a chapter to show. Empty for garbage.
-List<Chapter> parseChaptersFile(String json) {
-  final Object? file;
-  try {
-    file = jsonDecode(json);
-  } on FormatException {
-    return const [];
-  }
-  if (file case {'chapters': final List<Object?> chapters}) {
-    return sortedChapters([for (final item in chapters) ?_chapterOf(item)]);
-  }
-  return const [];
-}
-
-({Duration start, String title})? _chapterOf(Object? item) => switch (item) {
-  {'toc': false} => null,
-  {'startTime': final num seconds, 'title': final String title}
-      when _isStart(seconds) =>
-    (start: Duration(milliseconds: (seconds * 1000).round()), title: title),
-  _ => null,
-};
-
-/// Up to 1000 hours, as for the duration of an episode.
-bool _isStart(num seconds) => seconds >= 0 && seconds <= 3600 * 1000;
-
 /// Downloads the chapters file of an episode.
 abstract interface class ChaptersFileFetcher {
   /// Throws on a network error, an HTTP error or a body too large.
@@ -66,3 +40,29 @@ class ChaptersFileClient implements ChaptersFileFetcher {
     return parseChaptersFile(utf8.decode(bytes, allowMalformed: true));
   }
 }
+
+/// The chapters of a chapters file. A chapter with `"toc": false` only
+/// changes the image: it is not a chapter to show. Empty for garbage.
+List<Chapter> parseChaptersFile(String json) {
+  final Object? file;
+  try {
+    file = jsonDecode(json);
+  } on FormatException {
+    return const [];
+  }
+  if (file case {'chapters': final List<Object?> chapters}) {
+    return sortedChapters([for (final item in chapters) ?_chapterOf(item)]);
+  }
+  return const [];
+}
+
+({Duration start, String title})? _chapterOf(Object? item) => switch (item) {
+  {'toc': false} => null,
+  {'startTime': final num seconds, 'title': final String title}
+      when _isStart(seconds) =>
+    (start: Duration(milliseconds: (seconds * 1000).round()), title: title),
+  _ => null,
+};
+
+/// Up to 1000 hours, as for the duration of an episode.
+bool _isStart(num seconds) => seconds >= 0 && seconds <= 3600 * 1000;

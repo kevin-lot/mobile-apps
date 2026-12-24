@@ -1,7 +1,5 @@
 import 'chapter.dart';
 
-Uri? _uri(Object? value) => value is String ? Uri.tryParse(value) : null;
-
 /// A single podcast episode, read from an RSS `<item>`.
 class Episode {
   const Episode({
@@ -100,3 +98,5 @@ class Episode {
   @override
   bool operator ==(Object other) => other is Episode && other.guid == guid;
 }
+
+Uri? _uri(Object? value) => value is String ? Uri.tryParse(value) : null;

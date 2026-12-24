@@ -5,6 +5,51 @@ import 'package:podkast/src/ui/motion.dart';
 import 'package:podkast/src/ui/player/action_icons.dart';
 import 'package:podkast/src/ui/player/player_actions.dart';
 
+/// Keeps the bounds of what a painter draws, with the width of the strokes.
+class _BoundsCanvas implements Canvas {
+  final bounds = <Rect>[];
+
+  double _scale = 1;
+
+  @override
+  void drawArc(
+    Rect rect,
+    double startAngle,
+    double sweepAngle,
+    bool useCenter,
+    Paint paint,
+  ) => _add(rect, paint);
+
+  @override
+  void drawCircle(Offset c, double radius, Paint paint) =>
+      _add(Rect.fromCircle(center: c, radius: radius), paint);
+
+  @override
+  void drawLine(Offset p1, Offset p2, Paint paint) =>
+      _add(Rect.fromPoints(p1, p2), paint);
+
+  @override
+  void drawPath(Path path, Paint paint) => _add(path.getBounds(), paint);
+
+  @override
+  void drawRect(Rect rect, Paint paint) => _add(rect, paint);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+
+  @override
+  void scale(double sx, [double? sy]) => _scale *= sx;
+
+  void _add(Rect rect, Paint paint) => bounds.add(
+    Rect.fromLTRB(
+      rect.left * _scale,
+      rect.top * _scale,
+      rect.right * _scale,
+      rect.bottom * _scale,
+    ).inflate(paint.strokeWidth * _scale / 2),
+  );
+}
+
 void main() {
   Widget host(Widget icon, {bool reduceMotion = false}) => MaterialApp(
     home: MediaQuery(
@@ -203,49 +248,4 @@ void main() {
     );
     expect(tester.hasRunningAnimations, isFalse);
   });
-}
-
-/// Keeps the bounds of what a painter draws, with the width of the strokes.
-class _BoundsCanvas implements Canvas {
-  final bounds = <Rect>[];
-
-  double _scale = 1;
-
-  @override
-  void drawArc(
-    Rect rect,
-    double startAngle,
-    double sweepAngle,
-    bool useCenter,
-    Paint paint,
-  ) => _add(rect, paint);
-
-  @override
-  void drawCircle(Offset c, double radius, Paint paint) =>
-      _add(Rect.fromCircle(center: c, radius: radius), paint);
-
-  @override
-  void drawLine(Offset p1, Offset p2, Paint paint) =>
-      _add(Rect.fromPoints(p1, p2), paint);
-
-  @override
-  void drawPath(Path path, Paint paint) => _add(path.getBounds(), paint);
-
-  @override
-  void drawRect(Rect rect, Paint paint) => _add(rect, paint);
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => null;
-
-  @override
-  void scale(double sx, [double? sy]) => _scale *= sx;
-
-  void _add(Rect rect, Paint paint) => bounds.add(
-    Rect.fromLTRB(
-      rect.left * _scale,
-      rect.top * _scale,
-      rect.right * _scale,
-      rect.bottom * _scale,
-    ).inflate(paint.strokeWidth * _scale / 2),
-  );
 }

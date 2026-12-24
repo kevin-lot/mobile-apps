@@ -27,6 +27,16 @@ typedef _Source = ({
   void Function() remove,
 });
 
+class _Folder implements FileSystem {
+  _Folder(this.path);
+
+  final String path;
+
+  @override
+  Future<disk.File> createFile(String name) async =>
+      const disk.LocalFileSystem().file('$path/$name');
+}
+
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   late Directory temp;
@@ -370,14 +380,4 @@ void main() {
     put([1]);
     expect(await images.load(url), [1]);
   });
-}
-
-class _Folder implements FileSystem {
-  _Folder(this.path);
-
-  final String path;
-
-  @override
-  Future<disk.File> createFile(String name) async =>
-      const disk.LocalFileSystem().file('$path/$name');
 }

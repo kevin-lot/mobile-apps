@@ -12,26 +12,6 @@ import 'package:podkast/src/playback/listening_history.dart';
 
 import 'fake_folder.dart';
 
-LocalLibrary fakeLibrary({
-  required AppDatabase db,
-  Artworks? artworks,
-  DateTime Function()? clock,
-  MemoryFolderPreference? folder,
-  FakeFolderAccess? folderAccess,
-  ListeningHistory? history,
-  Future<void> Function(Set<Uri> audioUrls)? onFilesGone,
-  LocalScanner? scanner,
-}) => LocalLibrary(
-  artworks: artworks,
-  clock: clock,
-  db: db,
-  folderAccess: folderAccess ?? FakeFolderAccess(),
-  folderPreference: folder ?? MemoryFolderPreference('/music/Podcasts'),
-  history: history,
-  onFilesGone: onFilesGone,
-  scanner: scanner ?? FakeScanner(),
-);
-
 /// Returns canned shows instead of reading the disk.
 class FakeScanner extends LocalScanner {
   FakeScanner({this.missing = const {}, this.shows = const []})
@@ -135,3 +115,23 @@ class MemoryFolderPreference implements FolderPreference {
   @override
   Future<void> save(String? path) async => this.path = path;
 }
+
+LocalLibrary fakeLibrary({
+  required AppDatabase db,
+  Artworks? artworks,
+  DateTime Function()? clock,
+  MemoryFolderPreference? folder,
+  FakeFolderAccess? folderAccess,
+  ListeningHistory? history,
+  Future<void> Function(Set<Uri> audioUrls)? onFilesGone,
+  LocalScanner? scanner,
+}) => LocalLibrary(
+  artworks: artworks,
+  clock: clock,
+  db: db,
+  folderAccess: folderAccess ?? FakeFolderAccess(),
+  folderPreference: folder ?? MemoryFolderPreference('/music/Podcasts'),
+  history: history,
+  onFilesGone: onFilesGone,
+  scanner: scanner ?? FakeScanner(),
+);

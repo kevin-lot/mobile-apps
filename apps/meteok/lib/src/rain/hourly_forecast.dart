@@ -11,15 +11,6 @@ typedef Temperature = ({DateTime time, double value});
 /// The lowest and the highest temperature of a period, in °C.
 typedef TemperatureRange = ({double highest, double lowest});
 
-/// The level of [rain] mm in one hour: the limits of the American
-/// Meteorological Society. Less than 0.1 mm does not wet the ground.
-RainLevel rainLevelOf(double rain) => switch (rain) {
-  < 0.1 => RainLevel.dry,
-  <= 2.5 => RainLevel.light,
-  <= 7.6 => RainLevel.moderate,
-  _ => RainLevel.heavy,
-};
-
 /// The two periods of 24 hours of the app. The first one starts at the hour
 /// of now: a period always has its 24 hours, also in the evening.
 enum RainPeriod {
@@ -152,3 +143,12 @@ class HourlyForecast {
     );
   }
 }
+
+/// The level of [rain] mm in one hour: the limits of the American
+/// Meteorological Society. Less than 0.1 mm does not wet the ground.
+RainLevel rainLevelOf(double rain) => switch (rain) {
+  < 0.1 => RainLevel.dry,
+  <= 2.5 => RainLevel.light,
+  <= 7.6 => RainLevel.moderate,
+  _ => RainLevel.heavy,
+};

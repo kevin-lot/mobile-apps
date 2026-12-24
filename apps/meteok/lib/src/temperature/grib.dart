@@ -7,6 +7,47 @@ import 'dart:typed_data';
 
 const _kelvin = 273.15;
 
+/// The temperatures of a zone, in °C, row by row from the north, each row from
+/// the west. NaN where the model has no value.
+class TemperatureGrid {
+  TemperatureGrid({
+    required this.celsius,
+    required this.columns,
+    required this.north,
+    required this.step,
+    required this.west,
+  }) : assert(celsius.length % columns == 0, 'Full rows');
+
+  final Float32List celsius;
+
+  final int columns;
+
+  /// The latitude of the centre of the first row.
+  final double north;
+
+  /// The degrees between two cells, the same in the two directions.
+  final double step;
+
+  /// The longitude of the centre of the first column.
+  final double west;
+
+  double get east => west + (columns - 1) * step;
+
+  int get rows => celsius.length ~/ columns;
+
+  double get south => north - (rows - 1) * step;
+
+  /// The value of the cell nearest to [latitude] and [longitude]. Null out of
+  /// the grid, or with no value.
+  double? at(double latitude, double longitude) {
+    final row = ((north - latitude) / step).round();
+    final column = ((longitude - west) / step).round();
+    if (row < 0 || row >= rows || column < 0 || column >= columns) return null;
+    final value = celsius[row * columns + column];
+    return value.isNaN ? null : value;
+  }
+}
+
 /// Reads the first grid of [bytes]. It throws a [FormatException] for a
 /// format that the app does not read.
 TemperatureGrid parseGrib(Uint8List bytes) {
@@ -126,44 +167,3 @@ int _packed(ByteData values, int index, int bits) {
 
 /// A number of 16 bits with a bit of sign, not in two's complement.
 int _signed(int raw) => raw & 0x8000 == 0 ? raw : -(raw & 0x7FFF);
-
-/// The temperatures of a zone, in °C, row by row from the north, each row from
-/// the west. NaN where the model has no value.
-class TemperatureGrid {
-  TemperatureGrid({
-    required this.celsius,
-    required this.columns,
-    required this.north,
-    required this.step,
-    required this.west,
-  }) : assert(celsius.length % columns == 0, 'Full rows');
-
-  final Float32List celsius;
-
-  final int columns;
-
-  /// The latitude of the centre of the first row.
-  final double north;
-
-  /// The degrees between two cells, the same in the two directions.
-  final double step;
-
-  /// The longitude of the centre of the first column.
-  final double west;
-
-  double get east => west + (columns - 1) * step;
-
-  int get rows => celsius.length ~/ columns;
-
-  double get south => north - (rows - 1) * step;
-
-  /// The value of the cell nearest to [latitude] and [longitude]. Null out of
-  /// the grid, or with no value.
-  double? at(double latitude, double longitude) {
-    final row = ((north - latitude) / step).round();
-    final column = ((longitude - west) / step).round();
-    if (row < 0 || row >= rows || column < 0 || column >= columns) return null;
-    final value = celsius[row * columns + column];
-    return value.isNaN ? null : value;
-  }
-}

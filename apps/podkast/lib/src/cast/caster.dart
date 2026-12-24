@@ -5,9 +5,6 @@ import 'package:flutter/foundation.dart';
 import '../models/podcast_episode.dart';
 import '../playback/playback.dart';
 
-/// Whether [item] can be cast: online episodes only.
-bool canCast(PodcastEpisode item) => !item.episode.audioUrl.isScheme('file');
-
 /// Sends the current episode to a Cast speaker and controls it there. The
 /// speaker fetches the audio, so files on the phone cannot be cast.
 abstract class Caster extends ChangeNotifier implements RemoteVolume {
@@ -149,3 +146,6 @@ class NoCaster extends Caster {
   @override
   Future<void> stopDiscovery() async {}
 }
+
+/// Whether [item] can be cast: online episodes only.
+bool canCast(PodcastEpisode item) => !item.episode.audioUrl.isScheme('file');

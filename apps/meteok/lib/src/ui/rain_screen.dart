@@ -43,10 +43,6 @@ const noTemperature = 'No temperature for these hours.';
 /// new data each 10 minutes, and this reading finds them soon after.
 const refreshPeriod = Duration(minutes: 5);
 
-/// The first [data] load. Not after an error: the page tells it.
-bool _loads(AsyncValue<Object> data) =>
-    data.isLoading && !data.hasValue && !data.hasError;
-
 /// What a view shows. The views of the rain come first, then the others.
 enum ViewKind {
   rain('Rain'),
@@ -772,3 +768,7 @@ class _ViewPageState extends ConsumerState<_ViewPage>
     return town.isLoading ? null : 'Here';
   }
 }
+
+/// The first [data] load. Not after an error: the page tells it.
+bool _loads(AsyncValue<Object> data) =>
+    data.isLoading && !data.hasValue && !data.hasError;

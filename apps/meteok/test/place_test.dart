@@ -7,6 +7,57 @@ import 'package:meteok/src/place.dart';
 import 'package:meteok/src/providers.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
+class _FakeGeolocator extends GeolocatorPlatform
+    with MockPlatformInterfaceMixin {
+  _FakeGeolocator({
+    this.permission = LocationPermission.denied,
+    FutureOr<Position> Function()? position,
+  }) : _position = position ?? _paris;
+
+  final answer = Completer<LocationPermission>();
+  var requests = 0;
+
+  final LocationPermission permission;
+
+  /// The settings of the last request of a position.
+  LocationSettings? settings;
+
+  final FutureOr<Position> Function() _position;
+
+  static Position _paris() => Position(
+    accuracy: 50,
+    altitude: 0,
+    altitudeAccuracy: 0,
+    heading: 0,
+    headingAccuracy: 0,
+    latitude: 48.86,
+    longitude: 2.35,
+    speed: 0,
+    speedAccuracy: 0,
+    timestamp: DateTime(2026),
+  );
+
+  @override
+  Future<LocationPermission> checkPermission() async => permission;
+
+  @override
+  Future<Position> getCurrentPosition({
+    LocationSettings? locationSettings,
+  }) async {
+    settings = locationSettings;
+    return _position();
+  }
+
+  @override
+  Future<bool> isLocationServiceEnabled() async => true;
+
+  @override
+  Future<LocationPermission> requestPermission() {
+    requests++;
+    return answer.future;
+  }
+}
+
 void main() {
   test('the sources get the place to about 100 m', () {
     expect(roundedPlace((latitude: 44.83784, longitude: -0.57916)), (
@@ -90,55 +141,4 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(error, isA<NoPosition>());
   });
-}
-
-class _FakeGeolocator extends GeolocatorPlatform
-    with MockPlatformInterfaceMixin {
-  _FakeGeolocator({
-    this.permission = LocationPermission.denied,
-    FutureOr<Position> Function()? position,
-  }) : _position = position ?? _paris;
-
-  final answer = Completer<LocationPermission>();
-  var requests = 0;
-
-  final LocationPermission permission;
-
-  /// The settings of the last request of a position.
-  LocationSettings? settings;
-
-  final FutureOr<Position> Function() _position;
-
-  static Position _paris() => Position(
-    accuracy: 50,
-    altitude: 0,
-    altitudeAccuracy: 0,
-    heading: 0,
-    headingAccuracy: 0,
-    latitude: 48.86,
-    longitude: 2.35,
-    speed: 0,
-    speedAccuracy: 0,
-    timestamp: DateTime(2026),
-  );
-
-  @override
-  Future<LocationPermission> checkPermission() async => permission;
-
-  @override
-  Future<Position> getCurrentPosition({
-    LocationSettings? locationSettings,
-  }) async {
-    settings = locationSettings;
-    return _position();
-  }
-
-  @override
-  Future<bool> isLocationServiceEnabled() async => true;
-
-  @override
-  Future<LocationPermission> requestPermission() {
-    requests++;
-    return answer.future;
-  }
 }

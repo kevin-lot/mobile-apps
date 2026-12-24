@@ -20,6 +20,26 @@ import '../playback/podcast_sound.dart';
 import '../playback/sleep_timer.dart';
 import 'services.dart';
 
+/// What the players show of Google Cast.
+typedef CastState = ({
+  List<CastTarget> targets,
+  CastTarget? castingTo,
+  bool isConnecting,
+  bool isPlaying,
+  Duration position,
+  Duration? duration,
+});
+
+/// What the podcast list and the settings show of the folder.
+typedef LocalFolderState = ({
+  String? folder,
+  LocalAccess access,
+  List<PodcastFeed>? shows,
+  bool isScanning,
+  bool folderMissing,
+  Map<Uri, Uri> linkedFolders,
+});
+
 /// How many times the image at [url] changed: what shows it watches this.
 final artworkRevisionProvider = Provider.autoDispose.family<int, Uri>((
   ref,
@@ -180,31 +200,6 @@ final upNextProvider = Provider.autoDispose<List<PodcastEpisode>>(
   (ref) => _value(ref, ref.watch(playbackProvider).upNext),
 );
 
-/// What the players show of Google Cast.
-typedef CastState = ({
-  List<CastTarget> targets,
-  CastTarget? castingTo,
-  bool isConnecting,
-  bool isPlaying,
-  Duration position,
-  Duration? duration,
-});
-
-/// What the podcast list and the settings show of the folder.
-typedef LocalFolderState = ({
-  String? folder,
-  LocalAccess access,
-  List<PodcastFeed>? shows,
-  bool isScanning,
-  bool folderMissing,
-  Map<Uri, Uri> linkedFolders,
-});
-
-T _value<T>(Ref ref, ValueListenable<T> source) {
-  follow(ref, source);
-  return source.value;
-}
-
 /// The choice of [hidePlayedProvider].
 class HidePlayed extends Notifier<bool> {
   static const _key = 'episodes.hidePlayed';
@@ -248,4 +243,9 @@ class PlayedEpisodes extends Notifier<Set<String>> {
 extension CastControl on CastState {
   /// Play and pause go to the Cast speaker: casting, or connecting to it.
   bool get onSpeaker => castingTo != null || isConnecting;
+}
+
+T _value<T>(Ref ref, ValueListenable<T> source) {
+  follow(ref, source);
+  return source.value;
 }

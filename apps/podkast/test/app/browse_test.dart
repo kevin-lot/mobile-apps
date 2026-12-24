@@ -16,6 +16,21 @@ import 'package:shared_ui/spinning_refresh.dart';
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
 
+/// Each search fails with [error], while it is set.
+class _FailingSearch extends FakeDirectory {
+  _FailingSearch(this.error);
+
+  Object? error;
+
+  @override
+  Future<List<Podcast>> search(String term, {int max = 30}) async {
+    final error = this.error;
+    if (error == null) return super.search(term, max: max);
+    searches.add(term);
+    throw error;
+  }
+}
+
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
@@ -228,19 +243,4 @@ void main() {
       expect(find.text('Trending'), findsOneWidget);
     });
   });
-}
-
-/// Each search fails with [error], while it is set.
-class _FailingSearch extends FakeDirectory {
-  _FailingSearch(this.error);
-
-  Object? error;
-
-  @override
-  Future<List<Podcast>> search(String term, {int max = 30}) async {
-    final error = this.error;
-    if (error == null) return super.search(term, max: max);
-    searches.add(term);
-    throw error;
-  }
 }

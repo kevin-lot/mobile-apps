@@ -23,6 +23,85 @@ const _sampleRates = {
 /// How far past the tags to look for the first frame.
 const _syncSearchWindow = 64 * 1024;
 
+enum _Version { mpeg1, mpeg2, mpeg25 }
+
+class _FrameHeader {
+  const _FrameHeader({
+    required this.bitrate,
+    required this.layer,
+    required this.mono,
+    required this.padding,
+    required this.sampleRate,
+    required this.version,
+  });
+
+  /// In bit/s.
+  final int bitrate;
+
+  final int layer;
+  final bool mono;
+  final bool padding;
+  final int sampleRate;
+  final _Version version;
+
+  int get frameLength {
+    final pad = padding ? 1 : 0;
+    if (layer == 1) return (12 * bitrate ~/ sampleRate + pad) * 4;
+    final factor = layer == 3 && version != _Version.mpeg1 ? 72 : 144;
+    return factor * bitrate ~/ sampleRate + pad;
+  }
+
+  int get samplesPerFrame => switch (layer) {
+    1 => 384,
+    2 => 1152,
+    _ => version == _Version.mpeg1 ? 1152 : 576,
+  };
+
+  /// Layer III side information, between the header and the Xing tag.
+  int get sideInfoSize => switch ((version, mono)) {
+    (_Version.mpeg1, true) => 17,
+    (_Version.mpeg1, false) => 32,
+    (_, true) => 9,
+    (_, false) => 17,
+  };
+
+  static _FrameHeader? parse(Uint8List b, int at) {
+    if (at + 4 > b.length || b[at] != 0xFF || b[at + 1] & 0xE0 != 0xE0) {
+      return null;
+    }
+    final version = switch ((b[at + 1] >> 3) & 0x3) {
+      0 => _Version.mpeg25,
+      2 => _Version.mpeg2,
+      3 => _Version.mpeg1,
+      _ => null, // reserved
+    };
+    final layer = switch ((b[at + 1] >> 1) & 0x3) {
+      1 => 3,
+      2 => 2,
+      3 => 1,
+      _ => null, // reserved
+    };
+    final bitrateIndex = b[at + 2] >> 4;
+    final sampleRateIndex = (b[at + 2] >> 2) & 0x3;
+    if (version == null ||
+        layer == null ||
+        bitrateIndex == 0 ||
+        bitrateIndex == 15 ||
+        sampleRateIndex == 3) {
+      return null;
+    }
+    final table = version == _Version.mpeg1 ? _bitratesV1 : _bitratesV2;
+    return _FrameHeader(
+      bitrate: table[layer]![bitrateIndex] * 1000,
+      layer: layer,
+      mono: (b[at + 3] >> 6) == 3,
+      padding: (b[at + 2] >> 1) & 0x1 == 1,
+      sampleRate: _sampleRates[version]![sampleRateIndex],
+      version: version,
+    );
+  }
+}
+
 /// The duration of an MP3 file, from its frame headers. The estimate of
 /// `audio_metadata_reader` is wrong for some LAME files (design/podkast/feature/mp3-duration.md).
 Duration? mp3Duration(File file) {
@@ -158,83 +237,4 @@ int? _xingFrameCount(Uint8List b, int at) {
   if (!_hasTag(b, at) || at + 12 > b.length) return null;
   final flags = _uint32(b, at + 4);
   return flags & 0x1 != 0 ? _uint32(b, at + 8) : null;
-}
-
-enum _Version { mpeg1, mpeg2, mpeg25 }
-
-class _FrameHeader {
-  const _FrameHeader({
-    required this.bitrate,
-    required this.layer,
-    required this.mono,
-    required this.padding,
-    required this.sampleRate,
-    required this.version,
-  });
-
-  /// In bit/s.
-  final int bitrate;
-
-  final int layer;
-  final bool mono;
-  final bool padding;
-  final int sampleRate;
-  final _Version version;
-
-  int get frameLength {
-    final pad = padding ? 1 : 0;
-    if (layer == 1) return (12 * bitrate ~/ sampleRate + pad) * 4;
-    final factor = layer == 3 && version != _Version.mpeg1 ? 72 : 144;
-    return factor * bitrate ~/ sampleRate + pad;
-  }
-
-  int get samplesPerFrame => switch (layer) {
-    1 => 384,
-    2 => 1152,
-    _ => version == _Version.mpeg1 ? 1152 : 576,
-  };
-
-  /// Layer III side information, between the header and the Xing tag.
-  int get sideInfoSize => switch ((version, mono)) {
-    (_Version.mpeg1, true) => 17,
-    (_Version.mpeg1, false) => 32,
-    (_, true) => 9,
-    (_, false) => 17,
-  };
-
-  static _FrameHeader? parse(Uint8List b, int at) {
-    if (at + 4 > b.length || b[at] != 0xFF || b[at + 1] & 0xE0 != 0xE0) {
-      return null;
-    }
-    final version = switch ((b[at + 1] >> 3) & 0x3) {
-      0 => _Version.mpeg25,
-      2 => _Version.mpeg2,
-      3 => _Version.mpeg1,
-      _ => null, // reserved
-    };
-    final layer = switch ((b[at + 1] >> 1) & 0x3) {
-      1 => 3,
-      2 => 2,
-      3 => 1,
-      _ => null, // reserved
-    };
-    final bitrateIndex = b[at + 2] >> 4;
-    final sampleRateIndex = (b[at + 2] >> 2) & 0x3;
-    if (version == null ||
-        layer == null ||
-        bitrateIndex == 0 ||
-        bitrateIndex == 15 ||
-        sampleRateIndex == 3) {
-      return null;
-    }
-    final table = version == _Version.mpeg1 ? _bitratesV1 : _bitratesV2;
-    return _FrameHeader(
-      bitrate: table[layer]![bitrateIndex] * 1000,
-      layer: layer,
-      mono: (b[at + 3] >> 6) == 3,
-      padding: (b[at + 2] >> 1) & 0x1 == 1,
-      sampleRate: _sampleRates[version]![sampleRateIndex],
-      version: version,
-    );
-  }
 }

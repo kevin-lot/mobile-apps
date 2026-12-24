@@ -6,6 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meteok/src/rain/rain_forecast.dart';
 import 'package:meteok/src/ui/rain_colors.dart';
 
+/// The color of the pixel at [x] and [y].
+typedef _Pixels = Color Function(int x, int y);
+
 /// The legend of AROME, and the middle of each step in dBZ.
 const _arome = [
   (color: Color(0xFF4B0097), dbz: 12),
@@ -24,9 +27,6 @@ const _arome = [
 const _aromeFormat = AromeFormat(north: 50, south: 40);
 
 const _side = 16;
-
-/// The color of the pixel at [x] and [y].
-typedef _Pixels = Color Function(int x, int y);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

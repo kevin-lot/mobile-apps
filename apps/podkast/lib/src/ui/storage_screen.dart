@@ -17,38 +17,6 @@ import 'motion.dart';
 import 'podcast/episode_tile.dart';
 import 'swipe_to_remove.dart';
 
-/// [items] with the podcasts in the order of the grid ([positions]), the
-/// order of [items] kept in each. A folder linked to a feed takes its place.
-List<DownloadInfo> byPodcast(
-  List<DownloadInfo> items,
-  Map<String, int> positions,
-  LocalLibrary library,
-) {
-  int placeOf(DownloadInfo info) {
-    final feed = info.item.podcast.feedUrl;
-    final linked = feed.isScheme('file') ? library.feedOf(feed) : null;
-    // A folder linked to a feed that is not in the grid has its own tile.
-    return positions['$linked'] ?? positions['$feed'] ?? positions.length;
-  }
-
-  final indexed = [
-    for (final (i, info) in items.indexed)
-      (i: i, info: info, place: placeOf(info)),
-  ];
-  indexed.sort(
-    (a, b) => switch (a.place.compareTo(b.place)) {
-      0 => switch (a.info.item.podcast.title.toLowerCase().compareTo(
-        b.info.item.podcast.title.toLowerCase(),
-      )) {
-        0 => a.i.compareTo(b.i),
-        final order => order,
-      },
-      final order => order,
-    },
-  );
-  return [for (final entry in indexed) entry.info];
-}
-
 /// Every episode on the phone and every download, to free up space:
 /// design/podkast/feature/storage.md.
 class StorageScreen extends ConsumerStatefulWidget {
@@ -253,4 +221,36 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
     if (!selection.remove(key)) selection.add(key);
     _selection = selection.isEmpty ? null : selection;
   });
+}
+
+/// [items] with the podcasts in the order of the grid ([positions]), the
+/// order of [items] kept in each. A folder linked to a feed takes its place.
+List<DownloadInfo> byPodcast(
+  List<DownloadInfo> items,
+  Map<String, int> positions,
+  LocalLibrary library,
+) {
+  int placeOf(DownloadInfo info) {
+    final feed = info.item.podcast.feedUrl;
+    final linked = feed.isScheme('file') ? library.feedOf(feed) : null;
+    // A folder linked to a feed that is not in the grid has its own tile.
+    return positions['$linked'] ?? positions['$feed'] ?? positions.length;
+  }
+
+  final indexed = [
+    for (final (i, info) in items.indexed)
+      (i: i, info: info, place: placeOf(info)),
+  ];
+  indexed.sort(
+    (a, b) => switch (a.place.compareTo(b.place)) {
+      0 => switch (a.info.item.podcast.title.toLowerCase().compareTo(
+        b.info.item.podcast.title.toLowerCase(),
+      )) {
+        0 => a.i.compareTo(b.i),
+        final order => order,
+      },
+      final order => order,
+    },
+  );
+  return [for (final entry in indexed) entry.info];
 }

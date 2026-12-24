@@ -35,6 +35,67 @@ const _minutes = 60;
 /// The raw values of the rain: the app gives them its own colors.
 const _palette = 'dbz_u8';
 
+/// The API of Rainbow, with the key of the user.
+class RainbowClient {
+  RainbowClient(http.Client client, {required this._key})
+    : _http = sourceClient(client);
+
+  final http.Client _http;
+  final ApiKey _key;
+
+  /// The rain and the temperatures of the next hours at [place].
+  Future<HourlyForecast> hours(Place place) async => parseHours(
+    _json(
+      await _get(
+        _address('/weather/v1/forecast/${place.longitude}/${place.latitude}', {
+          'forecast_hours': '$_hours',
+        }),
+      ),
+    ),
+  );
+
+  /// The rain of each minute of the next hour at [place], from [snapshot].
+  Future<RainForecast> minutes(
+    Place place, {
+    required DateTime snapshot,
+  }) async => parseMinutes(
+    _json(
+      await _get(
+        _address(
+          '/nowcast/v1/precip-global/${place.longitude}/${place.latitude}',
+        ),
+      ),
+    ),
+    updated: snapshot,
+  );
+
+  /// The time of the last data. This request is free.
+  Future<DateTime> snapshot() async {
+    final response = await _get(
+      _address('/tiles/v1/snapshot', {'layer': 'precip-global'}),
+    );
+    return switch (_json(response)) {
+      {'snapshot': final int time} => _time(time),
+      _ => throw const FormatException('Not a snapshot'),
+    };
+  }
+
+  Future<http.Response> _get(Uri address) async {
+    final http.Response response;
+    try {
+      response = await _http.get(
+        address,
+        headers: {rainbowKeyHeader: _key.value},
+      );
+    } on http.ClientException {
+      throw const SourceUnreachable();
+    }
+    if (response.statusCode == 404) throw const NoRainForecastHere();
+    if (response.statusCode != 200) throw SourceError(response.statusCode);
+    return response;
+  }
+}
+
 /// Reads the JSON answer of the forecast of the next hours.
 HourlyForecast parseHours(Object? json) {
   if (json case {
@@ -132,64 +193,3 @@ RainStep _minute(Object? item) => switch (item) {
 /// The time of a [timestamp] of the API, in seconds.
 DateTime _time(int timestamp) =>
     DateTime.fromMillisecondsSinceEpoch(timestamp * 1000, isUtc: true);
-
-/// The API of Rainbow, with the key of the user.
-class RainbowClient {
-  RainbowClient(http.Client client, {required this._key})
-    : _http = sourceClient(client);
-
-  final http.Client _http;
-  final ApiKey _key;
-
-  /// The rain and the temperatures of the next hours at [place].
-  Future<HourlyForecast> hours(Place place) async => parseHours(
-    _json(
-      await _get(
-        _address('/weather/v1/forecast/${place.longitude}/${place.latitude}', {
-          'forecast_hours': '$_hours',
-        }),
-      ),
-    ),
-  );
-
-  /// The rain of each minute of the next hour at [place], from [snapshot].
-  Future<RainForecast> minutes(
-    Place place, {
-    required DateTime snapshot,
-  }) async => parseMinutes(
-    _json(
-      await _get(
-        _address(
-          '/nowcast/v1/precip-global/${place.longitude}/${place.latitude}',
-        ),
-      ),
-    ),
-    updated: snapshot,
-  );
-
-  /// The time of the last data. This request is free.
-  Future<DateTime> snapshot() async {
-    final response = await _get(
-      _address('/tiles/v1/snapshot', {'layer': 'precip-global'}),
-    );
-    return switch (_json(response)) {
-      {'snapshot': final int time} => _time(time),
-      _ => throw const FormatException('Not a snapshot'),
-    };
-  }
-
-  Future<http.Response> _get(Uri address) async {
-    final http.Response response;
-    try {
-      response = await _http.get(
-        address,
-        headers: {rainbowKeyHeader: _key.value},
-      );
-    } on http.ClientException {
-      throw const SourceUnreachable();
-    }
-    if (response.statusCode == 404) throw const NoRainForecastHere();
-    if (response.statusCode != 200) throw SourceError(response.statusCode);
-    return response;
-  }
-}

@@ -3,6 +3,30 @@ import 'package:podkast/src/data/cached_directory.dart';
 import 'package:podkast/src/data/podcast_index_client.dart';
 import 'package:podkast/src/models/podcast.dart';
 
+class _CountingDirectory implements PodcastDirectory {
+  int searches = 0, trendings = 0;
+  bool fail = false;
+
+  /// One of the directories searched together failed.
+  bool partial = false;
+
+  @override
+  Future<List<Podcast>> search(String term, {int max = 30}) async {
+    searches++;
+    if (fail) throw const PodcastIndexException('down');
+    final results = [
+      Podcast(feedUrl: Uri.parse('https://x.test/$term'), title: term),
+    ];
+    return partial ? PartialResults(results) : results;
+  }
+
+  @override
+  Future<List<Podcast>> trending({int max = 30}) async {
+    trendings++;
+    return const [];
+  }
+}
+
 void main() {
   test('reuses answers within the TTL, then asks again', () async {
     var now = DateTime(2026, 11, 25, 9);
@@ -49,28 +73,4 @@ void main() {
     expect(await directory.search('a'), hasLength(1));
     expect(inner.searches, 2);
   });
-}
-
-class _CountingDirectory implements PodcastDirectory {
-  int searches = 0, trendings = 0;
-  bool fail = false;
-
-  /// One of the directories searched together failed.
-  bool partial = false;
-
-  @override
-  Future<List<Podcast>> search(String term, {int max = 30}) async {
-    searches++;
-    if (fail) throw const PodcastIndexException('down');
-    final results = [
-      Podcast(feedUrl: Uri.parse('https://x.test/$term'), title: term),
-    ];
-    return partial ? PartialResults(results) : results;
-  }
-
-  @override
-  Future<List<Podcast>> trending({int max = 30}) async {
-    trendings++;
-    return const [];
-  }
 }

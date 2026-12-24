@@ -16,16 +16,6 @@ import 'freshness.dart';
 /// download when the extension changes.
 const _extension = '.image';
 
-/// The copies on the disk: the covers show at once, and offline.
-BaseCacheManager artworkCopies() => CacheManager(
-  Config(
-    'podkastArtwork',
-    fileService: ArtworkSource(),
-    maxNrOfCacheObjects: 300,
-    stalePeriod: const Duration(days: 30),
-  ),
-);
-
 /// Reads an image for its copy. A file answers as a server does: with a
 /// version, and 304 when the copy has this version.
 class ArtworkSource extends FileService {
@@ -130,3 +120,13 @@ class _OnlineImage extends HttpGetResponse {
     return super.statusCode;
   }
 }
+
+/// The copies on the disk: the covers show at once, and offline.
+BaseCacheManager artworkCopies() => CacheManager(
+  Config(
+    'podkastArtwork',
+    fileService: ArtworkSource(),
+    maxNrOfCacheObjects: 300,
+    stalePeriod: const Duration(days: 30),
+  ),
+);

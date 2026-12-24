@@ -17,9 +17,6 @@ import '../podcast_colors.dart';
 import '../progress_play_button.dart';
 import 'episode_menu.dart';
 
-/// How faded the rows of played episodes are.
-const playedOpacity = 0.45;
-
 /// While selecting, a tap selects or unselects a row instead of playing it.
 /// A long press selects every episode from the last one touched.
 typedef EpisodeSelection = ({
@@ -27,6 +24,9 @@ typedef EpisodeSelection = ({
   VoidCallback onToggle,
   VoidCallback onRange,
 });
+
+/// How faded the rows of played episodes are.
+const playedOpacity = 0.45;
 
 /// The state of an episode's download. When it ends, the ring closes, then
 /// gives way to the check, which pops in with a bounce.

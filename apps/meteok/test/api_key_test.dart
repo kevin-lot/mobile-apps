@@ -3,6 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meteok/src/api_key.dart';
 import 'package:shared_storage/secret_storage.dart';
 
+/// A storage whose reads fail: its Keystore key is lost.
+class _BrokenStorage extends MemorySecretStorage {
+  @override
+  Future<String?> read(String name) async =>
+      throw PlatformException(code: 'decrypt');
+}
+
 void main() {
   late MemorySecretStorage storage;
 
@@ -79,11 +86,4 @@ void main() {
     await store.load();
     expect(store.key, isNull);
   });
-}
-
-/// A storage whose reads fail: its Keystore key is lost.
-class _BrokenStorage extends MemorySecretStorage {
-  @override
-  Future<String?> read(String name) async =>
-      throw PlatformException(code: 'decrypt');
 }

@@ -5,25 +5,6 @@ import 'dart:ffi';
 import 'dart:io';
 import 'dart:typed_data';
 
-/// Closes the [files] of `FolderAccess.open`.
-void closeOpened(Iterable<File?> files) {
-  for (final file in files) {
-    if (file is OpenedFile) _close(file.descriptor);
-  }
-}
-
-@Native<Int Function(Int)>(isLeaf: true, symbol: 'close')
-external int _close(int descriptor);
-
-@Native<IntPtr Function(Int, Pointer<Uint8>, Size, Int64)>(
-  isLeaf: true,
-  symbol: 'pread64',
-)
-external int _read(int descriptor, Pointer<Uint8> to, int count, int from);
-
-@Native<Int64 Function(Int, Int64, Int)>(isLeaf: true, symbol: 'lseek64')
-external int _seek(int descriptor, int offset, int from);
-
 /// A file that has no path for `dart:io`, only an open [descriptor]. The tag
 /// readers use [openSync] alone: the rest is not supported.
 class OpenedFile implements File {
@@ -104,3 +85,22 @@ class _Reader implements RandomAccessFile {
   @override
   void setPositionSync(int position) => _position = position;
 }
+
+/// Closes the [files] of `FolderAccess.open`.
+void closeOpened(Iterable<File?> files) {
+  for (final file in files) {
+    if (file is OpenedFile) _close(file.descriptor);
+  }
+}
+
+@Native<Int Function(Int)>(isLeaf: true, symbol: 'close')
+external int _close(int descriptor);
+
+@Native<IntPtr Function(Int, Pointer<Uint8>, Size, Int64)>(
+  isLeaf: true,
+  symbol: 'pread64',
+)
+external int _read(int descriptor, Pointer<Uint8> to, int count, int from);
+
+@Native<Int64 Function(Int, Int64, Int)>(isLeaf: true, symbol: 'lseek64')
+external int _seek(int descriptor, int offset, int from);

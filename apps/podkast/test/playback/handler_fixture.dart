@@ -21,19 +21,6 @@ final podcast = Podcast(
   title: 'Example Show',
 );
 
-Episode anEpisode(String id) => Episode(
-  audioUrl: Uri.parse('https://example.com/$id.mp3'),
-  guid: id,
-  title: 'Episode $id',
-);
-
-/// just_audio advances the position by wall-clock time while playing.
-Matcher around(Duration expected) => isA<Duration>().having(
-  (d) => (d - expected).inMilliseconds.abs(),
-  'distance from $expected in ms',
-  lessThan(500),
-);
-
 /// Records the gains set, in dB.
 class FakeLoudnessBoost implements LoudnessBoost {
   final gains = <int>[];
@@ -86,3 +73,16 @@ class HandlerFixture {
     );
   }
 }
+
+Episode anEpisode(String id) => Episode(
+  audioUrl: Uri.parse('https://example.com/$id.mp3'),
+  guid: id,
+  title: 'Episode $id',
+);
+
+/// just_audio advances the position by wall-clock time while playing.
+Matcher around(Duration expected) => isA<Duration>().having(
+  (d) => (d - expected).inMilliseconds.abs(),
+  'distance from $expected in ms',
+  lessThan(500),
+);

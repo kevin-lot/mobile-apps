@@ -11,6 +11,43 @@ final _catalog = [
   _p('Tout est relatif', author: 'Numa'),
 ];
 
+/// Like Podcast Index: every query word must be a whole word of the title
+/// or author.
+class _WholeWordDirectory implements PodcastDirectory {
+  final queries = <String>[];
+  final sizes = <int>[];
+
+  /// The answers by query; the other queries search the catalog.
+  Map<String, List<Podcast>> results = const {};
+
+  /// What every search throws, when set.
+  Object? error;
+
+  static Set<String> _words(String s) => s
+      .toLowerCase()
+      .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
+      .where((w) => w.isNotEmpty)
+      .toSet();
+
+  @override
+  Future<List<Podcast>> search(String term, {int max = searchSize}) async {
+    queries.add(term);
+    sizes.add(max);
+    if (error case final error?) throw error;
+    if (results[term] case final found?) return found;
+    final wanted = _words(term);
+    return _catalog
+        .where(
+          (p) => _words('${p.title} ${p.author ?? ''}').containsAll(wanted),
+        )
+        .take(max)
+        .toList();
+  }
+
+  @override
+  Future<List<Podcast>> trending({int max = 30}) async => const [];
+}
+
 void main() {
   late _WholeWordDirectory inner;
   late TypeaheadDirectory directory;
@@ -96,40 +133,3 @@ Podcast _p(String title, {String? author}) => Podcast(
   feedUrl: Uri.parse('https://x.test/${Uri.encodeComponent(title)}'),
   title: title,
 );
-
-/// Like Podcast Index: every query word must be a whole word of the title
-/// or author.
-class _WholeWordDirectory implements PodcastDirectory {
-  final queries = <String>[];
-  final sizes = <int>[];
-
-  /// The answers by query; the other queries search the catalog.
-  Map<String, List<Podcast>> results = const {};
-
-  /// What every search throws, when set.
-  Object? error;
-
-  static Set<String> _words(String s) => s
-      .toLowerCase()
-      .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
-      .where((w) => w.isNotEmpty)
-      .toSet();
-
-  @override
-  Future<List<Podcast>> search(String term, {int max = searchSize}) async {
-    queries.add(term);
-    sizes.add(max);
-    if (error case final error?) throw error;
-    if (results[term] case final found?) return found;
-    final wanted = _words(term);
-    return _catalog
-        .where(
-          (p) => _words('${p.title} ${p.author ?? ''}').containsAll(wanted),
-        )
-        .take(max)
-        .toList();
-  }
-
-  @override
-  Future<List<Podcast>> trending({int max = 30}) async => const [];
-}
