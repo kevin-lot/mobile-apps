@@ -169,7 +169,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('1.2×').last);
     await settle(tester);
-    expect(playback.calls.last, 'setSpeed 1.2');
+    expect(playback.calls.last, 'changeSpeed 1.2');
     expect(find.text('1.2×'), findsOneWidget);
 
     // A boost, for this podcast.
@@ -185,7 +185,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Turn off').last);
     await settle(tester);
-    expect(playback.calls.last, 'setSpeed 1.0');
+    expect(playback.calls.last, 'changeSpeed 1.0');
     expect(find.text('Speed'), findsOneWidget);
 
     // No close button: the sheet is swiped down (or closed with back).

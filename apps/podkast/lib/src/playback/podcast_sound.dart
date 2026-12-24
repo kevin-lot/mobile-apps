@@ -7,40 +7,72 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_storage/settings.dart';
 
-/// The boosts offered, in dB: off, then louder and louder (and the more,
-/// the more a loud passage may distort).
-const boostLevels = [0, 5, 10, 15];
+import '../models/addresses.dart';
+
+/// The speed of an episode: 1 is the speed of its recording.
+extension type const PlaybackSpeed._(double value) implements Object {
+  factory PlaybackSpeed(double value) =>
+      tryParse(value) ??
+      (throw ArgumentError.value(value, 'value', 'must be more than 0'));
+
+  static const normal = PlaybackSpeed._(1);
+
+  static PlaybackSpeed? tryParse(double? value) =>
+      value == null || !value.isFinite || value <= 0
+      ? null
+      : PlaybackSpeed._(value);
+}
+
+/// The gain added to a quiet podcast. The more, the more a loud passage may
+/// distort.
+enum BoostLevel {
+  off(0),
+  light(5),
+  medium(10),
+  strong(15);
+
+  const BoostLevel(this.db);
+
+  final int db;
+
+  /// Null when no level has this gain.
+  static BoostLevel? ofDb(int? db) =>
+      values.where((level) => level.db == db).firstOrNull;
+}
 
 /// How one podcast plays.
 @immutable
 class PodcastSound {
-  const PodcastSound({this.boostDb = 0, this.speed = 1.0});
+  const PodcastSound({
+    this.boost = BoostLevel.off,
+    this.speed = PlaybackSpeed.normal,
+  });
 
   factory PodcastSound.fromJson(Map<String, Object?> json) => PodcastSound(
-    boostDb: (json['boostDb'] as num?)?.toInt() ?? 0,
-    speed: (json['speed'] as num?)?.toDouble() ?? 1.0,
+    boost:
+        BoostLevel.ofDb((json['boostDb'] as num?)?.toInt()) ?? BoostLevel.off,
+    speed:
+        PlaybackSpeed.tryParse((json['speed'] as num?)?.toDouble()) ??
+        PlaybackSpeed.normal,
   );
 
-  /// Gain added to quiet podcasts, in dB; 0: none.
-  final int boostDb;
-
-  final double speed;
+  final BoostLevel boost;
+  final PlaybackSpeed speed;
 
   @override
-  int get hashCode => Object.hash(speed, boostDb);
+  int get hashCode => Object.hash(speed, boost);
 
-  bool get isDefault => speed == 1.0 && boostDb == 0;
+  bool get isDefault =>
+      speed == PlaybackSpeed.normal && boost == BoostLevel.off;
 
-  PodcastSound copyWith({int? boostDb, double? speed}) => PodcastSound(
-    boostDb: boostDb ?? this.boostDb,
-    speed: speed ?? this.speed,
-  );
+  PodcastSound copyWith({BoostLevel? boost, PlaybackSpeed? speed}) =>
+      PodcastSound(boost: boost ?? this.boost, speed: speed ?? this.speed);
 
-  Map<String, Object> toJson() => {'boostDb': boostDb, 'speed': speed};
+  Map<String, Object> toJson() => {'boostDb': boost.db, 'speed': speed.value};
 
   @override
   bool operator ==(Object other) =>
-      other is PodcastSound && other.speed == speed && other.boostDb == boostDb;
+      other is PodcastSound && other.speed == speed && other.boost == boost;
 }
 
 /// The speed and boost of each podcast, kept across runs. A change while a
@@ -48,9 +80,9 @@ class PodcastSound {
 class PodcastSoundStore extends ChangeNotifier {
   PodcastSoundStore(this._settings);
 
-  static const _key = 'playback.perPodcast';
+  static const _key = SettingKey('playback.perPodcast');
 
-  final _byFeed = <Uri, PodcastSound>{};
+  final _byFeed = <FeedUrl, PodcastSound>{};
 
   final Settings _settings;
 
@@ -64,7 +96,7 @@ class PodcastSoundStore extends ChangeNotifier {
         ..clear()
         ..addAll({
           for (final MapEntry(:key, :value) in json.entries)
-            Uri.parse(key): PodcastSound.fromJson(
+            ?FeedUrl.tryParse(key): PodcastSound.fromJson(
               value! as Map<String, Object?>,
             ),
         });
@@ -74,15 +106,15 @@ class PodcastSoundStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  PodcastSound of(Uri feedUrl) => _byFeed[feedUrl] ?? const PodcastSound();
+  PodcastSound of(FeedUrl feedUrl) => _byFeed[feedUrl] ?? const PodcastSound();
 
-  Future<void> setBoost(Uri feedUrl, int boostDb) =>
-      _set(feedUrl, of(feedUrl).copyWith(boostDb: boostDb));
+  Future<void> setBoost(FeedUrl feedUrl, BoostLevel boost) =>
+      _set(feedUrl, of(feedUrl).copyWith(boost: boost));
 
-  Future<void> setSpeed(Uri feedUrl, double speed) =>
+  Future<void> setSpeed(FeedUrl feedUrl, PlaybackSpeed speed) =>
       _set(feedUrl, of(feedUrl).copyWith(speed: speed));
 
-  Future<void> _set(Uri feedUrl, PodcastSound sound) async {
+  Future<void> _set(FeedUrl feedUrl, PodcastSound sound) async {
     if (of(feedUrl) == sound) return;
     // Back to the defaults: nothing to keep.
     _byFeed.remove(feedUrl);

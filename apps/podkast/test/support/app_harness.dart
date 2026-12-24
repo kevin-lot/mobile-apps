@@ -24,6 +24,8 @@ import 'package:podkast/src/local/id3_chapters.dart';
 import 'package:podkast/src/local/local_library.dart';
 import 'package:podkast/src/local/local_scanner.dart';
 import 'package:podkast/src/local/podcast_folders.dart';
+import 'package:podkast/src/models/ids.dart';
+import 'package:podkast/src/models/paths.dart';
 import 'package:podkast/src/playback/listening_history.dart';
 import 'package:podkast/src/playback/player_chapters.dart';
 import 'package:podkast/src/providers/services.dart';
@@ -132,7 +134,7 @@ Future<TestApp> pumpApp(
   FakeFolderAccess? folderAccess,
   ListeningHistory? history,
   LocalLibrary Function(AppDatabase db)? library,
-  FilePathPicker? pickFile,
+  FilePicker? pickFile,
   FolderPicker? pickFolder,
   TextFilePicker? pickTextFile,
   PodcastIndexKeyStore? podcastIndexKey,
@@ -164,10 +166,10 @@ Future<TestApp> pumpApp(
   if (realFolder) root.createSync();
   LocalLibrary realLibrary(AppDatabase db) => fakeLibrary(
     db: db,
-    folder: MemoryFolderPreference(root.path),
+    folder: MemoryFolderPreference(RootFolder(root.path)),
     folderAccess: access,
     scanner: LocalScanner(
-      artworkCachePath: '${downloadDir.path}/art',
+      artworkCache: Directory('${downloadDir.path}/art'),
       folder: access,
     ),
   );
@@ -188,15 +190,15 @@ Future<TestApp> pumpApp(
   final downloads = DownloadManager(
     db: db,
     folders: PodcastFolders(
-      coversDirectory: '${downloadDir.path}/covers',
+      coversDirectory: Directory('${downloadDir.path}/covers'),
       folder: access,
       httpClient: client(),
       library: localLibrary,
-      tempDirectory: '${downloadDir.path}/temp',
+      tempDirectory: Directory('${downloadDir.path}/temp'),
     ),
     httpClient: client(),
     library: localLibrary,
-    tempDirectory: '${downloadDir.path}/temp',
+    tempDirectory: Directory('${downloadDir.path}/temp'),
   );
   await downloads.load();
   final speaker = caster ?? NoCaster();
@@ -234,7 +236,7 @@ Future<TestApp> pumpApp(
         ratingsProvider.overrideWithValue(
           AppleRatings(
             db: db,
-            lookup: FakeItunesIdLookup(77),
+            lookup: FakeItunesIdLookup(ItunesId(77)),
             source: ratingSource ?? FakeRatingSource(),
           ),
         ),
@@ -245,11 +247,14 @@ Future<TestApp> pumpApp(
         settingsProvider.overrideWithValue(settings),
         backupsProvider.overrideWithValue(
           backups?.call(db) ??
-              Backups(db: db, settings: settings, supportFolder: supportFolder),
+              Backups(
+                db: db,
+                settings: settings,
+                supportFolder: Directory(supportFolder),
+              ),
         ),
         appExitProvider.overrideWithValue(exitApp ?? () async {}),
-        if (pickFile != null)
-          filePathPickerProvider.overrideWithValue(pickFile),
+        if (pickFile != null) filePickerProvider.overrideWithValue(pickFile),
         if (pickFolder != null)
           folderPickerProvider.overrideWithValue(pickFolder),
         if (exportFolder != null)

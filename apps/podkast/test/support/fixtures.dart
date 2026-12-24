@@ -5,7 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart' show Matcher, isA, predicate;
 import 'package:podkast/src/data/rss_feed.dart';
 import 'package:podkast/src/data/source_failure.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:shared_http/http_client.dart';
 
@@ -14,7 +16,7 @@ const offlineFailure = AnswerNotRead(NoAnswer('offline'));
 
 final dartPodcast = Podcast(
   author: 'Bob',
-  feedUrl: Uri.parse('https://example.com/dart.xml'),
+  feedUrl: FeedUrl(Uri.parse('https://example.com/dart.xml')),
   title: 'Dart Weekly',
 );
 
@@ -22,30 +24,30 @@ final dartPodcast = Podcast(
 final localShow = localShowIn('/music/Podcasts');
 
 final nullSafetyEpisode = Episode(
-  audioUrl: Uri.parse('https://example.com/1.mp3'),
+  audioUrl: AudioUrl(Uri.parse('https://example.com/1.mp3')),
   duration: const Duration(minutes: 42),
-  guid: '1',
+  guid: EpisodeId('1'),
   publishedAt: DateTime.utc(2026, 11, 20, 12),
   title: 'Null safety deep dive',
 );
 
 final olderEpisode = Episode(
-  audioUrl: Uri.parse('https://example.com/0.mp3'),
+  audioUrl: AudioUrl(Uri.parse('https://example.com/0.mp3')),
   duration: const Duration(minutes: 38),
-  guid: '0',
+  guid: EpisodeId('0'),
   publishedAt: DateTime.utc(2026, 11, 13, 12),
   title: 'Records and patterns',
 );
 
 final trendingPodcast = Podcast(
   author: 'Alice',
-  feedUrl: Uri.parse('https://example.com/trending.xml'),
+  feedUrl: FeedUrl(Uri.parse('https://example.com/trending.xml')),
   title: 'Trending Show',
 );
 
 /// A [BadStatus] with [statusCode].
 Matcher isStatus(int statusCode) => isA<BadStatus>().having(
-  (failure) => failure.statusCode,
+  (failure) => failure.statusCode.value,
   'statusCode',
   statusCode,
 );
@@ -56,15 +58,15 @@ PodcastFeed localShowIn(String folder) {
   return PodcastFeed(
     episodes: [
       Episode(
-        audioUrl: Uri.file('$dir/ep2.mp3'),
+        audioUrl: AudioUrl(Uri.file('$dir/ep2.mp3')),
         duration: const Duration(minutes: 55),
-        guid: '$dir/ep2.mp3',
+        guid: EpisodeId('$dir/ep2.mp3'),
         title: 'Old episode 2',
       ),
     ],
     podcast: Podcast(
       author: 'Jane Doe',
-      feedUrl: Uri.directory(dir),
+      feedUrl: FeedUrl(Uri.directory(dir)),
       title: 'Archive Talk',
     ),
   );

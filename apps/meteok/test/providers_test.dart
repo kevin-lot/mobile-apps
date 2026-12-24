@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:meteok/src/place.dart';
+import 'package:meteok/src/place_name.dart';
 import 'package:meteok/src/providers.dart';
 import 'package:meteok/src/rain/hourly_forecast.dart';
 import 'package:meteok/src/rain/rain_forecast.dart';
 import 'package:meteok/src/saved_places.dart';
 import 'package:shared_storage/settings.dart';
+
+import 'places.dart';
 
 void main() {
   test('the minutes do not wait for the hours', () async {
@@ -27,12 +29,12 @@ void main() {
   });
 
   group('the place of the forecasts', () {
-    const home = SavedPlace(
-      name: 'Home',
-      place: Place(latitude: 44.86, longitude: -0.58),
-      town: 'Bordeaux',
+    final home = SavedPlace(
+      name: PlaceName('Home'),
+      place: placeAt(44.86, -0.58),
+      town: TownName('Bordeaux'),
     );
-    const Place phone = Place(latitude: 48.86, longitude: 2.35);
+    final phone = placeAt(48.86, 2.35);
 
     late SavedPlacesStore store;
     late int asked;
@@ -66,7 +68,7 @@ void main() {
 
     test('a new name keeps the place', () async {
       container.read(chosenPlaceProvider.notifier).choose(home.place);
-      await store.rename(home, 'Work');
+      await store.rename(home, PlaceName('Work'));
       expect(container.read(shownPlaceProvider)?.name, 'Work');
       expect(await container.read(placeProvider.future), home.place);
     });

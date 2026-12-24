@@ -26,8 +26,9 @@ bool sunIsUp(Place place, DateTime time) {
   );
   final declination = math.asin(math.sin(tilt) * math.sin(longitude));
   final hourAngle =
-      (280.46062 + 360.98564737 * days + place.longitude) * degree - ascension;
-  final latitude = place.latitude * degree;
+      (280.46062 + 360.98564737 * days + place.longitude.value) * degree -
+      ascension;
+  final latitude = place.latitude.value * degree;
   final height =
       math.sin(latitude) * math.sin(declination) +
       math.cos(latitude) * math.cos(declination) * math.cos(hourAngle);

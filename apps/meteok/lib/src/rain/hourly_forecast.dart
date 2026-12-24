@@ -5,26 +5,29 @@ import 'dart:math' as math;
 
 import 'rain_forecast.dart';
 
-/// A temperature in °C, at its time.
-extension type const Temperature._(({DateTime time, double value}) _value) {
-  const Temperature({required DateTime time, required double value})
+/// The degrees of a temperature, in °C.
+extension type const Celsius(double value) {}
+
+/// A temperature at its time.
+extension type const Temperature._(({DateTime time, Celsius value}) _value) {
+  const Temperature({required DateTime time, required Celsius value})
     : this._((time: time, value: value));
 
   DateTime get time => _value.time;
 
-  double get value => _value.value;
+  Celsius get value => _value.value;
 }
 
-/// The lowest and the highest temperature of a period, in °C.
+/// The lowest and the highest temperature of a period.
 extension type const TemperatureRange._(
-  ({double highest, double lowest}) _value,
+  ({Celsius highest, Celsius lowest}) _value,
 ) {
-  const TemperatureRange({required double highest, required double lowest})
+  const TemperatureRange({required Celsius highest, required Celsius lowest})
     : this._((highest: highest, lowest: lowest));
 
-  double get highest => _value.highest;
+  Celsius get highest => _value.highest;
 
-  double get lowest => _value.lowest;
+  Celsius get lowest => _value.lowest;
 }
 
 /// The two periods of 24 hours of the app. The first one starts at the hour
@@ -104,15 +107,16 @@ class HourlyForecast {
     final start = period.start(now);
     final end = start.add(RainPeriod.length);
     final degrees = [
-      for (final Temperature(:value) in temperaturesOf(period, now)) value,
+      for (final Temperature(:value) in temperaturesOf(period, now))
+        value.value,
     ];
     return DayForecast(
       end: end,
       range: degrees.isEmpty
           ? null
           : TemperatureRange(
-              highest: degrees.reduce(math.max),
-              lowest: degrees.reduce(math.min),
+              highest: Celsius(degrees.reduce(math.max)),
+              lowest: Celsius(degrees.reduce(math.min)),
             ),
       start: start,
       steps: [
@@ -160,9 +164,9 @@ class HourlyForecast {
   }
 }
 
-/// The level of [rain] mm in one hour: the limits of the American
+/// The level of [rain]: the limits of the American
 /// Meteorological Society. Less than 0.1 mm does not wet the ground.
-RainLevel rainLevelOf(double rain) => switch (rain) {
+RainLevel rainLevelOf(RainRate rain) => switch (rain.value) {
   < 0.1 => RainLevel.dry,
   <= 2.5 => RainLevel.light,
   <= 7.6 => RainLevel.moderate,

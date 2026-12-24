@@ -2,7 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/data/podcast_index_client.dart';
 import 'package:podkast/src/data/source_failure.dart';
 import 'package:podkast/src/data/typeahead_directory.dart';
+import 'package:podkast/src/models/addresses.dart';
+import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/podcast.dart';
+import 'package:shared_http/status_code.dart';
 import 'package:shared_result/result.dart';
 import 'package:shared_result/testing.dart';
 
@@ -95,7 +98,7 @@ void main() {
   });
 
   test('a failed search keeps its failure, for the screen', () async {
-    inner.failure = const BadStatus(401);
+    inner.failure = const BadStatus(StatusCode.unauthorized);
 
     expect(failureOf(await directory.search('tout est')), isStatus(401));
   });
@@ -116,8 +119,8 @@ void main() {
 
   test('a show with the same Apple id shows once', () async {
     Podcast show(String feedUrl) => Podcast(
-      feedUrl: Uri.parse(feedUrl),
-      itunesId: 7,
+      feedUrl: FeedUrl(Uri.parse(feedUrl)),
+      itunesId: ItunesId(7),
       title: 'Tout est nul',
     );
     final fromApple = show('http://x.test/nul');
@@ -138,6 +141,6 @@ void main() {
 
 Podcast _p(String title, {String? author}) => Podcast(
   author: author,
-  feedUrl: Uri.parse('https://x.test/${Uri.encodeComponent(title)}'),
+  feedUrl: FeedUrl(Uri.parse('https://x.test/${Uri.encodeComponent(title)}')),
   title: title,
 );

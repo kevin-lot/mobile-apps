@@ -8,6 +8,7 @@ import 'package:shared_result/result.dart';
 
 import '../data/rss_feed.dart';
 import '../library/podcast_stats.dart';
+import '../models/addresses.dart';
 import '../models/podcast.dart';
 import '../models/podcast_episode.dart';
 import '../ratings/apple_ratings.dart';
@@ -33,7 +34,7 @@ final latestEpisodesProvider = StreamProvider.autoDispose<List<PodcastEpisode>>(
 /// Started and unplayed episodes, by podcast (online and on the device),
 /// live: the line under each tile.
 final listeningCountsProvider =
-    StreamProvider.autoDispose<Map<Uri, ListeningCounts>>(
+    StreamProvider.autoDispose<Map<FeedUrl, ListeningCounts>>(
       (ref) => ref.watch(feedsProvider).watchCounts(),
     );
 
@@ -42,7 +43,7 @@ final offlineCountProvider = Provider.autoDispose.family<int, Podcast>((
   ref,
   podcast,
 ) {
-  if (podcast.feedUrl.isScheme('file')) return 0;
+  if (podcast.feedUrl.isFolder) return 0;
   // The files change with the shows of the folder.
   ref.watch(localFolderProvider);
   final library = ref.watch(localLibraryProvider);

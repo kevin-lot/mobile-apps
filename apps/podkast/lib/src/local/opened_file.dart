@@ -5,12 +5,22 @@ import 'dart:ffi';
 import 'dart:io';
 import 'dart:typed_data';
 
+/// The number that Android gives to an open file.
+extension type const FileDescriptor._(int value) implements Object {
+  factory FileDescriptor(int value) =>
+      tryParse(value) ??
+      (throw ArgumentError.value(value, 'value', 'must not be negative'));
+
+  static FileDescriptor? tryParse(int value) =>
+      value < 0 ? null : FileDescriptor._(value);
+}
+
 /// A file that has no path for `dart:io`, only an open [descriptor]. The tag
 /// readers use [openSync] alone: the rest is not supported.
 class OpenedFile implements File {
   const OpenedFile(this.path, {required this.descriptor});
 
-  final int descriptor;
+  final FileDescriptor descriptor;
 
   @override
   final String path;
@@ -25,7 +35,7 @@ class OpenedFile implements File {
 }
 
 class _Reader implements RandomAccessFile {
-  _Reader(this._file) : _length = _seek(_file.descriptor, 0, _seekEnd);
+  _Reader(this._file) : _length = _seek(_file.descriptor.value, 0, _seekEnd);
 
   static const _seekEnd = 2;
 
@@ -69,7 +79,7 @@ class _Reader implements RandomAccessFile {
     while (done < left) {
       final rest = Uint8List.sublistView(bytes, done);
       final read = _read(
-        _file.descriptor,
+        _file.descriptor.value,
         rest.address,
         rest.length,
         _position + done,
@@ -93,7 +103,7 @@ class _Reader implements RandomAccessFile {
 /// Closes the [files] of `FolderAccess.open`.
 void closeOpened(Iterable<File?> files) {
   for (final file in files) {
-    if (file is OpenedFile) _close(file.descriptor);
+    if (file is OpenedFile) _close(file.descriptor.value);
   }
 }
 

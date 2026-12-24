@@ -45,8 +45,10 @@ class _PlaceMenu extends ConsumerWidget {
                 onTap: () =>
                     navigator.pop(_Choice(add: false, place: saved.place)),
                 selected: shown == saved,
-                subtitle: saved.name == saved.town ? null : saved.town,
-                title: saved.name,
+                subtitle: saved.name.value == saved.town.value
+                    ? null
+                    : saved.town.value,
+                title: saved.name.value,
               ),
             ListTile(
               leading: const Icon(Icons.add),

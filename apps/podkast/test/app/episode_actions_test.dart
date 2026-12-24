@@ -6,7 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/data/rss_feed.dart';
 import 'package:podkast/src/db/database.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:podkast/src/ui/player/player_screen.dart';
@@ -137,8 +139,8 @@ void main() {
       final many = [
         for (var i = 1; i <= 10; i++)
           Episode(
-            audioUrl: Uri.parse('https://example.com/m$i.mp3'),
-            guid: 'm$i',
+            audioUrl: AudioUrl(Uri.parse('https://example.com/m$i.mp3')),
+            guid: EpisodeId('m$i'),
             title: 'Episode $i',
           ),
       ];
@@ -211,8 +213,8 @@ void main() {
             episodes: [
               for (var i = 1; i <= 10; i++)
                 Episode(
-                  audioUrl: Uri.parse('https://example.com/m$i.mp3'),
-                  guid: 'm$i',
+                  audioUrl: AudioUrl(Uri.parse('https://example.com/m$i.mp3')),
+                  guid: EpisodeId('m$i'),
                   title: 'Episode $i',
                 ),
             ],

@@ -3,7 +3,10 @@ import 'package:podkast/src/data/itunes_search_client.dart';
 import 'package:podkast/src/data/merged_directory.dart';
 import 'package:podkast/src/data/podcast_index_client.dart';
 import 'package:podkast/src/data/source_failure.dart';
+import 'package:podkast/src/models/addresses.dart';
+import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/podcast.dart';
+import 'package:shared_http/status_code.dart';
 import 'package:shared_result/result.dart';
 import 'package:shared_result/testing.dart';
 
@@ -75,7 +78,7 @@ void main() {
 
   test('one source failing leaves the other', () async {
     final appleDown = MergedDirectory(
-      apple: _Search(const [], failure: const BadStatus(403)),
+      apple: _Search(const [], failure: const BadStatus(StatusCode.forbidden)),
       index: _Search([onlyIndexed]),
     );
     expect(
@@ -85,7 +88,10 @@ void main() {
 
     final indexDown = MergedDirectory(
       apple: _Search([popular]),
-      index: _Search(const [], failure: const BadStatus(401)),
+      index: _Search(
+        const [],
+        failure: const BadStatus(StatusCode.unauthorized),
+      ),
     );
     expect(
       valueOf(await indexDown.search('x')),
@@ -95,8 +101,11 @@ void main() {
 
   test("both failing gives Podcast Index's failure", () async {
     final directory = MergedDirectory(
-      apple: _Search(const [], failure: const BadStatus(403)),
-      index: _Search(const [], failure: const BadStatus(401)),
+      apple: _Search(const [], failure: const BadStatus(StatusCode.forbidden)),
+      index: _Search(
+        const [],
+        failure: const BadStatus(StatusCode.unauthorized),
+      ),
     );
     expect(failureOf(await directory.search('x')), isStatus(401));
   });
@@ -138,11 +147,11 @@ void main() {
 Podcast _podcast(String title, String feed, {int? id, int? itunesId}) =>
     Podcast(
       description: id == null ? null : 'From Podcast Index',
-      feedUrl: Uri.parse(feed),
+      feedUrl: FeedUrl(Uri.parse(feed)),
       foundBy: {
         id == null ? DirectorySource.apple : DirectorySource.podcastIndex,
       },
-      id: id,
-      itunesId: itunesId,
+      id: PodcastIndexId.tryParse(id),
+      itunesId: ItunesId.tryParse(itunesId),
       title: title,
     );

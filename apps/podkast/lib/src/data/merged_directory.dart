@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:shared_result/result.dart';
 
+import '../models/addresses.dart';
 import '../models/podcast.dart';
 import 'itunes_search_client.dart';
 import 'podcast_index_client.dart';
@@ -43,7 +44,8 @@ class MergedDirectory implements PodcastDirectory {
   }
 
   /// The same feed, whatever the scheme, case of the host or trailing slash.
-  static String _feedKey(Uri url) {
+  static String _feedKey(FeedUrl feedUrl) {
+    final url = feedUrl.value;
     final path = url.path.endsWith('/')
         ? url.path.substring(0, url.path.length - 1)
         : url.path;

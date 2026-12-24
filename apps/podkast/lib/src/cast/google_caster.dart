@@ -8,7 +8,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_chrome_cast/flutter_chrome_cast.dart';
 import 'package:shared_result/result.dart';
 
-import '../models/on_device.dart';
 import '../models/podcast_episode.dart';
 import 'caster.dart';
 
@@ -18,7 +17,7 @@ class GoogleCaster extends Caster {
 
   final _subscriptions = <StreamSubscription<Object?>>[];
   List<CastTarget> _targets = const [];
-  final Map<String, GoogleCastDevice> _devices = {};
+  final Map<SpeakerId, GoogleCastDevice> _devices = {};
   bool _playing = false;
   Duration _position = Duration.zero;
 
@@ -93,12 +92,12 @@ class GoogleCaster extends Caster {
         GoogleCastMediaInformationAndroid(
           contentId: episode.audioUrl.toString(),
           contentType: episode.mimeType ?? 'audio/mpeg',
-          contentUrl: episode.audioUrl,
+          contentUrl: episode.audioUrl.value,
           duration: episode.duration,
           metadata: GoogleCastGenericMediaMetadata(
             images: [
-              if (item.artworkUrl case final art? when !isOnDevice(art))
-                GoogleCastImage(url: art),
+              if (item.artworkUrl case final art? when !art.isOnDevice)
+                GoogleCastImage(url: art.value),
             ],
             subtitle: podcast.title,
             title: episode.title,
@@ -148,11 +147,13 @@ class GoogleCaster extends Caster {
         GoogleCastDiscoveryManager.instance.devicesStream.listen((devices) {
           // Kept after discovery stops (which reports no devices): the
           // picked speaker must still be known when casting starts.
-          _devices.addEntries(devices.map((d) => MapEntry(d.deviceID, d)));
+          _devices.addEntries(
+            devices.map((d) => MapEntry(SpeakerId(d.deviceID), d)),
+          );
           _targets = [
             for (final d in devices)
               CastTarget(
-                id: d.deviceID,
+                id: SpeakerId(d.deviceID),
                 model: d.modelName,
                 name: d.friendlyName,
               ),

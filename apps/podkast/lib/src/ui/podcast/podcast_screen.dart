@@ -129,14 +129,14 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
     }
     // The colours of the podcast's tile.
     final look = widget.podcast.artworkUrl == null ? podcast : widget.podcast;
-    final local = podcast.feedUrl.isScheme('file');
+    final local = podcast.feedUrl.isFolder;
     // The files of its folder that are no episode of the feed: renamed, or
     // gone from it. They keep the show of the folder.
     final folder = ref.watch(localFolderProvider);
     final others = switch (folder.linkedFolders[podcast.feedUrl]) {
       final linked? when !local && !widget.readOnly && feed != null => [
         for (final PodcastFeed(podcast: show) in folder.shows ?? const [])
-          if (show.feedUrl == linked)
+          if (show.feedUrl == linked.feed)
             for (final file
                 in ref
                     .read(localLibraryProvider)
@@ -305,7 +305,7 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
     _opening = here && !widget.readOnly ? playing : null;
     final feeds = ref.read(feedsProvider);
     final url = widget.podcast.feedUrl;
-    _markSeen = url.isScheme('file') ? () async {} : () => feeds.markSeen(url);
+    _markSeen = url.isFolder ? () async {} : () => feeds.markSeen(url);
     // Stale (or never read): read the feed again, in the background. After
     // the first frame: a provider can't change while widgets build.
     WidgetsBinding.instance.addPostFrameCallback((_) {

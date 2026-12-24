@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
 import '../db/database.dart';
+import '../models/addresses.dart';
 import '../models/podcast.dart';
 import 'library_order.dart';
 import 'stored_feeds.dart';
@@ -14,7 +15,7 @@ class SubscriptionStore extends ChangeNotifier {
   SubscriptionStore(this._db, {DateTime Function()? clock})
     : _clock = clock ?? DateTime.now;
 
-  final Map<Uri, Podcast> _byFeed = {};
+  final Map<FeedUrl, Podcast> _byFeed = {};
 
   final DateTime Function() _clock;
   final AppDatabase _db;
@@ -38,21 +39,23 @@ class SubscriptionStore extends ChangeNotifier {
     super.dispose();
   }
 
-  bool isSubscribed(Uri feedUrl) => _byFeed.containsKey(feedUrl);
+  bool isSubscribed(FeedUrl feedUrl) => _byFeed.containsKey(feedUrl);
 
   /// Loads subscriptions and drops feeds nobody follows. Then follows their
   /// [Podcasts] rows, so a new title or artwork shows at once.
   Future<void> load() async {
-    final rows = await _subscribed().get();
+    final rows = [...(await _subscribed().get()).nonNulls];
     _byFeed
       ..clear()
       ..addEntries(rows.map((p) => MapEntry(p.feedUrl, p)));
     // Feeds only browsed are forgotten at start.
-    await StoredFeeds(_db)
-        .forgetOnlineFeedsExcept([for (final podcast in rows) podcast.feedUrl]);
+    await StoredFeeds(_db).forgetUnsubscribedFeeds();
     notifyListeners();
     await _details?.cancel();
-    _details = _subscribed().watch().listen(_update);
+    _details = _subscribed()
+        .watch()
+        .map((rows) => [...rows.nonNulls])
+        .listen(_update);
   }
 
   /// Subscribes to [podcast]: its [Podcasts] row (added, or completed with
@@ -76,7 +79,7 @@ class SubscriptionStore extends ChangeNotifier {
 
   /// Unsubscribes. Progress and downloads stay. The feed stays until the next
   /// start, so an open page keeps its episodes.
-  Future<void> unsubscribe(Uri feedUrl) async {
+  Future<void> unsubscribe(FeedUrl feedUrl) async {
     if (_byFeed.remove(feedUrl) == null) return;
     notifyListeners();
     final url = feedUrl.toString();
@@ -88,8 +91,9 @@ class SubscriptionStore extends ChangeNotifier {
     });
   }
 
-  /// The subscribed podcasts, from their [Podcasts] rows.
-  Selectable<Podcast> _subscribed() => (_db.select(_db.podcasts).join([
+  /// The subscribed podcasts, from their [Podcasts] rows. Null for a row whose
+  /// address is wrong.
+  Selectable<Podcast?> _subscribed() => (_db.select(_db.podcasts).join([
     innerJoin(
       _db.subscriptions,
       _db.subscriptions.feedUrl.equalsExp(_db.podcasts.feedUrl),

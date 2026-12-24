@@ -22,7 +22,7 @@ void main() {
     targets: const [],
   );
 
-  const kitchen = CastTarget(id: 'k', name: 'Kitchen');
+  const kitchen = CastTarget(id: SpeakerId('k'), name: 'Kitchen');
   const phoneLoading = PlaybackStatus(phase: PlayerPhase.loading);
   const phoneSeeking = PlaybackStatus(
     phase: PlayerPhase.loading,

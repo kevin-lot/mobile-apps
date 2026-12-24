@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/local/folder_failure.dart';
 import 'package:podkast/src/local/local_scanner.dart';
+import 'package:podkast/src/models/paths.dart';
 import 'package:shared_result/testing.dart';
 
 import '../support/fake_folder.dart';
@@ -24,19 +25,24 @@ void main() {
     source.copySync(target.path);
   }
 
-  LocalScanner scanner({int batch = 20, String? savedCoversPath}) =>
+  LocalScanner scanner({int batch = 20, Directory? savedCovers}) =>
       LocalScanner(
-        artworkCachePath: cache,
+        artworkCache: Directory(cache),
         batch: batch,
         folder: folder,
-        savedCoversPath: savedCoversPath,
+        savedCovers: savedCovers,
       );
 
   Future<ScannedShow> scanShow(
     String name, {
     KnownFiles known = const KnownFiles.none(),
-  }) async =>
-      valueOf(await scanner().scanShow(root, '$root/$name', known: known));
+  }) async => valueOf(
+    await scanner().scanShow(
+      RootFolder(root),
+      ShowFolder('$root/$name'),
+      known: known,
+    ),
+  );
 
   setUp(() {
     folder = FakeFolderAccess();
@@ -57,7 +63,7 @@ void main() {
       Directory('$root/Empty').createSync();
       File('$root/Empty/notes.txt').writeAsStringSync('not audio');
 
-      final shows = valueOf(await scanner().scanAll(root));
+      final shows = valueOf(await scanner().scanAll(RootFolder(root)));
 
       expect(shows.map((s) => s.podcast.title), [
         'alpha cast',
@@ -84,9 +90,9 @@ void main() {
     expect(tagged.duration!.inMilliseconds, closeTo(3000, 100));
     expect(tagged.sizeInBytes, _tagged.lengthSync());
     // Embedded cover extracted to the cache.
-    expect(tagged.imageUrl!.toFilePath(), startsWith(cache));
+    expect(tagged.imageUrl!.value.toFilePath(), startsWith(cache));
     expect(
-      File.fromUri(tagged.imageUrl!).readAsBytesSync(),
+      File.fromUri(tagged.imageUrl!.value).readAsBytesSync(),
       _cover.readAsBytesSync(),
     );
     // No date in the tags.
@@ -106,7 +112,7 @@ void main() {
       "don't", () async {
     put(_untagged, 'Saved/2026-11-25 - The last one.mp3');
 
-    final [show] = valueOf(await scanner().scanAll(root));
+    final [show] = valueOf(await scanner().scanAll(RootFolder(root)));
     final episode = show.files.single.episode;
 
     expect(episode.title, 'The last one');
@@ -185,7 +191,7 @@ void main() {
     folder.images['$root/cover.jpg'] = [5];
     final cover = FakeFolderAccess.addressOf('$root/Show/Cover.JPG');
 
-    final shows = valueOf(await scanner().scanAll(root));
+    final shows = valueOf(await scanner().scanAll(RootFolder(root)));
     expect(shows.map((s) => s.podcast.artworkUrl), [
       FakeFolderAccess.addressOf('$root/cover.jpg'),
       cover,
@@ -209,7 +215,7 @@ void main() {
     final parts = <List<String>>[];
     final [show] = valueOf(
       await scanner(batch: 2).scanAll(
-        root,
+        RootFolder(root),
         known: known,
         onPart: (part) async =>
             parts.add([for (final episode in part.episodes) episode.title]),
@@ -239,7 +245,7 @@ void main() {
     final parts = <List<String>>[];
     final [show] = valueOf(
       await scanner(batch: 2).scanAll(
-        root,
+        RootFolder(root),
         known: KnownFiles(old.files),
         onPart: (part) async => parts.add(titles(part)),
       ),
@@ -290,19 +296,23 @@ void main() {
 
   test('reports a missing folder', () async {
     expect(
-      failureOf(await scanner().scanAll('$root/nope')),
+      failureOf(await scanner().scanAll(RootFolder('$root/nope'))),
       isA<FolderMissing>(),
     );
   });
 
   test('scans in a background isolate', () async {
     put(_untagged, 'Show/ep1.mp3');
-    final shows = valueOf(await scanner().scanAll('$root/'));
+    final shows = valueOf(await scanner().scanAll(RootFolder('$root/')));
     expect(shows.single.podcast.title, 'Show');
 
-    final show = valueOf(await scanner().scanShow(root, '$root/Show'));
+    final show = valueOf(
+      await scanner().scanShow(RootFolder(root), ShowFolder('$root/Show')),
+    );
     expect(show.episodes.single.title, 'ep1');
-    final looseOnly = valueOf(await scanner().scanShow(root, root));
+    final looseOnly = valueOf(
+      await scanner().scanShow(RootFolder(root), ShowFolder(root)),
+    );
     expect(looseOnly.episodes, isEmpty);
   });
 
@@ -342,8 +352,8 @@ void main() {
 
   test('a full scan deletes the covers no file uses', () async {
     put(_tagged, 'Show/tagged.mp3');
-    final first = valueOf(await scanner().scanAll(root));
-    final oldCover = File.fromUri(first.single.episodes.single.imageUrl!);
+    final first = valueOf(await scanner().scanAll(RootFolder(root)));
+    final oldCover = File.fromUri(first.single.episodes.single.imageUrl!.value);
     final old = DateTime.now().subtract(const Duration(hours: 1));
     oldCover.setLastModifiedSync(old);
     // An unused cover, and one written by a scan running at the same time.
@@ -354,9 +364,9 @@ void main() {
 
     // The file changed: it gets a new cover.
     File('$root/Show/tagged.mp3').setLastModifiedSync(DateTime(2030));
-    final again = valueOf(await scanner().scanAll(root));
+    final again = valueOf(await scanner().scanAll(RootFolder(root)));
 
-    final newCover = File.fromUri(again.single.episodes.single.imageUrl!);
+    final newCover = File.fromUri(again.single.episodes.single.imageUrl!.value);
     final left = Directory(cache).listSync().map((f) => f.path).toSet();
     expect(left, {newCover.path, '$cache/just-written.jpg'});
     expect(oldCover.existsSync(), isFalse);

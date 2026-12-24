@@ -28,7 +28,7 @@ Future<int> downloadEpisodes(
   final storage = ref.read(storageSpaceProvider);
   bool isWanted(Episode episode) {
     final info = downloads.infoFor(PodcastEpisode(podcast, episode));
-    return !episode.audioUrl.isScheme('file') &&
+    return !episode.audioUrl.isFile &&
         (info == null || !(info.isDone || info.isDownloading));
   }
 
@@ -55,7 +55,7 @@ Future<bool> _confirmLowSpace(BuildContext context, DownloadPlan plan) {
   final freeBytes = plan.freeBytes!;
   final size = formatBytes(plan.bytes);
   final free = formatBytes(freeBytes);
-  final left = formatBytes((freeBytes - plan.bytes).clamp(0, freeBytes));
+  final left = formatBytes(freeBytes.without(plan.bytes));
   return confirm(
     context,
     action: plan.fits ? 'Download' : 'Download anyway',

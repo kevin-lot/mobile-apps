@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_app/providers.dart';
 
 import '../library/artworks.dart';
+import '../models/addresses.dart';
 import '../providers/services.dart';
 import '../providers/state.dart';
 import 'motion.dart';
@@ -25,7 +26,7 @@ class Artwork extends ConsumerStatefulWidget {
   final String? fallbackTitle;
 
   final double size;
-  final Uri? url;
+  final ArtworkUrl? url;
 
   /// The corner radius of an artwork of [size].
   static double radiusOf(double size) => size / 8;
@@ -41,7 +42,7 @@ class ArtworkImage extends ImageProvider<ArtworkImage> {
   ArtworkImage(this._artworks, this.url)
     : _revision = _artworks.revisionOf(url);
 
-  final Uri url;
+  final ArtworkUrl url;
   final Artworks _artworks;
   final int _revision;
 
@@ -181,7 +182,7 @@ class _ArtworkState extends ConsumerState<Artwork> {
 }
 
 /// The image at [url]. The widget builds again when the image changes.
-ImageProvider artworkImage(WidgetRef ref, Uri url) {
+ImageProvider artworkImage(WidgetRef ref, ArtworkUrl url) {
   ref.watch(artworkRevisionProvider(url));
   return ArtworkImage(ref.watch(artworksProvider), url);
 }

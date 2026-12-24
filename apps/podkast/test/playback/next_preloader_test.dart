@@ -4,13 +4,15 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/next_preloader.dart';
 
 final _podcast = Podcast(
-  feedUrl: Uri.parse('https://example.com/feed.xml'),
+  feedUrl: FeedUrl(Uri.parse('https://example.com/feed.xml')),
   title: 'Show',
 );
 
@@ -26,7 +28,7 @@ void main() {
 
   /// Serves each path as its content; 404 for "missing".
   NextPreloader preloader({int status = 200}) => NextPreloader(
-    directory: temp.path,
+    directory: Directory(temp.path),
     httpClient: MockClient((request) async {
       fetched.add(request.url);
       return http.Response(request.url.path, status);
@@ -45,7 +47,7 @@ void main() {
     next.prepare(_item('a')); // Being fetched: not again.
     await next.pending;
 
-    final file = File.fromUri(next.fileFor(_item('a'))!);
+    final file = File.fromUri(next.fileFor(_item('a'))!.value);
     expect(file.readAsStringSync(), '/a.MP3');
     expect(file.path, endsWith('.mp3'));
     next.prepare(_item('a')); // Fetched: not again.
@@ -89,7 +91,7 @@ void main() {
     setUp(() => bodies = {});
 
     NextPreloader slow() => NextPreloader(
-      directory: temp.path,
+      directory: Directory(temp.path),
       httpClient: MockClient.streaming((request, _) async {
         fetched.add(request.url);
         final body = bodies[request.url.path] = StreamController();
@@ -148,8 +150,8 @@ void main() {
 PodcastEpisode _item(String id) => PodcastEpisode(
   _podcast,
   Episode(
-    audioUrl: Uri.parse('https://cdn.example.com/$id.MP3?token=x'),
-    guid: id,
+    audioUrl: AudioUrl(Uri.parse('https://cdn.example.com/$id.MP3?token=x')),
+    guid: EpisodeId(id),
     title: 'Episode $id',
   ),
 );

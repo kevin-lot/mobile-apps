@@ -7,6 +7,7 @@ import 'package:meteok/src/temperature/grib.dart';
 import 'package:shared_result/testing.dart';
 
 import '../grib_fixture.dart';
+import '../places.dart';
 
 /// A grid of 2 × 2 cells of 0.5°, from 45° N and 359° E (1° W).
 Uint8List grib({List<int> packed = const [0, 10, 20, 30], int scan = 0}) =>
@@ -29,17 +30,17 @@ void main() {
     expect(grid.west, -1);
     expect(grid.south, 44.5);
     expect(grid.east, -0.5);
-    expect(grid.at(45, -1), closeTo(0, 1e-4));
-    expect(grid.at(45, -0.5), closeTo(10, 1e-4));
-    expect(grid.at(44.5, -1), closeTo(20, 1e-4));
+    expect(grid.at(placeAt(45, -1))?.value, closeTo(0, 1e-4));
+    expect(grid.at(placeAt(45, -0.5))?.value, closeTo(10, 1e-4));
+    expect(grid.at(placeAt(44.5, -1))?.value, closeTo(20, 1e-4));
     // The nearest cell.
-    expect(grid.at(44.6, -0.6), closeTo(30, 1e-4));
+    expect(grid.at(placeAt(44.6, -0.6))?.value, closeTo(30, 1e-4));
   });
 
   test('out of the grid, no value', () {
     final grid = valueOf(parseGrib(grib()));
-    expect(grid.at(46, -1), isNull);
-    expect(grid.at(45, 1), isNull);
+    expect(grid.at(placeAt(46, -1)), isNull);
+    expect(grid.at(placeAt(45, 1)), isNull);
   });
 
   test('another format is an error', () {
@@ -48,6 +49,8 @@ void main() {
       isA<UnreadableAnswer>(),
     );
     expect(failureOf(parseGrib(grib(scan: 64))), isA<UnreadableAnswer>());
+    // The north of the grid is over the pole.
+    expect(failureOf(parseGrib(gribGrid(north: 91))), isA<UnreadableAnswer>());
     final cut = grib();
     expect(
       failureOf(parseGrib(cut.sublist(0, cut.length - 20))),
@@ -61,9 +64,9 @@ void main() {
         gribGrid(known: [true, false, false, true], packed: [5, 7], west: 359),
       ),
     );
-    expect(grid.at(45, -1), closeTo(5, 1e-4));
-    expect(grid.at(45, -0.5), isNull);
+    expect(grid.at(placeAt(45, -1))?.value, closeTo(5, 1e-4));
+    expect(grid.at(placeAt(45, -0.5)), isNull);
     expect(grid.celsius[2].isNaN, isTrue);
-    expect(grid.at(44.5, -0.5), closeTo(7, 1e-4));
+    expect(grid.at(placeAt(44.5, -0.5))?.value, closeTo(7, 1e-4));
   });
 }

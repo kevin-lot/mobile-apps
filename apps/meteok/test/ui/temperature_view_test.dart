@@ -24,12 +24,12 @@ void main() {
                 end: end,
                 start: start,
                 steps: [
-                  Temperature(time: start, value: 0),
+                  Temperature(time: start, value: const Celsius(0)),
                   Temperature(
                     time: start.add(const Duration(hours: 1)),
-                    value: 15,
+                    value: const Celsius(15),
                   ),
-                  Temperature(time: end, value: 30),
+                  Temperature(time: end, value: const Celsius(30)),
                 ],
                 times: const [],
               ),
@@ -64,10 +64,13 @@ void main() {
     }
 
     // The point of 15° is in the middle of the graph, on its dot.
-    near(at(const Offset(100, RainGraph.barHeight / 2)), temperatureColor(15));
+    near(
+      at(const Offset(100, RainGraph.barHeight / 2)),
+      temperatureColor(const Celsius(15)),
+    );
     // Higher on the line, at 22.5°: the color of these degrees.
     final labels = 12 * 1.6;
     final y = RainGraph.barHeight / 2 - (RainGraph.barHeight - 2 * labels) / 4;
-    near(at(Offset(150, y)), temperatureColor(22.5));
+    near(at(Offset(150, y)), temperatureColor(const Celsius(22.5)));
   });
 }

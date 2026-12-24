@@ -104,7 +104,7 @@ class _PlaceSearchScreenState extends ConsumerState<PlaceSearchScreen> {
                 final department? => Text('Department $department'),
                 null => null,
               },
-              title: Text(town.name),
+              title: Text(town.name.value),
             ),
         ],
       ),

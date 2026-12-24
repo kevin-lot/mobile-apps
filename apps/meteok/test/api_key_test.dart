@@ -6,7 +6,7 @@ import 'package:shared_storage/secret_storage.dart';
 /// A storage whose reads fail: its Keystore key is lost.
 class _BrokenStorage extends MemorySecretStorage {
   @override
-  Future<String?> read(String name) async =>
+  Future<String?> read(SecretName name) async =>
       throw PlatformException(code: 'decrypt');
 }
 
@@ -29,18 +29,23 @@ void main() {
   );
 
   test('a key never shows its value', () {
-    expect('${ApiKey.of('a-secret')}', isNot(contains('a-secret')));
+    expect('${PortalKey.tryParse('a-secret')}', isNot(contains('a-secret')));
+  });
+
+  test('the keys of two sources are never the same key', () {
+    expect(PortalKey.tryParse('a-key'), isNot(RainbowKey.tryParse('a-key')));
   });
 
   test('a key has only what a header accepts', () {
-    expect(ApiKey.of(' a-\u200bkey\u00e9\n')?.value, 'a-key');
-    expect(ApiKey.of(' \u00e9 '), isNull);
-    expect(ApiKey.of('a-key'), ApiKey.of(' a-key '));
+    expect(PortalKey.tryParse(' a-\u200bkey\u00e9\n')?.value, 'a-key');
+    expect(PortalKey.tryParse(' \u00e9 '), isNull);
+    expect(PortalKey.tryParse('a-key'), PortalKey.tryParse(' a-key '));
   });
 
   test('a stored key is read by its name, and cleaned', () async {
     // The name in the storage does not change: the user would lose the key.
-    storage.values['meteo_france_portal_key'] = ' a-\u200bkey\n';
+    storage.values[const SecretName('meteo_france_portal_key')] =
+        ' a-\u200bkey\n';
     final store = ApiKeyStore.portal(storage);
     await store.load();
     expect(store.key?.value, 'a-key');

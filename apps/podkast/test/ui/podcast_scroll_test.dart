@@ -5,7 +5,9 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/data/rss_feed.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/ui/motion.dart';
@@ -14,7 +16,7 @@ import '../support/app_harness.dart';
 import '../support/fakes.dart';
 
 final _podcast = Podcast(
-  feedUrl: Uri.directory('/music/Podcasts/Long Talk'),
+  feedUrl: FeedUrl(Uri.directory('/music/Podcasts/Long Talk')),
   title: 'Long Talk',
 );
 
@@ -23,8 +25,8 @@ final _show = PodcastFeed(
   episodes: [
     for (var i = 0; i < 300; i++)
       Episode(
-        audioUrl: Uri.file('/music/Podcasts/Long Talk/$i.mp3'),
-        guid: '/music/Podcasts/Long Talk/$i.mp3',
+        audioUrl: AudioUrl(Uri.file('/music/Podcasts/Long Talk/$i.mp3')),
+        guid: EpisodeId('/music/Podcasts/Long Talk/$i.mp3'),
         // Rows of one and of two lines: their heights are different.
         title: i % 3 == 0 ? 'Episode $i ${'with a long title ' * 5}' : 'Ep. $i',
       ),

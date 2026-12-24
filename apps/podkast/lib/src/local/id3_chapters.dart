@@ -9,6 +9,7 @@ import 'dart:typed_data';
 
 import 'package:shared_result/result.dart';
 
+import '../models/addresses.dart';
 import '../models/chapter.dart';
 import 'folder_access.dart';
 import 'folder_failure.dart';
@@ -42,10 +43,10 @@ class _Toc {
 
 /// The chapters of the file at [audio]: of the app, or of the podcasts folder.
 Future<Result<List<Chapter>, FolderFailure>> deviceChapters(
-  Uri audio, {
+  AudioUrl audio, {
   required FolderAccess folder,
 }) async {
-  if (audio.isScheme('file')) return Ok(await id3Chapters(File.fromUri(audio)));
+  if (audio.isFile) return Ok(await id3Chapters(File.fromUri(audio.value)));
   switch (await folder.open([audio])) {
     case Err(:final failure):
       return Err(failure);

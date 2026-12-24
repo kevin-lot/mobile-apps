@@ -7,6 +7,8 @@ import 'package:shared_ui/text_link.dart';
 import '../db/database.dart' show DownloadStatus;
 import '../library/downloads.dart';
 import '../local/local_library.dart';
+import '../models/addresses.dart';
+import '../models/byte_size.dart';
 import '../models/podcast_episode.dart';
 import '../providers/services.dart';
 import '../providers/state.dart';
@@ -191,7 +193,10 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
   }) async {
     final bytes = items
         .where((d) => d.isDone)
-        .fold(0, (sum, d) => sum + (d.totalBytes ?? d.receivedBytes));
+        .fold(
+          ByteSize.zero,
+          (sum, d) => sum + (d.totalBytes ?? d.receivedBytes),
+        );
     final confirmed = await confirm(
       context,
       action: all ? 'Delete all' : 'Delete',
@@ -229,14 +234,17 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
 /// order of [items] kept in each. A folder linked to a feed takes its place.
 List<DownloadInfo> byPodcast(
   List<DownloadInfo> items,
-  Map<String, int> positions,
+  Map<FeedUrl, int> positions,
   LocalLibrary library,
 ) {
   int placeOf(DownloadInfo info) {
     final feed = info.item.podcast.feedUrl;
-    final linked = feed.isScheme('file') ? library.feedOf(feed) : null;
+    final linked = switch (feed.folder) {
+      final folder? => library.feedOf(folder),
+      null => null,
+    };
     // A folder linked to a feed that is not in the grid has its own tile.
-    return positions['$linked'] ?? positions['$feed'] ?? positions.length;
+    return positions[linked] ?? positions[feed] ?? positions.length;
   }
 
   final indexed = [

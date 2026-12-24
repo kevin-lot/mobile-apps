@@ -4,6 +4,7 @@ library;
 import 'package:just_audio/just_audio.dart';
 
 import '../data/podcast_index_client.dart' show PodcastIndexClient;
+import 'podcast_sound.dart';
 
 const fastForwardInterval = Duration(seconds: 10);
 
@@ -13,8 +14,7 @@ const rewindInterval = Duration(seconds: 10);
 /// Makes a quiet podcast louder: a gain in dB, beyond the phone's volume.
 /// Loud passages may then clip.
 abstract interface class LoudnessBoost {
-  /// 0: off.
-  Future<void> setGain(int db);
+  Future<void> setGain(BoostLevel boost);
 }
 
 /// Android's loudness enhancer, an effect on the player's audio session:
@@ -25,9 +25,9 @@ class AndroidLoudnessBoost implements LoudnessBoost {
   AudioPipeline get pipeline => AudioPipeline(androidAudioEffects: [_enhancer]);
 
   @override
-  Future<void> setGain(int db) async {
-    await _enhancer.setTargetGain(db.toDouble());
-    await _enhancer.setEnabled(db > 0);
+  Future<void> setGain(BoostLevel boost) async {
+    await _enhancer.setTargetGain(boost.db.toDouble());
+    await _enhancer.setEnabled(boost != BoostLevel.off);
   }
 }
 
@@ -36,7 +36,7 @@ class NoLoudnessBoost implements LoudnessBoost {
   const NoLoudnessBoost();
 
   @override
-  Future<void> setGain(int db) async {}
+  Future<void> setGain(BoostLevel boost) async {}
 }
 
 /// Creates the [AudioPlayer]. Its User-Agent lets hosts count Podkast in

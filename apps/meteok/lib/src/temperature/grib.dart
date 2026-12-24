@@ -7,6 +7,8 @@ import 'dart:typed_data';
 
 import 'package:shared_result/result.dart';
 
+import '../place.dart';
+import '../rain/hourly_forecast.dart';
 import '../rain/source_failure.dart';
 
 const _kelvin = 273.15;
@@ -27,28 +29,28 @@ class TemperatureGrid {
   final int columns;
 
   /// The latitude of the centre of the first row.
-  final double north;
+  final Latitude north;
 
   /// The degrees between two cells, the same in the two directions.
   final double step;
 
   /// The longitude of the centre of the first column.
-  final double west;
+  final Longitude west;
 
-  double get east => west + (columns - 1) * step;
+  Longitude get east => west.moved((columns - 1) * step);
 
   int get rows => celsius.length ~/ columns;
 
-  double get south => north - (rows - 1) * step;
+  Latitude get south => north.moved(-(rows - 1) * step);
 
-  /// The value of the cell nearest to [latitude] and [longitude]. Null out of
-  /// the grid, or with no value.
-  double? at(double latitude, double longitude) {
-    final row = ((north - latitude) / step).round();
-    final column = ((longitude - west) / step).round();
+  /// The value of the cell nearest to [place]. Null out of the grid, or with no
+  /// value.
+  Celsius? at(Place place) {
+    final row = ((north.value - place.latitude.value) / step).round();
+    final column = ((place.longitude.value - west.value) / step).round();
     if (row < 0 || row >= rows || column < 0 || column >= columns) return null;
     final value = celsius[row * columns + column];
-    return value.isNaN ? null : value;
+    return value.isNaN ? null : Celsius(value);
   }
 }
 
@@ -121,7 +123,13 @@ Result<TemperatureGrid, SourceFailure> _grid({
   if (step <= 0 || (step - _degrees(grid, 67)).abs() > 1e-9) {
     return const Err(UnreadableAnswer('Not square cells'));
   }
-  final west = _degrees(grid, 50);
+  final north = Latitude.tryParse(_degrees(grid, 46));
+  final start = _degrees(grid, 50);
+  // 355 is -5.
+  final west = Longitude.tryParse(start > 180 ? start - 360 : start);
+  if (north == null || west == null) {
+    return const Err(UnreadableAnswer('A grid out of the map'));
+  }
   final reference = packing.getFloat32(11);
   final binary = _signed(packing.getUint16(15));
   final decimal = _signed(packing.getUint16(17));
@@ -155,10 +163,9 @@ Result<TemperatureGrid, SourceFailure> _grid({
     TemperatureGrid(
       celsius: celsius,
       columns: columns,
-      north: _degrees(grid, 46),
+      north: north,
       step: step,
-      // 355 is -5.
-      west: west > 180 ? west - 360 : west,
+      west: west,
     ),
   );
 }

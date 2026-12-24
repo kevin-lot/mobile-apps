@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/layout.dart';
 
 import '../../data/audio_source.dart';
+import '../../models/addresses.dart';
 import '../../models/episode.dart';
 import '../search_result_details.dart' show feedHost;
 
@@ -14,7 +15,7 @@ class FeedSources extends StatelessWidget {
   const FeedSources({super.key, required this.episodes, required this.feedUrl});
 
   final List<Episode> episodes;
-  final Uri feedUrl;
+  final FeedUrl feedUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -24,8 +25,8 @@ class FeedSources extends StatelessWidget {
     );
     final hosts = audioHosts(episodes);
     final audio = hosts.length == 1
-        ? hosts.single.host
-        : hosts.map((h) => '${h.host} (${h.episodes})').join(' · ');
+        ? hosts.single.host.value
+        : hosts.map((h) => '${h.host.value} (${h.episodes})').join(' · ');
     Widget line(IconData icon, String text) => Padding(
       padding: const EdgeInsets.only(top: 2),
       child: Row(
@@ -48,7 +49,8 @@ class FeedSources extends StatelessWidget {
       child: Column(
         crossAxisAlignment: .start,
         children: [
-          line(Icons.rss_feed, 'Feed: ${feedHost(feedUrl)}'),
+          if (feedHost(feedUrl) case final host?)
+            line(Icons.rss_feed, 'Feed: ${host.value}'),
           if (hosts.isNotEmpty) line(Icons.audio_file, 'Audio: $audio'),
         ],
       ),

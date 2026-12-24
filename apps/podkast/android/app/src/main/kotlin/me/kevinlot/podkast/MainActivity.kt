@@ -9,6 +9,8 @@ import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import me.kevinlot.podkast.folder.PodcastsFolder
+import me.kevinlot.podkast.folder.RootFolder
+import java.io.File
 
 // Shares the FlutterEngine with audio_service so playback survives
 // the activity being destroyed.
@@ -24,8 +26,8 @@ class MainActivity : AudioServiceActivity() {
                 return@setMethodCallHandler
             }
             try {
-                val path = call.argument<String>("path") ?: filesDir.path
-                result.success(StatFs(existingParent(path)).availableBytes)
+                val folder = call.argument<String>("path")?.let(::File) ?: filesDir
+                result.success(StatFs(existingParent(folder).path).availableBytes)
             } catch (e: IllegalArgumentException) {
                 result.error("unavailable", e.message, null)
             }
@@ -36,7 +38,7 @@ class MainActivity : AudioServiceActivity() {
                 result.notImplemented()
                 return@setMethodCallHandler
             }
-            pickFolder(call.argument<String>("current")!!, result)
+            pickFolder(RootFolder(call.argument<String>("current")!!), result)
         }
     }
 
@@ -65,7 +67,7 @@ class MainActivity : AudioServiceActivity() {
             return
         }
         try {
-            result?.success(folder.keep(tree))
+            result?.success(folder.keep(tree).value)
         } catch (e: IllegalArgumentException) {
             result?.error("unsupported", e.message, null)
         } catch (e: SecurityException) {
@@ -74,13 +76,13 @@ class MainActivity : AudioServiceActivity() {
     }
 
     // The folder may not exist yet: its parent is on the same disk.
-    private fun existingParent(path: String): String {
-        var file = java.io.File(path)
+    private fun existingParent(folder: File): File {
+        var file = folder
         while (!file.exists() && file.parentFile != null) file = file.parentFile!!
-        return file.path
+        return file
     }
 
-    private fun pickFolder(current: String, result: MethodChannel.Result) {
+    private fun pickFolder(current: RootFolder, result: MethodChannel.Result) {
         // A picker that never answered.
         picking?.success(null)
         picking = result

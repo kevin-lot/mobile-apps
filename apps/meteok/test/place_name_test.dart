@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:meteok/src/place.dart';
 import 'package:meteok/src/place_name.dart';
 import 'package:meteok/src/rain/source_failure.dart';
 import 'package:shared_result/result.dart';
@@ -10,7 +9,7 @@ import 'package:shared_result/testing.dart';
 import 'places.dart';
 
 void main() {
-  Future<Result<String?, SourceFailure>> town(
+  Future<Result<TownName?, SourceFailure>> town(
     String body, {
     int status = 200,
   }) => townOf(
@@ -25,7 +24,14 @@ void main() {
   );
 
   test('the name of the town, with its accents', () async {
-    expect(valueOf(await town('[{"nom":"Bègles","code":"33039"}]')), 'Bègles');
+    expect(
+      valueOf(await town('[{"nom":"Bègles","code":"33039"}]'))?.value,
+      'Bègles',
+    );
+  });
+
+  test('a town with an empty name is an error', () async {
+    expect(failureOf(await town('[{"nom":" "}]')), isA<UnreadableAnswer>());
   });
 
   test('outside France, no name', () async {
@@ -79,19 +85,25 @@ void main() {
       );
       expect(valueOf(towns), [
         Town(
-          department: '33',
-          name: 'Bordeaux',
-          place: Place(latitude: 44.8624, longitude: -0.5848),
+          department: DepartmentCode('33'),
+          name: TownName('Bordeaux'),
+          place: placeAt(44.8624, -0.5848),
         ),
         Town(
           department: null,
-          name: 'Bords',
-          place: Place(latitude: 45.8956, longitude: -0.7824),
+          name: TownName('Bords'),
+          place: placeAt(45.8956, -0.7824),
         ),
       ]);
     });
 
     test('a town with no middle is not a place', () async {
+      expect(
+        valueOf(
+          await search('[{"nom":"Nowhere","centre":{"coordinates":[0,200]}}]'),
+        ),
+        isEmpty,
+      );
       expect(valueOf(await search('[{"nom":"Nowhere"}]')), isEmpty);
     });
 

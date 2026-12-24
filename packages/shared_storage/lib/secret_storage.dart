@@ -4,11 +4,15 @@ library;
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+/// The name of a secret in the storage. With another one, the user would lose
+/// the secret.
+extension type const SecretName(String value) {}
+
 /// Short secret strings kept on the device.
 abstract interface class SecretStorage {
-  Future<void> delete(String name);
-  Future<String?> read(String name);
-  Future<void> write(String name, String value);
+  Future<void> delete(SecretName name);
+  Future<String?> read(SecretName name);
+  Future<void> write(SecretName name, String value);
 }
 
 /// Encrypted on the device with the Android Keystore. Not in the phone's
@@ -19,26 +23,27 @@ class DeviceSecretStorage implements SecretStorage {
   static const _storage = FlutterSecureStorage();
 
   @override
-  Future<void> delete(String name) => _storage.delete(key: name);
+  Future<void> delete(SecretName name) => _storage.delete(key: name.value);
 
   @override
-  Future<String?> read(String name) => _storage.read(key: name);
+  Future<String?> read(SecretName name) => _storage.read(key: name.value);
 
   @override
-  Future<void> write(String name, String value) =>
-      _storage.write(key: name, value: value);
+  Future<void> write(SecretName name, String value) =>
+      _storage.write(key: name.value, value: value);
 }
 
 /// In memory only: tests.
 class MemorySecretStorage implements SecretStorage {
-  final values = <String, String>{};
+  final values = <SecretName, String>{};
 
   @override
-  Future<void> delete(String name) async => values.remove(name);
+  Future<void> delete(SecretName name) async => values.remove(name);
 
   @override
-  Future<String?> read(String name) async => values[name];
+  Future<String?> read(SecretName name) async => values[name];
 
   @override
-  Future<void> write(String name, String value) async => values[name] = value;
+  Future<void> write(SecretName name, String value) async =>
+      values[name] = value;
 }

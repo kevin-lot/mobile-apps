@@ -3,11 +3,13 @@ library;
 
 import 'package:flutter/foundation.dart' show immutable;
 
+import '../models/byte_size.dart';
 import '../models/episode.dart';
+import '../models/paths.dart';
 import '../models/podcast.dart';
 
 /// The files that a previous scan read.
-extension type const KnownFiles._(Map<String, ScannedFile> _byPath) {
+extension type const KnownFiles._(Map<FilePath, ScannedFile> _byPath) {
   KnownFiles(Iterable<ScannedFile> files)
     : this._({for (final file in files) file.path: file});
 
@@ -19,7 +21,7 @@ extension type const KnownFiles._(Map<String, ScannedFile> _byPath) {
   KnownFiles get outdated =>
       KnownFiles([for (final file in files) file.outdated]);
 
-  ScannedFile? operator [](String path) => _byPath[path];
+  ScannedFile? operator [](FilePath path) => _byPath[path];
 }
 
 /// An audio file as scanned: its identity (path, size, modification time)
@@ -39,7 +41,7 @@ class ScannedFile {
   final Episode episode;
 
   final DateTime modified;
-  final int sizeInBytes;
+  final ByteSize sizeInBytes;
 
   /// The same file, that the next scan reads again.
   ScannedFile get outdated => ScannedFile(
@@ -49,10 +51,10 @@ class ScannedFile {
     sizeInBytes: sizeInBytes,
   );
 
-  String get path => episode.guid;
+  FilePath get path => FilePath(episode.guid.value);
 
   /// The file on disk is still the one that was read.
-  bool isCurrent(int size, DateTime modified) =>
+  bool isCurrent(ByteSize size, DateTime modified) =>
       size == sizeInBytes &&
       modified.millisecondsSinceEpoch == this.modified.millisecondsSinceEpoch;
 }

@@ -1,6 +1,8 @@
 /// The words of the views: the headlines, the lines under them, the problems.
 library;
 
+import 'package:shared_http/status_code.dart';
+
 import '../place.dart';
 import '../rain/hourly_forecast.dart';
 import '../rain/rain_forecast.dart';
@@ -40,8 +42,8 @@ String dayHeadline(DayForecast day, RainPeriod period, DateTime now) {
   };
 }
 
-/// A temperature in °C, as "9°".
-String degrees(double value) => '${value.round()}°';
+/// [celsius] as "9°".
+String degrees(Celsius celsius) => '${celsius.value.round()}°';
 
 /// The sentence that the user reads first: when the rain starts or stops.
 /// [headlineTime] gives the time of this change.
@@ -83,7 +85,9 @@ bool needsUser(Object error) => switch (error) {
   LocationOff() ||
   LocationRefused() ||
   NoRainbowKey() ||
-  BadStatus(statusCode: 401 || 403) => true,
+  BadStatus(
+    statusCode: StatusCode.unauthorized || StatusCode.forbidden,
+  ) => true,
   _ => false,
 };
 
@@ -96,11 +100,11 @@ String problem(Object error) => switch (error) {
 
 /// The temperatures of a period for a screen reader.
 String rangeWords(TemperatureRange range) =>
-    'from ${range.lowest.round()} to ${range.highest.round()} degrees';
+    'from ${range.lowest.value.round()} to ${range.highest.value.round()} degrees';
 
-/// A rain of [rate] mm/h, with no unit: one decimal under 1.
-String rateText(double rate) =>
-    rate < 1 ? rate.toStringAsFixed(1) : '${rate.round()}';
+/// [rate] in mm/h, with no unit: one decimal under 1.
+String rateText(RainRate rate) =>
+    rate.value < 1 ? rate.value.toStringAsFixed(1) : '${rate.value.round()}';
 
 /// The rain of [steps] for a screen reader: one part for each change.
 String timelineWords(List<RainStep> steps) {
@@ -135,8 +139,9 @@ String _minutes(Duration duration) {
 }
 
 String _sourceProblem(SourceFailure failure) => switch (failure) {
-  BadStatus(statusCode: 401 || 403) => 'Rainbow refused the API key.',
-  BadStatus(statusCode: 429) =>
+  BadStatus(statusCode: StatusCode.unauthorized || StatusCode.forbidden) =>
+    'Rainbow refused the API key.',
+  BadStatus(statusCode: StatusCode.tooManyRequests) =>
     'The free requests are used for now. Try again later.',
   NoRainbowKey() => 'Enter the Rainbow API key to see the forecast.',
   NoRainForecastHere() => 'Rainbow has no rain forecast here.',

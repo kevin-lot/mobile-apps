@@ -104,22 +104,22 @@ class Backups {
 
   final AppDatabase _db;
   final Settings _settings;
-  final String _supportFolder;
+  final Directory _supportFolder;
 
   /// Whether an export runs or waits.
   bool get exporting => _running > 0;
 
-  /// Whether this version can restore the backup at [path]. In an isolate: the
+  /// Whether this version can restore the backup [file]. In an isolate: the
   /// check reads the whole file.
-  Future<Result<void, BackupFailure>> check(String path) {
+  Future<Result<void, BackupFailure>> check(File file) {
     final schemaVersion = _db.schemaVersion;
-    return Isolate.run(() => _check(path, schemaVersion));
+    return Isolate.run(() => _check(file, schemaVersion));
   }
 
   /// Writes `podkast-backup-<yyyy-mm-dd>.sqlite` in [folder]: the database
   /// and the small choices. The Podcast Index key stays out: it is a secret.
   Future<Result<File, BackupFailure>> export(
-    String folder, {
+    Directory folder, {
     DateTime? now,
   }) async {
     _running++;
@@ -135,13 +135,13 @@ class Backups {
     }
   }
 
-  /// Checks the backup at [path], then copies it for [applyPendingRestore].
-  Future<Result<void, BackupFailure>> stageRestore(String path) async {
-    if (await check(path) case Err(:final failure)) return Err(failure);
-    final pending = '$_supportFolder/$_pendingName';
+  /// Checks the backup [file], then copies it for [applyPendingRestore].
+  Future<Result<void, BackupFailure>> stageRestore(File file) async {
+    if (await check(file) case Err(:final failure)) return Err(failure);
+    final pending = '${_supportFolder.path}/$_pendingName';
     try {
       // A copy cut short must not look like a backup at the next start.
-      final part = await File(path).copy('$pending.part');
+      final part = await file.copy('$pending.part');
       await part.rename(pending);
       return const Ok(null);
     } on FileSystemException catch (e) {
@@ -150,17 +150,17 @@ class Backups {
   }
 
   Future<Result<File, BackupFailure>> _export(
-    String folder,
+    Directory folder,
     DateTime now,
   ) async {
     // Built in the app's folder: Download never gets a half-written file.
-    final part = File('$_supportFolder/$_partName');
+    final part = File('${_supportFolder.path}/$_partName');
     try {
       // VACUUM INTO refuses a file that exists.
       if (await part.exists()) await part.delete();
       await _db.customStatement('VACUUM INTO ?', [part.path]);
-      _addMeta(part.path, await _settings.getAll());
-      await Directory(folder).create(recursive: true);
+      _addMeta(part, await _settings.getAll());
+      await folder.create(recursive: true);
       return await _copyToFreeName(part, folder, now);
     } on DriftRemoteException catch (e) {
       // The database is in another isolate, except in the tests.
@@ -180,10 +180,10 @@ class Backups {
 /// Puts a staged backup in place of the database and the choices. Call it
 /// before the database opens. Returns whether it restored a backup.
 Future<bool> applyPendingRestore(
-  String supportFolder,
+  Directory supportFolder,
   Settings settings,
 ) async {
-  final pending = File('$supportFolder/$_pendingName');
+  final pending = File('${supportFolder.path}/$_pendingName');
   if (!await pending.exists()) return false;
   switch (await _putBack(pending, supportFolder)) {
     case Err(:final failure):
@@ -201,9 +201,9 @@ Future<bool> applyPendingRestore(
   }
 }
 
-void _addMeta(String path, Map<String, Object?> preferences) {
+void _addMeta(File file, Map<SettingKey, Object?> preferences) {
   // A missing file must fail, not become an empty backup.
-  final copy = sqlite3.open(path, mode: OpenMode.readWrite);
+  final copy = sqlite3.open(file.path, mode: OpenMode.readWrite);
   try {
     copy.execute(
       'CREATE TABLE $_metaTable (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
@@ -217,10 +217,10 @@ void _addMeta(String path, Map<String, Object?> preferences) {
   }
 }
 
-Result<void, BackupFailure> _check(String path, int schemaVersion) {
+Result<void, BackupFailure> _check(File file, int schemaVersion) {
   final Database copy;
   try {
-    copy = sqlite3.open(path, mode: OpenMode.readOnly);
+    copy = sqlite3.open(file.path, mode: OpenMode.readOnly);
   } on SqliteException {
     return const Err(NotBackup());
   }
@@ -255,7 +255,7 @@ Result<void, BackupFailure> _check(String path, int schemaVersion) {
 /// replace them. So a name that fails gives way to the next one.
 Future<Result<File, BackupFailure>> _copyToFreeName(
   File part,
-  String folder,
+  Directory folder,
   DateTime at,
 ) async {
   final name = exportName('backup', 'sqlite', at);
@@ -263,7 +263,7 @@ Future<Result<File, BackupFailure>> _copyToFreeName(
   for (var n = 1; n <= 20; n++) {
     final suffix = n == 1 ? '' : '-$n';
     final target = File(
-      '$folder/${name.replaceFirst('.sqlite', '$suffix.sqlite')}',
+      '${folder.path}/${name.replaceFirst('.sqlite', '$suffix.sqlite')}',
     );
     if (await target.exists()) continue;
     try {
@@ -277,7 +277,7 @@ Future<Result<File, BackupFailure>> _copyToFreeName(
       last = e;
     }
   }
-  return Err(BackupNotWritten('${last ?? 'No free name in $folder'}'));
+  return Err(BackupNotWritten('${last ?? 'No free name in ${folder.path}'}'));
 }
 
 /// The file may belong to another install: then the delete fails, and that
@@ -298,13 +298,13 @@ bool _isPreference(Object? value) => switch (value) {
 
 /// Puts the database of the backup [pending] in place of the one of the app.
 /// Gives the choices of the backup.
-Future<Result<Map<String, Object?>, BackupFailure>> _putBack(
+Future<Result<Map<SettingKey, Object?>, BackupFailure>> _putBack(
   File pending,
-  String supportFolder,
+  Directory supportFolder,
 ) async {
   try {
     final copy = sqlite3.open(pending.path);
-    final Result<Map<String, Object?>, BackupFailure> preferences;
+    final Result<Map<SettingKey, Object?>, BackupFailure> preferences;
     try {
       preferences = _readPreferences(copy);
       copy.execute('DROP TABLE $_metaTable');
@@ -313,10 +313,10 @@ Future<Result<Map<String, Object?>, BackupFailure>> _putBack(
     }
     if (preferences case Err()) return preferences;
     for (final suffix in const ['-journal', '-shm', '-wal']) {
-      final side = File('$supportFolder/$_databaseName$suffix');
+      final side = File('${supportFolder.path}/$_databaseName$suffix');
       if (await side.exists()) await side.delete();
     }
-    await pending.rename('$supportFolder/$_databaseName');
+    await pending.rename('${supportFolder.path}/$_databaseName');
     return preferences;
   } on FileSystemException catch (e) {
     return Err(DataNotRestored('$e'));
@@ -346,7 +346,9 @@ String? _readMeta(Database copy, String key) {
 }
 
 /// The choices, when they have the types that `shared_preferences` keeps.
-Result<Map<String, Object?>, BackupFailure> _readPreferences(Database copy) {
+Result<Map<SettingKey, Object?>, BackupFailure> _readPreferences(
+  Database copy,
+) {
   final text = _readMeta(copy, 'preferences');
   if (text == null) return const Ok({});
   final Object? decoded;
@@ -358,15 +360,18 @@ Result<Map<String, Object?>, BackupFailure> _readPreferences(Database copy) {
   return switch (decoded) {
     final Map<String, Object?> choices
         when choices.values.every(_isPreference) =>
-      Ok(choices),
+      Ok({
+        for (final MapEntry(:key, :value) in choices.entries)
+          SettingKey(key): value,
+      }),
     _ => const Err(BackupDamaged()),
   };
 }
 
 /// A missing folder of another device gives way to this one.
-Map<String, Object?> _withLocalFolder(
-  Map<String, Object?> restored,
-  Map<String, Object?> current,
+Map<SettingKey, Object?> _withLocalFolder(
+  Map<SettingKey, Object?> restored,
+  Map<SettingKey, Object?> current,
 ) {
   final folder = restored[localFolderKey];
   if (folder is! String || Directory(folder).existsSync()) return restored;

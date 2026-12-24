@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
@@ -37,6 +39,7 @@ import 'src/local/id3_chapters.dart';
 import 'src/local/local_library.dart';
 import 'src/local/local_scanner.dart';
 import 'src/local/podcast_folders.dart';
+import 'src/models/addresses.dart';
 import 'src/models/podcast_episode.dart';
 import 'src/playback/audio_handler.dart';
 import 'src/playback/listening_history.dart';
@@ -68,7 +71,7 @@ Future<void> main() async {
   final support = await getApplicationSupportDirectory();
   final settings = SharedPreferencesSettings();
   // The restore chosen in the settings, before anything reads the data.
-  await applyPendingRestore(support.path, settings);
+  await applyPendingRestore(support, settings);
   final db = AppDatabase.open();
 
   final history = ListeningHistory(DatabaseProgressStore(db));
@@ -93,7 +96,7 @@ Future<void> main() async {
   final cache = await getApplicationCacheDirectory();
   // Downloads save covers here when the folder refuses them; the scan reads
   // them.
-  final covers = '${support.path}/covers';
+  final covers = Directory('${support.path}/covers');
   const folder = AndroidFolderAccess();
   late final PodkastAudioHandler playback;
   final library = LocalLibrary(
@@ -104,9 +107,9 @@ Future<void> main() async {
     history: history,
     onFilesGone: (audioUrls) => _unqueue(playback, audioUrls),
     scanner: LocalScanner(
-      artworkCachePath: '${cache.path}/artwork',
+      artworkCache: Directory('${cache.path}/artwork'),
       folder: folder,
-      savedCoversPath: covers,
+      savedCovers: covers,
     ),
   );
   final downloads = DownloadManager(
@@ -116,18 +119,18 @@ Future<void> main() async {
       folder: folder,
       httpClient: newHttpClient(),
       library: library,
-      tempDirectory: '${cache.path}/downloads',
+      tempDirectory: Directory('${cache.path}/downloads'),
     ),
     keepAlive: const AndroidDownloadKeepAlive(),
     library: library,
-    tempDirectory: '${cache.path}/downloads',
+    tempDirectory: Directory('${cache.path}/downloads'),
   );
   await downloads.load();
   // Before the playback: a headset can start it at once.
   await library.loadFolder();
   // Downloaded episodes play from their file in the folder, so they work
   // offline.
-  Uri audioUriFor(PodcastEpisode item) => library.playableUrl(
+  AudioUrl audioUriFor(PodcastEpisode item) => library.playableUrl(
     downloads.localFileFor(item) ?? item.episode.audioUrl,
   );
   playback = await initPlayback(
@@ -135,7 +138,7 @@ Future<void> main() async {
     audioUriFor: audioUriFor,
     history: history,
     // The next queued episode, fetched before its turn.
-    preloader: NextPreloader(directory: '${cache.path}/next'),
+    preloader: NextPreloader(directory: Directory('${cache.path}/next')),
     queueStore: DatabaseQueueStore(db),
     sounds: sounds,
   );
@@ -184,7 +187,7 @@ Future<void> main() async {
         subscriptionsProvider.overrideWithValue(subscriptions),
         downloadsProvider.overrideWithValue(downloads),
         backupsProvider.overrideWithValue(
-          Backups(db: db, settings: settings, supportFolder: support.path),
+          Backups(db: db, settings: settings, supportFolder: support),
         ),
         feedsProvider.overrideWithValue(feeds),
         libraryOrderProvider.overrideWithValue(libraryOrder),
@@ -213,7 +216,7 @@ ThemeData _theme(Brightness brightness) =>
     appTheme(brightness: brightness, seed: Colors.deepPurple);
 
 /// Takes the files deleted from the podcasts folder out of the queue.
-Future<void> _unqueue(Playback playback, Set<Uri> audioUrls) async {
+Future<void> _unqueue(Playback playback, Set<AudioUrl> audioUrls) async {
   final queued = playback.upNext.value;
   for (var i = queued.length - 1; i >= 0; i--) {
     if (audioUrls.contains(queued[i].episode.audioUrl)) {

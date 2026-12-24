@@ -26,6 +26,8 @@ import '../library/trending_store.dart';
 import '../local/folder_access.dart';
 import '../local/folder_failure.dart';
 import '../local/local_library.dart';
+import '../models/addresses.dart';
+import '../models/paths.dart';
 import '../playback/listening_history.dart';
 import '../playback/playback.dart';
 import '../playback/player_chapters.dart';
@@ -34,13 +36,13 @@ import '../ratings/apple_ratings.dart';
 typedef AppExit = Future<void> Function();
 
 /// Where exports go: the Download folder, which any app may write to.
-typedef ExportFolder = Future<String> Function();
+typedef ExportFolder = Future<Directory> Function();
 
-typedef FilePathPicker = Future<String?> Function();
+typedef FilePicker = Future<File?> Function();
 
 /// Picks a folder; `null` when cancelled. The system picker, but tests.
-typedef FolderPicker = Future<Result<String?, FolderFailure>> Function({
-  String? initialDirectory,
+typedef FolderPicker = Future<Result<RootFolder?, FolderFailure>> Function({
+  RootFolder? initialDirectory,
 });
 
 /// Picks a file and reads it as text; `null` when cancelled. The system
@@ -79,15 +81,15 @@ final downloadsProvider = Provider<DownloadManager>(
 
 /// Where a podcast's episodes come from: its folder on the device, or its
 /// feed stored in the database.
-final episodeSourceProvider = Provider.family<EpisodeSource, Uri>(
-  (ref, feedUrl) => feedUrl.isScheme('file')
+final episodeSourceProvider = Provider.family<EpisodeSource, FeedUrl>(
+  (ref, feedUrl) => feedUrl.isFolder
       ? ref.watch(localLibraryProvider)
       : ref.watch(feedsProvider),
 );
 
 final exportFolderProvider = Provider<ExportFolder>(
   (ref) =>
-      () async => '/storage/emulated/0/Download',
+      () async => Directory('/storage/emulated/0/Download'),
 );
 
 /// Online feeds, stored in the database.
@@ -96,9 +98,11 @@ final feedsProvider = Provider<FeedRepository>(
 );
 
 /// Picks a file; `null` when cancelled. The system picker, but tests.
-final filePathPickerProvider = Provider<FilePathPicker>(
-  (ref) =>
-      () async => (await openFile())?.path,
+final filePickerProvider = Provider<FilePicker>(
+  (ref) => () async {
+    final picked = await openFile();
+    return picked == null ? null : File(picked.path);
+  },
 );
 
 /// The podcasts folder, once the user picked it.

@@ -5,41 +5,53 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_http/http_client.dart';
+import 'package:shared_http/status_code.dart';
 import 'package:shared_result/result.dart';
 
+import '../data/country_code.dart';
 import '../data/podcast_index_client.dart';
 import '../data/source_failure.dart';
 import '../db/database.dart';
 import '../library/freshness.dart';
+import '../models/ids.dart';
 import '../models/podcast.dart';
 
 /// Reads a podcast's rating from Apple.
 abstract interface class AppleRatingSource {
   /// Null when the podcast has no ratings.
-  Future<Result<AppleRating?, SourceFailure>> ratingFor(int itunesId);
+  Future<Result<AppleRating?, SourceFailure>> ratingFor(ItunesId itunesId);
 }
 
 /// Apple has no ratings API: its public podcast page holds them. The format is
 /// not official: when it changes, no rating shows.
 class ApplePodcastsPage implements AppleRatingSource {
-  ApplePodcastsPage({this.country = 'fr', http.Client? httpClient})
-    : _http = httpClient ?? newHttpClient();
+  ApplePodcastsPage({
+    this.country = CountryCode.france,
+    http.Client? httpClient,
+  }) : _http = httpClient ?? newHttpClient();
 
   /// The storefront: ratings differ from one country to the next.
-  final String country;
+  final CountryCode country;
 
   final http.Client _http;
 
   @override
-  Future<Result<AppleRating?, SourceFailure>> ratingFor(int itunesId) async {
+  Future<Result<AppleRating?, SourceFailure>> ratingFor(
+    ItunesId itunesId,
+  ) async {
     final page = await bodyOf(
       _http.get(
-        Uri.https('podcasts.apple.com', '/$country/podcast/id$itunesId'),
+        Uri.https(
+          'podcasts.apple.com',
+          '/${country.value}/podcast/id${itunesId.value}',
+        ),
         headers: const {'User-Agent': 'Mozilla/5.0 (Podkast)'},
       ),
     );
     return switch (page) {
-      Err(failure: BadStatus(statusCode: 404)) => const Ok(null),
+      Err(failure: BadStatus(statusCode: StatusCode.notFound)) => const Ok(
+        null,
+      ),
       _ => page.map(
         (html) =>
             parseAppleRating(utf8.decode(html, allowMalformed: true), itunesId),
@@ -96,7 +108,7 @@ class AppleRatings {
   /// The rating of [podcast], or null (none, local podcast, offline with
   /// nothing cached).
   Future<AppleRating?> ratingFor(Podcast podcast) async {
-    if (podcast.feedUrl.isScheme('file')) return null;
+    if (podcast.feedUrl.isFolder) return null;
     final key = podcast.feedUrl.toString();
     final cached = await (_db.select(
       _db.appleRatingCache,
@@ -104,8 +116,9 @@ class AppleRatings {
     if (!isStale(cached?.fetchedAt, maxAge, now: _clock())) {
       return _ratingOf(cached);
     }
-    final id = switch (podcast.itunesId ?? cached?.itunesId) {
-      final known? => Ok<int?, SourceFailure>(known),
+    final id = switch (podcast.itunesId ??
+        ItunesId.tryParse(cached?.itunesId)) {
+      final known? => Ok<ItunesId?, SourceFailure>(known),
       null => await _lookup.itunesIdFor(podcast),
     };
     final rating = switch (id) {
@@ -123,7 +136,7 @@ class AppleRatings {
                 count: Value(rating?.count),
                 feedUrl: key,
                 fetchedAt: _clock(),
-                itunesId: Value(itunesId),
+                itunesId: Value(itunesId?.value),
               ),
             );
         return rating;
@@ -138,9 +151,9 @@ class AppleRatings {
 /// The rating of [itunesId] in an Apple Podcasts page (other shows on the
 /// page have theirs too), or null.
 @visibleForTesting
-AppleRating? parseAppleRating(String html, int itunesId) {
+AppleRating? parseAppleRating(String html, ItunesId itunesId) {
   final match = RegExp(
-    '"productId":"$itunesId","ratingAverage":([0-9.]+),'
+    '"productId":"${itunesId.value}","ratingAverage":([0-9.]+),'
     '"totalNumberOfRatings":([0-9]+)',
   ).firstMatch(html);
   if (match == null) return null;

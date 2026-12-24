@@ -46,6 +46,7 @@ import 'package:material_ui/material_ui.dart'
 import 'package:meteok/main.dart';
 import 'package:meteok/src/api_key.dart';
 import 'package:meteok/src/place.dart';
+import 'package:meteok/src/place_name.dart';
 import 'package:meteok/src/providers.dart';
 import 'package:meteok/src/rain/arome.dart';
 import 'package:meteok/src/rain/hourly_forecast.dart';
@@ -198,7 +199,7 @@ void main() {
     Future<vt.Style?> Function()? baseMap,
     DateTime Function()? clock,
     FutureOr<http.Response> Function()? hours,
-    ApiKeyStore? keys,
+    ApiKeyStore<PortalKey>? keys,
     FutureOr<http.Response> Function(http.Request) map = blankRain,
     http.Response Function()? minutes,
     http.Response Function()? names,
@@ -206,7 +207,7 @@ void main() {
     SavedPlacesStore? places,
     String portalKey = '',
     List<num> rain = const [0, 0, 5, 5, 1, 0, 0, 0, 0],
-    ApiKeyStore? rainbowKeys,
+    ApiKeyStore<RainbowKey>? rainbowKeys,
     bool slow = false,
     http.Response Function()? snapshot,
     FutureOr<http.Response> Function(http.Request) tiles = blankRain,
@@ -238,17 +239,17 @@ void main() {
       ),
       tileCacheProvider.overrideWithValue(const DisabledMapCachingProvider()),
       devicePlaceProvider.overrideWith(
-        (ref) =>
-            place?.call() ??
-            Future.value(Place(latitude: 48.86, longitude: 2.35)),
+        (ref) => place?.call() ?? Future.value(placeAt(48.86, 2.35)),
       ),
       if (keys == null)
-        portalKeyProvider.overrideWithValue(ApiKey.of(portalKey)),
+        portalKeyProvider.overrideWithValue(PortalKey.tryParse(portalKey)),
       portalKeyStoreProvider.overrideWithValue(
         keys ?? ApiKeyStore.portal(MemorySecretStorage()),
       ),
       if (rainbowKeys == null)
-        rainbowKeyProvider.overrideWithValue(ApiKey.of('a-rainbow-key')),
+        rainbowKeyProvider.overrideWithValue(
+          RainbowKey.tryParse('a-rainbow-key'),
+        ),
       rainProgramProvider.overrideWithValue(rainProgram),
       rainbowKeyStoreProvider.overrideWithValue(
         rainbowKeys ?? ApiKeyStore.rainbow(MemorySecretStorage()),
@@ -284,10 +285,7 @@ void main() {
   ) async {
     final signs = <HeadlineSign>{};
     // Paris, then the other side of the world.
-    for (final place in [
-      Place(latitude: 48.86, longitude: 2.35),
-      Place(latitude: -48.86, longitude: -177.65),
-    ]) {
+    for (final place in [placeAt(48.86, 2.35), placeAt(-48.86, -177.65)]) {
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(
         app(hours: dryDays, rain: List.filled(9, 0), place: () async => place),
@@ -860,7 +858,7 @@ void main() {
     });
 
     testWidgets('the map follows a new place', (tester) async {
-      var place = Place(latitude: 48.86, longitude: 2.35);
+      var place = placeAt(48.86, 2.35);
       await tester.pumpWidget(
         app(
           hours: dryDays,
@@ -874,7 +872,7 @@ void main() {
       MapCamera camera() =>
           MapCamera.of(tester.element(find.byType(TemperatureLayer)));
       expect(camera().center.latitude, closeTo(48.86, 1e-6));
-      place = Place(latitude: 44.84, longitude: -0.58);
+      place = placeAt(44.84, -0.58);
       await tester.pump(refreshPeriod);
       await tester.pumpAndSettle();
       expect(camera().center.latitude, closeTo(44.84, 1e-6));
@@ -884,7 +882,7 @@ void main() {
     testWidgets('a pull at a new place: the map waits for its new grid', (
       tester,
     ) async {
-      var place = Future.value(Place(latitude: 48.86, longitude: 2.35));
+      var place = Future.value(placeAt(48.86, 2.35));
       var answer = Completer<void>()..complete();
       var forecast = Completer<void>()..complete();
       await tester.pumpWidget(
@@ -930,7 +928,7 @@ void main() {
       }
       await pumpMap(tester);
       answer = Completer<void>();
-      moved.complete(Place(latitude: 44.84, longitude: -0.58));
+      moved.complete(placeAt(44.84, -0.58));
       await pumpMap(tester);
       forecast.complete();
       await pumpMap(tester);
@@ -1152,7 +1150,7 @@ void main() {
         place: () async {
           calls++;
           if (calls > 1) throw const LocationOff();
-          return Place(latitude: 48.86, longitude: 2.35);
+          return placeAt(48.86, 2.35);
         },
       ),
     );
@@ -1176,7 +1174,7 @@ void main() {
         place: () {
           calls++;
           return calls == 1
-              ? Future.value(Place(latitude: 48.86, longitude: 2.35))
+              ? Future.value(placeAt(48.86, 2.35))
               : second.future;
         },
       ),
@@ -1188,7 +1186,7 @@ void main() {
     expect(loader, findsOneWidget);
     expect(find.text('Rain in 8 min'), findsOneWidget);
     expect(find.byType(ViewSkeleton), findsNothing);
-    second.complete(Place(latitude: 48.86, longitude: 2.35));
+    second.complete(placeAt(48.86, 2.35));
     await pumpMoving(tester);
     expect(loader, findsNothing);
   });
@@ -1213,7 +1211,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(loader, findsOneWidget);
     expect(find.bySemanticsLabel('Updating'), findsOneWidget);
-    second.complete(Place(latitude: 48.86, longitude: 2.35));
+    second.complete(placeAt(48.86, 2.35));
     await pumpMoving(tester);
     expect(find.text('Rain in 8 min'), findsOneWidget);
     expect(loader, findsNothing);
@@ -1234,7 +1232,7 @@ void main() {
     expect(logo, findsOneWidget);
     expect(tester.getCenter(logo).dx, lessThan(56));
     expect(find.bySemanticsLabel('Meteok'), findsWidgets);
-    place.complete(Place(latitude: 48.86, longitude: 2.35));
+    place.complete(placeAt(48.86, 2.35));
     await pumpMoving(tester);
     expect(find.text('Rain in 8 min'), findsOneWidget);
     expect(loader, findsNothing);
@@ -1251,7 +1249,7 @@ void main() {
         place: () {
           calls++;
           return calls == 1
-              ? Future.value(Place(latitude: 48.86, longitude: 2.35))
+              ? Future.value(placeAt(48.86, 2.35))
               : second.future;
         },
       ),
@@ -1270,7 +1268,7 @@ void main() {
     // The user asked: the graph and the map show their loader again.
     expect(find.byType(ViewSkeleton), findsOneWidget);
     expect(mapLoader, findsOneWidget);
-    second.complete(Place(latitude: 48.86, longitude: 2.35));
+    second.complete(placeAt(48.86, 2.35));
     await pumpMoving(tester);
     expect(find.text('Rain in 8 min'), findsOneWidget);
     expect(loader, findsNothing);
@@ -1284,7 +1282,7 @@ void main() {
       app(
         place: () async {
           calls++;
-          return Place(latitude: 48.86, longitude: 2.35);
+          return placeAt(48.86, 2.35);
         },
       ),
     );
@@ -1316,7 +1314,7 @@ void main() {
       app(
         place: () async {
           calls++;
-          return Place(latitude: 48.86, longitude: 2.35);
+          return placeAt(48.86, 2.35);
         },
       ),
     );
@@ -1368,7 +1366,7 @@ void main() {
         place: () async {
           calls++;
           if (calls == 1) throw const LocationRefused(forever: false);
-          return Place(latitude: 48.86, longitude: 2.35);
+          return placeAt(48.86, 2.35);
         },
       ),
     );
@@ -1408,7 +1406,7 @@ void main() {
         place: () async {
           calls++;
           if (calls == 1) throw const NoPosition();
-          return Place(latitude: 48.86, longitude: 2.35);
+          return placeAt(48.86, 2.35);
         },
       ),
     );
@@ -1476,7 +1474,7 @@ void main() {
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
     final map = tester.widget<RainMap>(find.byType(RainMap));
-    expect(map.place, Place(latitude: 48.86, longitude: 2.35));
+    expect(map.place, placeAt(48.86, 2.35));
     expect(
       tester.getTopLeft(find.byType(RainMap)).dy,
       greaterThan(tester.getBottomLeft(find.byType(RainTimeline)).dy),
@@ -1519,7 +1517,7 @@ void main() {
         // As a true reading: it takes more than one frame.
         place: () => Future.delayed(
           const Duration(milliseconds: 500),
-          () => Place(latitude: 48.86, longitude: 2.35),
+          () => placeAt(48.86, 2.35),
         ),
         slow: true,
       ),
@@ -1559,7 +1557,7 @@ void main() {
         // As a true reading: it takes more than one frame.
         place: () => Future.delayed(
           const Duration(milliseconds: 50),
-          () => Place(latitude: 48.86, longitude: 2.35),
+          () => placeAt(48.86, 2.35),
         ),
         slow: true,
       ),
@@ -1730,7 +1728,7 @@ void main() {
     final graph = tester.getRect(
       find.descendant(of: skeleton, matching: find.byType(RainGraph)),
     );
-    place.complete(Place(latitude: 48.86, longitude: 2.35));
+    place.complete(placeAt(48.86, 2.35));
     await tester.pumpAndSettle();
     expect(skeleton, findsNothing);
     expect(tester.getRect(find.byType(RainGraph)), graph);
@@ -1883,10 +1881,10 @@ void main() {
   });
 
   testWidgets('the phone moves: the map follows it', (tester) async {
-    var place = Place(latitude: 48.86, longitude: 2.35);
+    var place = placeAt(48.86, 2.35);
     await tester.pumpWidget(app(place: () async => place));
     await tester.pumpAndSettle();
-    place = Place(latitude: 45.76, longitude: 4.84);
+    place = placeAt(45.76, 4.84);
     await tester.pump(refreshPeriod);
     await tester.pumpAndSettle();
     final camera = MapCamera.of(
@@ -1980,7 +1978,7 @@ void main() {
   testWidgets('a tile that left the map does not stop its step', (
     tester,
   ) async {
-    var place = Place(latitude: 48.86, longitude: 2.35);
+    var place = placeAt(48.86, 2.35);
     var moved = false;
     final oldTiles = <String>{};
     await tester.pumpWidget(
@@ -1998,7 +1996,7 @@ void main() {
     );
     await pumpMap(tester);
     expect(rainTime, findsNothing);
-    place = Place(latitude: 43.3, longitude: -11);
+    place = placeAt(43.3, -11);
     moved = true;
     await tester.pump(refreshPeriod);
     await pumpMap(tester);
@@ -2084,11 +2082,11 @@ void main() {
             const DisabledMapCachingProvider(),
           ),
           rainProgramProvider.overrideWithValue(rainProgram),
-          rainbowKeyProvider.overrideWithValue(ApiKey.of('a-key')),
+          rainbowKeyProvider.overrideWithValue(RainbowKey.tryParse('a-key')),
           slowLoadingProvider.overrideWith(() => SlowLoading(settings)),
         ],
         retry: noRetry,
-        child: const MaterialApp(
+        child: MaterialApp(
           home: Scaffold(
             body: SizedBox(
               width: 0,
@@ -2201,7 +2199,7 @@ void main() {
                       }),
                 ),
                 // A map fills the height that it gets.
-                const SizedBox(
+                SizedBox(
                   height: 280,
                   child: RainMap(place: bordeaux, view: .plus24),
                 ),
@@ -2543,10 +2541,10 @@ void main() {
   });
 
   group('saved places', () {
-    const home = SavedPlace(
-      name: 'Home',
-      place: Place(latitude: 44.86, longitude: -0.58),
-      town: 'Bordeaux',
+    final home = SavedPlace(
+      name: PlaceName('Home'),
+      place: placeAt(44.86, -0.58),
+      town: TownName('Bordeaux'),
     );
 
     /// A store with [places] in it.
@@ -2571,7 +2569,7 @@ void main() {
         app(
           place: () async {
             asked++;
-            return Place(latitude: 48.86, longitude: 2.35);
+            return placeAt(48.86, 2.35);
           },
           places: store,
         ),
@@ -2633,10 +2631,7 @@ void main() {
       await pumpMap(tester);
       expect(find.byType(PlaceSearchScreen), findsNothing);
       expect(find.text('Bordeaux'), findsOneWidget);
-      expect(
-        store.places.single.place,
-        Place(latitude: 44.8624, longitude: -0.5848),
-      );
+      expect(store.places.single.place, placeAt(44.8624, -0.5848));
       expect(camera(tester).center.latitude, closeTo(44.8624, 0.01));
     });
 

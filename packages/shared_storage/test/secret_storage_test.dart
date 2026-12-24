@@ -11,15 +11,15 @@ void main() {
   ]) {
     test('$name keeps a secret under its name, until its removal', () async {
       final SecretStorage storage = create();
-      expect(await storage.read('a'), isNull);
+      expect(await storage.read(const SecretName('a')), isNull);
 
-      await storage.write('a', 'one');
-      await storage.write('b', 'two');
-      expect(await storage.read('a'), 'one');
+      await storage.write(const SecretName('a'), 'one');
+      await storage.write(const SecretName('b'), 'two');
+      expect(await storage.read(const SecretName('a')), 'one');
 
-      await storage.delete('a');
-      expect(await storage.read('a'), isNull);
-      expect(await storage.read('b'), 'two');
+      await storage.delete(const SecretName('a'));
+      expect(await storage.read(const SecretName('a')), isNull);
+      expect(await storage.read(const SecretName('b')), 'two');
     });
   }
 }

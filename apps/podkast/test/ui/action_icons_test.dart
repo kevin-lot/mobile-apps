@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:podkast/src/playback/podcast_sound.dart';
 import 'package:podkast/src/ui/motion.dart';
 import 'package:podkast/src/ui/player/action_icons.dart';
 import 'package:podkast/src/ui/player/player_actions.dart';
@@ -100,7 +101,12 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      host(const LabelledIcon(icon: SpeedIcon(speed: 1.2), label: '1.2×')),
+      host(
+        LabelledIcon(
+          icon: SpeedIcon(speed: PlaybackSpeed(1.2)),
+          label: '1.2×',
+        ),
+      ),
     );
     final clip = find.descendant(
       matching: find.byType(ClipRRect),
@@ -147,29 +153,29 @@ void main() {
   testWidgets('each animation stays in the ink of its action, at any frame', (
     tester,
   ) async {
-    const animations = [
-      _Animation(
-        icon: BoostIcon(level: 3),
+    final animations = [
+      const _Animation(
+        icon: BoostIcon(level: BoostLevel.strong),
         painter: 'boost-waves',
         period: BoostIcon.period,
       ),
-      _Animation(
+      const _Animation(
         icon: CastConnectingIcon(),
         painter: 'cast-connecting',
         period: CastConnectingIcon.period,
       ),
-      _Animation(
+      const _Animation(
         icon: QueueIcon(running: true),
         painter: 'queue-icon',
         period: QueueIcon.period,
       ),
-      _Animation(
+      const _Animation(
         icon: SleepZs(running: true, child: Icon(Icons.bedtime)),
         painter: 'sleep-zs',
         period: SleepZs.period,
       ),
       _Animation(
-        icon: SpeedIcon(speed: 1.3),
+        icon: SpeedIcon(speed: PlaybackSpeed(1.3)),
         painter: 'speed-wind',
         period: SpeedIcon.period,
       ),
@@ -208,11 +214,11 @@ void main() {
   });
 
   testWidgets('the boost: still when off, waves while on', (tester) async {
-    await tester.pumpWidget(host(const BoostIcon(level: 0)));
+    await tester.pumpWidget(host(const BoostIcon(level: BoostLevel.off)));
     expect(find.byIcon(Icons.volume_up_outlined), findsOneWidget);
     expect(tester.hasRunningAnimations, isFalse);
 
-    await tester.pumpWidget(host(const BoostIcon(level: 2)));
+    await tester.pumpWidget(host(const BoostIcon(level: BoostLevel.medium)));
     expect(find.byKey(const ValueKey('boost-waves')), findsOneWidget);
     expect(tester.hasRunningAnimations, isTrue);
   });
@@ -233,18 +239,18 @@ void main() {
   testWidgets('the speed: still at 1×, wind without end otherwise', (
     tester,
   ) async {
-    await tester.pumpWidget(host(const SpeedIcon(speed: 1)));
+    await tester.pumpWidget(host(const SpeedIcon(speed: PlaybackSpeed.normal)));
     expect(find.byKey(const ValueKey('speed-wind')), findsNothing);
     expect(tester.hasRunningAnimations, isFalse);
 
-    await tester.pumpWidget(host(const SpeedIcon(speed: 1.2)));
+    await tester.pumpWidget(host(SpeedIcon(speed: PlaybackSpeed(1.2))));
     expect(find.byKey(const ValueKey('speed-wind')), findsOneWidget);
     // Still blowing long after the change.
     await tester.pump(const Duration(seconds: 10));
     expect(tester.hasRunningAnimations, isTrue);
 
     // Slower than 1× blows too.
-    await tester.pumpWidget(host(const SpeedIcon(speed: 0.8)));
+    await tester.pumpWidget(host(SpeedIcon(speed: PlaybackSpeed(0.8))));
     expect(tester.hasRunningAnimations, isTrue);
   });
 
@@ -263,13 +269,13 @@ void main() {
   testWidgets('without animations, all are still', (tester) async {
     await tester.pumpWidget(
       host(
-        const Row(
+        Row(
           children: [
-            BoostIcon(level: 3),
-            CastConnectingIcon(),
-            QueueIcon(running: true),
-            SleepZs(running: true, child: Icon(Icons.bedtime)),
-            SpeedIcon(speed: 1.3),
+            const BoostIcon(level: BoostLevel.strong),
+            const CastConnectingIcon(),
+            const QueueIcon(running: true),
+            const SleepZs(running: true, child: Icon(Icons.bedtime)),
+            SpeedIcon(speed: PlaybackSpeed(1.3)),
           ],
         ),
         reduceMotion: true,

@@ -3,12 +3,18 @@ library;
 
 import 'dart:async';
 
+import 'dart:io';
+
 import 'package:podkast/src/data/rss_feed.dart';
 import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/artworks.dart';
 import 'package:podkast/src/local/folder_failure.dart';
 import 'package:podkast/src/local/local_library.dart';
 import 'package:podkast/src/local/local_scanner.dart';
+import 'package:podkast/src/models/addresses.dart';
+import 'package:podkast/src/models/byte_size.dart';
+import 'package:podkast/src/models/ids.dart';
+import 'package:podkast/src/models/paths.dart';
 import 'package:podkast/src/playback/listening_history.dart';
 import 'package:shared_result/result.dart';
 
@@ -17,21 +23,21 @@ import 'fake_folder.dart';
 /// Returns canned shows instead of reading the disk.
 class FakeScanner extends LocalScanner {
   FakeScanner({this.missing = const {}, this.shows = const []})
-    : super(artworkCachePath: '/unused', folder: FakeFolderAccess());
+    : super(artworkCache: Directory('/unused'), folder: FakeFolderAccess());
 
-  final scanned = <String>[];
+  final scanned = <RootFolder>[];
 
   /// The files each scan was told it knew, by path.
   final knownSeen = <KnownFiles>[];
 
   /// The files of every scan, size and modification time aside: [shows]'
   /// episodes, all unchanged since 1 January 2026 unless set here.
-  final modified = <String, DateTime>{};
+  final modified = <EpisodeId, DateTime>{};
 
   /// The feed that `.podkast.json` names, by folder URL.
-  Map<String, Uri> links = {};
+  Map<FolderUrl, FeedUrl> links = {};
 
-  /// Folders that don't exist.
+  /// The paths of the folders that don't exist.
   Set<String> missing;
 
   /// What a scan of the folder gives before its end.
@@ -44,20 +50,19 @@ class FakeScanner extends LocalScanner {
 
   @override
   Future<Result<List<ScannedShow>, FolderFailure>> scanAll(
-    String rootPath, {
+    RootFolder root, {
     KnownFiles known = const KnownFiles.none(),
-    Future<void> Function(Map<String, Uri> links)? onLinks,
+    Future<void> Function(Map<FolderUrl, FeedUrl> links)? onLinks,
     Future<void> Function(ScannedShow show)? onPart,
   }) async {
-    scanned.add(rootPath);
+    scanned.add(root);
     knownSeen.add(known);
-    if (missing.contains(rootPath)) return Err(FolderMissing(rootPath));
+    if (missing.contains(root.value)) return Err(FolderMissing(root.value));
     await onLinks?.call(links);
-    final prefix = Uri.directory(rootPath).toString();
+    final folder = FolderUrl.ofRoot(root);
     final found = [
       for (final show in shows)
-        if (show.podcast.feedUrl.toString().startsWith(prefix))
-          _scanned(show, known),
+        if (folder.holds(show.podcast.feedUrl.value)) _scanned(show, known),
     ];
     if (part case final show?) await onPart?.call(_scanned(show, known));
     await slow;
@@ -66,16 +71,16 @@ class FakeScanner extends LocalScanner {
 
   @override
   Future<Result<ScannedShow, FolderFailure>> scanShow(
-    String rootPath,
-    String showPath, {
+    RootFolder root,
+    ShowFolder show, {
     KnownFiles known = const KnownFiles.none(),
   }) async {
     knownSeen.add(known);
-    if (missing.contains(showPath)) return Err(FolderMissing(showPath));
-    final show = shows.firstWhere(
-      (show) => show.podcast.feedUrl == Uri.directory(showPath),
+    if (missing.contains(show.value)) return Err(FolderMissing(show.value));
+    final feed = shows.firstWhere(
+      (feed) => feed.podcast.feedUrl == FolderUrl.ofShow(show).feed,
     );
-    final found = _scanned(show, known);
+    final found = _scanned(feed, known);
     await slow;
     return Ok(found);
   }
@@ -87,7 +92,7 @@ class FakeScanner extends LocalScanner {
         ScannedFile(
           episode: episode,
           modified: modified[episode.guid] ?? DateTime(2026),
-          sizeInBytes: episode.sizeInBytes ?? 0,
+          sizeInBytes: episode.sizeInBytes ?? ByteSize.zero,
         ),
     ];
     final result = [
@@ -107,15 +112,15 @@ class FakeScanner extends LocalScanner {
 }
 
 class MemoryFolderPreference implements FolderPreference {
-  MemoryFolderPreference([this.path]);
+  MemoryFolderPreference([this.folder]);
 
-  String? path;
-
-  @override
-  Future<String?> load() async => path;
+  RootFolder? folder;
 
   @override
-  Future<void> save(String? path) async => this.path = path;
+  Future<RootFolder?> load() async => folder;
+
+  @override
+  Future<void> save(RootFolder? folder) async => this.folder = folder;
 }
 
 LocalLibrary fakeLibrary({
@@ -125,14 +130,15 @@ LocalLibrary fakeLibrary({
   MemoryFolderPreference? folder,
   FakeFolderAccess? folderAccess,
   ListeningHistory? history,
-  Future<void> Function(Set<Uri> audioUrls)? onFilesGone,
+  Future<void> Function(Set<AudioUrl> audioUrls)? onFilesGone,
   LocalScanner? scanner,
 }) => LocalLibrary(
   artworks: artworks,
   clock: clock,
   db: db,
   folderAccess: folderAccess ?? FakeFolderAccess(),
-  folderPreference: folder ?? MemoryFolderPreference('/music/Podcasts'),
+  folderPreference:
+      folder ?? MemoryFolderPreference(RootFolder('/music/Podcasts')),
   history: history,
   onFilesGone: onFilesGone,
   scanner: scanner ?? FakeScanner(),

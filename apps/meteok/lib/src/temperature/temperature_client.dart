@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_http/status_code.dart';
 import 'package:shared_result/result.dart';
 
 import '../api_key.dart';
@@ -15,34 +16,40 @@ import '../rain/hourly_forecast.dart';
 import '../rain/source_failure.dart';
 import 'grib.dart';
 
-/// A zone of the grid: its edges, in degrees.
+/// A zone of the grid: its edges.
 extension type const GridZone._(
-  ({double east, double north, double south, double west}) _value,
+  ({Longitude east, Latitude north, Latitude south, Longitude west}) _value,
 ) {
   const GridZone({
-    required double east,
-    required double north,
-    required double south,
-    required double west,
+    required Longitude east,
+    required Latitude north,
+    required Latitude south,
+    required Longitude west,
   }) : this._((east: east, north: north, south: south, west: west));
 
-  double get east => _value.east;
+  Longitude get east => _value.east;
 
-  double get north => _value.north;
+  Latitude get north => _value.north;
 
-  double get south => _value.south;
+  Latitude get south => _value.south;
 
-  double get west => _value.west;
+  Longitude get west => _value.west;
+}
+
+/// A run of a model: a set of data that starts at [time].
+extension type const ModelRun(DateTime time) {
+  /// The run [length] before this one.
+  ModelRun before(Duration length) => ModelRun(time.subtract(length));
 }
 
 /// The last [run] that answered, and when.
-extension type const _KeptRun._(({DateTime found, DateTime run}) _value) {
-  const _KeptRun({required DateTime found, required DateTime run})
+extension type const _KeptRun._(({DateTime found, ModelRun run}) _value) {
+  const _KeptRun({required DateTime found, required ModelRun run})
     : this._((found: found, run: run));
 
   DateTime get found => _value.found;
 
-  DateTime get run => _value.run;
+  ModelRun get run => _value.run;
 }
 
 /// The name of the data: the air, 2 m above the ground.
@@ -94,7 +101,7 @@ enum TemperatureModel {
   final Duration step;
 
   /// The run of the model at or before [time].
-  DateTime runOf(DateTime time) => _floor(time, runEach);
+  ModelRun runOf(DateTime time) => ModelRun(_floor(time, runEach));
 
   /// The step of the model at or before [time].
   DateTime stepOf(DateTime time) => _floor(time, step);
@@ -126,7 +133,7 @@ class TemperatureClient {
 
   final http.Client _http;
 
-  final ApiKey _key;
+  final PortalKey _key;
 
   /// The temperatures of [model] at [place], at each of [times].
   Future<Result<List<Temperature>, SourceFailure>> at(
@@ -137,10 +144,10 @@ class TemperatureClient {
     // The WCS gives no point: a zone of a few cells around it.
     final margin = model.cell * 2;
     final zone = GridZone(
-      east: place.longitude + margin,
-      north: place.latitude + margin,
-      south: place.latitude - margin,
-      west: place.longitude - margin,
+      east: place.longitude.moved(margin),
+      north: place.latitude.moved(margin),
+      south: place.latitude.moved(-margin),
+      west: place.longitude.moved(-margin),
     );
     // The first finds the run: the others use it.
     final first = await grid(model, zone, times.first);
@@ -154,8 +161,8 @@ class TemperatureClient {
         case Err(:final failure):
           return Err(failure);
         case Ok(:final value):
-          if (value.at(place.latitude, place.longitude) case final degrees?) {
-            temperatures.add(Temperature(time: times[index], value: degrees));
+          if (value.at(place) case final celsius?) {
+            temperatures.add(Temperature(time: times[index], value: celsius));
           }
       }
     }
@@ -173,7 +180,7 @@ class TemperatureClient {
     final fresh = kept != null && now.difference(kept.found) < _runKept;
     final first = fresh ? kept.run : model.runOf(now);
     for (var i = 0; i < _runsTried; i++) {
-      final run = first.subtract(model.runEach * i);
+      final run = first.before(model.runEach * i);
       final body = await bodyOf(
         _http.get(
           temperatureCoverage(model, run: run, time: time, zone: zone),
@@ -182,7 +189,7 @@ class TemperatureClient {
       );
       switch (body) {
         // This run does not exist yet, or does not have this time.
-        case Err(failure: BadStatus(statusCode: 404)):
+        case Err(failure: BadStatus(statusCode: StatusCode.notFound)):
           continue;
         case Err(:final failure):
           return Err(failure);
@@ -195,7 +202,7 @@ class TemperatureClient {
               : compute(parseGrib, bytes);
       }
     }
-    return const Err(BadStatus(404));
+    return const Err(BadStatus(StatusCode.notFound));
   }
 }
 
@@ -208,11 +215,10 @@ List<DateTime> nextHourSteps(DateTime now) {
   ];
 }
 
-/// The address of the temperatures of [model] in [zone] at [time], from the
-/// run of [run].
+/// The address of the temperatures of [model] in [zone] at [time], from [run].
 Uri temperatureCoverage(
   TemperatureModel model, {
-  required DateTime run,
+  required ModelRun run,
   required DateTime time,
   required GridZone zone,
 }) => Uri.https(
@@ -224,8 +230,8 @@ Uri temperatureCoverage(
     'service': 'WCS',
     'subset': [
       'time(${portalTime(time)})',
-      'lat(${zone.south},${zone.north})',
-      'long(${zone.west},${zone.east})',
+      'lat(${zone.south.value},${zone.north.value})',
+      'long(${zone.west.value},${zone.east.value})',
       'height(2)',
     ],
     'version': '2.0.1',
@@ -233,4 +239,4 @@ Uri temperatureCoverage(
 );
 
 /// "2026-12-16T23.00.00Z": the run in the name of the data.
-String _runName(DateTime run) => portalTime(run).replaceAll(':', '.');
+String _runName(ModelRun run) => portalTime(run.time).replaceAll(':', '.');

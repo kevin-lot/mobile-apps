@@ -4,7 +4,9 @@ import 'package:http/testing.dart';
 import 'package:podkast/src/data/episode_identity.dart';
 import 'package:podkast/src/data/rss_feed.dart';
 import 'package:podkast/src/data/source_failure.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/chapter.dart';
+import 'package:podkast/src/models/versions.dart';
 import 'package:shared_http/http_client.dart';
 import 'package:shared_result/testing.dart';
 
@@ -83,7 +85,7 @@ const _feed = '''
 </rss>
 ''';
 
-final _feedUrl = Uri.parse('https://example.com/feed.xml');
+final _feedUrl = FeedUrl(Uri.parse('https://example.com/feed.xml'));
 
 void main() {
   group('chapters in a feed', () {
@@ -152,7 +154,10 @@ void main() {
       final ep2 = feed.episodes.first;
       expect(
         ep2.guid,
-        computedId(Uri.parse('https://example.com/ep2.mp3'), ep2.publishedAt),
+        computedId(
+          AudioUrl(Uri.parse('https://example.com/ep2.mp3')),
+          ep2.publishedAt,
+        ),
       );
       expect(ep2.imageUrl, Uri.parse('https://example.com/ep2.jpg'));
       expect(ep2.duration, const Duration(minutes: 30));
@@ -319,8 +324,8 @@ void main() {
       );
       final result = await client.fetchFeed(
         _feedUrl,
-        etag: '"v1"',
-        lastModified: 'Thu, 26 Nov 2026',
+        etag: ETag('"v1"'),
+        lastModified: LastModified('Thu, 26 Nov 2026'),
       );
       expect(valueOf(result), isA<FeedNotModified>());
       expect(asked.headers['If-None-Match'], '"v1"');
@@ -339,7 +344,7 @@ void main() {
         httpClient: MockClient((_) async => http.Response('<rss/>', 500)),
       );
       expect(
-        failureOf(await client.fetchFeed(_feedUrl, etag: '"v1"')),
+        failureOf(await client.fetchFeed(_feedUrl, etag: ETag('"v1"'))),
         isStatus(500),
       );
     });

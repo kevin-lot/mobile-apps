@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/db/database.dart' show DownloadStatus;
 import 'package:podkast/src/library/downloads.dart';
+import 'package:podkast/src/models/byte_size.dart';
+import 'package:podkast/src/models/paths.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/ui/podcast/episode_tile.dart';
 import 'package:podkast/src/ui/progress_play_button.dart';
@@ -11,11 +13,11 @@ import '../support/fixtures.dart';
 void main() {
   DownloadInfo info(DownloadStatus status, {int received = 0}) => DownloadInfo(
     createdAt: DateTime(2026, 12, 5),
-    filePath: '/tmp/episode.mp3',
+    filePath: FilePath('/tmp/episode.mp3'),
     item: PodcastEpisode(dartPodcast, nullSafetyEpisode),
-    receivedBytes: received,
+    receivedBytes: ByteSize(received),
     status: status,
-    totalBytes: 100,
+    totalBytes: ByteSize(100),
   );
 
   Widget badge(DownloadInfo download, {bool reduceMotion = false}) =>

@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_http/http_client.dart';
 import 'package:shared_result/result.dart';
 
+import '../models/addresses.dart';
 import '../models/chapter.dart';
 import 'podcast_index_client.dart' show PodcastIndexClient;
 import 'source_failure.dart';
@@ -16,7 +17,7 @@ const maxChaptersFileBytes = 1024 * 1024;
 
 /// Downloads the chapters file of an episode.
 abstract interface class ChaptersFileFetcher {
-  Future<Result<List<Chapter>, SourceFailure>> fetchChapters(Uri url);
+  Future<Result<List<Chapter>, SourceFailure>> fetchChapters(ChaptersUrl url);
 }
 
 class ChaptersFileClient implements ChaptersFileFetcher {
@@ -26,8 +27,10 @@ class ChaptersFileClient implements ChaptersFileFetcher {
   final http.Client _http;
 
   @override
-  Future<Result<List<Chapter>, SourceFailure>> fetchChapters(Uri url) async {
-    final request = http.Request('GET', url)
+  Future<Result<List<Chapter>, SourceFailure>> fetchChapters(
+    ChaptersUrl url,
+  ) async {
+    final request = http.Request('GET', url.value)
       ..headers['User-Agent'] = PodcastIndexClient.userAgent;
     switch (await openedOf(_http.send(request))) {
       case Err(:final failure):

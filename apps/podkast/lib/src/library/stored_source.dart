@@ -9,6 +9,7 @@ import 'package:shared_result/result.dart';
 
 import '../data/episode_source.dart';
 import '../data/rss_feed.dart';
+import '../models/addresses.dart';
 import '../models/podcast.dart';
 import 'artworks.dart';
 import 'freshness.dart';
@@ -60,7 +61,7 @@ mixin StoredSource implements EpisodeSource {
   /// episodes. With [force], whatever the age of their copies.
   @protected
   Future<void> checkArtworks(
-    Iterable<Uri> feedUrls, {
+    Iterable<FeedUrl> feedUrls, {
     required bool force,
   }) async {
     final artworks = this.artworks;
@@ -71,6 +72,6 @@ mixin StoredSource implements EpisodeSource {
   }
 
   @protected
-  Future<bool> isFeedStale(Uri feedUrl, Duration maxAge) async =>
+  Future<bool> isFeedStale(FeedUrl feedUrl, Duration maxAge) async =>
       isStale(await stored.fetchedAt(feedUrl), maxAge, now: now());
 }

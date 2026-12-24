@@ -7,6 +7,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 
+import 'podcast_sound.dart';
 import 'sleep_timer.dart';
 
 /// Pauses after a set listening time, or at the end of the episode: a
@@ -74,8 +75,9 @@ mixin SleepTimerControl on BaseAudioHandler {
     final duration = timedPlayer.duration ?? knownDuration;
     if (duration == null) return null;
     final left = duration - timedPlayer.position;
-    final speed = timedPlayer.speed > 0 ? timedPlayer.speed : 1.0;
-    return Duration(microseconds: (left.inMicroseconds / speed).round());
+    final speed =
+        PlaybackSpeed.tryParse(timedPlayer.speed) ?? PlaybackSpeed.normal;
+    return Duration(microseconds: (left.inMicroseconds / speed.value).round());
   }
 
   void _startSleepTicker() {

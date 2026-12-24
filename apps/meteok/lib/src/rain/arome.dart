@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
+import 'package:shared_http/status_code.dart';
 import 'package:shared_result/result.dart';
 
 import '../api_key.dart';
@@ -39,7 +40,7 @@ class AromeClient {
 
   final http.Client _http;
 
-  final ApiKey _key;
+  final PortalKey _key;
 
   /// The image at [address], from [aromeImage].
   Future<Result<Uint8List, SourceFailure>> image(Uri address) async {
@@ -64,7 +65,8 @@ class AromeClient {
     );
     return switch (body) {
       Err(failure: BadStatus(:final statusCode)) => Ok(
-        statusCode == 401 || statusCode == 403,
+        statusCode == StatusCode.unauthorized ||
+            statusCode == StatusCode.forbidden,
       ),
       _ => body.map((_) => false),
     };

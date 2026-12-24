@@ -2,22 +2,25 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/db/database.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/models/ids.dart';
+import 'package:podkast/src/models/paths.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/listening_history.dart';
 
 final _episode = Episode(
-  audioUrl: Uri.parse('https://example.com/1.mp3'),
+  audioUrl: AudioUrl(Uri.parse('https://example.com/1.mp3')),
   duration: const Duration(minutes: 30),
-  guid: 'ep-1',
+  guid: EpisodeId('ep-1'),
   title: 'Episode 1',
 );
 
 final _now = DateTime.utc(2026, 11, 24, 12);
 
 final _podcast = Podcast(
-  feedUrl: Uri.parse('https://example.com/feed.xml'),
+  feedUrl: FeedUrl(Uri.parse('https://example.com/feed.xml')),
   title: 'Show',
 );
 
@@ -84,7 +87,7 @@ void main() {
 
     test('loads saved progress without clobbering newer entries', () async {
       final key = PodcastEpisode(_podcast, _episode).key;
-      final other = EpisodeKey(_podcast.feedUrl, 'ep-2');
+      final other = EpisodeKey(_podcast.feedUrl, EpisodeId('ep-2'));
       final store = InMemoryProgressStore({
         key: _progress(60),
         other: _progress(120),
@@ -106,7 +109,11 @@ void main() {
         history.progressOf(
           PodcastEpisode(
             _podcast,
-            Episode(audioUrl: _episode.audioUrl, guid: 'ep-2', title: ''),
+            Episode(
+              audioUrl: _episode.audioUrl,
+              guid: EpisodeId('ep-2'),
+              title: '',
+            ),
           ),
         ),
         _progress(120),
@@ -122,8 +129,11 @@ void main() {
           clock: () => now = now.add(const Duration(minutes: 1)),
           maxEntries: 3,
         );
-        Episode ep(String id) =>
-            Episode(audioUrl: _episode.audioUrl, guid: id, title: id);
+        Episode ep(String id) => Episode(
+          audioUrl: _episode.audioUrl,
+          guid: EpisodeId(id),
+          title: id,
+        );
 
         for (final id in ['a', 'b', 'c']) {
           await history.record(
@@ -175,16 +185,16 @@ void main() {
       expect(store.entries.keys, unorderedEquals(['feed#k3', 'feed#k4']));
     });
 
-    test('forgetWhere removes matching episodes by feed and guid', () async {
+    test('forgetWhere removes matching episodes by their key', () async {
       final store = InMemoryProgressStore();
       final history = ListeningHistory(store, clock: () => _now);
       final local = Podcast(
-        feedUrl: Uri.directory('/music/Show #1'),
+        feedUrl: FeedUrl(Uri.directory('/music/Show #1')),
         title: 'Local #1',
       );
       final file = Episode(
-        audioUrl: Uri.file('/music/Show #1/a#b.mp3'),
-        guid: '/music/Show #1/a#b.mp3',
+        audioUrl: AudioUrl(Uri.file('/music/Show #1/a#b.mp3')),
+        guid: EpisodeId('/music/Show #1/a#b.mp3'),
         title: 'a',
       );
       await history.record(
@@ -196,18 +206,15 @@ void main() {
         position: const Duration(minutes: 1),
       );
 
-      final seen = <String>[];
-      final forgotten = await history.forgetWhere((feed, guid) {
-        seen.add('$feed $guid');
-        return feed.startsWith('file:');
+      final seen = <EpisodeId?>[];
+      final forgotten = await history.forgetWhere((key) {
+        seen.add(key.id);
+        return key.isIn(FolderUrl.ofShow(ShowFolder('/music')));
       });
 
       expect(forgotten, 1);
       // A "#" in a local path doesn't break the feed/guid split.
-      expect(
-        seen,
-        contains('file:///music/Show%20%231/ /music/Show #1/a#b.mp3'),
-      );
+      expect(seen, contains('/music/Show #1/a#b.mp3'));
       expect(history.progressOf(PodcastEpisode(local, file)), isNull);
       expect(history.progressOf(PodcastEpisode(_podcast, _episode)), isNotNull);
       expect(store.entries.keys, [PodcastEpisode(_podcast, _episode).key]);
@@ -256,14 +263,14 @@ void main() {
         clock: () => _now,
       );
       final noLength = Episode(
-        audioUrl: Uri.parse('https://example.com/2.mp3'),
-        guid: 'ep-2',
+        audioUrl: AudioUrl(Uri.parse('https://example.com/2.mp3')),
+        guid: EpisodeId('ep-2'),
         title: 'Episode 2',
       );
       final measured = Episode(
-        audioUrl: Uri.parse('https://example.com/3.mp3'),
+        audioUrl: AudioUrl(Uri.parse('https://example.com/3.mp3')),
         duration: const Duration(minutes: 30),
-        guid: 'ep-3',
+        guid: EpisodeId('ep-3'),
         title: 'Episode 3',
       );
       // The length that the player measured wins over the length of the feed.
@@ -355,9 +362,9 @@ void main() {
       final many = [
         for (var i = 0; i < 500; i++)
           Episode(
-            audioUrl: Uri.parse('https://example.com/m$i.mp3'),
+            audioUrl: AudioUrl(Uri.parse('https://example.com/m$i.mp3')),
             duration: const Duration(minutes: 30),
-            guid: 'm$i',
+            guid: EpisodeId('m$i'),
             title: 'Episode $i',
           ),
       ];

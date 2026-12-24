@@ -11,7 +11,7 @@ import 'package:shared_result/testing.dart';
 import '../blank_tiles.dart';
 
 void main() {
-  final key = ApiKey.of('a-key')!;
+  final key = PortalKey.tryParse('a-key')!;
 
   test('the image: the rain layer at the time, latitude first', () {
     final address = aromeImage(

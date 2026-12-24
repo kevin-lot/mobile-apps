@@ -5,6 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/local/folder_access.dart';
 import 'package:podkast/src/local/folder_failure.dart';
 import 'package:podkast/src/local/opened_file.dart';
+import 'package:podkast/src/models/addresses.dart';
+import 'package:podkast/src/models/byte_size.dart';
+import 'package:podkast/src/models/paths.dart';
+import 'package:podkast/src/models/versions.dart';
 import 'package:shared_result/testing.dart';
 
 /// A [file], with the [descriptor] that Android gives.
@@ -61,7 +65,7 @@ void main() {
 
   test('an address is the one that Android makes', () {
     expect(
-      '${access.urlOf(_root, "$_root/L'été (1)/a & b.mp3")}',
+      '${access.audioUrlOf(RootFolder(_root), FilePath("$_root/L'été (1)/a & b.mp3"))}',
       'content://com.android.externalstorage.documents/tree/'
           "primary%3APodcasts/document/primary%3APodcasts%2FL'%C3%A9t%C3%A9%20(1)"
           '%2Fa%20%26%20b.mp3',
@@ -71,8 +75,8 @@ void main() {
   test('the storage of another user of the phone', () {
     const root = '/storage/emulated/10/Podcasts';
     expect(
-      access.urlOf(root, '$root/a.mp3'),
-      access.urlOf(_root, '$_root/a.mp3'),
+      access.audioUrlOf(RootFolder(root), FilePath('$root/a.mp3')),
+      access.audioUrlOf(RootFolder(_root), FilePath('$_root/a.mp3')),
     );
   });
 
@@ -83,13 +87,22 @@ void main() {
         {'modified': 1000, 'path': '$_root/A/ep.mp3', 'size': 3},
       ],
     );
-    expect(valueOf(await access.files(_root, _root, recursive: true)), [
-      FolderFile(
-        modified: DateTime.fromMillisecondsSinceEpoch(1000),
-        path: '$_root/A/ep.mp3',
-        sizeInBytes: 3,
+    expect(
+      valueOf(
+        await access.files(
+          RootFolder(_root),
+          ShowFolder(_root),
+          recursive: true,
+        ),
       ),
-    ]);
+      [
+        FolderFile(
+          modified: DateTime.fromMillisecondsSinceEpoch(1000),
+          path: FilePath('$_root/A/ep.mp3'),
+          sizeInBytes: ByteSize(3),
+        ),
+      ],
+    );
     expect(calls, [
       [
         'files',
@@ -102,13 +115,25 @@ void main() {
     for (final code in ['missing', 'refused']) {
       answer('podkast/folder', () => throw PlatformException(code: code));
       expect(
-        failureOf(await access.files(_root, _root, recursive: true)),
+        failureOf(
+          await access.files(
+            RootFolder(_root),
+            ShowFolder(_root),
+            recursive: true,
+          ),
+        ),
         isA<FolderMissing>(),
       );
     }
     answer('podkast/folder', () => throw PlatformException(code: 'failed'));
     expect(
-      failureOf(await access.files(_root, _root, recursive: true)),
+      failureOf(
+        await access.files(
+          RootFolder(_root),
+          ShowFolder(_root),
+          recursive: true,
+        ),
+      ),
       isA<FolderCallFailed>(),
     );
   });
@@ -118,7 +143,7 @@ void main() {
     final _OpenFile(:descriptor, file: open) = descriptorOf(file);
     addTearDown(open.closeSync);
     answer('podkast/folder', () => [descriptor, -1]);
-    final url = access.urlOf(_root, '$_root/ep.mp3');
+    final url = access.audioUrlOf(RootFolder(_root), FilePath('$_root/ep.mp3'));
 
     final [opened, closed] = valueOf(await access.open([url, url]));
     expect(closed, isNull);
@@ -152,12 +177,14 @@ void main() {
         'version': '1-2',
       },
     );
-    final read = valueOf(await access.readImage(url));
+    final read = valueOf(await access.readImage(ArtworkUrl(url)));
     expect(read.bytes, [1]);
     expect(read.version, '1-2');
 
     answer('podkast/folder', () => {'version': '1-2'});
-    final again = valueOf(await access.readImage(url, known: '1-2'));
+    final again = valueOf(
+      await access.readImage(ArtworkUrl(url), known: ImageVersion('1-2')),
+    );
     expect((again.bytes, again.version), (null, '1-2'));
     expect(calls, [
       [
@@ -170,7 +197,7 @@ void main() {
   test('the picker opens at the current folder, or at Podcasts', () async {
     answer('podkast/folder_picker', () => '/music/Other');
     expect(
-      valueOf(await access.pick(initialDirectory: '/music')),
+      valueOf(await access.pick(initialDirectory: RootFolder('/music'))),
       '/music/Other',
     );
     valueOf(await access.pick());

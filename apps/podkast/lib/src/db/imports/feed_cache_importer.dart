@@ -9,17 +9,23 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_result/result.dart';
 
 import '../../data/rss_feed.dart';
+import '../../models/addresses.dart';
+import '../../models/ids.dart';
 import '../../models/podcast_episode.dart';
 import '../database.steps.dart';
 
 /// The Podcast Index and Apple ids of a podcast, when known.
-extension type const _PodcastIds._(({int? itunes, int? podcastIndex}) _value) {
-  const _PodcastIds({required int? itunes, required int? podcastIndex})
-    : this._((itunes: itunes, podcastIndex: podcastIndex));
+extension type const _PodcastIds._(
+  ({ItunesId? itunes, PodcastIndexId? podcastIndex}) _value,
+) {
+  const _PodcastIds({
+    required ItunesId? itunes,
+    required PodcastIndexId? podcastIndex,
+  }) : this._((itunes: itunes, podcastIndex: podcastIndex));
 
-  int? get itunes => _value.itunes;
+  ItunesId? get itunes => _value.itunes;
 
-  int? get podcastIndex => _value.podcastIndex;
+  PodcastIndexId? get podcastIndex => _value.podcastIndex;
 }
 
 /// Writes through the version-5 shapes, not the app's current tables, so
@@ -39,10 +45,11 @@ class FeedCacheImporter {
         .get();
     var imported = 0;
     for (final row in saved) {
-      final url = row.read<String>('feed_url');
+      final url = FeedUrl.tryParse(row.read<String>('feed_url'));
+      if (url == null) continue;
       final fetchedAt = row.read<int>('fetched_at'); // Seconds.
       final xml = row.read<String>('xml');
-      switch (parseRssFeed(xml, feedUrl: Uri.parse(url))) {
+      switch (parseRssFeed(xml, feedUrl: url)) {
         case Err(:final failure):
           debugPrint('Feed import: skipping $url: $failure');
         case Ok(value: final feed):
@@ -54,7 +61,7 @@ class FeedCacheImporter {
   }
 
   Future<void> _insert(
-    String url,
+    FeedUrl url,
     PodcastFeed feed,
     int fetchedAt,
     _PodcastIds? ids,
@@ -64,14 +71,14 @@ class FeedCacheImporter {
         .into(_schema.podcasts)
         .insert(
           RawValuesInsertable({
-            'feed_url': Variable(url),
+            'feed_url': Variable('$url'),
             'title': Variable(podcast.title),
             'author': Variable(podcast.author),
             'description': Variable(podcast.description),
             'artwork_url': Variable(podcast.artworkUrl?.toString()),
             'link': Variable(podcast.link?.toString()),
-            'podcast_index_id': Variable(ids?.podcastIndex),
-            'itunes_id': Variable(ids?.itunes),
+            'podcast_index_id': Variable(ids?.podcastIndex?.value),
+            'itunes_id': Variable(ids?.itunes?.value),
             // No validators yet: the first refresh is a full fetch.
             'fetched_at': Variable(fetchedAt),
             'changed_at': Variable(fetchedAt),
@@ -83,9 +90,9 @@ class FeedCacheImporter {
           .into(_schema.episodes)
           .insert(
             RawValuesInsertable({
-              'episode_key': Variable(EpisodeKey(Uri.parse(url), episode.guid)),
-              'feed_url': Variable(url),
-              'guid': Variable(episode.guid),
+              'episode_key': Variable(EpisodeKey(url, episode.guid).value),
+              'feed_url': Variable('$url'),
+              'guid': Variable(episode.guid.value),
               'title': Variable(episode.title),
               'audio_url': Variable(episode.audioUrl.toString()),
               'mime_type': Variable(episode.mimeType),
@@ -108,20 +115,23 @@ class FeedCacheImporter {
   }
 
   /// Podcast Index and Apple ids known from the subscriptions.
-  Future<Map<String, _PodcastIds>> _podcastIds() async {
+  Future<Map<FeedUrl, _PodcastIds>> _podcastIds() async {
     final rows = await _db
         .customSelect('SELECT feed_url, podcast_json FROM subscriptions')
         .get();
     return {
       for (final row in rows)
-        row.read<String>('feed_url'): switch (jsonDecode(
+        ?FeedUrl.tryParse(row.read<String>('feed_url')): switch (jsonDecode(
           row.read<String>('podcast_json'),
         )) {
           {'id': final int? id, 'itunesId': final int? itunes} => _PodcastIds(
-            itunes: itunes,
-            podcastIndex: id,
+            itunes: ItunesId.tryParse(itunes),
+            podcastIndex: PodcastIndexId.tryParse(id),
           ),
-          {'id': final int? id} => _PodcastIds(itunes: null, podcastIndex: id),
+          {'id': final int? id} => _PodcastIds(
+            itunes: null,
+            podcastIndex: PodcastIndexId.tryParse(id),
+          ),
           _ => _PodcastIds(itunes: null, podcastIndex: null),
         },
     };

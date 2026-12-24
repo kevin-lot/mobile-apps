@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/data/source_failure.dart';
 import 'package:podkast/src/library/podcast_index_key.dart';
 import 'package:podkast/src/ui/settings_screen.dart';
+import 'package:shared_http/status_code.dart';
 import 'package:shared_storage/secret_storage.dart';
 import 'package:shared_ui/settings.dart';
 import 'package:shared_ui/setup_card.dart';
@@ -82,7 +83,11 @@ void main() {
 
   for (final (name, failure, text) in [
     ('no key', const NoPodcastIndexKey(), 'Enter your Podcast Index key'),
-    ('a refused key', const BadStatus(401), 'Podcast Index refused your key'),
+    (
+      'a refused key',
+      const BadStatus(StatusCode.unauthorized),
+      'Podcast Index refused your key',
+    ),
   ]) {
     testWidgets(
       '$name: a card opens the line of the settings, then Trending shows',
@@ -147,7 +152,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Set: search uses'), findsOneWidget);
-    expect(store.credentials?.apiKey, 'KEY');
+    expect(store.credentials?.apiKey.value, 'KEY');
     expect(storage.values.values, containsAll(['KEY', 'secret']));
 
     await tester.tap(find.text('Podcast Index key'));

@@ -9,6 +9,8 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:shared_result/result.dart';
 import 'package:shared_result/testing.dart';
 
+import 'places.dart';
+
 class _FakeGeolocator extends GeolocatorPlatform
     with MockPlatformInterfaceMixin {
   _FakeGeolocator({
@@ -61,11 +63,21 @@ class _FakeGeolocator extends GeolocatorPlatform
 }
 
 void main() {
+  test('a value out of the map is not a place', () {
+    expect(() => Latitude(90.1), throwsArgumentError);
+    expect(() => Longitude(-180.1), throwsArgumentError);
+    expect(Place.tryParse(latitude: 90, longitude: -180), isNotNull);
+    expect(Place.tryParse(latitude: 91, longitude: 0), isNull);
+    expect(Place.tryParse(latitude: 0, longitude: double.nan), isNull);
+  });
+
+  test('a move stops at the edge of the map', () {
+    expect(Latitude(89.9).moved(1).value, 90);
+    expect(Longitude(-179.9).moved(-1).value, -180);
+  });
+
   test('the sources get the place to about 100 m', () {
-    expect(
-      roundedPlace(Place(latitude: 44.83784, longitude: -0.57916)),
-      Place(latitude: 44.838, longitude: -0.579),
-    );
+    expect(roundedPlace(placeAt(44.83784, -0.57916)), placeAt(44.838, -0.579));
   });
 
   test(
@@ -78,8 +90,8 @@ void main() {
       await pumpEventQueue();
       expect(geolocator.requests, 1);
       geolocator.answer.complete(LocationPermission.whileInUse);
-      expect(valueOf(await first), Place(latitude: 48.86, longitude: 2.35));
-      expect(valueOf(await second), Place(latitude: 48.86, longitude: 2.35));
+      expect(valueOf(await first), placeAt(48.86, 2.35));
+      expect(valueOf(await second), placeAt(48.86, 2.35));
     },
   );
 
@@ -103,7 +115,7 @@ void main() {
     final container = ProviderContainer.test();
     expect(
       await container.read(devicePlaceProvider.future),
-      Place(latitude: 48.86, longitude: 2.35),
+      placeAt(48.86, 2.35),
     );
   });
 

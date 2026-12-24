@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/audio_handler.dart';
 import 'package:podkast/src/playback/audio_player.dart';
@@ -293,7 +294,7 @@ void main() {
     /// A player that fetches the next episode in the last [before].
     _Preloading preloading(Duration before) {
       final preloader = NextPreloader(
-        directory: temp.path,
+        directory: Directory(temp.path),
         httpClient: MockClient((request) async {
           fetched.add(request.url);
           return http.Response('audio', 200);
@@ -332,7 +333,7 @@ void main() {
     });
 
     test('the next one is in the podcasts folder: nothing to fetch', () async {
-      final url = Uri.parse('content://folder/document/b.mp3');
+      final url = AudioUrl(Uri.parse('content://folder/document/b.mp3'));
       final handler = PodkastAudioHandler(
         audioUriFor: (item) => item.episode.guid == anEpisode('b').guid
             ? url
@@ -341,7 +342,7 @@ void main() {
         player: f.newPlayer(),
         preloadBefore: const Duration(hours: 1),
         preloader: NextPreloader(
-          directory: temp.path,
+          directory: Directory(temp.path),
           httpClient: MockClient((request) async {
             fetched.add(request.url);
             return http.Response('audio', 200);
@@ -363,7 +364,7 @@ void main() {
       final body = StreamController<List<int>>();
       addTearDown(body.close);
       final preloader = NextPreloader(
-        directory: temp.path,
+        directory: Directory(temp.path),
         httpClient: MockClient.streaming(
           (request, _) async => http.StreamedResponse(body.stream, 200),
         ),

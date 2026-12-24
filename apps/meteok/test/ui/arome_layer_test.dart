@@ -42,7 +42,7 @@ void main() {
     bool? loaded;
     final client = AromeClient(
       MockClient((request) async => answer(request)),
-      key: ApiKey.of('a-key')!,
+      key: PortalKey.tryParse('a-key')!,
     );
     AromeImage(address, cache: cache, client: client, reading: reading)
         .resolve(ImageConfiguration.empty)

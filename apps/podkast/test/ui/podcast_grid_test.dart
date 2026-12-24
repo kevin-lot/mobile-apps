@@ -3,7 +3,9 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:podkast/src/library/cover_seeds.dart';
 import 'package:podkast/src/library/podcast_stats.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/providers/feeds.dart';
@@ -32,7 +34,7 @@ void main() {
   final shows = [
     for (var i = 0; i < 6; i++)
       Podcast(
-        feedUrl: Uri.parse('https://example.com/$i.xml'),
+        feedUrl: FeedUrl(Uri.parse('https://example.com/$i.xml')),
         title: 'Show $i',
       ),
   ];
@@ -156,7 +158,7 @@ void main() {
     final many = [
       for (var i = 0; i < 60; i++)
         Podcast(
-          feedUrl: Uri.parse('https://example.com/m$i.xml'),
+          feedUrl: FeedUrl(Uri.parse('https://example.com/m$i.xml')),
           title: 'M$i',
         ),
     ];
@@ -274,7 +276,7 @@ void main() {
         PodcastTileData(
           onTap: () {},
           podcast: Podcast(
-            feedUrl: Uri.parse('https://example.com/$i.xml'),
+            feedUrl: FeedUrl(Uri.parse('https://example.com/$i.xml')),
             title: 'Show $i',
           ),
         ),
@@ -322,7 +324,7 @@ void main() {
   ) async {
     final playback = FakePlayback();
     final other = Podcast(
-      feedUrl: Uri.parse('https://example.com/other.xml'),
+      feedUrl: FeedUrl(Uri.parse('https://example.com/other.xml')),
       title: 'Other',
     );
     await tester.pumpWidget(
@@ -371,11 +373,11 @@ void main() {
     tester,
   ) async {
     final other = Podcast(
-      feedUrl: Uri.parse('https://example.com/other.xml'),
+      feedUrl: FeedUrl(Uri.parse('https://example.com/other.xml')),
       title: 'Other',
     );
     final never = Podcast(
-      feedUrl: Uri.parse('https://example.com/never.xml'),
+      feedUrl: FeedUrl(Uri.parse('https://example.com/never.xml')),
       title: 'Never read',
     );
     await tester.pumpWidget(
@@ -440,11 +442,11 @@ void main() {
     tester,
   ) async {
     final local = Podcast(
-      feedUrl: Uri.file('/storage/emulated/0/Podcasts/Archive Talk'),
+      feedUrl: FeedUrl(Uri.file('/storage/emulated/0/Podcasts/Archive Talk')),
       title: 'Archive Talk',
     );
     final online = Podcast(
-      feedUrl: Uri.parse('https://example.com/online.xml'),
+      feedUrl: FeedUrl(Uri.parse('https://example.com/online.xml')),
       title: 'Online',
     );
     await tester.pumpWidget(
@@ -487,10 +489,10 @@ void main() {
   });
 
   testWidgets('the marks take the cover colour', (tester) async {
-    final cover = Uri.parse('https://example.com/cover.png');
+    final cover = ArtworkUrl(Uri.parse('https://example.com/cover.png'));
     final podcast = Podcast(
       artworkUrl: cover,
-      feedUrl: Uri.parse('https://example.com/coloured.xml'),
+      feedUrl: FeedUrl(Uri.parse('https://example.com/coloured.xml')),
       title: 'Coloured',
     );
     final scheme = ColorScheme.fromSeed(
@@ -515,7 +517,7 @@ void main() {
             }),
           ),
           coverSeedProvider(first)
-              .overrideWith((_) async => Colors.orange.toARGB32()),
+              .overrideWith((_) async => CoverSeed(Colors.orange.toARGB32())),
         ],
         child: MaterialApp(
           home: Scaffold(

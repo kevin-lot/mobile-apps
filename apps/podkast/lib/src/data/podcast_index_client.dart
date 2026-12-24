@@ -8,7 +8,9 @@ import 'package:shared_app/app_version.dart';
 import 'package:shared_http/http_client.dart';
 import 'package:shared_result/result.dart';
 
+import '../models/ids.dart';
 import '../models/podcast.dart';
+import 'podcast_index_credentials.dart';
 import 'source_failure.dart';
 
 /// What the feeds of one show have in common.
@@ -38,7 +40,7 @@ const searchSize = 60;
 
 /// Finds a podcast's Apple Podcasts id.
 abstract interface class ItunesIdLookup {
-  Future<Result<int?, SourceFailure>> itunesIdFor(Podcast podcast);
+  Future<Result<ItunesId?, SourceFailure>> itunesIdFor(Podcast podcast);
 }
 
 /// Searches and browses a podcast directory.
@@ -109,11 +111,13 @@ class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
   Map<String, String> authHeaders(PodcastIndexCredentials credentials) {
     final epoch = (_clock().millisecondsSinceEpoch ~/ 1000).toString();
     final hash = sha1.convert(
-      utf8.encode(credentials.apiKey + credentials.apiSecret + epoch),
+      utf8.encode(
+        '${credentials.apiKey.value}${credentials.apiSecret.value}$epoch',
+      ),
     );
     return {
       'User-Agent': userAgent,
-      'X-Auth-Key': credentials.apiKey,
+      'X-Auth-Key': credentials.apiKey.value,
       'X-Auth-Date': epoch,
       'Authorization': hash.toString(),
     };
@@ -124,14 +128,14 @@ class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
   /// The Apple id that Podcast Index has for [podcast]. The podcasts saved
   /// before the app kept the ids need it.
   @override
-  Future<Result<int?, SourceFailure>> itunesIdFor(Podcast podcast) async {
+  Future<Result<ItunesId?, SourceFailure>> itunesIdFor(Podcast podcast) async {
     final body = await switch (podcast.id) {
-      final id? => _get('podcasts/byfeedid', {'id': '$id'}),
+      final id? => _get('podcasts/byfeedid', {'id': '${id.value}'}),
       null => _get('podcasts/byfeedurl', {'url': podcast.feedUrl.toString()}),
     };
     return body.map(
       (body) => switch (body['feed']) {
-        {'itunesId': final int id} when id > 0 => id,
+        {'itunesId': final int id} => ItunesId.tryParse(id),
         _ => null,
       },
     );
@@ -167,9 +171,7 @@ class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
     Map<String, String> queryParameters,
   ) async {
     final credentials = _credentials();
-    if (credentials == null || !credentials.isConfigured) {
-      return const Err(NoPodcastIndexKey());
-    }
+    if (credentials == null) return const Err(NoPodcastIndexKey());
 
     final uri = _baseUrl
         .resolve(path)
@@ -189,18 +191,4 @@ class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
           },
         );
   }
-}
-
-/// Credentials for https://api.podcastindex.org. The user enters them in the
-/// settings (`PodcastIndexKeyStore`): no secret is in the app.
-class PodcastIndexCredentials {
-  const PodcastIndexCredentials({
-    required this.apiKey,
-    required this.apiSecret,
-  });
-
-  final String apiKey;
-  final String apiSecret;
-
-  bool get isConfigured => apiKey.isNotEmpty && apiSecret.isNotEmpty;
 }

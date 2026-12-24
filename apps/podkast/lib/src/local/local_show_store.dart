@@ -9,6 +9,9 @@ import '../data/rss_feed.dart';
 import '../db/database.dart';
 import '../library/library_order.dart';
 import '../library/stored_feeds.dart';
+import '../models/addresses.dart';
+import '../models/byte_size.dart';
+import '../models/paths.dart';
 import '../models/podcast_episode.dart';
 import 'local_scanner.dart';
 
@@ -26,12 +29,12 @@ class LocalShowStore {
   /// Deletes the stored shows in [inFeed]. With [keepInUse], the episodes of
   /// the queue or the player stay, with their show.
   Future<void> delete(
-    bool Function(String feedUrl) inFeed, {
+    bool Function(FeedUrl feedUrl) inFeed, {
     bool keepInUse = false,
   }) async {
     final urls = [
       for (final url in await _localFeedUrls())
-        if (inFeed(url)) url,
+        if (inFeed(url)) '$url',
     ];
     if (urls.isEmpty) return;
     await (_db.delete(_db.localFiles)..where((f) => f.feedUrl.isIn(urls))).go();
@@ -55,11 +58,11 @@ class LocalShowStore {
     );
   }
 
-  /// Forgets the links of the folders in [inFolder].
-  Future<void> deleteLinks(bool Function(String folderUrl) inFolder) async {
+  /// Forgets the links of the folders in [folder].
+  Future<void> deleteLinks(FolderUrl folder) async {
     final urls = [
       for (final row in await _db.select(_db.folderLinks).get())
-        if (inFolder(row.folderUrl)) row.folderUrl,
+        if (row.folderUrl.startsWith('$folder')) row.folderUrl,
     ];
     await (_db.delete(
       _db.folderLinks,
@@ -67,7 +70,7 @@ class LocalShowStore {
   }
 
   /// What the previous scans read, for the shows matching [inFeed].
-  Future<KnownFiles> knownFiles(bool Function(String feedUrl) inFeed) async {
+  Future<KnownFiles> knownFiles(bool Function(FeedUrl feedUrl) inFeed) async {
     final rows = await _db.select(_db.localFiles).join([
       innerJoin(
         _db.episodes,
@@ -76,26 +79,21 @@ class LocalShowStore {
     ]).get();
     return KnownFiles([
       for (final row in rows)
-        if (row.readTable(_db.localFiles) case final file
-            when inFeed(file.feedUrl))
-          ScannedFile(
-            artist: file.artist,
-            episode: StoredFeeds.episodeOf(row.readTable(_db.episodes)),
-            modified: DateTime.fromMillisecondsSinceEpoch(file.modifiedMs),
-            sizeInBytes: file.sizeInBytes,
-          ),
+        ?_fileOf(
+          row.readTable(_db.localFiles),
+          row.readTable(_db.episodes),
+          inFeed,
+        ),
     ]);
   }
 
-  /// The feed that each folder of [folder] names, by folder URL.
-  Future<Map<String, Uri>> links(String folder) async {
-    final prefix = folderUrl(folder);
-    return {
-      for (final row in await _db.select(_db.folderLinks).get())
-        if (row.folderUrl.startsWith(prefix))
-          row.folderUrl: Uri.parse(row.feedUrl),
-    };
-  }
+  /// The feed that each folder of [folder] names.
+  Future<Map<FolderUrl, FeedUrl>> links(FolderUrl folder) async => {
+    for (final row in await _db.select(_db.folderLinks).get())
+      if ((FolderUrl.tryParse(row.folderUrl), FeedUrl.tryParse(row.feedUrl))
+          case (final linked?, final feed?) when folder.holds(linked.value))
+        linked: feed,
+  };
 
   /// Writes [show] when it changed; returns whether it did.
   Future<bool> store(ScannedShow show) async {
@@ -112,7 +110,9 @@ class LocalShowStore {
     final podcastRow = await (_db.select(
       _db.podcasts,
     )..where((p) => p.feedUrl.equals(url))).getSingleOrNull();
-    final keys = [for (final f in show.files) EpisodeKey(feedUrl, f.path)];
+    final keys = [
+      for (final f in show.files) EpisodeKey(feedUrl, f.episode.guid).value,
+    ];
     final podcast = show.podcast;
     final unchanged =
         show.filesRead == 0 &&
@@ -156,7 +156,7 @@ class LocalShowStore {
               episodeKey: key,
               feedUrl: url,
               modifiedMs: file.modified.millisecondsSinceEpoch,
-              sizeInBytes: file.sizeInBytes,
+              sizeInBytes: file.sizeInBytes.value,
             ),
           );
     }
@@ -173,11 +173,10 @@ class LocalShowStore {
   }
 
   /// The stored shows of [folder], sorted by title.
-  Future<List<PodcastFeed>> storedShows(String folder) async {
-    final prefix = folderUrl(folder);
+  Future<List<PodcastFeed>> storedShows(FolderUrl folder) async {
     final shows = [
       for (final url in await _localFeedUrls())
-        if (url.startsWith(prefix)) ?await _stored.read(Uri.parse(url)),
+        if (folder.holds(url.value)) ?await _stored.read(url),
     ].where((show) => show.episodes.isNotEmpty).toList();
     shows.sort(
       (a, b) => a.podcast.title.toLowerCase().compareTo(
@@ -187,24 +186,39 @@ class LocalShowStore {
     return shows;
   }
 
-  Future<void> storeLinks(Map<String, Uri> links) async {
+  Future<void> storeLinks(Map<FolderUrl, FeedUrl> links) async {
     await _db.batch(
       (batch) => batch.insertAllOnConflictUpdate(_db.folderLinks, [
         for (final MapEntry(key: folder, value: feed) in links.entries)
-          FolderLinksCompanion.insert(feedUrl: '$feed', folderUrl: folder),
+          FolderLinksCompanion.insert(feedUrl: '$feed', folderUrl: '$folder'),
       ]),
     );
   }
 
-  Future<List<String>> _localFeedUrls() async => [
+  /// Null for a file whose show is not [inFeed].
+  ScannedFile? _fileOf(
+    LocalFileRow file,
+    EpisodeRow row,
+    bool Function(FeedUrl feedUrl) inFeed,
+  ) {
+    final feedUrl = FeedUrl.tryParse(file.feedUrl);
+    if (feedUrl == null || !inFeed(feedUrl)) return null;
+    final episode = StoredFeeds.episodeOf(row);
+    if (episode == null || FilePath.tryParse(row.guid) == null) return null;
+    return ScannedFile(
+      artist: file.artist,
+      episode: episode,
+      modified: DateTime.fromMillisecondsSinceEpoch(file.modifiedMs),
+      sizeInBytes: ByteSize.tryParse(file.sizeInBytes) ?? ByteSize.zero,
+    );
+  }
+
+  Future<List<FeedUrl>> _localFeedUrls() async => [
     for (final row
         in await (_db.selectOnly(_db.podcasts)
               ..addColumns([_db.podcasts.feedUrl])
               ..where(_db.podcasts.feedUrl.like('file:%')))
             .get())
-      row.read(_db.podcasts.feedUrl)!,
+      ?FeedUrl.tryParse(row.read(_db.podcasts.feedUrl)),
   ];
 }
-
-/// The prefix shared by the feed URLs of every show under [folder].
-String folderUrl(String folder) => Uri.directory(folder).toString();

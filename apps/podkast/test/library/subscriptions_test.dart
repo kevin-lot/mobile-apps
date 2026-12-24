@@ -3,13 +3,15 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/subscriptions.dart';
+import 'package:podkast/src/models/addresses.dart';
+import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/podcast.dart';
 
 final _now = DateTime.utc(2026, 11, 25, 9);
 final _show = Podcast(
-  artworkUrl: Uri.parse('https://example.com/art.jpg'),
+  artworkUrl: ArtworkUrl(Uri.parse('https://example.com/art.jpg')),
   author: 'Jane',
-  feedUrl: Uri.parse('https://example.com/feed.xml'),
+  feedUrl: FeedUrl(Uri.parse('https://example.com/feed.xml')),
   title: 'Show',
 );
 
@@ -50,7 +52,7 @@ void main() {
         Podcast(
           artworkUrl: _show.artworkUrl,
           feedUrl: _show.feedUrl,
-          id: 7,
+          id: PodcastIndexId(7),
           title: _show.title,
         ),
       );
@@ -76,11 +78,32 @@ void main() {
       store.dispose();
     });
 
+    test('a row with a wrong address does not show, and stays', () async {
+      const url = 'example.com/feed.xml';
+      await db
+          .into(db.podcasts)
+          .insert(PodcastsCompanion.insert(feedUrl: url, title: 'Wrong'));
+      await db
+          .into(db.subscriptions)
+          .insert(
+            SubscriptionsCompanion.insert(feedUrl: url, subscribedAt: _now),
+          );
+      final store = SubscriptionStore(db);
+      await store.load();
+
+      expect(store.podcasts, isEmpty);
+      expect(await db.select(db.podcasts).get(), hasLength(1));
+      expect(await db.select(db.subscriptions).get(), hasLength(1));
+    });
+
     test('sorts by title, ignoring case', () async {
       final store = SubscriptionStore(db);
       for (final title in ['zebra', 'Alpha', 'mango']) {
         await store.subscribe(
-          Podcast(feedUrl: Uri.parse('https://x.test/$title'), title: title),
+          Podcast(
+            feedUrl: FeedUrl(Uri.parse('https://x.test/$title')),
+            title: title,
+          ),
         );
       }
       expect(store.podcasts.map((p) => p.title), ['Alpha', 'mango', 'zebra']);

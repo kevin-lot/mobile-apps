@@ -6,21 +6,28 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:shared_storage/secret_storage.dart';
 
-import '../data/podcast_index_client.dart';
+import '../data/podcast_index_credentials.dart';
 
 /// The user's own Podcast Index key and secret. Never in the code: anyone
 /// with the APK could read them.
 class PodcastIndexKeyStore extends ChangeNotifier {
   PodcastIndexKeyStore(this._storage);
 
-  static const _keyName = 'podcast_index_key';
-  static const _secretName = 'podcast_index_secret';
+  static const _keyName = SecretName('podcast_index_key');
+  static const _secretName = SecretName('podcast_index_secret');
 
   PodcastIndexCredentials? _credentials;
   final SecretStorage _storage;
 
   /// The key and secret, null while none are entered.
   PodcastIndexCredentials? get credentials => _credentials;
+
+  static PodcastIndexCredentials? _parsed(String? apiKey, String? apiSecret) {
+    final key = PodcastIndexKey.tryParse(apiKey);
+    final secret = PodcastIndexSecret.tryParse(apiSecret);
+    if (key == null || secret == null) return null;
+    return PodcastIndexCredentials(apiKey: key, apiSecret: secret);
+  }
 
   /// Forgets the key and secret.
   Future<void> clear() async {
@@ -40,11 +47,7 @@ class PodcastIndexKeyStore extends ChangeNotifier {
         _storage.read(_keyName),
         _storage.read(_secretName),
       ]);
-      final credentials = PodcastIndexCredentials(
-        apiKey: key ?? '',
-        apiSecret: secret ?? '',
-      );
-      _credentials = credentials.isConfigured ? credentials : null;
+      _credentials = _parsed(key, secret);
     } on PlatformException catch (e) {
       debugPrint('Podcast Index key not readable: ${e.message}');
       _credentials = null;
@@ -52,15 +55,12 @@ class PodcastIndexKeyStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Keeps [apiKey] and [apiSecret], without the spaces around them.
+  /// Keeps [apiKey] and [apiSecret]. When one is empty, forgets the old ones.
   Future<void> save({required String apiKey, required String apiSecret}) async {
-    final credentials = PodcastIndexCredentials(
-      apiKey: apiKey.trim(),
-      apiSecret: apiSecret.trim(),
-    );
-    if (!credentials.isConfigured) return clear();
-    await _storage.write(_keyName, credentials.apiKey);
-    await _storage.write(_secretName, credentials.apiSecret);
+    final credentials = _parsed(apiKey, apiSecret);
+    if (credentials == null) return clear();
+    await _storage.write(_keyName, credentials.apiKey.value);
+    await _storage.write(_secretName, credentials.apiSecret.value);
     _credentials = credentials;
     notifyListeners();
   }

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'dart:io';
+
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
@@ -7,7 +9,7 @@ import 'package:flutter/services.dart' show PlatformException;
 import 'package:just_audio/just_audio.dart';
 import 'package:shared_storage/settings.dart' show MemorySettings;
 
-import '../models/on_device.dart';
+import '../models/addresses.dart';
 import '../models/podcast.dart';
 import '../models/podcast_episode.dart';
 import 'audio_player.dart';
@@ -24,10 +26,10 @@ import 'remote_volume.dart';
 import 'sleep_timer_control.dart';
 
 /// The file of the app's copy of an image. Null when it does not open.
-typedef ArtworkFile = Future<String?> Function(Uri artwork);
+typedef ArtworkFile = Future<File?> Function(ArtworkUrl artwork);
 
 /// Where to play an episode from: a downloaded file, or its URL.
-typedef AudioUriResolver = Uri Function(PodcastEpisode item);
+typedef AudioUriResolver = AudioUrl Function(PodcastEpisode item);
 
 /// Bridges just_audio to `audio_service` (system media controls) and to
 /// [Playback]. The queue methods are in [QueueControl].
@@ -137,6 +139,14 @@ class PodkastAudioHandler extends BaseAudioHandler
 
   @override
   void broadcastState() => _broadcast();
+
+  @override
+  Future<void> changeSpeed(PlaybackSpeed speed) async {
+    if (_nowPlaying.value case final current?) {
+      await sounds.setSpeed(current.podcast.feedUrl, speed);
+    }
+    await _player.setSpeed(speed.value);
+  }
 
   Future<void> dispose() async {
     _pauseTimer?.cancel();
@@ -250,19 +260,19 @@ class PodkastAudioHandler extends BaseAudioHandler
   }
 
   @override
-  Future<void> setBoost(int db) async {
+  Future<void> setBoost(BoostLevel boost) async {
     if (_nowPlaying.value case final current?) {
-      await sounds.setBoost(current.podcast.feedUrl, db);
+      await sounds.setBoost(current.podcast.feedUrl, boost);
     }
-    await _boost.setGain(db);
+    await _boost.setGain(boost);
   }
 
+  /// From the controls of the system.
   @override
   Future<void> setSpeed(double speed) async {
-    if (_nowPlaying.value case final current?) {
-      await sounds.setSpeed(current.podcast.feedUrl, speed);
+    if (PlaybackSpeed.tryParse(speed) case final speed?) {
+      await changeSpeed(speed);
     }
-    await _player.setSpeed(speed);
   }
 
   /// The system's "stop", such as a swiped notification: releases the player
@@ -311,7 +321,7 @@ class PodkastAudioHandler extends BaseAudioHandler
     final uri = _uriOf(next);
     try {
       await _player.setAudioSource(
-        AudioSource.uri(uri, tag: item),
+        AudioSource.uri(uri.value, tag: item),
         initialPosition: resumeAt,
       );
       // Once loaded: the episode before is still "completed". A speed change
@@ -333,19 +343,19 @@ class PodkastAudioHandler extends BaseAudioHandler
   /// The play does not wait for it.
   Future<void> _addFolderArtwork(PodcastEpisode shown) async {
     final artwork = shown.artworkUrl;
-    if (artwork == null || !isOfFolder(artwork)) return;
-    final path = await _artworkFile?.call(artwork);
+    if (artwork == null || !artwork.isInFolder) return;
+    final file = await _artworkFile?.call(artwork);
     final item = mediaItem.value;
     // Another episode can be in the player since.
-    if (path == null || item == null || _nowPlaying.value != shown) return;
-    mediaItem.add(withArtworkFile(item, path));
+    if (file == null || item == null || _nowPlaying.value != shown) return;
+    mediaItem.add(withArtworkFile(item, file));
   }
 
   /// [podcast]'s speed and boost, on the player.
   Future<void> _applySound(Podcast podcast) async {
     final sound = sounds.of(podcast.feedUrl);
-    await _player.setSpeed(sound.speed);
-    await _boost.setGain(sound.boostDb);
+    await _player.setSpeed(sound.speed.value);
+    await _boost.setGain(sound.boost);
   }
 
   void _broadcast() {
@@ -368,7 +378,7 @@ class PodkastAudioHandler extends BaseAudioHandler
         PlayerPhase.completed || PlayerPhase.ready => _seek != null,
         PlayerPhase.idle => false,
       },
-      speed: _player.speed,
+      speed: PlaybackSpeed.tryParse(_player.speed),
     );
     if (phase == PlayerPhase.completed) unawaited(_onCompleted());
     // Seeking back after the end makes it a normal listen again.
@@ -413,7 +423,9 @@ class PodkastAudioHandler extends BaseAudioHandler
     await queueStore.saveCurrent(null);
     _position.value = Duration.zero;
     _seek = null;
-    _status.value = PlaybackStatus(speed: _player.speed);
+    _status.value = PlaybackStatus(
+      speed: PlaybackSpeed.tryParse(_player.speed) ?? PlaybackSpeed.normal,
+    );
     mediaItem.add(null);
     await super.stop();
   }
@@ -480,7 +492,7 @@ class PodkastAudioHandler extends BaseAudioHandler
     final preloader = _preloader;
     if (preloader == null) return;
     final next = upNext.value.firstOrNull;
-    final streamed = next != null && !isOnDevice(_uriOf(next));
+    final streamed = next != null && !_uriOf(next).isOnDevice;
     if (preloader.fetching case final fetching?
         when !streamed || fetching != next) {
       preloader.cancel();
@@ -561,9 +573,9 @@ class PodkastAudioHandler extends BaseAudioHandler
 
   /// Where [item] plays from: its download, or its fetched file (see
   /// [NextPreloader]), or its URL.
-  Uri _uriOf(PodcastEpisode item) {
+  AudioUrl _uriOf(PodcastEpisode item) {
     final uri = _audioUriFor(item);
-    if (isOnDevice(uri)) return uri;
+    if (uri.isOnDevice) return uri;
     return _preloader?.fileFor(item) ?? uri;
   }
 }

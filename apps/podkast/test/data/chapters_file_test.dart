@@ -3,13 +3,14 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:podkast/src/data/chapters_file.dart';
 import 'package:podkast/src/data/source_failure.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/chapter.dart';
 import 'package:shared_http/http_client.dart';
 import 'package:shared_result/testing.dart';
 
 import '../support/fixtures.dart';
 
-final _url = Uri.parse('https://example.com/chapters.json');
+final _url = ChaptersUrl(Uri.parse('https://example.com/chapters.json'));
 
 void main() {
   test('parseChaptersFile keeps the chapters of the table of contents', () {

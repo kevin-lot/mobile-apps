@@ -7,9 +7,11 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/data/source_failure.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/ui/app_logo.dart';
 import 'package:podkast/src/ui/artwork.dart';
+import 'package:shared_http/status_code.dart';
 import 'package:shared_result/result.dart';
 import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/spinning_refresh.dart';
@@ -69,14 +71,18 @@ void main() {
         Podcast(
           author: 'France Inter',
           episodeCount: 147,
-          feedUrl: Uri.parse('https://www.radiofrance-podcast.net/a.xml'),
+          feedUrl: FeedUrl(
+            Uri.parse('https://www.radiofrance-podcast.net/a.xml'),
+          ),
           foundBy: const {DirectorySource.apple, DirectorySource.podcastIndex},
           lastEpisodeAt: last,
           title: 'Affaires sensibles',
         ),
         Podcast(
           episodeCount: 750,
-          feedUrl: Uri.parse('https://www.spreaker.com/show/1/episodes/feed'),
+          feedUrl: FeedUrl(
+            Uri.parse('https://www.spreaker.com/show/1/episodes/feed'),
+          ),
           foundBy: const {DirectorySource.podcastIndex},
           lastEpisodeAt: last,
           title: 'Affaires sensibles',
@@ -199,7 +205,9 @@ void main() {
     testWidgets('a failed search tells why, and Retry searches again', (
       tester,
     ) async {
-      final directory = _FailingSearch(const BadStatus(401));
+      final directory = _FailingSearch(
+        const BadStatus(StatusCode.unauthorized),
+      );
       await pumpApp(tester, directory: directory);
       await openFindPodcasts(tester);
       await tester.enterText(find.byType(SearchBar), 'dart');

@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:shared_http/http_client.dart';
+import 'package:shared_http/status_code.dart';
 import 'package:shared_result/result.dart';
 
 /// Why a server gives no data.
@@ -30,7 +31,7 @@ final class AnswerNotRead extends SourceFailure {
 final class BadStatus extends SourceFailure {
   const BadStatus(this.statusCode);
 
-  final int statusCode;
+  final StatusCode statusCode;
 
   @override
   String get message => 'HTTP $statusCode';
@@ -68,7 +69,9 @@ Future<Result<Uint8List, SourceFailure>> bodyOf(
 ) async => switch (await answerOf(answer)) {
   Err(:final failure) => Err(AnswerNotRead(failure)),
   Ok(value: http.Response(statusCode: 200, :final bodyBytes)) => Ok(bodyBytes),
-  Ok(value: http.Response(:final statusCode)) => Err(BadStatus(statusCode)),
+  Ok(value: http.Response(:final statusCode)) => Err(
+    BadStatus(StatusCode(statusCode)),
+  ),
 };
 
 Result<Object?, SourceFailure> jsonOf(Uint8List body) {
@@ -91,6 +94,6 @@ Future<Result<http.StreamedResponse, SourceFailure>> openedOf(
       return Ok(opened);
     case Ok(value: final opened):
       await opened.stream.listen(null).cancel();
-      return Err(BadStatus(opened.statusCode));
+      return Err(BadStatus(StatusCode(opened.statusCode)));
   }
 }

@@ -31,8 +31,12 @@ KeyDialog podcastIndexKeyForm(PodcastIndexKeyStore store) {
   final credentials = store.credentials;
   return KeyDialog(
     fields: [
-      KeyField(hidden: false, label: 'API key', value: credentials?.apiKey),
-      KeyField(label: 'API secret', value: credentials?.apiSecret),
+      KeyField(
+        hidden: false,
+        label: 'API key',
+        value: credentials?.apiKey.value,
+      ),
+      KeyField(label: 'API secret', value: credentials?.apiSecret.value),
     ],
     help:
         'Get a free key and secret at api.podcastindex.org/signup. '

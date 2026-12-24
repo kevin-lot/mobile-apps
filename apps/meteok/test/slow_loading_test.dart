@@ -7,7 +7,7 @@ import 'package:shared_storage/settings.dart';
 
 class _FullSettings extends MemorySettings {
   @override
-  Future<void> setBool(String key, bool value) =>
+  Future<void> setBool(SettingKey key, bool value) =>
       throw PlatformException(code: 'full');
 }
 

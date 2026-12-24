@@ -9,10 +9,13 @@ import 'package:podkast/src/data/source_failure.dart';
 import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/feed_repository.dart';
 import 'package:podkast/src/library/subscriptions.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/chapter.dart';
 import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
+import 'package:podkast/src/models/versions.dart';
 import 'package:shared_result/result.dart';
 import 'package:shared_result/testing.dart';
 
@@ -26,9 +29,9 @@ class _FailingFetcher implements FeedFetcher {
 
   @override
   Future<Result<FeedFetch, SourceFailure>> fetchFeed(
-    Uri feedUrl, {
-    String? etag,
-    String? lastModified,
+    FeedUrl feedUrl, {
+    ETag? etag,
+    LastModified? lastModified,
   }) async => Err(failure);
 }
 
@@ -50,9 +53,9 @@ class _GatedFetcher implements FeedFetcher {
 
   @override
   Future<Result<FeedFetch, SourceFailure>> fetchFeed(
-    Uri feedUrl, {
-    String? etag,
-    String? lastModified,
+    FeedUrl feedUrl, {
+    ETag? etag,
+    LastModified? lastModified,
   }) async {
     started++;
     onStart();
@@ -88,7 +91,7 @@ void main() {
 
   setUp(() {
     db = AppDatabase(NativeDatabase.memory());
-    network = FakeFeedFetcher(etag: '"v1"');
+    network = FakeFeedFetcher(etag: ETag('"v1"'));
     now = DateTime.utc(2026, 11, 26, 9);
   });
   tearDown(() => db.close());
@@ -110,7 +113,7 @@ void main() {
   });
 
   test('each read checks the artwork, also after a 304', () async {
-    final cover = Uri.parse('https://example.com/cover.jpg');
+    final cover = ArtworkUrl(Uri.parse('https://example.com/cover.jpg'));
     network.feed = PodcastFeed(
       episodes: [nullSafetyEpisode],
       podcast: Podcast(
@@ -148,7 +151,7 @@ void main() {
     Episode withChapters(String url) => Episode(
       audioUrl: nullSafetyEpisode.audioUrl,
       chapters: chapters,
-      chaptersUrl: Uri.parse(url),
+      chaptersUrl: ChaptersUrl(Uri.parse(url)),
       guid: nullSafetyEpisode.guid,
       title: nullSafetyEpisode.title,
     );
@@ -165,12 +168,12 @@ void main() {
     await db
         .update(db.episodes)
         .write(const EpisodesCompanion(fetchedChapters: Value('[]')));
-    network.etag = '"v2"';
+    network.etag = ETag('"v2"');
     valueOf(await repo.refresh(dartPodcast, force: true));
     expect((await rows()).single.fetchedChapters, '[]');
 
     network
-      ..etag = '"v3"'
+      ..etag = ETag('"v3"')
       ..feed = PodcastFeed(
         episodes: [withChapters('https://example.com/2.json')],
         podcast: dartPodcast,
@@ -205,7 +208,10 @@ void main() {
 
     valueOf(
       await repo.refresh(
-        Podcast(feedUrl: Uri.parse('https://x/other.xml'), title: 'Other'),
+        Podcast(
+          feedUrl: FeedUrl(Uri.parse('https://x/other.xml')),
+          title: 'Other',
+        ),
       ),
     );
     await pumpEventQueue();
@@ -241,7 +247,10 @@ void main() {
     test('at start, subscriptions older than 6 hours, 4 at a time', () async {
       final podcasts = [
         for (var i = 0; i < 10; i++)
-          Podcast(feedUrl: Uri.parse('https://x/$i.xml'), title: 'P$i'),
+          Podcast(
+            feedUrl: FeedUrl(Uri.parse('https://x/$i.xml')),
+            title: 'P$i',
+          ),
       ];
       final gate = Completer<void>();
       var running = 0, maxRunning = 0;
@@ -306,8 +315,8 @@ void main() {
 
   group('merge rules', () {
     final newEpisode = Episode(
-      audioUrl: Uri.parse('https://example.com/new.mp3'),
-      guid: 'new',
+      audioUrl: AudioUrl(Uri.parse('https://example.com/new.mp3')),
+      guid: EpisodeId('new'),
       publishedAt: DateTime.utc(2026, 11, 27),
       title: 'Macros',
     );
@@ -359,7 +368,10 @@ void main() {
           .into(db.episodeProgressEntries)
           .insert(
             EpisodeProgressEntriesCompanion.insert(
-              episodeKey: EpisodeKey(dartPodcast.feedUrl, olderEpisode.guid),
+              episodeKey: EpisodeKey(
+                dartPodcast.feedUrl,
+                olderEpisode.guid,
+              ).value,
               positionMs: 60000,
               updatedAtMs: 1,
             ),
@@ -395,7 +407,7 @@ void main() {
           .insert(
             DownloadsCompanion.insert(
               createdAt: now,
-              episodeKey: EpisodeKey(dartPodcast.feedUrl, a.guid),
+              episodeKey: EpisodeKey(dartPodcast.feedUrl, a.guid).value,
               filePath: '/tmp/a.mp3',
               status: DownloadStatus.done,
             ),
@@ -404,7 +416,7 @@ void main() {
           .into(db.queueItems)
           .insert(
             QueueItemsCompanion.insert(
-              episodeKey: EpisodeKey(dartPodcast.feedUrl, b.guid),
+              episodeKey: EpisodeKey(dartPodcast.feedUrl, b.guid).value,
               position: 0,
             ),
           );
@@ -412,7 +424,7 @@ void main() {
           .into(db.currentEpisode)
           .insert(
             CurrentEpisodeCompanion.insert(
-              episodeKey: EpisodeKey(dartPodcast.feedUrl, c.guid),
+              episodeKey: EpisodeKey(dartPodcast.feedUrl, c.guid).value,
               id: const Value(0),
             ),
           );
@@ -444,8 +456,8 @@ void main() {
         await repo.refresh(
           Podcast(
             feedUrl: dartPodcast.feedUrl,
-            id: 7,
-            itunesId: 42,
+            id: PodcastIndexId(7),
+            itunesId: ItunesId(42),
             title: 'Dart Weekly',
           ),
         ),
@@ -463,8 +475,8 @@ void main() {
     Future<int?> fresh() async =>
         (await repo.watchCounts().first)[dartPodcast.feedUrl]?.fresh;
     final macros = Episode(
-      audioUrl: Uri.parse('https://example.com/new.mp3'),
-      guid: 'new',
+      audioUrl: AudioUrl(Uri.parse('https://example.com/new.mp3')),
+      guid: EpisodeId('new'),
       publishedAt: DateTime.utc(2026, 11, 27),
       title: 'Macros',
     );
@@ -493,7 +505,7 @@ void main() {
     final store = SubscriptionStore(db);
     await store.subscribe(dartPodcast);
     final browsed = Podcast(
-      feedUrl: Uri.parse('https://example.com/other.xml'),
+      feedUrl: FeedUrl(Uri.parse('https://example.com/other.xml')),
       title: 'Browsed',
     );
     valueOf(await repo.refresh(dartPodcast));
@@ -510,7 +522,7 @@ void main() {
     final store = SubscriptionStore(db);
     await store.subscribe(dartPodcast);
     final browsed = Podcast(
-      feedUrl: Uri.parse('https://example.com/other.xml'),
+      feedUrl: FeedUrl(Uri.parse('https://example.com/other.xml')),
       title: 'Browsed',
     );
     valueOf(await repo.refresh(dartPodcast));
@@ -531,15 +543,17 @@ void main() {
 
   test('forgetAll deletes the feeds, but not the episodes in use', () async {
     final repo = repository();
-    final browsed = Uri.parse('https://example.com/browsed.xml');
-    final kept = Uri.parse('https://example.com/kept.xml');
+    final browsed = FeedUrl(Uri.parse('https://example.com/browsed.xml'));
+    final kept = FeedUrl(Uri.parse('https://example.com/kept.xml'));
     for (final url in [dartPodcast.feedUrl, browsed, kept]) {
       valueOf(await repo.refresh(Podcast(feedUrl: url, title: 'Show')));
     }
     final queued = EpisodeKey(dartPodcast.feedUrl, olderEpisode.guid);
     await db
         .into(db.queueItems)
-        .insert(QueueItemsCompanion.insert(episodeKey: queued, position: 0));
+        .insert(
+          QueueItemsCompanion.insert(episodeKey: queued.value, position: 0),
+        );
 
     await repo.forgetAll(const []);
     expect(await repo.storedFeeds(), hasLength(3));

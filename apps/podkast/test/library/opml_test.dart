@@ -9,13 +9,14 @@ import 'package:podkast/src/library/feed_repository.dart';
 import 'package:podkast/src/library/opml.dart';
 import 'package:podkast/src/library/subscriptions.dart';
 import 'package:podkast/src/library/subscriptions_transfer.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:shared_result/testing.dart';
 
 import '../support/fakes.dart';
 
 final _nova = Podcast(
-  feedUrl: Uri.parse('https://podcasts.nova.fr/la-derniere.xml'),
+  feedUrl: FeedUrl(Uri.parse('https://podcasts.nova.fr/la-derniere.xml')),
   link: Uri.parse('https://nova.fr/la-derniere'),
   title: 'La dernière & co',
 );
@@ -79,7 +80,7 @@ void main() {
       db = AppDatabase(NativeDatabase.memory());
       subscriptions = SubscriptionStore(db);
       await subscriptions.load();
-      final artwork = Uri.parse('https://example.com/dart.png');
+      final artwork = ArtworkUrl(Uri.parse('https://example.com/dart.png'));
       feeds = FeedRepository(
         db: db,
         fetcher: FakeFeedFetcher(
@@ -108,12 +109,9 @@ void main() {
 
       final export = await exportSubscriptions(
         subscriptions,
-        '${temp.path}/Download',
+        Directory('${temp.path}/Download'),
         now: DateTime(2026, 12, 1, 9),
-        positions: {
-          dartPodcast.feedUrl.toString(): 1,
-          _nova.feedUrl.toString(): 0,
-        },
+        positions: {dartPodcast.feedUrl: 1, _nova.feedUrl: 0},
       );
 
       final file = valueOf(export);

@@ -16,9 +16,11 @@ import '../data/source_failure.dart';
 import '../db/database.dart';
 import '../local/folder_failure.dart';
 import '../local/local_library.dart';
-import '../local/local_scanner.dart' show showPathOf;
 import '../local/podcast_folders.dart';
+import '../models/addresses.dart';
+import '../models/byte_size.dart';
 import '../models/episode.dart';
+import '../models/paths.dart';
 import '../models/podcast_episode.dart';
 import 'download_keep_alive.dart';
 import 'stored_feeds.dart';
@@ -59,16 +61,16 @@ class DownloadInfo {
     required this.filePath,
     required this.item,
     required this.status,
-    this.receivedBytes = 0,
+    this.receivedBytes = ByteSize.zero,
     this.totalBytes,
   });
 
   final DateTime createdAt;
-  final String filePath;
+  final FilePath filePath;
   final PodcastEpisode item;
-  final int receivedBytes;
+  final ByteSize receivedBytes;
   final DownloadStatus status;
-  final int? totalBytes;
+  final ByteSize? totalBytes;
 
   @override
   int get hashCode =>
@@ -80,14 +82,14 @@ class DownloadInfo {
   /// Between 0 and 1, when the server sent the size.
   double? get progress {
     final total = totalBytes;
-    if (total == null || total <= 0) return null;
-    return (receivedBytes / total).clamp(0.0, 1.0);
+    if (total == null || total == ByteSize.zero) return null;
+    return (receivedBytes.value / total.value).clamp(0.0, 1.0);
   }
 
   DownloadInfo copyWith({
-    int? receivedBytes,
+    ByteSize? receivedBytes,
     DownloadStatus? status,
-    int? totalBytes,
+    ByteSize? totalBytes,
   }) => DownloadInfo(
     createdAt: createdAt,
     filePath: filePath,
@@ -165,7 +167,7 @@ class DownloadManager extends ChangeNotifier {
   final StoredFeeds _stored;
 
   /// Where a download is fetched, before its copy into the folder.
-  final String _tempDirectory;
+  final Directory _tempDirectory;
 
   /// The running and failed downloads first, then every audio file of the
   /// folder; the newest first in each.
@@ -174,24 +176,25 @@ class DownloadManager extends ChangeNotifier {
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
     ...[
       for (final PhoneFile(:item, :modified, :sizeInBytes) in _library.files)
-        DownloadInfo(
-          createdAt: modified,
-          filePath: item.episode.guid,
-          item: item,
-          receivedBytes: sizeInBytes,
-          status: DownloadStatus.done,
-          totalBytes: sizeInBytes,
-        ),
+        if (item.episode.audioUrl.file case final path?)
+          DownloadInfo(
+            createdAt: modified,
+            filePath: path,
+            item: item,
+            receivedBytes: sizeInBytes,
+            status: DownloadStatus.done,
+            totalBytes: sizeInBytes,
+          ),
     ]..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
   ];
 
-  /// Bytes used by the audio files of the folder.
-  int get totalBytesOnDisk =>
-      _library.files.fold(0, (sum, file) => sum + file.sizeInBytes);
+  /// The space that the audio files of the folder use.
+  ByteSize get totalBytesOnDisk =>
+      _library.files.fold(ByteSize.zero, (sum, file) => sum + file.sizeInBytes);
 
-  static Future<void> _deleteIfExists(String path) async {
+  static Future<void> _deleteIfExists(File file) async {
     try {
-      await File(path).delete();
+      await file.delete();
     } on PathNotFoundException {
       // Already gone: a cancel and the end of its transfer both delete it.
     }
@@ -199,8 +202,8 @@ class DownloadManager extends ChangeNotifier {
 
   /// Unique, filesystem-safe name; keeps the audio extension.
   static String _fileName(EpisodeKey key, Episode episode) {
-    final hash = sha1.convert(utf8.encode(key)).toString();
-    final segment = episode.audioUrl.pathSegments.lastOrNull ?? '';
+    final hash = sha1.convert(utf8.encode(key.value)).toString();
+    final segment = episode.audioUrl.value.pathSegments.lastOrNull ?? '';
     final match = RegExp(r'\.([A-Za-z0-9]{2,4})$').firstMatch(segment);
     return '$hash.${match?.group(1)?.toLowerCase() ?? 'mp3'}';
   }
@@ -213,7 +216,7 @@ class DownloadManager extends ChangeNotifier {
   }
 
   /// Stops or forgets every download of one podcast. The files stay.
-  Future<void> cancelAllFor(Uri feedUrl) async {
+  Future<void> cancelAllFor(FeedUrl feedUrl) async {
     for (final info in _byKey.values.toList()) {
       if (info.item.podcast.feedUrl == feedUrl) await cancel(info.item);
     }
@@ -226,14 +229,12 @@ class DownloadManager extends ChangeNotifier {
   /// Deletes the files of [items] in the folder, and stops or forgets their
   /// downloads.
   Future<void> deleteAll(Iterable<PodcastEpisode> items) async {
-    final paths = <String>[];
+    final paths = <FilePath>[];
     for (final item in items) {
       if (_byKey.containsKey(item.key)) await cancel(item);
-      final path = switch (item.episode.audioUrl) {
-        final url when url.isScheme('file') => url.toFilePath(),
-        _ => _library.fileOf(item)?.guid,
-      };
-      if (path != null) paths.add(path);
+      final audio = item.episode.audioUrl;
+      final file = audio.isFile ? audio : localFileFor(item);
+      if (file?.file case final path?) paths.add(path);
     }
     if (paths.isEmpty) return;
     if (await _library.deleteFiles(paths) case Err(:final failure)) {
@@ -256,18 +257,18 @@ class DownloadManager extends ChangeNotifier {
   /// it ends.
   Future<void> download(PodcastEpisode item) async {
     final PodcastEpisode(:episode, :key) = item;
-    if (episode.audioUrl.isScheme('file') || hasFile(item)) return;
+    if (episode.audioUrl.isFile || hasFile(item)) return;
     if (_byKey[key]?.isDownloading ?? false) return;
 
     // Its own file: a cancelled transfer of the same episode can still write.
     final part = File(
-      '$_tempDirectory/${_started++}-${_fileName(key, episode)}.part',
+      '${_tempDirectory.path}/${_started++}-${_fileName(key, episode)}.part',
     );
     final createdAt = _clock();
     final transfer = _Transfer();
     _byKey[key] = DownloadInfo(
       createdAt: createdAt,
-      filePath: part.path,
+      filePath: FilePath(part.path),
       item: item,
       status: DownloadStatus.downloading,
     );
@@ -281,26 +282,27 @@ class DownloadManager extends ChangeNotifier {
       // After a cancel, a new download can have this key.
       if (identical(_transfers[key], transfer)) _transfers.remove(key);
       _updateKeepAlive();
-      await _deleteIfExists(part.path);
+      await _deleteIfExists(part);
     }
   }
 
   /// Whether [item] has a file in the folder: a file of the folder itself,
   /// or the file of a feed episode in its linked folder.
   bool hasFile(PodcastEpisode item) =>
-      item.episode.audioUrl.isScheme('file') || _library.fileOf(item) != null;
+      item.episode.audioUrl.isFile || _library.fileOf(item) != null;
 
   /// The download of [item]: running, failed, or done when it has a file.
   DownloadInfo? infoFor(PodcastEpisode item) {
     if (_byKey[item.key] case final info?) return info;
-    final file = item.episode.audioUrl.isScheme('file')
+    final file = item.episode.audioUrl.isFile
         ? item.episode
         : _library.fileOf(item);
-    if (file == null) return null;
-    final size = file.sizeInBytes ?? 0;
+    final path = file?.audioUrl.file;
+    if (file == null || path == null) return null;
+    final size = file.sizeInBytes ?? ByteSize.zero;
     return DownloadInfo(
       createdAt: DateTime.fromMillisecondsSinceEpoch(0),
-      filePath: file.guid,
+      filePath: path,
       item: item,
       receivedBytes: size,
       status: DownloadStatus.done,
@@ -324,20 +326,22 @@ class DownloadManager extends ChangeNotifier {
     for (final row in rows) {
       final key = EpisodeKey.stored(row.episodeKey);
       final item = items[key];
-      if (item == null || row.status == DownloadStatus.done) {
+      final path = FilePath.tryParse(row.filePath);
+      if (item == null || path == null || row.status == DownloadStatus.done) {
         await _deleteRow(key);
         continue;
       }
       if (row.status == DownloadStatus.downloading) _interrupted.add(key);
       _byKey[key] = DownloadInfo(
         createdAt: row.createdAt,
-        filePath: row.filePath,
+        filePath: path,
         item: item,
-        receivedBytes: row.status == DownloadStatus.failed
-            ? row.receivedBytes
-            : 0,
+        receivedBytes: switch (ByteSize.tryParse(row.receivedBytes)) {
+          final received? when row.status == DownloadStatus.failed => received,
+          _ => ByteSize.zero,
+        },
         status: row.status,
-        totalBytes: row.totalBytes,
+        totalBytes: ByteSize.tryParse(row.totalBytes),
       );
     }
     notifyListeners();
@@ -345,10 +349,11 @@ class DownloadManager extends ChangeNotifier {
 
   /// The file to play instead of streaming: the one of [item] in its linked
   /// folder.
-  Uri? localFileFor(PodcastEpisode item) => switch (_library.fileOf(item)) {
-    final file? => file.audioUrl,
-    null => null,
-  };
+  AudioUrl? localFileFor(PodcastEpisode item) =>
+      switch (_library.fileOf(item)) {
+        final file? => file.audioUrl,
+        null => null,
+      };
 
   /// Downloads again from zero what the end of the app cut, after the first
   /// scan: a file there wins. Completes when they end.
@@ -392,17 +397,17 @@ class DownloadManager extends ChangeNotifier {
 
   /// Deletes the part files of the cache, when no download runs.
   Future<void> _deleteParts() async {
-    final directory = Directory(_tempDirectory);
-    if (!directory.existsSync()) return;
-    await for (final entity in directory.list()) {
+    if (!_tempDirectory.existsSync()) return;
+    await for (final entity in _tempDirectory.list()) {
       if (entity is File && entity.path.endsWith('.part')) {
         await entity.delete();
       }
     }
   }
 
-  Future<void> _deleteRow(EpisodeKey key) =>
-      (_db.delete(_db.downloads)..where((d) => d.episodeKey.equals(key))).go();
+  Future<void> _deleteRow(EpisodeKey key) => (_db.delete(
+    _db.downloads,
+  )..where((d) => d.episodeKey.equals(key.value))).go();
 
   /// Fetches the audio of [item] into [part], with the progress.
   Future<Result<void, SourceFailure>> _fetch(
@@ -410,7 +415,7 @@ class DownloadManager extends ChangeNotifier {
     File part,
     _Transfer transfer,
   ) async {
-    final request = http.Request('GET', item.episode.audioUrl)
+    final request = http.Request('GET', item.episode.audioUrl.value)
       ..headers['User-Agent'] = PodcastIndexClient.userAgent;
     switch (await openedOf(_http.send(request))) {
       case Err(:final failure):
@@ -429,7 +434,7 @@ class DownloadManager extends ChangeNotifier {
     notifyListeners();
     // First: a new download of the same episode can write its row just after.
     await _deleteRow(key);
-    if (info != null) await _deleteIfExists(info.filePath);
+    if (info != null) await _deleteIfExists(File(info.filePath.value));
   }
 
   /// Hands the slot to the next waiting download, or frees it.
@@ -456,7 +461,7 @@ class DownloadManager extends ChangeNotifier {
         .insertOnConflictUpdate(
           DownloadsCompanion.insert(
             createdAt: createdAt,
-            episodeKey: item.key,
+            episodeKey: item.key.value,
             filePath: part.path,
             status: DownloadStatus.downloading,
           ),
@@ -489,9 +494,8 @@ class DownloadManager extends ChangeNotifier {
   }
 
   Future<void> _setStatus(EpisodeKey key, DownloadStatus status) =>
-      (_db.update(_db.downloads)..where((d) => d.episodeKey.equals(key))).write(
-        DownloadsCompanion(status: Value(status)),
-      );
+      (_db.update(_db.downloads)..where((d) => d.episodeKey.equals(key.value)))
+          .write(DownloadsCompanion(status: Value(status)));
 
   /// Shows the download of [item] as failed, and logs why.
   void _showFailed(PodcastEpisode item, Result<void, DownloadFailure>? result) {
@@ -524,9 +528,7 @@ class DownloadManager extends ChangeNotifier {
       Ok(value: final path) when transfer.cancelled =>
         await _library.deleteFiles([path]),
       // The file is the truth now: the row goes once the scan has it.
-      Ok(value: final path) => await _library.scanChanged([
-        showPathOf(root, path),
-      ]),
+      Ok(value: final path) => await _library.scanChanged([?root.showOf(path)]),
     };
     if (saved case Err(:final failure)) return Err(AudioNotSaved(failure));
     if (transfer.cancelled) return const Ok(null);
@@ -552,12 +554,12 @@ class DownloadManager extends ChangeNotifier {
     EpisodeKey key,
   ) async {
     await part.parent.create(recursive: true);
-    final total = response.contentLength;
+    final total = ByteSize.tryParse(response.contentLength);
     var received = 0;
     var lastNotified = DateTime.fromMillisecondsSinceEpoch(0);
     final sink = part.openWrite();
     try {
-      await for (final chunk in response.limitedTo(maxAudioBytes)) {
+      await for (final chunk in response.limitedTo(maxAudioBytes.value)) {
         if (transfer.cancelled) break;
         sink.add(chunk);
         received += chunk.length;
@@ -565,7 +567,7 @@ class DownloadManager extends ChangeNotifier {
         if (now.difference(lastNotified) >= _progressInterval) {
           lastNotified = now;
           _byKey[key] = _byKey[key]!.copyWith(
-            receivedBytes: received,
+            receivedBytes: ByteSize(received),
             totalBytes: total,
           );
           notifyListeners();

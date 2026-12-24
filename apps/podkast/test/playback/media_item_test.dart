@@ -1,5 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:podkast/src/models/addresses.dart';
+import 'package:podkast/src/models/byte_size.dart';
 import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/media_item.dart';
@@ -7,9 +12,9 @@ import 'package:podkast/src/playback/playback.dart';
 import 'package:podkast/src/ui/formatting.dart';
 
 final _podcast = Podcast(
-  artworkUrl: Uri.parse('https://example.com/show.jpg'),
+  artworkUrl: ArtworkUrl(Uri.parse('https://example.com/show.jpg')),
   author: 'Jane Doe',
-  feedUrl: Uri.parse('https://example.com/feed.xml'),
+  feedUrl: FeedUrl(Uri.parse('https://example.com/feed.xml')),
   title: 'Example Show',
 );
 
@@ -30,11 +35,11 @@ void main() {
     final item = mediaItemFor(
       PodcastEpisode(
         _podcast,
-        _episode(imageUrl: Uri.parse('content://folder/cover.jpg')),
+        _episode(imageUrl: ArtworkUrl(Uri.parse('content://folder/cover.jpg'))),
       ),
     );
     expect(item.artUri, isNull);
-    expect(withArtworkFile(item, '/copies/a.image').extras, {
+    expect(withArtworkFile(item, File('/copies/a.image')).extras, {
       'artCacheFile': '/copies/a.image',
       'guid': 'ep-1',
     });
@@ -43,7 +48,7 @@ void main() {
   test('episode artwork wins over show artwork', () {
     final nowPlaying = PodcastEpisode(
       _podcast,
-      _episode(imageUrl: Uri.parse('https://example.com/ep.jpg')),
+      _episode(imageUrl: ArtworkUrl(Uri.parse('https://example.com/ep.jpg'))),
     );
     expect(nowPlaying.artworkUrl, Uri.parse('https://example.com/ep.jpg'));
   });
@@ -55,10 +60,10 @@ void main() {
   });
 
   test('formatBytes', () {
-    expect(formatBytes(512), '512 B');
-    expect(formatBytes(2048), '2 KB');
-    expect(formatBytes(45 * 1024 * 1024), '45 MB');
-    expect(formatBytes(1395864371), '1.3 GB');
+    expect(formatBytes(ByteSize(512)), '512 B');
+    expect(formatBytes(ByteSize(2048)), '2 KB');
+    expect(formatBytes(ByteSize(45 * 1024 * 1024)), '45 MB');
+    expect(formatBytes(ByteSize(1395864371)), '1.3 GB');
   });
 
   test('formatPosition uses clock style', () {
@@ -71,10 +76,10 @@ void main() {
   });
 }
 
-Episode _episode({Uri? imageUrl}) => Episode(
-  audioUrl: Uri.parse('https://example.com/ep1.mp3'),
+Episode _episode({ArtworkUrl? imageUrl}) => Episode(
+  audioUrl: AudioUrl(Uri.parse('https://example.com/ep1.mp3')),
   duration: const Duration(minutes: 30),
-  guid: 'ep-1',
+  guid: EpisodeId('ep-1'),
   imageUrl: imageUrl,
   title: 'Episode 1',
 );

@@ -21,15 +21,16 @@ final class FolderCallFailed extends FolderFailure {
   String get message => '$operation failed: $cause';
 }
 
-/// Nothing at [path] (an unmounted card, say), or the user took the access
+/// Nothing at [place] (an unmounted card, say), or the user took the access
 /// back.
 final class FolderMissing extends FolderFailure {
-  const FolderMissing(this.path);
+  const FolderMissing(this.place);
 
-  final String path;
+  /// A path or an address, for the message only.
+  final String place;
 
   @override
-  String get message => 'Missing: $path';
+  String get message => 'Missing: $place';
 }
 
 /// Android gives no access to the folder that the user picked, for example on

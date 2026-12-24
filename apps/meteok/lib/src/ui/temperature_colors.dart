@@ -4,6 +4,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../rain/hourly_forecast.dart';
 import 'color_scale.dart';
 
 /// The colors at fixed degrees: the colors between them are mixed.
@@ -18,4 +19,5 @@ const temperatureStops = <ColorStop>[
 
 /// The color of [celsius]. Under the first stop and over the last one, their
 /// colors.
-Color temperatureColor(double celsius) => colorAt(temperatureStops, celsius);
+Color temperatureColor(Celsius celsius) =>
+    colorAt(temperatureStops, celsius.value);

@@ -50,8 +50,10 @@ class PlacesScreen extends ConsumerWidget {
                 child: ListTile(
                   leading: const Icon(Icons.place_outlined),
                   onTap: () => unawaited(_rename(context, store, saved)),
-                  subtitle: saved.name == saved.town ? null : Text(saved.town),
-                  title: Text(saved.name),
+                  subtitle: saved.name.value == saved.town.value
+                      ? null
+                      : Text(saved.town.value),
+                  title: Text(saved.name.value),
                   trailing: IconButton(
                     icon: const Icon(Icons.delete_outline),
                     onPressed: () => unawaited(_remove(ref, store, saved)),
@@ -92,7 +94,7 @@ class PlacesScreen extends ConsumerWidget {
       context: context,
     );
     if (name == null) return;
-    await store.rename(saved, name);
+    await store.rename(saved, PlaceName.tryParse(name));
   }
 }
 
@@ -107,7 +109,7 @@ class _RenameDialog extends StatefulWidget {
 }
 
 class _RenameDialogState extends State<_RenameDialog> {
-  late final _name = TextEditingController(text: widget.saved.name);
+  late final _name = TextEditingController(text: widget.saved.name.value);
 
   @override
   Widget build(BuildContext context) => AlertDialog(

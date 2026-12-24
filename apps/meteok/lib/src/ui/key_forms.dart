@@ -12,7 +12,7 @@ const portalKeyTitle = 'Météo-France API key';
 const rainbowKeyTitle = 'Rainbow API key';
 
 /// The form of the key of Météo-France, kept in [store].
-KeyDialog portalKeyForm(ApiKeyStore store) => _form(
+KeyDialog portalKeyForm(ApiKeyStore<PortalKey> store) => _form(
   store,
   help:
       'Get a free key at portail-api.meteofrance.fr. Subscribe to AROME '
@@ -22,7 +22,7 @@ KeyDialog portalKeyForm(ApiKeyStore store) => _form(
 );
 
 /// The form of the key of Rainbow, kept in [store].
-KeyDialog rainbowKeyForm(ApiKeyStore store) => _form(
+KeyDialog rainbowKeyForm(ApiKeyStore<RainbowKey> store) => _form(
   store,
   help:
       'Get a free key at developer.rainbow.ai, with no bank card. It '
@@ -31,7 +31,7 @@ KeyDialog rainbowKeyForm(ApiKeyStore store) => _form(
 );
 
 KeyDialog _form(
-  ApiKeyStore store, {
+  ApiKeyStore<ApiKey> store, {
   required String help,
   required String title,
 }) => KeyDialog(

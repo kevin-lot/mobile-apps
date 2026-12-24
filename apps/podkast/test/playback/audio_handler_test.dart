@@ -3,8 +3,11 @@ library;
 
 import 'dart:async';
 
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/data/podcast_index_client.dart';
+import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/audio_handler.dart';
@@ -32,8 +35,8 @@ void main() {
 
   group('an image of the podcasts folder', () {
     final ofFolder = Podcast(
-      artworkUrl: Uri.parse('content://folder/cover.jpg'),
-      feedUrl: Uri.parse('file:///music/Show'),
+      artworkUrl: ArtworkUrl(Uri.parse('content://folder/cover.jpg')),
+      feedUrl: FeedUrl(Uri.parse('file:///music/Show')),
       title: 'Show',
     );
 
@@ -48,7 +51,7 @@ void main() {
     }
 
     test('the system gets the copy of the app', () async {
-      final handler = handlerWith((_) async => '/copies/a.image');
+      final handler = handlerWith((_) async => File('/copies/a.image'));
       await handler.playEpisode(PodcastEpisode(ofFolder, anEpisode('a')));
       await pumpEventQueue();
 
@@ -60,11 +63,11 @@ void main() {
     });
 
     test('a late copy does not go on the next episode', () async {
-      final copy = Completer<String?>();
+      final copy = Completer<File?>();
       final handler = handlerWith((_) => copy.future);
       await handler.playEpisode(PodcastEpisode(ofFolder, anEpisode('a')));
       await handler.playEpisode(PodcastEpisode(podcast, anEpisode('b')));
-      copy.complete('/copies/a.image');
+      copy.complete(File('/copies/a.image'));
       await pumpEventQueue();
 
       final item = handler.mediaItem.value;

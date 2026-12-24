@@ -3,6 +3,7 @@ import 'package:shared_http/http_client.dart';
 import 'package:shared_result/result.dart';
 
 import '../models/podcast.dart';
+import 'country_code.dart';
 import 'podcast_index_client.dart' show searchSize;
 import 'source_failure.dart';
 
@@ -13,11 +14,13 @@ abstract interface class PodcastSearch {
 }
 
 class ItunesSearchClient implements PodcastSearch {
-  ItunesSearchClient({this.country = 'fr', http.Client? httpClient})
-    : _http = httpClient ?? newHttpClient();
+  ItunesSearchClient({
+    this.country = CountryCode.france,
+    http.Client? httpClient,
+  }) : _http = httpClient ?? newHttpClient();
 
   /// The storefront searched: rankings differ from one country to the next.
-  final String country;
+  final CountryCode country;
 
   final http.Client _http;
 
@@ -36,7 +39,7 @@ class ItunesSearchClient implements PodcastSearch {
           'term': query,
           'media': 'podcast',
           'entity': 'podcast',
-          'country': country,
+          'country': country.value,
           // The maximum of its docs. Measured: it gives about 100 at most.
           'limit': '${max.clamp(1, 200)}',
         }),
