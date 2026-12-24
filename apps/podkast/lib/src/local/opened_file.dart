@@ -74,7 +74,11 @@ class _Reader implements RandomAccessFile {
         rest.length,
         _position + done,
       );
-      if (read < 0) throw FileSystemException('Not read', path);
+      if (read < 0) {
+        // RandomAccessFile asks for this exception.
+        // ignore: hardening/throw_only_error
+        throw FileSystemException('Not read', path);
+      }
       if (read == 0) break;
       done += read;
     }

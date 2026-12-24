@@ -4,7 +4,9 @@ library;
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_chrome_cast/flutter_chrome_cast.dart';
+import 'package:shared_result/result.dart';
 
 import '../models/on_device.dart';
 import '../models/podcast_episode.dart';
@@ -55,13 +57,14 @@ class GoogleCaster extends Caster {
   double? get volume => _volume;
 
   @override
-  Future<void> cast(
+  Future<Result<void, EpisodeNotCast>> cast(
     CastTarget target,
     PodcastEpisode item,
     Duration from,
   ) async {
     final device = _devices[target.id];
-    if (device == null) throw StateError('Unknown speaker ${target.name}');
+    // The speaker left the network after the list was shown.
+    if (device == null) return const Err(EpisodeNotCast('Speaker gone'));
     if (!canCast(item)) {
       throw ArgumentError('Not castable: a file on the phone');
     }
@@ -113,10 +116,11 @@ class GoogleCaster extends Caster {
         _ignoreZeroUntil = DateTime.now().add(const Duration(seconds: 10));
       }
       await _ensurePlaying(status, from);
-    } catch (_) {
-      // Leave the speaker as it was, and say so.
-      await GoogleCastSessionManager.instance.endSessionAndStopCasting();
-      rethrow;
+      return const Ok(null);
+    } on PlatformException catch (e) {
+      return await _leave(e);
+    } on TimeoutException catch (e) {
+      return await _leave(e);
     } finally {
       _pending = null;
       notifyListeners();
@@ -249,5 +253,11 @@ class GoogleCaster extends Caster {
     debugPrint('Cast: not playing after load, seeking to $from and playing');
     if (from > Duration.zero) await seekTo(from);
     await play();
+  }
+
+  /// Leaves the speaker as it was, after [exception].
+  Future<Result<void, EpisodeNotCast>> _leave(Exception exception) async {
+    await GoogleCastSessionManager.instance.endSessionAndStopCasting();
+    return Err(EpisodeNotCast('$exception'));
   }
 }

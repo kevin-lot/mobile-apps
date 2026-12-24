@@ -1,7 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/data/podcast_index_client.dart';
+import 'package:podkast/src/data/source_failure.dart';
 import 'package:podkast/src/data/typeahead_directory.dart';
 import 'package:podkast/src/models/podcast.dart';
+import 'package:shared_result/result.dart';
+import 'package:shared_result/testing.dart';
+
+import '../support/fixtures.dart';
 
 final _catalog = [
   _p("On n'est pas tout·e seul·e"),
@@ -20,8 +25,8 @@ class _WholeWordDirectory implements PodcastDirectory {
   /// The answers by query; the other queries search the catalog.
   Map<String, List<Podcast>> results = const {};
 
-  /// What every search throws, when set.
-  Object? error;
+  /// What every search gives, when set.
+  SourceFailure? failure;
 
   static Set<String> _words(String s) => s
       .toLowerCase()
@@ -30,22 +35,28 @@ class _WholeWordDirectory implements PodcastDirectory {
       .toSet();
 
   @override
-  Future<List<Podcast>> search(String term, {int max = searchSize}) async {
+  Future<Result<List<Podcast>, SourceFailure>> search(
+    String term, {
+    int max = searchSize,
+  }) async {
     queries.add(term);
     sizes.add(max);
-    if (error case final error?) throw error;
-    if (results[term] case final found?) return found;
+    if (failure case final failure?) return Err(failure);
+    if (results[term] case final found?) return Ok(found);
     final wanted = _words(term);
-    return _catalog
-        .where(
-          (p) => _words('${p.title} ${p.author ?? ''}').containsAll(wanted),
-        )
-        .take(max)
-        .toList();
+    return Ok(
+      _catalog
+          .where(
+            (p) => _words('${p.title} ${p.author ?? ''}').containsAll(wanted),
+          )
+          .take(max)
+          .toList(),
+    );
   }
 
   @override
-  Future<List<Podcast>> trending({int max = 30}) async => const [];
+  Future<Result<List<Podcast>, SourceFailure>> trending({int max = 30}) async =>
+      const Ok([]);
 }
 
 void main() {
@@ -58,13 +69,13 @@ void main() {
   });
 
   Future<List<String>> titles(String q) async =>
-      (await directory.search(q)).map((p) => p.title).toList();
+      valueOf(await directory.search(q)).map((p) => p.title).toList();
 
   test('the plain engine misses a half-typed last word', () async {
-    expect((await inner.search('tout est n')).map((p) => p.title), [
+    expect(valueOf(await inner.search('tout est n')).map((p) => p.title), [
       "On n'est pas tout·e seul·e",
     ]);
-    expect(await inner.search('tout est nu'), isEmpty);
+    expect(valueOf(await inner.search('tout est nu')), isEmpty);
   });
 
   test('completes the last word, typed text first', () async {
@@ -79,17 +90,14 @@ void main() {
   });
 
   test('single words go straight through', () async {
-    await directory.search('tout');
+    valueOf(await directory.search('tout'));
     expect(inner.queries, ['tout']);
   });
 
-  test('a failed search keeps its error, for the screen', () async {
-    inner.error = const PodcastIndexException('down', statusCode: 401);
+  test('a failed search keeps its failure, for the screen', () async {
+    inner.failure = const BadStatus(401);
 
-    await expectLater(
-      directory.search('tout est'),
-      throwsA(isA<PodcastIndexException>()),
-    );
+    expect(failureOf(await directory.search('tout est')), isStatus(401));
   });
 
   test('keeps each result of the two searches, typed text first', () async {
@@ -117,11 +125,11 @@ void main() {
       'tout est nu': [fromApple],
       'tout est': [show('https://x.test/nul')],
     };
-    expect(await directory.search('tout est nu'), [fromApple]);
+    expect(valueOf(await directory.search('tout est nu')), [fromApple]);
   });
 
   test('asks for the query and for it without the last word', () async {
-    await directory.search('tout est nu');
+    valueOf(await directory.search('tout est nu'));
     expect(inner.queries, unorderedEquals(['tout est nu', 'tout est']));
     // The same size: the cache has the answer when the user stopped there.
     expect(inner.sizes, [searchSize, searchSize]);

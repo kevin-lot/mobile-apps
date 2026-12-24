@@ -20,7 +20,7 @@ class DeviceStorageSpace implements StorageSpace {
   Future<int?> freeBytes(String path) async {
     try {
       return await _channel.invokeMethod<int>('freeBytes', {'path': path});
-    } on Exception catch (e) {
+    } on PlatformException catch (e) {
       debugPrint('Free space unknown at $path: $e');
       return null;
     }

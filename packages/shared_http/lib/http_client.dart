@@ -9,9 +9,38 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
 import 'package:http/retry.dart';
+import 'package:shared_result/result.dart';
 
 /// The longest silence of a server, for an app that does not choose its own.
 const httpTimeout = Duration(seconds: 30);
+
+/// Why a request gives no whole answer.
+sealed class RequestFailure implements Failure {
+  const RequestFailure();
+
+  @override
+  String toString() => message;
+}
+
+/// The body has more than [maxBytes], or more than the server said.
+final class AnswerTooLarge extends RequestFailure {
+  const AnswerTooLarge(this.maxBytes);
+
+  final int maxBytes;
+
+  @override
+  String get message => 'More than $maxBytes bytes';
+}
+
+/// No network, a closed connection, a silent server, or a damaged body.
+final class NoAnswer extends RequestFailure {
+  const NoAnswer(this.cause);
+
+  final String cause;
+
+  @override
+  String get message => 'No answer: $cause';
+}
 
 /// A body larger than its limit: see [LimitedBody].
 class BodyTooLarge implements Exception {
@@ -44,6 +73,8 @@ class TimeoutClient extends http.BaseClient {
     final body = response.stream.timeout(
       timeout,
       onTimeout: (sink) {
+        // The stream of a body has no other way to tell a failure.
+        // ignore: hardening/throw_only_error
         sink.addError(TimeoutException('No data for $timeout', timeout));
         sink.close();
       },
@@ -116,11 +147,32 @@ extension LimitedBody on http.StreamedResponse {
           if (received > limit) return;
           received += chunk.length;
           if (received <= limit) return sink.add(chunk);
+          // As above: [answerOf] makes a failure of it.
+          // ignore: hardening/throw_only_error
           sink.addError(BodyTooLarge(limit, request?.url));
           sink.close();
         },
       ),
     );
+  }
+}
+
+/// The [answer] of a request, with its body when the caller reads it there. The
+/// one place that knows the exceptions of the HTTP libraries.
+Future<Result<T, RequestFailure>> answerOf<T>(Future<T> answer) async {
+  try {
+    return Ok(await answer);
+  } on BodyTooLarge catch (error) {
+    return Err(AnswerTooLarge(error.maxBytes));
+  } on http.ClientException catch (error) {
+    return Err(NoAnswer('$error'));
+  } on IOException catch (error) {
+    return Err(NoAnswer('$error'));
+  } on TimeoutException catch (error) {
+    return Err(NoAnswer('$error'));
+  } on FormatException catch (error) {
+    // A compressed body that does not decompress.
+    return Err(NoAnswer('$error'));
   }
 }
 

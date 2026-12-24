@@ -1,14 +1,12 @@
 /// The base of the maps: Plan IGN in vector tiles, in gray (decision 0011).
 library;
 
-import 'dart:async';
-import 'dart:io';
-
 import 'package:flutter_map_vector_tiles/flutter_map_vector_tiles.dart' as vt;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_app/providers.dart';
+import 'package:shared_http/http_client.dart';
 import 'package:shared_result/result.dart';
 
 import '../providers.dart';
@@ -27,6 +25,19 @@ final baseMapStyleProvider = FutureProvider<vt.Style?>((ref) async {
   ref.onDispose(style.dispose);
   return style;
 });
+
+/// The style of the base map does not read.
+final class BaseMapFailure implements Failure {
+  const BaseMapFailure(this.cause);
+
+  final String cause;
+
+  @override
+  String get message => 'No base map: $cause';
+
+  @override
+  String toString() => message;
+}
 
 /// The base map, under the layers of a map. Nothing while its style loads.
 class BaseMapLayer extends ConsumerWidget {
@@ -48,33 +59,12 @@ class BaseMapLayer extends ConsumerWidget {
       };
 }
 
-/// The style of the base map does not read.
-final class BaseMapFailure implements Failure {
-  const BaseMapFailure(this.cause);
-
-  final String cause;
-
-  @override
-  String get message => 'No base map: $cause';
-
-  @override
-  String toString() => message;
-}
-
 Future<Result<vt.Style, BaseMapFailure>> _planIgn(http.Client client) async {
+  final reader = vt.StyleReader(httpClient: client, uri: planIgnGray);
   try {
-    return Ok(
-      await vt.StyleReader(httpClient: client, uri: planIgnGray).read(),
-    );
+    final style = await answerOf(reader.read());
+    return style.mapFailure((failure) => BaseMapFailure(failure.message));
   } on vt.StyleReaderException catch (error) {
-    return Err(BaseMapFailure('$error'));
-  } on http.ClientException catch (error) {
-    return Err(BaseMapFailure('$error'));
-  } on IOException catch (error) {
-    return Err(BaseMapFailure('$error'));
-  } on TimeoutException catch (error) {
-    return Err(BaseMapFailure('$error'));
-  } on FormatException catch (error) {
     return Err(BaseMapFailure('$error'));
   }
 }

@@ -4,19 +4,20 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
-import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/download_keep_alive.dart';
 import 'package:podkast/src/library/downloads.dart';
+import 'package:podkast/src/local/folder_failure.dart';
 import 'package:podkast/src/local/local_library.dart';
 import 'package:podkast/src/local/local_scanner.dart';
 import 'package:podkast/src/local/podcast_folders.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
+import 'package:shared_result/result.dart';
 
 import '../support/fake_folder.dart';
 import '../support/fake_local.dart';
@@ -51,7 +52,7 @@ class _GatedFolderAccess extends FakeFolderAccess {
   final Completer<void> copying;
 
   @override
-  Future<void> save(
+  Future<Result<void, FolderFailure>> save(
     File source,
     String path, {
     required String part,
@@ -72,7 +73,7 @@ class _GatedScanner extends LocalScanner {
   Future<void>? gate;
 
   @override
-  Future<List<ScannedShow>> scanAll(
+  Future<Result<List<ScannedShow>, FolderFailure>> scanAll(
     String rootPath, {
     KnownFiles known = const KnownFiles.none(),
     Future<void> Function(Map<String, Uri> links)? onLinks,
@@ -526,8 +527,9 @@ void main() {
     await downloads.load();
     expect(downloads.infoFor(_item)!.isDownloading, isTrue);
 
-    await downloads.resumeAfter(
-      Future.error(PlatformException(code: 'failed')),
+    await expectLater(
+      downloads.resumeAfter(Future.error(StateError('a bug'))),
+      throwsStateError,
     );
 
     expect(downloads.infoFor(_item)!.isDone, isTrue);

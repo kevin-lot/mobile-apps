@@ -2,6 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_result/result.dart';
 import 'package:shared_result/testing.dart';
 
+class _Hidden implements Failure {
+  const _Hidden();
+
+  @override
+  String get message => 'hidden';
+}
+
 class _Lost implements Failure {
   const _Lost();
 
@@ -20,6 +27,11 @@ void main() {
       failureOf(found.andThen<int>((_) => const Err(_Lost()))),
       isA<_Lost>(),
     );
+  });
+
+  test('a failure becomes the one of another module', () {
+    expect(failureOf(lost.mapFailure((_) => const _Hidden())), isA<_Hidden>());
+    expect(valueOf(found.mapFailure((_) => const _Hidden())), 2);
   });
 
   test('a failure stops the steps', () {

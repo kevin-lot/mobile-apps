@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_app/providers.dart';
 import 'package:shared_http/http_client.dart';
 
 import '../local/folder_access.dart';
@@ -41,7 +42,8 @@ class ArtworkSource extends FileService {
       return _ofDevice(await _readFile(File(uri.toFilePath()), known));
     }
     if (uri.isScheme('content')) {
-      return _ofDevice(await _folder.readImage(uri, known: known));
+      final image = await _folder.readImage(uri, known: known);
+      return _ofDevice(valueOrThrow(image));
     }
     final request = http.Request('GET', uri)..headers.addAll(headers ?? {});
     return _OnlineImage(

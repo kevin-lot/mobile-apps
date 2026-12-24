@@ -1,4 +1,7 @@
+import 'package:shared_result/result.dart';
+
 import 'chapter.dart';
+import 'stored_copy.dart';
 
 /// A single podcast episode, read from an RSS `<item>`.
 class Episode {
@@ -16,25 +19,6 @@ class Episode {
     this.publishedAt,
     this.sizeInBytes,
   });
-
-  factory Episode.fromJson(Map<String, Object?> json) => Episode(
-    audioUrl: Uri.parse(json['audioUrl']! as String),
-    description: json['description'] as String?,
-    duration: switch (json['durationMs']) {
-      final int ms => Duration(milliseconds: ms),
-      _ => null,
-    },
-    guid: json['guid']! as String,
-    imageUrl: _uri(json['imageUrl']),
-    link: _uri(json['link']),
-    mimeType: json['mimeType'] as String?,
-    publishedAt: switch (json['publishedAt']) {
-      final String date => DateTime.tryParse(date),
-      _ => null,
-    },
-    sizeInBytes: json['sizeInBytes'] as int?,
-    title: json['title']! as String,
-  );
 
   final Uri audioUrl;
 
@@ -61,6 +45,45 @@ class Episode {
 
   @override
   int get hashCode => guid.hashCode;
+
+  /// From the text of [toJson].
+  static Result<Episode, UnreadableCopy> decode(String text) =>
+      copyOf(text).andThen(
+        (json) => switch (json) {
+          {
+            'audioUrl': final String url,
+            'guid': final String guid,
+            'title': final String title,
+          } =>
+            switch (Uri.tryParse(url)) {
+              final audioUrl? => Ok(
+                Episode(
+                  audioUrl: audioUrl,
+                  description: _text(json['description']),
+                  duration: switch (json['durationMs']) {
+                    final int ms => Duration(milliseconds: ms),
+                    _ => null,
+                  },
+                  guid: guid,
+                  imageUrl: _uri(json['imageUrl']),
+                  link: _uri(json['link']),
+                  mimeType: _text(json['mimeType']),
+                  publishedAt: switch (json['publishedAt']) {
+                    final String date => DateTime.tryParse(date),
+                    _ => null,
+                  },
+                  sizeInBytes: switch (json['sizeInBytes']) {
+                    final int size => size,
+                    _ => null,
+                  },
+                  title: title,
+                ),
+              ),
+              null => const Err(UnreadableCopy('Audio with no address')),
+            },
+          _ => const Err(UnreadableCopy('Not an episode')),
+        },
+      );
 
   /// For storage (database rows).
   Map<String, Object?> toJson() => {
@@ -98,5 +121,7 @@ class Episode {
   @override
   bool operator ==(Object other) => other is Episode && other.guid == guid;
 }
+
+String? _text(Object? value) => value is String ? value : null;
 
 Uri? _uri(Object? value) => value is String ? Uri.tryParse(value) : null;

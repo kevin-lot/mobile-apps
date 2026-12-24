@@ -1,12 +1,6 @@
 /// What a function that can fail returns: its value, or its failure.
 library;
 
-/// Why a function has no value. Each module has a sealed class of its own.
-abstract interface class Failure {
-  /// For the logs, not for the user.
-  String get message;
-}
-
 sealed class Result<T, F extends Failure> {
   const Result();
 
@@ -19,6 +13,19 @@ sealed class Result<T, F extends Failure> {
 
   Result<U, F> map<U>(U Function(T value) change) =>
       andThen((value) => Ok(change(value)));
+
+  /// The same value, or the failure of another module.
+  Result<T, G> mapFailure<G extends Failure>(G Function(F failure) change) =>
+      switch (this) {
+        Err(:final failure) => Err(change(failure)),
+        Ok(:final value) => Ok(value),
+      };
+}
+
+/// Why a function has no value. Each module has a sealed class of its own.
+abstract interface class Failure {
+  /// For the logs, not for the user.
+  String get message;
 }
 
 final class Err<T, F extends Failure> extends Result<T, F> {

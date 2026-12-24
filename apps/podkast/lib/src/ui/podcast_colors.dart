@@ -9,6 +9,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_color_utilities/material_color_utilities.dart'
     show QuantizerCelebi, Score;
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_app/providers.dart';
+import 'package:shared_result/result.dart';
 
 import '../models/podcast.dart';
 import '../providers/services.dart';
@@ -44,7 +46,8 @@ final coverSeedProvider = FutureProvider.family<int, CoverRevision>((
   final CoverRevision(:artworkUrl, :revision) = cover;
   final artworks = ref.watch(artworksProvider);
   final source = ArtworkImage(artworks, artworkUrl);
-  final image = await _decode(ResizeImage(source, height: 48, width: 48));
+  final small = ResizeImage(source, height: 48, width: 48);
+  final image = valueOrThrow(await _decode(small));
   try {
     final bytes = await image.toByteData();
     if (bytes == null) throw StateError('No pixels in $artworkUrl');
@@ -75,6 +78,19 @@ final seedColorsProvider = Provider.family<ColorScheme, SeedColors>(
     seedColor: Color(colors.seed),
   ),
 );
+
+/// The image of a cover does not show, so it gives no colour.
+final class CoverNotDecoded implements Failure {
+  const CoverNotDecoded(this.cause);
+
+  final String cause;
+
+  @override
+  String get message => 'Cover not decoded: $cause';
+
+  @override
+  String toString() => message;
+}
 
 /// Gives [child] the colours of the podcast in the player. The same widgets
 /// without one, so [child] keeps its state when the player empties.
@@ -144,19 +160,19 @@ int _argbFromAbgr(int abgr) =>
     (abgr & 0xFF00FF00) | ((abgr & 0xFF) << 16) | ((abgr >> 16) & 0xFF);
 
 /// The image of [provider], decoded; at most 5 s.
-Future<ui.Image> _decode(ImageProvider provider) {
+Future<Result<ui.Image, CoverNotDecoded>> _decode(ImageProvider provider) {
   const timeout = Duration(seconds: 5);
-  final decoded = Completer<ui.Image>();
+  final decoded = Completer<Result<ui.Image, CoverNotDecoded>>();
   final stream = provider.resolve(ImageConfiguration.empty);
   late final ImageStreamListener listener;
   listener = ImageStreamListener(
     (info, _) {
       stream.removeListener(listener);
-      decoded.complete(info.image);
+      decoded.complete(Ok(info.image));
     },
-    onError: (error, stackTrace) {
+    onError: (error, _) {
       stream.removeListener(listener);
-      decoded.completeError(error, stackTrace);
+      decoded.complete(Err(CoverNotDecoded('$error')));
     },
   );
   stream.addListener(listener);
@@ -164,7 +180,7 @@ Future<ui.Image> _decode(ImageProvider provider) {
     timeout,
     onTimeout: () {
       stream.removeListener(listener);
-      throw TimeoutException('Cover not decoded', timeout);
+      return const Err(CoverNotDecoded('Too slow'));
     },
   );
 }

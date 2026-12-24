@@ -4,7 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:podkast/src/data/podcast_index_client.dart';
+import 'package:podkast/src/data/source_failure.dart';
 import 'package:podkast/src/models/podcast.dart';
+import 'package:shared_result/testing.dart';
+
+import '../support/fixtures.dart';
 
 const _credentials = PodcastIndexCredentials(
   apiKey: 'key',
@@ -49,7 +53,7 @@ void main() {
       });
     });
 
-    final podcasts = await client.search('  podcasting 2.0 ');
+    final podcasts = valueOf(await client.search('  podcasting 2.0 '));
 
     expect(sent.url.path, '/api/1.0/search/byterm');
     expect(sent.url.queryParameters['max'], '$searchSize');
@@ -120,37 +124,27 @@ void main() {
       return _json({'status': 'true', 'feeds': <Object>[]});
     });
 
-    expect(await client.trending(max: 10), isEmpty);
+    expect(valueOf(await client.trending(max: 10)), isEmpty);
     expect(url.path, '/api/1.0/podcasts/trending');
     expect(url.queryParameters['max'], '10');
   });
 
   test('blank search returns nothing without a request', () async {
     final client = _client((_) => fail('should not send a request'));
-    expect(await client.search('   '), isEmpty);
+    expect(valueOf(await client.search('   ')), isEmpty);
   });
 
-  test('HTTP errors surface as PodcastIndexException', () async {
+  test('a refused key gives its status', () async {
     final client = _client((_) async => http.Response('nope', 401));
-    await expectLater(
-      client.search('x'),
-      throwsA(
-        isA<PodcastIndexException>().having(
-          (e) => e.statusCode,
-          'statusCode',
-          401,
-        ),
-      ),
-    );
+    expect(failureOf(await client.search('x')), isStatus(401));
   });
 
-  test('without a key, it fails before any request, saying where to add '
-      'it', () async {
+  test('without a key, it fails before any request', () async {
     final client = PodcastIndexClient(
       credentials: () => null,
       httpClient: MockClient((_) => fail('should not send a request')),
     );
-    await expectLater(client.trending(), throwsA(isA<PodcastIndexException>()));
+    expect(failureOf(await client.trending()), const NoPodcastIndexKey());
   });
 
   group('itunesIdFor', () {
@@ -166,7 +160,7 @@ void main() {
       final id = await client.itunesIdFor(
         Podcast(feedUrl: Uri.parse('https://x/f.xml'), id: 7, title: 'T'),
       );
-      expect(id, 1200361736);
+      expect(valueOf(id), 1200361736);
       expect(asked.path, endsWith('podcasts/byfeedid'));
       expect(asked.queryParameters['id'], '7');
     });
@@ -183,7 +177,7 @@ void main() {
       final id = await client.itunesIdFor(
         Podcast(feedUrl: Uri.parse('https://x/f.xml'), title: 'T'),
       );
-      expect(id, isNull);
+      expect(valueOf(id), isNull);
       expect(asked.path, endsWith('podcasts/byfeedurl'));
       expect(asked.queryParameters['url'], 'https://x/f.xml');
     });
@@ -194,9 +188,10 @@ void main() {
       'url': 'https://x/f.xml',
       'title': 'T',
       'itunesId': 42,
-    });
+    })!;
     expect(podcast.itunesId, 42);
-    expect(Podcast.fromJson(podcast.toJson()).itunesId, 42);
+    final copy = Podcast.decode(jsonEncode(podcast.toJson()));
+    expect(valueOf(copy).itunesId, 42);
   });
 }
 

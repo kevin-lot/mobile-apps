@@ -4,7 +4,7 @@ library;
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:podkast/src/data/podcast_index_client.dart';
+import 'package:podkast/src/data/source_failure.dart';
 import 'package:podkast/src/library/podcast_index_key.dart';
 import 'package:podkast/src/ui/settings_screen.dart';
 import 'package:shared_storage/secret_storage.dart';
@@ -40,7 +40,7 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     final directory = FakeDirectory()
-      ..trendingError = const PodcastIndexKeyMissing();
+      ..trendingFailure = const NoPodcastIndexKey();
     await pumpApp(tester, directory: directory);
     await tester.tap(find.byTooltip('Find podcasts'));
     await tester.pumpAndSettle();
@@ -80,20 +80,16 @@ void main() {
     expect(find.byType(SetupCard), findsNothing);
   });
 
-  for (final (name, error, text) in [
-    ('no key', const PodcastIndexKeyMissing(), 'Enter your Podcast Index key'),
-    (
-      'a refused key',
-      const PodcastIndexException('Unauthorized', statusCode: 401),
-      'Podcast Index refused your key',
-    ),
+  for (final (name, failure, text) in [
+    ('no key', const NoPodcastIndexKey(), 'Enter your Podcast Index key'),
+    ('a refused key', const BadStatus(401), 'Podcast Index refused your key'),
   ]) {
     testWidgets(
       '$name: a card opens the line of the settings, then Trending shows',
       (tester) async {
         final store = PodcastIndexKeyStore(MemorySecretStorage());
-        final directory = FakeDirectory()..trendingError = error;
-        if (error is! PodcastIndexKeyMissing) {
+        final directory = FakeDirectory()..trendingFailure = failure;
+        if (failure is! NoPodcastIndexKey) {
           await store.save(apiKey: 'OLD', apiSecret: 'old');
         }
         await pumpApp(tester, directory: directory, podcastIndexKey: store);
@@ -120,7 +116,7 @@ void main() {
           'secret',
         );
         await tester.pump();
-        directory.trendingError = null;
+        directory.trendingFailure = null;
         await tester.tap(find.text('Save'));
         await tester.pumpAndSettle();
         await tester.pageBack();

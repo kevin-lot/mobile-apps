@@ -1,26 +1,33 @@
 /// The choice of the podcasts folder, from the settings or before a download.
 library;
 
-import 'package:flutter/services.dart' show PlatformException;
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_result/result.dart';
 import 'package:shared_ui/confirm.dart';
 import 'package:shared_ui/messages.dart';
 
+import '../local/folder_failure.dart';
 import '../providers/services.dart';
 
 /// The folder that the user picks in the screen of Android, which gives its
 /// access too; null when there is none. `changeFolder` then scans it.
 Future<String?> pickPodcastsFolder(BuildContext context, WidgetRef ref) async {
   final messenger = ScaffoldMessenger.of(context);
-  try {
-    return await ref.read(folderPickerProvider)(
-      initialDirectory: ref.read(localLibraryProvider).folder,
-    );
-  } on PlatformException catch (e) {
-    // e.g. a folder on an SD card, which has no plain file path.
-    messenger.say('Can’t use this folder: ${e.message}');
-    return null;
+  final picked = await ref.read(folderPickerProvider)(
+    initialDirectory: ref.read(localLibraryProvider).folder,
+  );
+  switch (picked) {
+    case Err(failure: FolderNotPicked(:final reason)):
+      messenger.say('Can’t use this folder: $reason');
+      return null;
+    case Err(:final failure):
+      messenger.say('Can’t use this folder: $failure');
+      return null;
+    case Ok(value: final path):
+      return path;
   }
 }
 
@@ -45,6 +52,6 @@ Future<String?> podcastsFolderOrPick(
   if (!go || !context.mounted) return null;
   final path = await pickPodcastsFolder(context, ref);
   // The download does not wait for the scan.
-  if (path != null) library.changeFolder(path).ignore();
+  if (path != null) unawaited(library.changeFolder(path));
   return path;
 }

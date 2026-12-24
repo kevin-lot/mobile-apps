@@ -8,17 +8,48 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_http/http_client.dart';
+import 'package:shared_result/result.dart';
 
 import '../data/podcast_index_client.dart' show PodcastIndexClient;
 import '../data/size_limits.dart';
+import '../data/source_failure.dart';
 import '../db/database.dart';
+import '../local/folder_failure.dart';
 import '../local/local_library.dart';
-import '../local/local_scanner.dart' show LocalFolderMissing, showPathOf;
+import '../local/local_scanner.dart' show showPathOf;
 import '../local/podcast_folders.dart';
 import '../models/episode.dart';
 import '../models/podcast_episode.dart';
 import 'download_keep_alive.dart';
 import 'stored_feeds.dart';
+
+/// Why an episode is not downloaded.
+sealed class DownloadFailure implements Failure {
+  const DownloadFailure();
+
+  @override
+  String toString() => message;
+}
+
+/// The audio is not whole in the cache of the app.
+final class AudioNotFetched extends DownloadFailure {
+  const AudioNotFetched(this.cause);
+
+  final SourceFailure cause;
+
+  @override
+  String get message => cause.message;
+}
+
+/// The audio is not in the podcasts folder.
+final class AudioNotSaved extends DownloadFailure {
+  const AudioNotSaved(this.cause);
+
+  final FolderFailure cause;
+
+  @override
+  String get message => cause.message;
+}
 
 /// State of one episode's download.
 @immutable
@@ -204,7 +235,10 @@ class DownloadManager extends ChangeNotifier {
       };
       if (path != null) paths.add(path);
     }
-    if (paths.isNotEmpty) await _library.deleteFiles(paths);
+    if (paths.isEmpty) return;
+    if (await _library.deleteFiles(paths) case Err(:final failure)) {
+      debugPrint('Not deleted: $failure');
+    }
   }
 
   @override
@@ -242,33 +276,7 @@ class DownloadManager extends ChangeNotifier {
     _updateKeepAlive();
     notifyListeners();
     try {
-      await _stored.keep(item);
-      // cancel() deletes the row: nothing writes it after.
-      if (transfer.cancelled) return;
-      await _db
-          .into(_db.downloads)
-          .insertOnConflictUpdate(
-            DownloadsCompanion.insert(
-              createdAt: createdAt,
-              episodeKey: key,
-              filePath: part.path,
-              status: DownloadStatus.downloading,
-            ),
-          );
-      await _acquire();
-      try {
-        await _transfer(item, part, transfer);
-      } finally {
-        _release();
-      }
-    } on Exception catch (e) {
-      if (transfer.cancelled) return;
-      debugPrint('Download failed for ${episode.audioUrl}: $e');
-      if (_byKey[key] case final info?) {
-        _byKey[key] = info.copyWith(status: DownloadStatus.failed);
-        notifyListeners();
-      }
-      await _setStatus(key, DownloadStatus.failed);
+      await _runToEnd(item, part, transfer, createdAt);
     } finally {
       // After a cancel, a new download can have this key.
       if (identical(_transfers[key], transfer)) _transfers.remove(key);
@@ -367,10 +375,9 @@ class DownloadManager extends ChangeNotifier {
   Future<void> resumeAfter(Future<void> scan) async {
     try {
       await scan;
-    } on Exception catch (e) {
-      debugPrint('First scan of the folder failed: $e');
+    } finally {
+      await resume();
     }
-    await resume();
   }
 
   Future<void> _acquire() async {
@@ -398,18 +405,152 @@ class DownloadManager extends ChangeNotifier {
       (_db.delete(_db.downloads)..where((d) => d.episodeKey.equals(key))).go();
 
   /// Fetches the audio of [item] into [part], with the progress.
-  Future<void> _fetch(
+  Future<Result<void, SourceFailure>> _fetch(
     PodcastEpisode item,
     File part,
     _Transfer transfer,
   ) async {
-    final key = item.key;
     final request = http.Request('GET', item.episode.audioUrl)
       ..headers['User-Agent'] = PodcastIndexClient.userAgent;
-    final response = await _http.send(request);
-    if (response.statusCode != 200) {
-      throw HttpException('HTTP ${response.statusCode}');
+    switch (await openedOf(_http.send(request))) {
+      case Err(:final failure):
+        return Err(failure);
+      case Ok(value: final response):
+        final written = await answerOf(
+          _write(response, part, transfer, item.key),
+        );
+        return written.mapFailure(AnswerNotRead.new);
     }
+  }
+
+  Future<void> _forget(EpisodeKey key) async {
+    final info = _byKey.remove(key);
+    _interrupted.remove(key);
+    notifyListeners();
+    // First: a new download of the same episode can write its row just after.
+    await _deleteRow(key);
+    if (info != null) await _deleteIfExists(info.filePath);
+  }
+
+  /// Hands the slot to the next waiting download, or frees it.
+  void _release() {
+    if (_waiting.isEmpty) {
+      _running--;
+      return;
+    }
+    _waiting.removeFirst().complete();
+  }
+
+  /// The steps of [download], from its row to its file in the folder.
+  Future<Result<void, DownloadFailure>> _run(
+    PodcastEpisode item,
+    File part,
+    _Transfer transfer,
+    DateTime createdAt,
+  ) async {
+    await _stored.keep(item);
+    // cancel() deletes the row: nothing writes it after.
+    if (transfer.cancelled) return const Ok(null);
+    await _db
+        .into(_db.downloads)
+        .insertOnConflictUpdate(
+          DownloadsCompanion.insert(
+            createdAt: createdAt,
+            episodeKey: item.key,
+            filePath: part.path,
+            status: DownloadStatus.downloading,
+          ),
+        );
+    await _acquire();
+    try {
+      return await _transfer(item, part, transfer);
+    } finally {
+      _release();
+    }
+  }
+
+  /// [_run], then the status of [item] when it failed.
+  Future<void> _runToEnd(
+    PodcastEpisode item,
+    File part,
+    _Transfer transfer,
+    DateTime createdAt,
+  ) async {
+    Result<void, DownloadFailure>? result;
+    try {
+      result = await _run(item, part, transfer, createdAt);
+    } finally {
+      // With no result, a bug stopped it: the user can try again too.
+      if (result is! Ok && !transfer.cancelled) {
+        _showFailed(item, result);
+        await _setStatus(item.key, DownloadStatus.failed);
+      }
+    }
+  }
+
+  Future<void> _setStatus(EpisodeKey key, DownloadStatus status) =>
+      (_db.update(_db.downloads)..where((d) => d.episodeKey.equals(key))).write(
+        DownloadsCompanion(status: Value(status)),
+      );
+
+  /// Shows the download of [item] as failed, and logs why.
+  void _showFailed(PodcastEpisode item, Result<void, DownloadFailure>? result) {
+    if (result case Err(:final failure)) {
+      debugPrint('Download failed for ${item.episode.audioUrl}: $failure');
+    }
+    if (_byKey[item.key] case final info?) {
+      _byKey[item.key] = info.copyWith(status: DownloadStatus.failed);
+      notifyListeners();
+    }
+  }
+
+  /// Fetches [item] into [part], then copies it into the folder.
+  Future<Result<void, DownloadFailure>> _transfer(
+    PodcastEpisode item,
+    File part,
+    _Transfer transfer,
+  ) async {
+    // Cancelled while waiting its turn.
+    if (transfer.cancelled) return const Ok(null);
+    if (await _fetch(item, part, transfer) case Err(:final failure)) {
+      return Err(AudioNotFetched(failure));
+    }
+    if (transfer.cancelled) return const Ok(null);
+    final root = _library.folder;
+    if (root == null) return const Err(AudioNotSaved(FolderMissing('')));
+    final saved = switch (await _folders.save(root, item, part)) {
+      Err(:final failure) => Err<void, FolderFailure>(failure),
+      // Cancelled during the copy: the file must not stay.
+      Ok(value: final path) when transfer.cancelled =>
+        await _library.deleteFiles([path]),
+      // The file is the truth now: the row goes once the scan has it.
+      Ok(value: final path) => await _library.scanChanged([
+        showPathOf(root, path),
+      ]),
+    };
+    if (saved case Err(:final failure)) return Err(AudioNotSaved(failure));
+    if (transfer.cancelled) return const Ok(null);
+    _byKey.remove(item.key);
+    await _deleteRow(item.key);
+    notifyListeners();
+    return const Ok(null);
+  }
+
+  /// Tells [_keepAlive] how many downloads run or wait, when it changed.
+  void _updateKeepAlive() {
+    final count = _transfers.length;
+    if (count == _heldFor) return;
+    _heldFor = count;
+    unawaited(count == 0 ? _keepAlive.release() : _keepAlive.hold(count));
+  }
+
+  /// Writes the body of [response] into [part], with the progress of [key].
+  Future<void> _write(
+    http.StreamedResponse response,
+    File part,
+    _Transfer transfer,
+    EpisodeKey key,
+  ) async {
     await part.parent.create(recursive: true);
     final total = response.contentLength;
     var received = 0;
@@ -433,60 +574,6 @@ class DownloadManager extends ChangeNotifier {
     } finally {
       await sink.close();
     }
-  }
-
-  Future<void> _forget(EpisodeKey key) async {
-    final info = _byKey.remove(key);
-    _interrupted.remove(key);
-    notifyListeners();
-    // First: a new download of the same episode can write its row just after.
-    await _deleteRow(key);
-    if (info != null) await _deleteIfExists(info.filePath);
-  }
-
-  /// Hands the slot to the next waiting download, or frees it.
-  void _release() {
-    if (_waiting.isEmpty) {
-      _running--;
-      return;
-    }
-    _waiting.removeFirst().complete();
-  }
-
-  Future<void> _setStatus(EpisodeKey key, DownloadStatus status) =>
-      (_db.update(_db.downloads)..where((d) => d.episodeKey.equals(key))).write(
-        DownloadsCompanion(status: Value(status)),
-      );
-
-  /// Fetches [item] into [part], then copies it into the folder.
-  Future<void> _transfer(
-    PodcastEpisode item,
-    File part,
-    _Transfer transfer,
-  ) async {
-    // Cancelled while waiting its turn.
-    if (transfer.cancelled) return;
-    await _fetch(item, part, transfer);
-    if (transfer.cancelled) return;
-    final root = _library.folder;
-    if (root == null) throw const LocalFolderMissing('');
-    final path = await _folders.save(root, item, part);
-    // Cancelled during the copy: the file must not stay.
-    if (transfer.cancelled) return await _library.deleteFiles([path]);
-    // The file is the truth now: the row goes once the scan has it.
-    await _library.scanChanged([showPathOf(root, path)]);
-    if (transfer.cancelled) return;
-    _byKey.remove(item.key);
-    await _deleteRow(item.key);
-    notifyListeners();
-  }
-
-  /// Tells [_keepAlive] how many downloads run or wait, when it changed.
-  void _updateKeepAlive() {
-    final count = _transfers.length;
-    if (count == _heldFor) return;
-    _heldFor = count;
-    unawaited(count == 0 ? _keepAlive.release() : _keepAlive.hold(count));
   }
 }
 

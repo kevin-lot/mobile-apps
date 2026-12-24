@@ -79,7 +79,7 @@ The sources, with one client each
   use the models of the app (`RainForecast`, `HourlyForecast`): another source
   means a new client, and the models stay.
 - A client of a source gets its HTTP client from `sourceClient`
-  (`src/rain/source_error.dart`): new tries after a closed connection, and the
+  (`src/rain/source_failure.dart`): new tries after a closed connection, and the
   whole answer in 20 seconds. The names of the towns use `wholeAnswers`: the
   same wait, with no new try. The tiles stop after 20 seconds of silence.
 - Rainbow publishes its format as an OpenAPI file, from its docs

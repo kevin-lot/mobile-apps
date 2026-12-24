@@ -11,7 +11,7 @@ void main() {
         'link': ' https://x/site ',
         'title': 'T',
         'url': 'https://x/f.xml',
-      });
+      })!;
       expect(podcast.artworkUrl, Uri.parse('https://x/art.png'));
       expect(podcast.episodeCount, 3);
       expect(podcast.itunesId, 42);
@@ -27,7 +27,7 @@ void main() {
           'itunesId': id,
           'link': '',
           'url': 'https://x/f.xml',
-        });
+        })!;
         expect(podcast.artworkUrl, isNull);
         expect(podcast.episodeCount, isNull, reason: '$count');
         expect(podcast.itunesId, isNull, reason: '$id');

@@ -6,17 +6,20 @@ import 'dart:async';
 
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_result/result.dart';
 
 import '../cast/caster.dart';
 import '../data/chapters_file.dart';
 import '../db/database.dart';
+import '../local/folder_failure.dart';
 import '../models/chapter.dart';
 import '../models/on_device.dart';
 import '../models/podcast_episode.dart';
 import 'audio_handler.dart' show AudioUriResolver;
 
 /// Reads the chapters of an audio file of the phone.
-typedef FileChapterReader = Future<List<Chapter>> Function(Uri audio);
+typedef FileChapterReader =
+    Future<Result<List<Chapter>, FolderFailure>> Function(Uri audio);
 
 /// The chapters in an episode's row, from its feed.
 extension type const _FeedChapters._(({String? chapters, String? url}) _value) {
@@ -99,8 +102,12 @@ class PlayerChapters {
     final source = _audioUriFor(item);
     // A speaker streams from the server: the file can have other ads.
     if (isOnDevice(source) && !_onSpeaker) {
-      final inFile = await _readFile(source);
-      if (inFile.isNotEmpty) return inFile;
+      switch (await _readFile(source)) {
+        case Err(:final failure):
+          debugPrint('Chapters of the file of ${item.episode.title}: $failure');
+        case Ok(value: final inFile):
+          if (inFile.isNotEmpty) return inFile;
+      }
     }
     // The row has the last read of the feed; [item] can be older.
     final row = await _row(item);
@@ -141,11 +148,12 @@ class PlayerChapters {
   ) async {
     final _FileRequest(:key, :url) = request;
     final List<Chapter> chapters;
-    try {
-      chapters = await _fetcher.fetchChapters(url);
-    } on Exception catch (e) {
-      debugPrint('Chapters of ${item.episode.title}: $e');
-      return const [];
+    switch (await _fetcher.fetchChapters(url)) {
+      case Err(:final failure):
+        debugPrint('Chapters of ${item.episode.title}: $failure');
+        return const [];
+      case Ok(:final value):
+        chapters = value;
     }
     if (chapters.isEmpty) return chapters;
     // Only while the feed still gives this file.
@@ -175,6 +183,12 @@ class PlayerChapters {
         .distinct();
   }
 
+  /// Shows the chapters of [item], unless a later load started meanwhile.
+  Future<void> _loadAs(int number, PodcastEpisode item) async {
+    final chapters = await load(item);
+    if (number == _lastLoad) _chapters.value = chapters;
+  }
+
   void _onCaster() {
     final item = _current;
     if (item == null || _onSpeaker == _loadedForSpeaker) return;
@@ -184,16 +198,7 @@ class PlayerChapters {
   void _reload(PodcastEpisode item) {
     final number = ++_lastLoad;
     _loadedForSpeaker = _onSpeaker;
-    unawaited(
-      load(item).then(
-        (chapters) {
-          // A later load, or another episode, may have started meanwhile.
-          if (number == _lastLoad) _chapters.value = chapters;
-        },
-        onError: (Object e) =>
-            debugPrint('Chapters of ${item.episode.title}: $e'),
-      ),
-    );
+    unawaited(_loadAs(number, item));
   }
 
   Future<EpisodeRow?> _row(PodcastEpisode item) {

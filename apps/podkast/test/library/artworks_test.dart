@@ -15,6 +15,7 @@ import 'package:podkast/src/library/artwork_files.dart';
 import 'package:podkast/src/library/artworks.dart';
 import 'package:podkast/src/library/cover_seeds.dart';
 import 'package:podkast/src/library/freshness.dart';
+import 'package:shared_result/testing.dart';
 
 import '../support/fake_folder.dart';
 import '../support/fake_storage.dart';
@@ -168,19 +169,19 @@ void main() {
         final _Source(:maxAge, :put, :url) = source();
         final images = artworks();
         put([1]);
-        expect(await images.load(url), [1]);
+        expect(valueOf(await images.load(url)), [1]);
 
         put([1, 2]);
         now = now.add(maxAge - const Duration(seconds: 1));
         await images.refresh(url);
-        expect(await images.load(url), [1]);
+        expect(valueOf(await images.load(url)), [1]);
         expect(images.revisionOf(url), 0);
 
         var told = 0;
         images.addListener(() => told++);
         now = now.add(const Duration(seconds: 1));
         await images.refresh(url);
-        expect(await images.load(url), [1, 2]);
+        expect(valueOf(await images.load(url)), [1, 2]);
         expect((images.revisionOf(url), told), (1, 1));
       });
 
@@ -188,11 +189,11 @@ void main() {
         final _Source(:put, :url) = source();
         final images = artworks();
         put([1]);
-        await images.load(url);
+        valueOf(await images.load(url));
 
         put([1, 2]);
         await images.refresh(url, force: true);
-        expect(await images.load(url), [1, 2]);
+        expect(valueOf(await images.load(url)), [1, 2]);
       });
 
       test('the file of the copy: made, then checked when old', () async {
@@ -216,7 +217,7 @@ void main() {
         final _Source(:maxAge, :put, :url) = source();
         final images = artworks();
         put([1]);
-        await images.load(url);
+        valueOf(await images.load(url));
 
         now = now.add(maxAge);
         await images.refresh(url);
@@ -227,11 +228,11 @@ void main() {
         final _Source(:put, :remove, :url) = source();
         final images = artworks();
         put([1]);
-        await images.load(url);
+        valueOf(await images.load(url));
 
         remove();
         await images.refresh(url, force: true);
-        expect(await images.load(url), [1]);
+        expect(valueOf(await images.load(url)), [1]);
       });
 
       test('a new image: its stored colour is forgotten', () async {
@@ -247,7 +248,7 @@ void main() {
             );
         final images = artworks();
         put([1]);
-        await images.load(url);
+        valueOf(await images.load(url));
         await seeds.save(url, 0xFF336699);
 
         await images.refresh(url, force: true);
@@ -266,7 +267,7 @@ void main() {
     final _Source(:maxAge, :put, :url) = server();
     final images = artworks();
     put([1]);
-    await images.load(url);
+    valueOf(await images.load(url));
 
     put([2]);
     now = now.add(maxAge);
@@ -275,9 +276,9 @@ void main() {
           .map((_) => images.revisionOf(url)),
       emitsThrough(1),
     );
-    expect(await images.load(url), [1]);
+    expect(valueOf(await images.load(url)), [1]);
     await changed;
-    expect(await images.load(url), [2]);
+    expect(valueOf(await images.load(url)), [2]);
   });
 
   test('a server with no version: the same bytes are the same image', () async {
@@ -285,7 +286,7 @@ void main() {
     sendsVersions = false;
     final images = artworks();
     put([1]);
-    await images.load(url);
+    valueOf(await images.load(url));
 
     await images.refresh(url, force: true);
     expect(requests, hasLength(2));
@@ -296,7 +297,7 @@ void main() {
     final _Source(:put, :url) = server();
     final images = artworks();
     put([1]);
-    await images.load(url);
+    valueOf(await images.load(url));
     await images.refresh(url, force: true);
     expect(requests, [null, '"[1]"']);
   });
@@ -305,7 +306,7 @@ void main() {
     final _Source(:put, :url) = server();
     final images = artworks();
     put([1]);
-    await images.load(url);
+    valueOf(await images.load(url));
 
     put([2]);
     await Future.wait([
@@ -319,7 +320,7 @@ void main() {
     final _Source(:put, :url) = server();
     final images = artworks();
     put([1]);
-    await Future.wait([images.load(url), images.load(url)]);
+    (await Future.wait([images.load(url), images.load(url)])).forEach(valueOf);
     expect(requests, hasLength(1));
   });
 
@@ -329,44 +330,44 @@ void main() {
     put([1]);
     final today = now;
     now = today.add(const Duration(days: 365));
-    await images.load(url);
+    valueOf(await images.load(url));
 
     now = today;
     put([2]);
     await images.refresh(url);
-    expect(await images.load(url), [2]);
+    expect(valueOf(await images.load(url)), [2]);
   });
 
   test('a page in place of the image: the copy stays', () async {
     final _Source(:put, :url) = server();
     final images = artworks();
     put([1]);
-    await images.load(url);
+    valueOf(await images.load(url));
 
     put([2]);
     contentType = 'text/html; charset=utf-8';
     await images.refresh(url, force: true);
-    expect(await images.load(url), [1]);
+    expect(valueOf(await images.load(url)), [1]);
   });
 
   test('an image sent as text: shown', () async {
     final _Source(:put, :url) = server();
     put([1]);
     contentType = 'text/plain';
-    expect(await artworks().load(url), [1]);
+    expect(valueOf(await artworks().load(url)), [1]);
   });
 
   test('a download that stops, with another type: the copy stays', () async {
     final _Source(:put, :url) = server();
     final images = artworks();
     put([1]);
-    await images.load(url);
+    valueOf(await images.load(url));
 
     put([2]);
     contentType = 'image/png';
     cut = true;
     await images.refresh(url, force: true);
-    expect(await images.load(url), [1]);
+    expect(valueOf(await images.load(url)), [1]);
   });
 
   test('the system deleted the copy: the colour is read again', () async {
@@ -374,14 +375,14 @@ void main() {
     put([1]);
     await seeds.save(url, 0xFF336699);
     final images = artworks();
-    await images.load(url);
+    valueOf(await images.load(url));
     expect(images.revisionOf(url), 1);
     expect((await CoverSeeds.load(db))[url], isNull);
   });
 
   test('a file that does not open leaves nothing in the cache', () async {
     final folder = Directory('${temp.path}/cover.jpg')..createSync();
-    await expectLater(artworks().load(folder.uri), throwsException);
+    expect(failureOf(await artworks().load(folder.uri)), isA<ArtworkNotRead>());
     expect(Directory('${temp.path}/copies').listSync(), isEmpty);
   });
 
@@ -391,11 +392,11 @@ void main() {
     expect(requests, isEmpty);
   });
 
-  test('no image: an error, and the next load tries again', () async {
+  test('no image: a failure, and the next load tries again', () async {
     final _Source(:put, :url) = device();
     final images = artworks();
-    await expectLater(images.load(url), throwsException);
+    expect(failureOf(await images.load(url)), isA<ArtworkNotRead>());
     put([1]);
-    expect(await images.load(url), [1]);
+    expect(valueOf(await images.load(url)), [1]);
   });
 }

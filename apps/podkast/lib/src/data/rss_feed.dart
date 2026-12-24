@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:isolate';
-import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:shared_http/http_client.dart';
+import 'package:shared_result/result.dart';
 import 'package:xml/xml.dart';
 
 import '../models/chapter.dart';
@@ -12,6 +12,7 @@ import '../models/podcast.dart';
 import 'episode_identity.dart';
 import 'podcast_index_client.dart' show PodcastIndexClient;
 import 'size_limits.dart';
+import 'source_failure.dart';
 
 const _contentNs = 'http://purl.org/rss/1.0/modules/content/';
 const _itunesNs = 'http://www.itunes.com/dtds/podcast-1.0.dtd';
@@ -52,21 +53,11 @@ sealed class FeedFetch {
 /// Downloads a feed, conditionally: with the `ETag` and `Last-Modified` of
 /// the previous response, an unchanged feed costs a body-less 304.
 abstract interface class FeedFetcher {
-  Future<FeedFetch> fetchFeed(
+  Future<Result<FeedFetch, SourceFailure>> fetchFeed(
     Uri feedUrl, {
     String? etag,
     String? lastModified,
   });
-}
-
-class FeedException implements Exception {
-  const FeedException(this.message, {this.statusCode});
-
-  final String message;
-  final int? statusCode;
-
-  @override
-  String toString() => 'FeedException: $message';
 }
 
 /// The feed changed (or no validators were sent): its content, and the
@@ -109,7 +100,7 @@ class RssFeedClient implements FeedFetcher {
   void close() => _http.close();
 
   @override
-  Future<FeedFetch> fetchFeed(
+  Future<Result<FeedFetch, SourceFailure>> fetchFeed(
     Uri feedUrl, {
     String? etag,
     String? lastModified,
@@ -120,34 +111,37 @@ class RssFeedClient implements FeedFetcher {
         'If-None-Match': ?etag,
         'If-Modified-Since': ?lastModified,
       });
-    final response = await _http.send(request);
-    final status = response.statusCode;
-    if (status != 200) {
-      // The body is not read: drop it, and the connection.
-      await response.stream.listen(null).cancel();
-      if (status == 304) return const FeedNotModified();
-      throw FeedException('Could not load feed ($status)', statusCode: status);
+    switch (await openedOf(_http.send(request))) {
+      case Err(failure: BadStatus(statusCode: 304)):
+        return const Ok(FeedNotModified());
+      case Err(:final failure):
+        return Err(failure);
+      case Ok(value: final response):
+        final feed = await _read(response, feedUrl);
+        return feed.map(
+          (feed) => FeedFetched(
+            feed,
+            etag: response.headers['etag'],
+            lastModified: response.headers['last-modified'],
+          ),
+        );
     }
+  }
+
+  Future<Result<PodcastFeed, SourceFailure>> _read(
+    http.StreamedResponse response,
+    Uri feedUrl,
+  ) async => switch (await answerOf(response.bytesUpTo(maxFeedBytes))) {
+    Err(:final failure) => Err(AnswerNotRead(failure)),
     // Off the UI's isolate: a long-running show's feed is megabytes of XML.
     // Feeds are almost always UTF-8, but servers often omit the charset.
-    final Uint8List bytes;
-    try {
-      bytes = await response.bytesUpTo(maxFeedBytes);
-    } on BodyTooLarge {
-      throw const FeedException('Feed too large');
-    }
-    final feed = await Isolate.run(
+    Ok(value: final bytes) => await Isolate.run(
       () => parseRssFeed(
         utf8.decode(bytes, allowMalformed: true),
         feedUrl: feedUrl,
       ),
-    );
-    return FeedFetched(
-      feed,
-      etag: response.headers['etag'],
-      lastModified: response.headers['last-modified'],
-    );
-  }
+    ),
+  };
 }
 
 /// Parses `<itunes:duration>`: `HH:MM:SS`, `MM:SS` or plain seconds. Null
@@ -212,16 +206,21 @@ DateTime? parseRfc822Date(String? value) {
 }
 
 /// Parses an RSS 2.0 podcast feed (with iTunes extensions).
-PodcastFeed parseRssFeed(String xml, {required Uri feedUrl}) {
+Result<PodcastFeed, SourceFailure> parseRssFeed(
+  String xml, {
+  required Uri feedUrl,
+}) {
   final XmlDocument document;
   try {
     document = XmlDocument.parse(xml);
   } on XmlException catch (e) {
-    throw FeedException('Invalid XML: ${e.message}');
+    return Err(UnreadableAnswer('Invalid XML: ${e.message}'));
   }
 
   final channel = document.findAllElements('channel').firstOrNull;
-  if (channel == null) throw const FeedException('Not an RSS feed');
+  if (channel == null) {
+    return const Err(UnreadableAnswer('Not an RSS feed'));
+  }
 
   final channelImage =
       _uri(_itunes(channel, 'image')?.getAttribute('href')) ??
@@ -243,7 +242,7 @@ PodcastFeed parseRssFeed(String xml, {required Uri feedUrl}) {
       ?_parseEpisode(item, fallbackImage: channelImage),
   ])..sort(_newestFirst);
 
-  return PodcastFeed(episodes: episodes, podcast: podcast);
+  return Ok(PodcastFeed(episodes: episodes, podcast: podcast));
 }
 
 /// The Podcasting 2.0 chapters file of [item], when it is JSON.

@@ -121,20 +121,18 @@ String _hours(Duration duration) {
   return '${hours < 1 ? 1 : hours} h';
 }
 
-/// "10 min": at least 1, because the event is still to come.
-String _minutes(Duration duration) {
-  final minutes = (duration.inSeconds / 60).round();
-  return '${minutes < 1 ? 1 : minutes} min';
-}
-
-String _twoDigits(int value) => value.toString().padLeft(2, '0');
-
 String _locationProblem(LocationFailure failure) => switch (failure) {
   LocationOff() => 'The location of the phone is off. Turn it on.',
   LocationRefused() =>
     'Meteok needs your location to show the weather where you are.',
   NoPosition() => "Can't find where you are. Go near a window, then try again.",
 };
+
+/// "10 min": at least 1, because the event is still to come.
+String _minutes(Duration duration) {
+  final minutes = (duration.inSeconds / 60).round();
+  return '${minutes < 1 ? 1 : minutes} min';
+}
 
 String _sourceProblem(SourceFailure failure) => switch (failure) {
   BadStatus(statusCode: 401 || 403) => 'Rainbow refused the API key.',
@@ -147,3 +145,5 @@ String _sourceProblem(SourceFailure failure) => switch (failure) {
   SourceUnreachable() ||
   UnreadableAnswer() => _noForecast,
 };
+
+String _twoDigits(int value) => value.toString().padLeft(2, '0');

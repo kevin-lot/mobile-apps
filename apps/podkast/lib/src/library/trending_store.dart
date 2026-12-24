@@ -4,8 +4,10 @@ library;
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:shared_result/result.dart';
 
 import '../data/podcast_index_client.dart';
+import '../data/source_failure.dart';
 import '../db/database.dart';
 import '../models/podcast.dart';
 import 'freshness.dart';
@@ -26,10 +28,44 @@ class TrendingStore {
   final PodcastDirectory _directory;
 
   /// Fetches the list again when it's stale (or [force]), and replaces the
-  /// stored one. Throws on failure; the stored list stays.
-  Future<void> refresh({bool force = false}) async {
-    if (!force && !await _isStale()) return;
-    final podcasts = await _directory.trending();
+  /// stored one. After a failure, the stored list stays.
+  Future<Result<void, SourceFailure>> refresh({bool force = false}) async {
+    if (!force && !await _isStale()) return const Ok(null);
+    switch (await _directory.trending()) {
+      case Err(:final failure):
+        return Err(failure);
+      case Ok(value: final podcasts):
+        await _store(podcasts);
+        return const Ok(null);
+    }
+  }
+
+  /// The stored list, in order, then again after each refresh. Null when
+  /// never fetched.
+  Stream<List<Podcast>?> watch() =>
+      (_db.select(
+        _db.trendingPodcasts,
+      )..orderBy([(t) => OrderingTerm(expression: t.position)])).watch().map(
+        (rows) => rows.isEmpty
+            ? null
+            : [
+                for (final row in rows)
+                  if (Podcast.decode(row.podcastJson) case Ok(:final value))
+                    value,
+              ],
+      );
+
+  Future<bool> _isStale() async {
+    final row =
+        await (_db.selectOnly(_db.trendingPodcasts)
+              ..addColumns([_db.trendingPodcasts.fetchedAt])
+              ..limit(1))
+            .getSingleOrNull();
+    final fetchedAt = row?.read(_db.trendingPodcasts.fetchedAt);
+    return isStale(fetchedAt, maxAge, now: _clock());
+  }
+
+  Future<void> _store(List<Podcast> podcasts) async {
     final now = _clock();
     await _db.transaction(() async {
       await _db.delete(_db.trendingPodcasts).go();
@@ -44,31 +80,5 @@ class TrendingStore {
         ]),
       );
     });
-  }
-
-  /// The stored list, in order, then again after each refresh. Null when
-  /// never fetched.
-  Stream<List<Podcast>?> watch() =>
-      (_db.select(
-        _db.trendingPodcasts,
-      )..orderBy([(t) => OrderingTerm(expression: t.position)])).watch().map(
-        (rows) => rows.isEmpty
-            ? null
-            : [
-                for (final row in rows)
-                  Podcast.fromJson(
-                    jsonDecode(row.podcastJson) as Map<String, Object?>,
-                  ),
-              ],
-      );
-
-  Future<bool> _isStale() async {
-    final row =
-        await (_db.selectOnly(_db.trendingPodcasts)
-              ..addColumns([_db.trendingPodcasts.fetchedAt])
-              ..limit(1))
-            .getSingleOrNull();
-    final fetchedAt = row?.read(_db.trendingPodcasts.fetchedAt);
-    return isStale(fetchedAt, maxAge, now: _clock());
   }
 }

@@ -5,21 +5,9 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:podkast/src/db/database.dart';
-import 'package:podkast/src/library/backup.dart';
 import 'package:podkast/src/ui/settings_screen.dart';
-import 'package:shared_storage/settings.dart';
 
 import '../support/app_harness.dart';
-
-/// Its check fails with an error that is not a [BackupException].
-class _BrokenBackups extends Backups {
-  _BrokenBackups(AppDatabase db)
-    : super(db: db, settings: MemorySettings(), supportFolder: '.');
-
-  @override
-  Future<void> check(String path) => Future.error(StateError('broken'));
-}
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -180,21 +168,6 @@ void main() {
     await settleIo(tester, find.text('Not a Podkast backup.'));
 
     expect(find.text('Not a Podkast backup.'), findsOneWidget);
-    expect(find.text('Restore this backup?'), findsNothing);
-  });
-
-  testWidgets('restore: any other error of the check says so', (tester) async {
-    await pumpApp(
-      tester,
-      backups: _BrokenBackups.new,
-      pickFile: () async => '/any/file',
-    );
-    await openSettings(tester);
-
-    await tester.tap(find.text('Restore a backup'));
-    await settleIo(tester, find.text('Can’t read this backup.'));
-
-    expect(find.text('Can’t read this backup.'), findsOneWidget);
     expect(find.text('Restore this backup?'), findsNothing);
   });
 }

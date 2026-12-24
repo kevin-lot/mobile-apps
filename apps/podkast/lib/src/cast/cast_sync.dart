@@ -5,6 +5,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:shared_result/result.dart';
 
 import '../models/podcast_episode.dart';
 import '../playback/playback.dart';
@@ -74,10 +75,8 @@ class CastSync {
     }
     final from =
         _playback.history.progressOf(next)?.resumePosition ?? Duration.zero;
-    try {
-      await _caster.cast(target, next, from);
-    } on Exception catch (e) {
-      debugPrint('Cast of the next episode failed: $e');
+    if (await _caster.cast(target, next, from) case Err(:final failure)) {
+      debugPrint('Cast of the next episode failed: $failure');
       await _caster.stopCasting();
     }
   }

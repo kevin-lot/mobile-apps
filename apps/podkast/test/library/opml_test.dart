@@ -10,6 +10,7 @@ import 'package:podkast/src/library/opml.dart';
 import 'package:podkast/src/library/subscriptions.dart';
 import 'package:podkast/src/library/subscriptions_transfer.dart';
 import 'package:podkast/src/models/podcast.dart';
+import 'package:shared_result/testing.dart';
 
 import '../support/fakes.dart';
 
@@ -31,7 +32,7 @@ void main() {
 
       expect(opml, contains('<dateCreated>Tue, 01 Dec 2026 21:48:00 GMT'));
       expect(opml, contains('text="La dernière &amp; co"'));
-      final read = readOpml(opml);
+      final read = valueOf(readOpml(opml));
       expect(read.map((p) => (p.title, p.feedUrl, p.link)), [
         (_nova.title, _nova.feedUrl, _nova.link),
         (dartPodcast.title, dartPodcast.feedUrl, null),
@@ -39,7 +40,8 @@ void main() {
     });
 
     test('as other apps write it: folders, text only, copies, no feed', () {
-      final read = readOpml('''
+      final read = valueOf(
+        readOpml('''
 <?xml version="1.0"?>
 <opml version="1.1">
   <head><title>Pocket Casts Feeds</title></head>
@@ -53,7 +55,8 @@ void main() {
     <outline text="Local" xmlUrl="file:///sdcard/feed.xml"/>
   </body>
 </opml>
-''');
+'''),
+      );
       expect(read.map((p) => (p.title, p.feedUrl.toString())), [
         ('Dart Weekly', 'https://example.com/dart.xml'),
         ('bare.example.org', 'https://bare.example.org/feed'),
@@ -61,8 +64,8 @@ void main() {
     });
 
     test('not OPML', () {
-      expect(() => readOpml('not xml <'), throwsFormatException);
-      expect(() => readOpml('<rss><channel/></rss>'), throwsFormatException);
+      expect(failureOf(readOpml('not xml <')), isA<NotOpml>());
+      expect(failureOf(readOpml('<rss><channel/></rss>')), isA<NotOpml>());
     });
   });
 
@@ -103,7 +106,7 @@ void main() {
       await subscriptions.subscribe(_nova);
       await subscriptions.subscribe(dartPodcast);
 
-      final file = await exportSubscriptions(
+      final export = await exportSubscriptions(
         subscriptions,
         '${temp.path}/Download',
         now: DateTime(2026, 12, 1, 9),
@@ -113,12 +116,13 @@ void main() {
         },
       );
 
+      final file = valueOf(export);
       expect(
         file.path,
         '${temp.path}/Download/podkast-subscriptions-2026-12-01.opml',
       );
       // Not by title: Nova first, as the user put it.
-      expect(readOpml(file.readAsStringSync()).map((p) => p.feedUrl), [
+      expect(valueOf(readOpml(file.readAsStringSync())).map((p) => p.feedUrl), [
         _nova.feedUrl,
         dartPodcast.feedUrl,
       ]);
@@ -131,10 +135,8 @@ void main() {
         Podcast(feedUrl: dartPodcast.feedUrl, title: 'From OPML'),
       ], now: DateTime.utc(2026));
 
-      final ImportCount(:added, :already) = await importSubscriptions(
-        opml,
-        subscriptions,
-        feeds,
+      final ImportCount(:added, :already) = valueOf(
+        await importSubscriptions(opml, subscriptions, feeds),
       );
       expect((added, already), (1, 1));
       expect(subscriptions.isSubscribed(dartPodcast.feedUrl), isTrue);

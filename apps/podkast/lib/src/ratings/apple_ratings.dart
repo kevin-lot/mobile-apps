@@ -1,11 +1,14 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_http/http_client.dart';
+import 'package:shared_result/result.dart';
 
 import '../data/podcast_index_client.dart';
+import '../data/source_failure.dart';
 import '../db/database.dart';
 import '../library/freshness.dart';
 import '../models/podcast.dart';
@@ -13,7 +16,7 @@ import '../models/podcast.dart';
 /// Reads a podcast's rating from Apple.
 abstract interface class AppleRatingSource {
   /// Null when the podcast has no ratings.
-  Future<AppleRating?> ratingFor(int itunesId);
+  Future<Result<AppleRating?, SourceFailure>> ratingFor(int itunesId);
 }
 
 /// Apple has no ratings API: its public podcast page holds them. The format is
@@ -28,18 +31,20 @@ class ApplePodcastsPage implements AppleRatingSource {
   final http.Client _http;
 
   @override
-  Future<AppleRating?> ratingFor(int itunesId) async {
-    final response = await _http.get(
-      Uri.https('podcasts.apple.com', '/$country/podcast/id$itunesId'),
-      headers: const {'User-Agent': 'Mozilla/5.0 (Podkast)'},
+  Future<Result<AppleRating?, SourceFailure>> ratingFor(int itunesId) async {
+    final page = await bodyOf(
+      _http.get(
+        Uri.https('podcasts.apple.com', '/$country/podcast/id$itunesId'),
+        headers: const {'User-Agent': 'Mozilla/5.0 (Podkast)'},
+      ),
     );
-    if (response.statusCode == 404) return null;
-    if (response.statusCode != 200) {
-      throw http.ClientException(
-        'Apple Podcasts page: HTTP ${response.statusCode}',
-      );
-    }
-    return parseAppleRating(response.body, itunesId);
+    return switch (page) {
+      Err(failure: BadStatus(statusCode: 404)) => const Ok(null),
+      _ => page.map(
+        (html) =>
+            parseAppleRating(utf8.decode(html, allowMalformed: true), itunesId),
+      ),
+    };
   }
 }
 
@@ -99,30 +104,33 @@ class AppleRatings {
     if (!isStale(cached?.fetchedAt, maxAge, now: _clock())) {
       return _ratingOf(cached);
     }
-    try {
-      final itunesId =
-          podcast.itunesId ??
-          cached?.itunesId ??
-          await _lookup.itunesIdFor(podcast);
-      final rating = itunesId == null
-          ? null
-          : await _source.ratingFor(itunesId);
-      await _db
-          .into(_db.appleRatingCache)
-          .insertOnConflictUpdate(
-            AppleRatingCacheCompanion.insert(
-              average: Value(rating?.average),
-              count: Value(rating?.count),
-              feedUrl: key,
-              fetchedAt: _clock(),
-              itunesId: Value(itunesId),
-            ),
-          );
-      return rating;
-    } on Exception catch (e) {
-      // Offline, or a page that Apple changed: keep the last known rating.
-      debugPrint('Apple rating for ${podcast.title}: $e');
-      return _ratingOf(cached);
+    final id = switch (podcast.itunesId ?? cached?.itunesId) {
+      final known? => Ok<int?, SourceFailure>(known),
+      null => await _lookup.itunesIdFor(podcast),
+    };
+    final rating = switch (id) {
+      Err(:final failure) => Err<AppleRating?, SourceFailure>(failure),
+      Ok(value: final itunesId?) => await _source.ratingFor(itunesId),
+      Ok() => const Ok<AppleRating?, SourceFailure>(null),
+    };
+    switch ((id, rating)) {
+      case (Ok(value: final itunesId), Ok(value: final rating)):
+        await _db
+            .into(_db.appleRatingCache)
+            .insertOnConflictUpdate(
+              AppleRatingCacheCompanion.insert(
+                average: Value(rating?.average),
+                count: Value(rating?.count),
+                feedUrl: key,
+                fetchedAt: _clock(),
+                itunesId: Value(itunesId),
+              ),
+            );
+        return rating;
+      case (Err(:final failure), _) || (_, Err(:final failure)):
+        // Offline, for example: keep the last known rating.
+        debugPrint('Apple rating for ${podcast.title}: $failure');
+        return _ratingOf(cached);
     }
   }
 }

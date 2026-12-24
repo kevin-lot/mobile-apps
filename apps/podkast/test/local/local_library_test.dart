@@ -13,6 +13,7 @@ import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/listening_history.dart';
 import 'package:podkast/src/playback/queue_store.dart';
+import 'package:shared_result/testing.dart';
 
 import '../support/fake_artworks.dart';
 import '../support/fake_folder.dart';
@@ -398,7 +399,7 @@ void main() {
         ),
       ];
       now = now.add(MaxAge.device);
-      await library.refresh(localShow.podcast);
+      valueOf(await library.refresh(localShow.podcast));
 
       final feed = await library.watch(localShow.podcast).first;
       expect(feed?.episodes.map((e) => e.title), [
@@ -409,7 +410,7 @@ void main() {
 
       await expectLater(
         library.scanShow(Uri.parse('https://example.com/feed.xml')),
-        throwsA(isA<FeedException>()),
+        throwsArgumentError,
       );
     });
 
@@ -457,7 +458,8 @@ void main() {
       final pull = library.refresh(localShow.podcast, force: true);
       await pumpEventQueue();
       gate.complete();
-      await (rescan, pull).wait;
+      final (_, pulled) = await (rescan, pull).wait;
+      valueOf(pulled);
 
       final feed = await library.watch(localShow.podcast).first;
       expect(feed?.episodes.map((e) => (e.title, e.publishedAt?.toLocal())), [
@@ -497,21 +499,21 @@ void main() {
         expect(scans(), 1);
 
         now = now.add(MaxAge.device - const Duration(seconds: 1));
-        await library.refresh(localShow.podcast);
+        valueOf(await library.refresh(localShow.podcast));
         await library.rescanIfStale();
         expect(scans(), 1);
-        await library.refresh(localShow.podcast, force: true);
+        valueOf(await library.refresh(localShow.podcast, force: true));
         expect(scans(), 2);
 
         // The show was just read, but not the whole folder.
         now = now.add(const Duration(seconds: 1));
-        await library.refresh(localShow.podcast);
+        valueOf(await library.refresh(localShow.podcast));
         expect(scans(), 2);
         await library.rescanIfStale();
         expect(scans(), 3);
 
         now = now.add(MaxAge.device);
-        await library.refresh(localShow.podcast);
+        valueOf(await library.refresh(localShow.podcast));
         expect(scans(), 4);
       },
     );
@@ -549,7 +551,7 @@ void main() {
         );
         await library.init();
         expect(artworks.checks, [ArtworkCheck(force: true, url: cover)]);
-        await library.refresh(show.podcast, force: true);
+        valueOf(await library.refresh(show.podcast, force: true));
         expect(artworks.checks, hasLength(2));
       },
     );
@@ -582,7 +584,8 @@ void main() {
       final pull = library.refresh(localShow.podcast, force: true);
       await pumpEventQueue();
       gate.complete();
-      await (opened, pull).wait;
+      final (_, pulled) = await (opened, pull).wait;
+      valueOf(pulled);
 
       // Known for its tags, but read again.
       expect(
@@ -808,7 +811,7 @@ void main() {
       await library.loadFolder();
       expect(history.length, 5);
 
-      await library.scanShow(localShow.podcast.feedUrl);
+      valueOf(await library.scanShow(localShow.podcast.feedUrl));
 
       expect(
         history.progressOf(PodcastEpisode(localShow.podcast, deleted)),

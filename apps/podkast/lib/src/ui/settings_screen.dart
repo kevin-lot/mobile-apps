@@ -1,17 +1,20 @@
 /// The settings: the logo of the first screen opens them.
 library;
 
-import 'dart:io' show File, FileSystemException;
+import 'dart:io' show File;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_app/app_flavor.dart';
+import 'package:shared_result/result.dart';
 import 'package:shared_ui/confirm.dart';
 import 'package:shared_ui/messages.dart';
 import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/settings.dart';
 
 import '../library/backup.dart';
+import '../library/opml.dart';
+import '../library/picked_file.dart';
 import '../library/subscriptions_transfer.dart';
 import '../local/local_library.dart';
 import '../providers/services.dart';
@@ -117,16 +120,20 @@ Future<void> _backUp(BuildContext context, WidgetRef ref) async {
   final backups = ref.read(backupsProvider);
   if (backups.exporting) return;
   messenger.say('Backing up…');
-  String result;
-  try {
-    final folder = await ref.read(exportFolderProvider)();
-    final file = await backups.export(folder);
-    result = 'Backed up to ${_savedAt(folder, file)}.';
-  } on Exception catch (e) {
-    result = 'Backup failed: $e';
-  }
-  messenger.sayNow(result);
+  final folder = await ref.read(exportFolderProvider)();
+  messenger.sayNow(switch (await backups.export(folder)) {
+    Err(:final failure) => 'Backup failed: ${_backupProblem(failure)}',
+    Ok(value: final file) => 'Backed up to ${_savedAt(folder, file)}.',
+  });
 }
+
+String _backupProblem(BackupFailure failure) => switch (failure) {
+  BackupDamaged() => 'This backup is damaged.',
+  BackupNotWritten(:final cause) || DataNotRestored(:final cause) => cause,
+  BackupTooNew() =>
+    'This backup comes from a newer Podkast. Update the app first.',
+  NotBackup() => 'Not a Podkast backup.',
+};
 
 /// Lets the user pick the podcasts folder, then rescans it.
 Future<void> _chooseFolder(BuildContext context, WidgetRef ref) async {
@@ -144,17 +151,17 @@ Future<void> _export(BuildContext context, WidgetRef ref) async {
     messenger.say('No subscriptions to export.');
     return;
   }
-  try {
-    final folder = await ref.read(exportFolderProvider)();
-    final file = await exportSubscriptions(
-      subscriptions,
-      folder,
-      positions: libraryOrder.positions,
-    );
-    messenger.say('${_podcasts(count)} exported to ${_savedAt(folder, file)}.');
-  } on FileSystemException catch (e) {
-    messenger.say('Export failed: ${e.osError?.message ?? e.message}');
-  }
+  final folder = await ref.read(exportFolderProvider)();
+  final export = await exportSubscriptions(
+    subscriptions,
+    folder,
+    positions: libraryOrder.positions,
+  );
+  messenger.say(switch (export) {
+    Err(failure: ExportNotWritten(:final cause)) => 'Export failed: $cause',
+    Ok(value: final file) =>
+      '${_podcasts(count)} exported to ${_savedAt(folder, file)}.',
+  });
 }
 
 Future<void> _import(BuildContext context, WidgetRef ref) async {
@@ -162,29 +169,24 @@ Future<void> _import(BuildContext context, WidgetRef ref) async {
   final feeds = ref.read(feedsProvider);
   final subscriptions = ref.read(subscriptionsProvider);
   final String? opml;
-  try {
-    opml = await ref.read(textFilePickerProvider)();
-  } on Exception catch (e) {
-    messenger.say('Can’t read it: $e');
-    return;
+  switch (await ref.read(textFilePickerProvider)()) {
+    case Err(failure: PickedFileNotRead(:final cause)):
+      messenger.say('Can’t read it: $cause');
+      return;
+    case Ok(:final value):
+      opml = value;
   }
   if (opml == null) return;
-  try {
-    final ImportCount(:added, :already) = await importSubscriptions(
-      opml,
-      subscriptions,
-      feeds,
-    );
-    final text = switch ((added, already)) {
-      (0, 0) => 'No podcasts in this file.',
-      (0, _) => 'Already subscribed to all ${_podcasts(already)}.',
-      (_, 0) => '${_podcasts(added)} added.',
-      _ => '${_podcasts(added)} added, $already already subscribed.',
-    };
-    messenger.say(text);
-  } on FormatException {
-    messenger.say('Not an OPML file.');
-  }
+  messenger.say(switch (await importSubscriptions(opml, subscriptions, feeds)) {
+    Err(failure: NotOpml()) => 'Not an OPML file.',
+    Ok(value: ImportCount(added: 0, already: 0)) => 'No podcasts in this file.',
+    Ok(value: ImportCount(added: 0, :final already)) =>
+      'Already subscribed to all ${_podcasts(already)}.',
+    Ok(value: ImportCount(:final added, already: 0)) =>
+      '${_podcasts(added)} added.',
+    Ok(value: ImportCount(:final added, :final already)) =>
+      '${_podcasts(added)} added, $already already subscribed.',
+  });
 }
 
 String _podcasts(int n) => n == 1 ? '1 podcast' : '$n podcasts';
@@ -198,15 +200,8 @@ Future<void> _restore(BuildContext context, WidgetRef ref) async {
   final playback = ref.read(playbackProvider);
   final path = await ref.read(filePathPickerProvider)();
   if (path == null) return;
-  try {
-    await backups.check(path);
-  } on BackupException catch (e) {
-    messenger.say(e.message);
-    return;
-  } on Object catch (e) {
-    // The check runs in an isolate, which can send back any error.
-    debugPrint('Backup check failed: $e');
-    messenger.say('Can’t read this backup.');
+  if (await backups.check(path) case Err(:final failure)) {
+    messenger.say(_backupProblem(failure));
     return;
   }
   if (!context.mounted) return;
@@ -219,19 +214,16 @@ Future<void> _restore(BuildContext context, WidgetRef ref) async {
     title: 'Restore this backup?',
   );
   if (!sure) return;
-  try {
-    await backups.stageRestore(path);
-  } on Object catch (e) {
-    messenger.say('Restore failed: $e');
+  if (await backups.stageRestore(path) case Err(:final failure)) {
+    messenger.say('Restore failed: ${_backupProblem(failure)}');
     return;
   }
   try {
     await playback.stop();
-  } on Object catch (e) {
+  } finally {
     // The restore waits for the next start: the app must close anyway.
-    debugPrint('Stop before restore failed: $e');
+    await appExit();
   }
-  await appExit();
 }
 
 /// Where the user finds [file]: `Download/podkast-backup-2026-12-10.sqlite`.

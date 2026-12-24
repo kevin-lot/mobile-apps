@@ -6,9 +6,11 @@ import 'dart:async';
 import 'package:podkast/src/data/rss_feed.dart';
 import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/artworks.dart';
+import 'package:podkast/src/local/folder_failure.dart';
 import 'package:podkast/src/local/local_library.dart';
 import 'package:podkast/src/local/local_scanner.dart';
 import 'package:podkast/src/playback/listening_history.dart';
+import 'package:shared_result/result.dart';
 
 import 'fake_folder.dart';
 
@@ -41,7 +43,7 @@ class FakeScanner extends LocalScanner {
   Future<void>? slow;
 
   @override
-  Future<List<ScannedShow>> scanAll(
+  Future<Result<List<ScannedShow>, FolderFailure>> scanAll(
     String rootPath, {
     KnownFiles known = const KnownFiles.none(),
     Future<void> Function(Map<String, Uri> links)? onLinks,
@@ -49,7 +51,7 @@ class FakeScanner extends LocalScanner {
   }) async {
     scanned.add(rootPath);
     knownSeen.add(known);
-    if (missing.contains(rootPath)) throw LocalFolderMissing(rootPath);
+    if (missing.contains(rootPath)) return Err(FolderMissing(rootPath));
     await onLinks?.call(links);
     final prefix = Uri.directory(rootPath).toString();
     final found = [
@@ -59,23 +61,23 @@ class FakeScanner extends LocalScanner {
     ];
     if (part case final show?) await onPart?.call(_scanned(show, known));
     await slow;
-    return found;
+    return Ok(found);
   }
 
   @override
-  Future<ScannedShow> scanShow(
+  Future<Result<ScannedShow, FolderFailure>> scanShow(
     String rootPath,
     String showPath, {
     KnownFiles known = const KnownFiles.none(),
   }) async {
     knownSeen.add(known);
-    if (missing.contains(showPath)) throw LocalFolderMissing(showPath);
+    if (missing.contains(showPath)) return Err(FolderMissing(showPath));
     final show = shows.firstWhere(
       (show) => show.podcast.feedUrl == Uri.directory(showPath),
     );
     final found = _scanned(show, known);
     await slow;
-    return found;
+    return Ok(found);
   }
 
   ScannedShow _scanned(PodcastFeed show, KnownFiles known) {

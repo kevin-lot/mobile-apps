@@ -137,7 +137,11 @@ void main() {
       position: () => Completer<Position>().future,
     );
     Result<Place, LocationFailure>? place;
-    unawaited(currentPlace().then<void>((found) => place = found));
+    unawaited(
+      currentPlace().then<void>((found) {
+        place = found;
+      }),
+    );
     await tester.pump(placeTimeout - const Duration(seconds: 1));
     expect(place, isNull);
     await tester.pump(const Duration(seconds: 1));

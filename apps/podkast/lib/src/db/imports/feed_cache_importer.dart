@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_result/result.dart';
 
 import '../../data/rss_feed.dart';
 import '../../models/podcast_episode.dart';
@@ -40,15 +41,14 @@ class FeedCacheImporter {
     for (final row in saved) {
       final url = row.read<String>('feed_url');
       final fetchedAt = row.read<int>('fetched_at'); // Seconds.
-      final PodcastFeed feed;
-      try {
-        feed = parseRssFeed(row.read<String>('xml'), feedUrl: Uri.parse(url));
-      } on FeedException catch (e) {
-        debugPrint('Feed import: skipping $url: $e');
-        continue;
+      final xml = row.read<String>('xml');
+      switch (parseRssFeed(xml, feedUrl: Uri.parse(url))) {
+        case Err(:final failure):
+          debugPrint('Feed import: skipping $url: $failure');
+        case Ok(value: final feed):
+          await _insert(url, feed, fetchedAt, ids[url]);
+          imported++;
       }
-      await _insert(url, feed, fetchedAt, ids[url]);
-      imported++;
     }
     return imported;
   }

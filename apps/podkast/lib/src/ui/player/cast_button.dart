@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_result/result.dart';
 import 'package:shared_ui/confirm.dart';
 import 'package:shared_ui/messages.dart';
 
@@ -120,10 +121,8 @@ class CastButton extends ConsumerWidget {
     final from = playback.position.value;
     final wasPlaying = playback.status.value.playing;
     await playback.pause();
-    try {
-      await caster.cast(target, nowPlaying, from);
-    } on Exception catch (e) {
-      debugPrint('Cast to ${target.name} failed: $e');
+    if (await caster.cast(target, nowPlaying, from) case Err(:final failure)) {
+      debugPrint('Cast to ${target.name} failed: $failure');
       if (wasPlaying) await playback.play();
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).say('Can\u2019t play on ${target.name}');

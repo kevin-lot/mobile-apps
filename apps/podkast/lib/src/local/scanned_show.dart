@@ -22,16 +22,6 @@ extension type const KnownFiles._(Map<String, ScannedFile> _byPath) {
   ScannedFile? operator [](String path) => _byPath[path];
 }
 
-/// The scanned folder doesn't exist (an unmounted card, say).
-class LocalFolderMissing implements Exception {
-  const LocalFolderMissing(this.path);
-
-  final String path;
-
-  @override
-  String toString() => 'LocalFolderMissing: $path';
-}
-
 /// An audio file as scanned: its identity (path, size, modification time)
 /// and what was read from it.
 @immutable

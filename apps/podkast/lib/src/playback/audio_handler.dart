@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:just_audio/just_audio.dart';
 import 'package:shared_storage/settings.dart' show MemorySettings;
 
@@ -320,8 +321,8 @@ class PodkastAudioHandler extends BaseAudioHandler
       return; // Another episode was requested while this one was loading.
     } on PlayerException catch (e) {
       return onPlayerError(e);
-    } on Exception {
-      // e.g. a PlatformException from the player of Android.
+    } on PlatformException {
+      // From the player of Android.
       return fail('Playback failed');
     }
     await play();

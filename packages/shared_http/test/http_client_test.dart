@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_http/http_client.dart';
+import 'package:shared_result/testing.dart';
 
 final _url = Uri.parse('https://example.com/a.mp3');
 
@@ -152,6 +154,37 @@ void main() {
         response.bytesUpTo(10),
         throwsA(isA<BodyTooLarge>().having((e) => e.maxBytes, 'max', 3)),
       );
+    });
+  });
+
+  group('answerOf', () {
+    test('gives the answer', () async {
+      expect(valueOf(await answerOf(Future.value(1))), 1);
+    });
+
+    for (final error in [
+      http.ClientException('closed'),
+      const SocketException('offline'),
+      TimeoutException('silent'),
+      const FormatException('not gzip'),
+    ]) {
+      test('${error.runtimeType}: no answer', () async {
+        final answer = answerOf(Future<int>.error(error));
+        expect(failureOf(await answer), isA<NoAnswer>());
+      });
+    }
+
+    test('a body past its limit is too large', () async {
+      final answer = answerOf(Future<int>.error(BodyTooLarge(3, _url)));
+      expect(
+        failureOf(await answer),
+        isA<AnswerTooLarge>().having((f) => f.maxBytes, 'max', 3),
+      );
+    });
+
+    test('a bug is not a failure', () async {
+      final answer = answerOf(Future<int>.error(StateError('a bug')));
+      await expectLater(answer, throwsStateError);
     });
   });
 }

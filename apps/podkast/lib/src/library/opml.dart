@@ -4,28 +4,39 @@ library;
 
 import 'dart:io' show HttpDate;
 
+import 'package:shared_result/result.dart';
 import 'package:xml/xml.dart';
 
 import '../models/podcast.dart';
 
-/// The feeds of an OPML document, once each, folders included. Throws a
-/// [FormatException] when it is not OPML.
-List<Podcast> readOpml(String text) {
+/// The text is not an OPML document.
+final class NotOpml implements Failure {
+  const NotOpml(this.message);
+
+  @override
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+/// The feeds of an OPML document, once each, folders included.
+Result<List<Podcast>, NotOpml> readOpml(String text) {
   final XmlDocument document;
   try {
     document = XmlDocument.parse(text);
   } on XmlException catch (e) {
-    throw FormatException('Invalid XML: ${e.message}');
+    return Err(NotOpml('Invalid XML: ${e.message}'));
   }
   final body = document.getElement('opml')?.getElement('body');
-  if (body == null) throw const FormatException('Not an OPML file');
+  if (body == null) return const Err(NotOpml('No body'));
 
   final seen = <Uri>{};
-  return [
+  return Ok([
     for (final outline in body.findAllElements('outline'))
       if (_feedOf(outline) case final podcast? when seen.add(podcast.feedUrl))
         podcast,
-  ];
+  ]);
 }
 
 /// [podcasts] as an OPML 2.0 document: one `rss` outline per feed, with

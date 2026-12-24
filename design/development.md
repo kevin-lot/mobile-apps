@@ -71,9 +71,14 @@ app adds the package as a path dependency.
 
 - `shared_app`: what the app is, its version and its flavor (`app_version.dart`,
   `app_flavor.dart`), and how its Riverpod providers work (`providers.dart`: no
-  new try by itself, and `follow` for a provider that reads a store).
+  new try by itself, `follow` for a provider that reads a store, and
+  `valueOrThrow` for a provider that reads a `Result`).
 - `shared_http`: the HTTP client (`http_client.dart`). Each app chooses how long
-  it waits, and if it tries again.
+  it waits, and if it tries again. `answerOf` gives the answer of a request, or
+  why there is none.
+- `shared_result`: `Result` and `Failure` (`result.dart`), for each function that
+  can fail. A test reads a result with `valueOf` or `failureOf`
+  (`testing.dart`).
 - `shared_storage`: what the apps keep on the phone, each with a version in
   memory for the tests: the settings (`settings.dart`), and the secrets of the
   user, encrypted (`secret_storage.dart`,

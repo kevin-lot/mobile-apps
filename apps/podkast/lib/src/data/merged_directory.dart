@@ -1,27 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:shared_result/result.dart';
 
 import '../models/podcast.dart';
 import 'itunes_search_client.dart';
 import 'podcast_index_client.dart';
-
-/// The [podcasts] of a search, or its [error].
-extension type const _Outcome._(
-  ({Object? error, List<Podcast> podcasts, StackTrace? stackTrace}) _value,
-) {
-  const _Outcome({
-    required Object? error,
-    required List<Podcast> podcasts,
-    required StackTrace? stackTrace,
-  }) : this._((error: error, podcasts: podcasts, stackTrace: stackTrace));
-
-  Object? get error => _value.error;
-
-  List<Podcast> get podcasts => _value.podcasts;
-
-  StackTrace? get stackTrace => _value.stackTrace;
-}
+import 'source_failure.dart';
 
 /// Searches Apple (popular first) and Podcast Index (more shows) together.
 /// How the results merge: design/podkast/feature/search.md.
@@ -66,37 +51,43 @@ class MergedDirectory implements PodcastDirectory {
     return '${url.host.toLowerCase()}$path$query';
   }
 
-  static Future<_Outcome> _settle(Future<List<Podcast>> search) => search.then(
-    (podcasts) => _Outcome(error: null, podcasts: podcasts, stackTrace: null),
-    onError: (Object error, StackTrace stackTrace) => _Outcome(
-      error: error,
-      podcasts: const <Podcast>[],
-      stackTrace: stackTrace,
-    ),
-  );
-
-  @override
-  Future<List<Podcast>> search(String term, {int max = searchSize}) async {
-    final index = _settle(_index.search(term, max: max));
-    final apple = _settle(_apple.search(term, max: max));
-    final (fromIndex, fromApple) = await (index, apple).wait;
-    if (fromApple.error case final error?) {
-      debugPrint('Apple search failed: $error');
-    }
-    if (fromIndex.error case final error? when fromApple.error != null) {
-      Error.throwWithStackTrace(error, fromIndex.stackTrace!);
-    }
-    final merged = merge(apple: fromApple.podcasts, index: fromIndex.podcasts);
+  /// The titles with what was typed first.
+  static List<Podcast> _ranked(
+    String term, {
+    List<Podcast> apple = const [],
+    List<Podcast> index = const [],
+  }) {
+    final merged = merge(apple: apple, index: index);
     final typed = term.trim().toLowerCase();
     bool matches(Podcast p) => p.title.toLowerCase().contains(typed);
-    final results = [
-      ...merged.where(matches),
-      ...merged.where((p) => !matches(p)),
-    ];
-    final partial = fromIndex.error != null || fromApple.error != null;
-    return partial ? PartialResults(results) : results;
+    return [...merged.where(matches), ...merged.where((p) => !matches(p))];
   }
 
   @override
-  Future<List<Podcast>> trending({int max = 30}) => _index.trending(max: max);
+  Future<Result<List<Podcast>, SourceFailure>> search(
+    String term, {
+    int max = searchSize,
+  }) async {
+    final results = await (
+      _index.search(term, max: max),
+      _apple.search(term, max: max),
+    ).wait;
+    switch (results) {
+      case (Err(:final failure), Err(failure: final ofApple)):
+        debugPrint('Apple search failed: $ofApple');
+        return Err(failure);
+      case (Err(:final failure), Ok(value: final apple)):
+        debugPrint('Podcast Index search failed: $failure');
+        return Ok(PartialResults(_ranked(term, apple: apple)));
+      case (Ok(value: final index), Err(:final failure)):
+        debugPrint('Apple search failed: $failure');
+        return Ok(PartialResults(_ranked(term, index: index)));
+      case (Ok(value: final index), Ok(value: final apple)):
+        return Ok(_ranked(term, apple: apple, index: index));
+    }
+  }
+
+  @override
+  Future<Result<List<Podcast>, SourceFailure>> trending({int max = 30}) =>
+      _index.trending(max: max);
 }

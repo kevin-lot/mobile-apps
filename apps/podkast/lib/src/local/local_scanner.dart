@@ -6,11 +6,13 @@ import 'dart:math';
 import 'package:audio_metadata_reader/audio_metadata_reader.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:shared_result/result.dart';
 
 import '../models/episode.dart';
 import '../models/podcast.dart';
 import 'folder_access.dart';
-import 'folder_names.dart' show linkFileName;
+import 'folder_failure.dart';
+import 'folder_names.dart' show linkFileName, linkedFeed;
 import 'id3_date.dart';
 import 'mp3_duration.dart';
 import 'opened_file.dart';
@@ -68,7 +70,7 @@ class LocalScanner {
 
   /// Scans every show under [rootPath], by title; [onLinks] has the links.
   /// [onPart] has a show after each [batch]: Android can stop the app.
-  Future<List<ScannedShow>> scanAll(
+  Future<Result<List<ScannedShow>, FolderFailure>> scanAll(
     String rootPath, {
     KnownFiles known = const KnownFiles.none(),
     Future<void> Function(Map<String, Uri> links)? onLinks,
@@ -76,7 +78,13 @@ class LocalScanner {
   }) async {
     final root = _normalize(rootPath);
     final started = DateTime.now();
-    final files = await _folder.files(root, root, recursive: true);
+    final List<FolderFile> files;
+    switch (await _folder.files(root, root, recursive: true)) {
+      case Err(:final failure):
+        return Err(failure);
+      case Ok(:final value):
+        files = value;
+    }
     await onLinks?.call(await _links(root, files));
     final byShow = <String, List<FolderFile>>{};
     for (final file in files) {
@@ -84,11 +92,16 @@ class LocalScanner {
       if (inside.length > 1 && _isHidden(inside.first)) continue;
       (byShow[showPathOf(root, file.path)] ??= []).add(file);
     }
-    final shows = [
-      for (final MapEntry(key: path, value: files) in byShow.entries)
-        if (files.any(_isAudio))
-          await _scan(root, path, files, known: known, onPart: onPart),
-    ];
+    final shows = <ScannedShow>[];
+    for (final MapEntry(key: path, value: files) in byShow.entries) {
+      if (!files.any(_isAudio)) continue;
+      switch (await _scan(root, path, files, known: known, onPart: onPart)) {
+        case Err(:final failure):
+          return Err(failure);
+        case Ok(value: final show):
+          shows.add(show);
+      }
+    }
     shows.sort(
       (a, b) => a.podcast.title.toLowerCase().compareTo(
         b.podcast.title.toLowerCase(),
@@ -96,18 +109,21 @@ class LocalScanner {
     );
     final cache = artworkCachePath;
     await Isolate.run(() => _deleteUnusedCovers(cache, shows, before: started));
-    return shows;
+    return Ok(shows);
   }
 
   /// Scans the single show stored in [showPath] under [rootPath].
-  Future<ScannedShow> scanShow(
+  Future<Result<ScannedShow, FolderFailure>> scanShow(
     String rootPath,
     String showPath, {
     KnownFiles known = const KnownFiles.none(),
   }) async {
     final (root, path) = (_normalize(rootPath), _normalize(showPath));
     final files = await _folder.files(root, path, recursive: path != root);
-    return _scan(root, path, files, known: known);
+    return switch (files) {
+      Err(:final failure) => Err(failure),
+      Ok(:final value) => await _scan(root, path, value, known: known),
+    };
   }
 
   /// The cover among the images directly in the folder at [path].
@@ -132,20 +148,13 @@ class LocalScanner {
       final folder = _parent(file.path);
       if (_basename(file.path) != linkFileName || folder == root) continue;
       if (showPathOf(root, file.path) != folder) continue;
-      try {
-        final json = jsonDecode(
-          utf8.decode(await _folder.read(root, file.path)),
-        );
-        final feed = Uri.tryParse(switch (json) {
-          {'feedUrl': final String url} => url,
-          _ => '',
-        });
-        if (feed == null || !feed.isScheme('http') && !feed.isScheme('https')) {
-          continue;
-        }
-        links[Uri.directory(folder).toString()] = feed;
-      } on Exception catch (e) {
-        debugPrint('No link in ${file.path}: $e');
+      switch (await _folder.read(root, file.path)) {
+        case Err(:final failure):
+          debugPrint('No link in ${file.path}: $failure');
+        case Ok(value: final link):
+          if (linkedFeed(link) case final feed?) {
+            links[Uri.directory(folder).toString()] = feed;
+          }
       }
     }
     return links;
@@ -153,27 +162,35 @@ class LocalScanner {
 
   /// Reads the tags in another isolate, because it takes time. The files are
   /// opened here: only this isolate can ask Android.
-  Future<List<ScannedFile?>> _read(String root, List<FolderFile> files) async {
+  Future<Result<List<ScannedFile?>, FolderFailure>> _read(
+    String root,
+    List<FolderFile> files,
+  ) async {
     final opened = await _folder.open([
       for (final file in files) _folder.urlOf(root, file.path),
     ]);
     final cache = artworkCachePath;
-    return Isolate.run(() {
-      try {
-        return [
-          for (final (i, file) in files.indexed)
-            switch (opened[i]) {
-              final audio? => _readFile(file, audio, cache),
-              null => null,
-            },
-        ];
-      } finally {
-        closeOpened(opened);
-      }
-    });
+    return switch (opened) {
+      Err(:final failure) => Err(failure),
+      Ok(value: final opened) => Ok(
+        await Isolate.run(() {
+          try {
+            return [
+              for (final (i, file) in files.indexed)
+                switch (opened[i]) {
+                  final audio? => _readFile(file, audio, cache),
+                  null => null,
+                },
+            ];
+          } finally {
+            closeOpened(opened);
+          }
+        }),
+      ),
+    };
   }
 
-  Future<ScannedShow> _scan(
+  Future<Result<ScannedShow, FolderFailure>> _scan(
     String root,
     String path,
     List<FolderFile> files, {
@@ -209,13 +226,18 @@ class LocalScanner {
     for (var start = 0; start < changed.length; start += batch) {
       final end = min(start + batch, changed.length);
       final files = changed.sublist(start, end);
-      for (final (i, read) in (await _read(root, files)).indexed) {
-        final path = files[i].path;
-        scanned[path] = read ?? scanned[path] ?? _unread(files[i]);
+      switch (await _read(root, files)) {
+        case Err(:final failure):
+          return Err(failure);
+        case Ok(value: final reads):
+          for (final (i, read) in reads.indexed) {
+            final path = files[i].path;
+            scanned[path] = read ?? scanned[path] ?? _unread(files[i]);
+          }
       }
       if (end < changed.length) await onPart?.call(show(and: gone));
     }
-    return show();
+    return Ok(show());
   }
 }
 
@@ -376,9 +398,11 @@ ScannedFile _readFile(FolderFile file, File opened, String artworkCachePath) {
   AudioMetadata? tags;
   try {
     tags = readMetadata(opened, getImage: true);
+    // The parsers throw any error on malformed tags, also a RangeError. The
+    // file is still playable, with its name.
+    // ignore: hardening/catch_only_exception
   } catch (_) {
-    // Missing or malformed tags (parsers can throw any error on bad input):
-    // the file is still playable, so fall back to its name.
+    tags = null;
   }
 
   final name = _withoutExtension(_basename(file.path));

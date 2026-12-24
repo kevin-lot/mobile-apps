@@ -3,6 +3,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
@@ -38,6 +39,23 @@ String extensionOf(String path) {
 
 /// A hidden file of a copy that a killed copy can leave: see [partName].
 bool isPartName(String name) => name.startsWith('.') && name.contains('.part.');
+
+/// The feed that a [linkFileName] names. Null when it names none: the folder is
+/// a show of its own.
+Uri? linkedFeed(Uint8List link) {
+  final Object? json;
+  try {
+    json = jsonDecode(utf8.decode(link));
+  } on FormatException {
+    return null;
+  }
+  final feed = switch (json) {
+    {'feedUrl': final String url} => Uri.tryParse(url),
+    _ => null,
+  };
+  if (feed == null) return null;
+  return feed.isScheme('http') || feed.isScheme('https') ? feed : null;
+}
 
 /// The hidden file of a copy to [path]: a short name, one for each [source].
 /// The same extension, because Android adds one to a name of another type.

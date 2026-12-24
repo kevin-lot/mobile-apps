@@ -6,7 +6,7 @@ import 'package:shared_ui/layout.dart';
 import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/setup_card.dart';
 
-import '../data/podcast_index_client.dart';
+import '../data/source_failure.dart';
 import '../models/podcast.dart';
 import '../providers/feeds.dart';
 import '../providers/state.dart';
@@ -16,6 +16,8 @@ import 'player/player_frame.dart';
 import 'podcast/podcast_screen.dart';
 import 'search_result_details.dart';
 import 'settings_screen.dart';
+
+const _notReached = 'Can’t reach the podcast directory.';
 
 /// "Find podcasts": trending podcasts, or search results while typing, to
 /// open or subscribe to.
@@ -143,10 +145,8 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     icon: Icons.cloud_off,
     onRetry: _retry,
     text: switch (error) {
-      PodcastIndexException(statusCode: null, :final message) => message,
-      PodcastIndexException(statusCode: 401) =>
-        'Podcast Index refused your key.',
-      _ => 'Can’t reach the podcast directory.',
+      final SourceFailure failure => _problem(failure),
+      _ => _notReached,
     },
   );
 
@@ -158,7 +158,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
           'podcasts.';
     }
     return switch (ref.watch(trendingRefreshProvider)) {
-      AsyncError(error: PodcastIndexException(statusCode: 401)) =>
+      AsyncError(error: BadStatus(statusCode: 401)) =>
         'Podcast Index refused your key.',
       _ => null,
     };
@@ -252,10 +252,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
         // The card tells it.
         (
           null,
-          AsyncError(
-            error: PodcastIndexKeyMissing() ||
-                PodcastIndexException(statusCode: 401),
-          ),
+          AsyncError(error: NoPodcastIndexKey() || BadStatus(statusCode: 401)),
         ) =>
           _nothing,
         (null, AsyncError(:final error)) => _error(error),
@@ -307,3 +304,12 @@ class _Message extends StatelessWidget {
     );
   }
 }
+
+String _problem(SourceFailure failure) => switch (failure) {
+  AnswerNotRead() => _notReached,
+  BadStatus(statusCode: 401) => 'Podcast Index refused your key.',
+  BadStatus() => _notReached,
+  NoPodcastIndexKey() => 'Add your Podcast Index key in the settings.',
+  RequestRejected(:final reason) => reason ?? 'Request rejected',
+  UnreadableAnswer() => 'Unexpected response format',
+};

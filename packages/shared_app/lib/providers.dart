@@ -18,11 +18,11 @@ void follow(Ref ref, Listenable source) {
 /// Riverpod shows the location question again, and its timers break the tests.
 Duration? noRetry(int retryCount, Object error) => null;
 
-/// The value of [result], for a provider of Riverpod or an image of Flutter:
-/// they know a failure only as an exception.
+/// The value of [result], for a library that knows a failure only as an
+/// exception: a provider of Riverpod, an image of Flutter or a cache.
 T valueOrThrow<T>(Result<T, Failure> result) => switch (result) {
   Err(:final failure) =>
-    // Riverpod makes an AsyncError only of an exception.
+    // For example, Riverpod makes an AsyncError only of an exception.
     // ignore: hardening/throw_only_error
     throw failure,
   Ok(:final value) => value,

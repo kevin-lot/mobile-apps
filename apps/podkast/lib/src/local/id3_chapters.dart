@@ -7,8 +7,11 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
+import 'package:shared_result/result.dart';
+
 import '../models/chapter.dart';
 import 'folder_access.dart';
+import 'folder_failure.dart';
 import 'id3_tag.dart';
 import 'opened_file.dart';
 
@@ -38,19 +41,23 @@ class _Toc {
 }
 
 /// The chapters of the file at [audio]: of the app, or of the podcasts folder.
-Future<List<Chapter>> deviceChapters(
+Future<Result<List<Chapter>, FolderFailure>> deviceChapters(
   Uri audio, {
   required FolderAccess folder,
 }) async {
-  if (audio.isScheme('file')) return id3Chapters(File.fromUri(audio));
-  final opened = await folder.open([audio]);
-  try {
-    return switch (opened.single) {
-      final file? => await id3Chapters(file),
-      null => const [],
-    };
-  } finally {
-    closeOpened(opened);
+  if (audio.isScheme('file')) return Ok(await id3Chapters(File.fromUri(audio)));
+  switch (await folder.open([audio])) {
+    case Err(:final failure):
+      return Err(failure);
+    case Ok(value: final opened):
+      try {
+        return Ok(switch (opened.single) {
+          final file? => await id3Chapters(file),
+          null => const [],
+        });
+      } finally {
+        closeOpened(opened);
+      }
   }
 }
 

@@ -2,10 +2,15 @@
 library;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_test/flutter_test.dart' show Matcher, predicate;
+import 'package:flutter_test/flutter_test.dart' show Matcher, isA, predicate;
 import 'package:podkast/src/data/rss_feed.dart';
+import 'package:podkast/src/data/source_failure.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
+import 'package:shared_http/http_client.dart';
+
+/// The failure of a phone without network.
+const offlineFailure = AnswerNotRead(NoAnswer('offline'));
 
 final dartPodcast = Podcast(
   author: 'Bob',
@@ -36,6 +41,13 @@ final trendingPodcast = Podcast(
   author: 'Alice',
   feedUrl: Uri.parse('https://example.com/trending.xml'),
   title: 'Trending Show',
+);
+
+/// A [BadStatus] with [statusCode].
+Matcher isStatus(int statusCode) => isA<BadStatus>().having(
+  (failure) => failure.statusCode,
+  'statusCode',
+  statusCode,
 );
 
 /// [localShow], as found in [folder].

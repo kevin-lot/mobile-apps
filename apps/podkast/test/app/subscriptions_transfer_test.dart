@@ -7,6 +7,8 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/library/opml.dart';
+import 'package:shared_result/result.dart';
+import 'package:shared_result/testing.dart';
 
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
@@ -48,7 +50,7 @@ void main() {
     final file = download.listSync().single as File;
     expect(file.path, endsWith('.opml'));
     expect(
-      readOpml(file.readAsStringSync()).single.feedUrl,
+      valueOf(readOpml(file.readAsStringSync())).single.feedUrl,
       dartPodcast.feedUrl,
     );
   });
@@ -79,7 +81,7 @@ void main() {
 
   testWidgets('import subscribes to the file\'s podcasts', (tester) async {
     final opml = writeOpml([dartPodcast], now: DateTime.utc(2026));
-    final app = await pumpApp(tester, pickTextFile: () async => opml);
+    final app = await pumpApp(tester, pickTextFile: () async => Ok(opml));
 
     await openSettings(tester);
     await tester.tap(find.text('Import subscriptions'));
@@ -90,7 +92,7 @@ void main() {
   });
 
   testWidgets('import of another file: says so', (tester) async {
-    await pumpApp(tester, pickTextFile: () async => '<rss/>');
+    await pumpApp(tester, pickTextFile: () async => const Ok('<rss/>'));
     await openSettings(tester);
     await tester.tap(find.text('Import subscriptions'));
     await tester.pumpAndSettle();
@@ -98,7 +100,7 @@ void main() {
   });
 
   testWidgets('import cancelled: nothing', (tester) async {
-    final app = await pumpApp(tester, pickTextFile: () async => null);
+    final app = await pumpApp(tester, pickTextFile: () async => const Ok(null));
     await openSettings(tester);
     await tester.tap(find.text('Import subscriptions'));
     await tester.pumpAndSettle();

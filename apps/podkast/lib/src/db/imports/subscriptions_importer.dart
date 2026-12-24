@@ -2,12 +2,12 @@
 /// copy of their podcast; from 9 they read its [Schema9] `podcasts` row.
 library;
 
-import 'dart:convert';
-
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_result/result.dart';
 
 import '../../models/podcast.dart';
+import '../../models/stored_copy.dart';
 import '../database.steps.dart';
 
 /// Adds or completes a row for each subscribed podcast before the JSON goes.
@@ -24,20 +24,12 @@ class SubscriptionsImporter {
         .get();
     for (final row in rows) {
       final url = row.read<String>('feed_url');
-      final Podcast copy;
-      try {
-        copy = Podcast.fromJson(
-          jsonDecode(row.read<String>('podcast_json')) as Map<String, Object?>,
-        );
-      } on FormatException catch (e) {
-        await _keepTitleOnly(url, e);
-        continue;
-      } on TypeError catch (e) {
-        // Valid JSON, not a podcast's shape.
-        await _keepTitleOnly(url, e);
-        continue;
+      switch (Podcast.decode(row.read<String>('podcast_json'))) {
+        case Err(:final failure):
+          await _keepTitleOnly(url, failure);
+        case Ok(value: final podcast):
+          await _keep(url, podcast);
       }
-      await _keep(url, copy);
     }
   }
 
@@ -74,8 +66,8 @@ class SubscriptionsImporter {
     );
   }
 
-  Future<void> _keepTitleOnly(String url, Object error) {
-    debugPrint('Migration 9: $url: unreadable copy, title only: $error');
+  Future<void> _keepTitleOnly(String url, UnreadableCopy failure) {
+    debugPrint('Migration 9: $url: unreadable copy, title only: $failure');
     return _keep(url, Podcast(feedUrl: Uri.parse(url), title: url));
   }
 }

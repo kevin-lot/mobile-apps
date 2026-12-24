@@ -12,6 +12,7 @@ import 'package:podkast/src/library/podcast_stats.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/listening_history.dart';
+import 'package:shared_result/testing.dart';
 
 import '../support/fakes.dart';
 
@@ -56,7 +57,7 @@ void main() {
         ..etag = null
         ..feed = PodcastFeed(episodes: episodes, podcast: dartPodcast);
       final repo = repository();
-      await repo.refresh(dartPodcast);
+      valueOf(await repo.refresh(dartPodcast));
       return repo;
     }
 
@@ -104,7 +105,7 @@ void main() {
           ..etag = null
           ..feed = PodcastFeed(episodes: episodes, podcast: dartPodcast);
         final repo = repository();
-        await repo.refresh(dartPodcast, force: true);
+        valueOf(await repo.refresh(dartPodcast, force: true));
         return (await repo.watchStats(dartPodcast).first).cadence;
       }
 
@@ -181,7 +182,7 @@ void main() {
           podcast: dartPodcast,
         );
       final repo = repository();
-      await repo.refresh(dartPodcast);
+      valueOf(await repo.refresh(dartPodcast));
       expect((await repo.watchStats(dartPodcast).first).cadence, isNull);
     });
   });

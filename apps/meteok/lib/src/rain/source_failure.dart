@@ -2,9 +2,7 @@
 /// give no data.
 library;
 
-import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
@@ -63,7 +61,7 @@ final class SourceUnreachable extends SourceFailure {
   final String cause;
 
   @override
-  String get message => 'No answer: $cause';
+  String get message => cause;
 }
 
 /// The answer has another format than the one that the app reads.
@@ -77,20 +75,11 @@ final class UnreadableAnswer extends SourceFailure {
 /// The body of the [answer] of a source.
 Future<Result<Uint8List, SourceFailure>> bodyOf(
   Future<http.Response> answer,
-) async {
-  try {
-    final response = await answer;
-    return response.statusCode == 200
-        ? Ok(response.bodyBytes)
-        : Err(BadStatus(response.statusCode));
-  } on http.ClientException catch (error) {
-    return Err(SourceUnreachable('$error'));
-  } on IOException catch (error) {
-    return Err(SourceUnreachable('$error'));
-  } on TimeoutException catch (error) {
-    return Err(SourceUnreachable('$error'));
-  }
-}
+) async => switch (await answerOf(answer)) {
+  Err(:final failure) => Err(SourceUnreachable(failure.message)),
+  Ok(value: http.Response(statusCode: 200, :final bodyBytes)) => Ok(bodyBytes),
+  Ok(value: http.Response(:final statusCode)) => Err(BadStatus(statusCode)),
+};
 
 Result<Object?, SourceFailure> jsonOf(Uint8List body) {
   try {

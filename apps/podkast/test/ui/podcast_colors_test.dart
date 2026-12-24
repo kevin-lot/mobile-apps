@@ -72,11 +72,13 @@ void main() {
       // Read first, in real time: image decoding does not progress in the
       // test's fake time.
       final first = CoverRevision(artworkUrl: artworkUrl, revision: 0);
-      await tester.runAsync(
-        () => container
-            .read(coverSeedProvider(first).future)
-            .then((_) {}, onError: (_) {}),
-      );
+      await tester.runAsync(() async {
+        try {
+          await container.read(coverSeedProvider(first).future);
+        } on CoverNotDecoded {
+          // The colour comes from the title then.
+        }
+      });
     }
     await pumpShown(tester, artworkUrl);
     await tester.pumpAndSettle();

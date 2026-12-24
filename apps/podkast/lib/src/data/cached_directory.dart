@@ -1,20 +1,24 @@
 import 'dart:async';
 
+import 'package:shared_result/result.dart';
+
 import '../models/podcast.dart';
 import 'podcast_index_client.dart';
+import 'source_failure.dart';
 
 /// The [podcasts] that the directory gives, and when the app asked.
 extension type const _Answer._(
-  ({DateTime askedAt, Future<List<Podcast>> podcasts}) _value,
+  ({DateTime askedAt, Future<Result<List<Podcast>, SourceFailure>> podcasts})
+  _value,
 ) {
   const _Answer({
     required DateTime askedAt,
-    required Future<List<Podcast>> podcasts,
+    required Future<Result<List<Podcast>, SourceFailure>> podcasts,
   }) : this._((askedAt: askedAt, podcasts: podcasts));
 
   DateTime get askedAt => _value.askedAt;
 
-  Future<List<Podcast>> get podcasts => _value.podcasts;
+  Future<Result<List<Podcast>, SourceFailure>> get podcasts => _value.podcasts;
 }
 
 /// Keeps directory answers a while, so going back or typing again does not
@@ -33,18 +37,21 @@ class CachedPodcastDirectory implements PodcastDirectory {
   final PodcastDirectory _inner;
 
   @override
-  Future<List<Podcast>> search(String term, {int max = searchSize}) => _cached(
+  Future<Result<List<Podcast>, SourceFailure>> search(
+    String term, {
+    int max = searchSize,
+  }) => _cached(
     'search:${term.trim().toLowerCase()}:$max',
     () => _inner.search(term, max: max),
   );
 
   @override
-  Future<List<Podcast>> trending({int max = 30}) =>
+  Future<Result<List<Podcast>, SourceFailure>> trending({int max = 30}) =>
       _cached('trending:$max', () => _inner.trending(max: max));
 
-  Future<List<Podcast>> _cached(
+  Future<Result<List<Podcast>, SourceFailure>> _cached(
     String key,
-    Future<List<Podcast>> Function() load,
+    Future<Result<List<Podcast>, SourceFailure>> Function() load,
   ) {
     final now = _clock();
     final entry = _entries[key];
@@ -60,9 +67,9 @@ class CachedPodcastDirectory implements PodcastDirectory {
     }
 
     unawaited(
-      future.then((podcasts) {
-        if (podcasts is PartialResults) forget();
-      }, onError: (Object _) => forget()),
+      future.then((result) {
+        if (result case Err() || Ok(value: PartialResults())) forget();
+      }),
     );
     return future;
   }

@@ -4,9 +4,11 @@ library;
 
 import 'dart:io';
 
-import 'package:flutter/services.dart';
+import 'dart:typed_data';
+
 import 'package:podkast/src/local/folder_access.dart';
-import 'package:podkast/src/local/scanned_show.dart';
+import 'package:podkast/src/local/folder_failure.dart';
+import 'package:shared_result/result.dart';
 
 class FakeFolderAccess implements FolderAccess {
   FakeFolderAccess({this.granted = true});
@@ -47,18 +49,22 @@ class FakeFolderAccess implements FolderAccess {
       Uri.decodeComponent(url.path.split('/').last);
 
   @override
-  Future<void> delete(String root, String path) async =>
-      File(path).deleteSync();
+  Future<Result<void, FolderFailure>> delete(String root, String path) async {
+    final file = File(path);
+    if (!file.existsSync()) return Err(FolderMissing(path));
+    file.deleteSync();
+    return const Ok(null);
+  }
 
   @override
-  Future<List<FolderFile>> files(
+  Future<Result<List<FolderFile>, FolderFailure>> files(
     String root,
     String path, {
     required bool recursive,
   }) async {
     final folder = Directory(path);
-    if (!granted || !folder.existsSync()) throw LocalFolderMissing(path);
-    return [
+    if (!granted || !folder.existsSync()) return Err(FolderMissing(path));
+    return Ok([
       for (final entity in folder.listSync(recursive: recursive))
         if (entity is File)
           FolderFile(
@@ -73,72 +79,86 @@ class FakeFolderAccess implements FolderAccess {
             path: image,
             sizeInBytes: bytes.length,
           ),
-    ];
+    ]);
   }
 
   @override
-  Future<String?> grantedFolder() async => granted ? kept : null;
+  Future<Result<String?, FolderFailure>> grantedFolder() async =>
+      Ok(granted ? kept : null);
 
   @override
-  Future<bool> hasAccess(String folder) async {
+  Future<Result<bool, FolderFailure>> hasAccess(String folder) async {
     await asking;
-    return granted && !readOnly;
+    return Ok(granted && !readOnly);
   }
 
   @override
-  Future<List<File?>> open(List<Uri> urls) async {
+  Future<Result<List<File?>, FolderFailure>> open(List<Uri> urls) async {
     opened.add(urls);
-    return [
+    return Ok([
       for (final url in urls) refuses(_pathOf(url)) ? null : File(_pathOf(url)),
-    ];
+    ]);
   }
 
   /// Picking a folder gives its access.
   @override
-  Future<String?> pick({String? initialDirectory}) async {
+  Future<Result<String?, FolderFailure>> pick({
+    String? initialDirectory,
+  }) async {
     if (picked != null) granted = true;
-    return picked;
+    return Ok(picked);
   }
 
   @override
-  Future<Uint8List> read(String root, String path) async {
+  Future<Result<Uint8List, FolderFailure>> read(
+    String root,
+    String path,
+  ) async {
     final file = File(path);
-    if (!granted || !file.existsSync()) {
-      throw PlatformException(code: 'missing');
-    }
-    return file.readAsBytesSync();
+    if (!granted || !file.existsSync()) return Err(FolderMissing(path));
+    return Ok(file.readAsBytesSync());
   }
 
   @override
-  Future<FolderImageRead> readImage(Uri image, {String? known}) async {
+  Future<Result<FolderImageRead, FolderFailure>> readImage(
+    Uri image, {
+    String? known,
+  }) async {
     final bytes = images[_pathOf(image)];
-    if (!granted || bytes == null) throw PlatformException(code: 'missing');
+    if (!granted || bytes == null) return Err(FolderMissing('$image'));
     final version = '$bytes';
-    return FolderImageRead(
-      bytes: version == known ? null : Uint8List.fromList(bytes),
-      version: version,
+    return Ok(
+      FolderImageRead(
+        bytes: version == known ? null : Uint8List.fromList(bytes),
+        version: version,
+      ),
     );
   }
 
   @override
-  Future<void> release() async {
+  Future<Result<void, FolderFailure>> release() async {
     granted = false;
     released++;
+    return const Ok(null);
   }
 
   @override
-  Future<void> save(
+  Future<Result<void, FolderFailure>> save(
     File source,
     String path, {
     required String part,
     required String root,
   }) async {
     final target = File(path);
-    if (!granted || refuses(path) || target.existsSync()) {
-      throw PlatformException(code: 'failed');
+    if (!granted ||
+        refuses(path) ||
+        target.existsSync() ||
+        !source.existsSync()) {
+      return const Err(FolderCallFailed('save', 'refused'));
     }
     target.parent.createSync(recursive: true);
     source.copySync('${target.parent.path}/$part').renameSync(path);
+    return const Ok(null);
   }
 
   @override

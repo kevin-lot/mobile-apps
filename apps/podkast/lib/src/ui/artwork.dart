@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_app/providers.dart';
 
 import '../library/artworks.dart';
 import '../providers/services.dart';
@@ -62,7 +63,7 @@ class ArtworkImage extends ImageProvider<ArtworkImage> {
       other is ArtworkImage && other.url == url && other._revision == _revision;
 
   Future<ui.Codec> _load(ArtworkImage key, ImageDecoderCallback decode) async {
-    final bytes = await _artworks.load(url);
+    final bytes = valueOrThrow(await _artworks.load(url));
     return decode(await ui.ImmutableBuffer.fromUint8List(bytes));
   }
 }

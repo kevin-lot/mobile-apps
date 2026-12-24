@@ -3,14 +3,15 @@
 library;
 
 import 'dart:async';
-import 'dart:io';
 
 import 'package:podkast/src/data/chapters_file.dart';
 import 'package:podkast/src/data/podcast_index_client.dart';
 import 'package:podkast/src/data/rss_feed.dart';
+import 'package:podkast/src/data/source_failure.dart';
 import 'package:podkast/src/models/chapter.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/ratings/apple_ratings.dart';
+import 'package:shared_result/result.dart';
 
 import 'fixtures.dart';
 
@@ -39,11 +40,11 @@ class FakeChaptersFetcher implements ChaptersFileFetcher {
   Future<void>? slow;
 
   @override
-  Future<List<Chapter>> fetchChapters(Uri url) async {
+  Future<Result<List<Chapter>, SourceFailure>> fetchChapters(Uri url) async {
     asked.add(url);
     await slow;
-    if (offline) throw const SocketException('offline');
-    return chapters;
+    if (offline) return const Err(offlineFailure);
+    return Ok(chapters);
   }
 }
 
@@ -63,23 +64,26 @@ class FakeDirectory implements PodcastDirectory {
   Future<void>? slow;
 
   /// What Trending answers with while it is set, for example no key.
-  Exception? trendingError;
+  SourceFailure? trendingFailure;
 
   @override
-  Future<List<Podcast>> search(String term, {int max = 30}) async {
+  Future<Result<List<Podcast>, SourceFailure>> search(
+    String term, {
+    int max = 30,
+  }) async {
     searches.add(term);
     await slow;
-    if (results case final results?) return results;
-    return term.contains('dart') ? [dartPodcast] : const [];
+    if (results case final results?) return Ok(results);
+    return Ok(term.contains('dart') ? [dartPodcast] : const []);
   }
 
   @override
-  Future<List<Podcast>> trending({int max = 30}) async {
+  Future<Result<List<Podcast>, SourceFailure>> trending({int max = 30}) async {
     trendingCalls++;
     await slow;
-    if (trendingError case final error?) throw error;
-    if (offline) throw const SocketException('offline');
-    return [trendingPodcast, dartPodcast];
+    if (trendingFailure case final failure?) return Err(failure);
+    if (offline) return const Err(offlineFailure);
+    return Ok([trendingPodcast, dartPodcast]);
   }
 }
 
@@ -106,16 +110,16 @@ class FakeFeedFetcher implements FeedFetcher {
   Future<void>? slow;
 
   @override
-  Future<FeedFetch> fetchFeed(
+  Future<Result<FeedFetch, SourceFailure>> fetchFeed(
     Uri feedUrl, {
     String? etag,
     String? lastModified,
   }) async {
     requests.add(FeedRequest(etag: etag, url: feedUrl));
     await slow;
-    if (offline) throw const SocketException('offline');
-    if (etag != null && etag == this.etag) return const FeedNotModified();
-    return FeedFetched(feed, etag: this.etag);
+    if (offline) return const Err(offlineFailure);
+    if (etag != null && etag == this.etag) return const Ok(FeedNotModified());
+    return Ok(FeedFetched(feed, etag: this.etag));
   }
 }
 
@@ -128,9 +132,9 @@ class FakeItunesIdLookup implements ItunesIdLookup {
   final int? id;
 
   @override
-  Future<int?> itunesIdFor(Podcast podcast) async {
+  Future<Result<int?, SourceFailure>> itunesIdFor(Podcast podcast) async {
     asked.add(podcast);
-    return id;
+    return Ok(id);
   }
 }
 
@@ -146,9 +150,9 @@ class FakeRatingSource implements AppleRatingSource {
   final Map<int, AppleRating> ratings;
 
   @override
-  Future<AppleRating?> ratingFor(int itunesId) async {
+  Future<Result<AppleRating?, SourceFailure>> ratingFor(int itunesId) async {
     asked.add(itunesId);
-    if (fail) throw const SocketException('offline');
-    return ratings[itunesId];
+    if (fail) return const Err(offlineFailure);
+    return Ok(ratings[itunesId]);
   }
 }

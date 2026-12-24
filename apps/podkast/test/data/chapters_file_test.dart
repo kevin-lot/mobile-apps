@@ -2,8 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:podkast/src/data/chapters_file.dart';
+import 'package:podkast/src/data/source_failure.dart';
 import 'package:podkast/src/models/chapter.dart';
 import 'package:shared_http/http_client.dart';
+import 'package:shared_result/testing.dart';
+
+import '../support/fixtures.dart';
 
 final _url = Uri.parse('https://example.com/chapters.json');
 
@@ -46,7 +50,7 @@ void main() {
           ),
         ),
       );
-      expect(await client.fetchChapters(_url), const [
+      expect(valueOf(await client.fetchChapters(_url)), const [
         Chapter(start: Duration.zero, title: 'Café'),
       ]);
     });
@@ -55,10 +59,7 @@ void main() {
       final client = ChaptersFileClient(
         httpClient: MockClient((_) async => http.Response('', 404)),
       );
-      await expectLater(
-        client.fetchChapters(_url),
-        throwsA(isA<http.ClientException>()),
-      );
+      expect(failureOf(await client.fetchChapters(_url)), isStatus(404));
     });
 
     test('refuses a file too large', () async {
@@ -67,9 +68,13 @@ void main() {
           (_) async => http.Response('x' * (maxChaptersFileBytes + 1), 200),
         ),
       );
-      await expectLater(
-        client.fetchChapters(_url),
-        throwsA(isA<BodyTooLarge>()),
+      expect(
+        failureOf(await client.fetchChapters(_url)),
+        isA<AnswerNotRead>().having(
+          (failure) => failure.cause.message,
+          'cause',
+          const AnswerTooLarge(maxChaptersFileBytes).message,
+        ),
       );
     });
   });
