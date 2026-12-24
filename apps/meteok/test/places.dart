@@ -4,4 +4,7 @@ library;
 import 'package:meteok/src/place.dart';
 
 /// The middle of Bordeaux.
-const bordeaux = Place(latitude: 44.8378, longitude: -0.5792);
+final Place bordeaux = placeAt(44.8378, -0.5792);
+
+Place placeAt(double latitude, double longitude) =>
+    Place(latitude: Latitude(latitude), longitude: Longitude(longitude));

@@ -12,6 +12,22 @@ import 'package:shared_storage/settings.dart';
 import 'place.dart';
 import 'place_name.dart';
 
+/// The name that the user gives to a place, as "Home".
+extension type const PlaceName._(String value) {
+  factory PlaceName(String value) =>
+      tryParse(value) ??
+      (throw ArgumentError.value(value, 'value', 'must not be empty'));
+
+  /// The name of [town], until the user gives another one.
+  PlaceName.of(TownName town) : this._(town.value);
+
+  /// [value] without the spaces around it. Null when nothing stays.
+  static PlaceName? tryParse(String value) => switch (value.trim()) {
+    '' => null,
+    final name => PlaceName._(name),
+  };
+}
+
 /// The saved place that the user chose, by its place. Null: the place of the
 /// phone. The app always starts with it.
 class ChosenPlace extends Notifier<Place?> {
@@ -33,25 +49,20 @@ class SavedPlace {
 
   /// The [town] with its name as the first name.
   SavedPlace.of(Town town)
-    : this(name: town.name, place: town.place, town: town.name);
+    : this(name: PlaceName.of(town.name), place: town.place, town: town.name);
 
-  /// The name of the user, as "Home". It is the [town] at first.
-  final String name;
+  final PlaceName name;
 
   final Place place;
 
-  /// The name of the town in geo.api.gouv.fr.
-  final String town;
+  final TownName town;
 
   @override
   int get hashCode => Object.hash(name, place, town);
 
-  /// [name] is the new one. An empty name is the name of the [town].
-  SavedPlace renamed(String name) => SavedPlace(
-    name: name.trim().isEmpty ? town : name.trim(),
-    place: place,
-    town: town,
-  );
+  /// [name] is the new one. Null: the name of the [town].
+  SavedPlace renamed(PlaceName? name) =>
+      SavedPlace(name: name ?? PlaceName.of(town), place: place, town: town);
 
   @override
   bool operator ==(Object other) =>
@@ -100,7 +111,7 @@ class SavedPlacesStore extends ChangeNotifier {
       _save([..._places.where((saved) => saved.place != place.place)]);
 
   /// Gives [name] to [place]: see [SavedPlace.renamed].
-  Future<void> rename(SavedPlace place, String name) => _save([
+  Future<void> rename(SavedPlace place, PlaceName? name) => _save([
     for (final saved in _places)
       saved.place == place.place ? saved.renamed(name) : saved,
   ]);
@@ -110,21 +121,7 @@ class SavedPlacesStore extends ChangeNotifier {
     try {
       return switch (jsonDecode(text)) {
         final List<Object?> items => [
-          for (final item in items)
-            if (item case {
-              'latitude': final num latitude,
-              'longitude': final num longitude,
-              'name': final String name,
-              'town': final String town,
-            })
-              SavedPlace(
-                name: name,
-                place: Place(
-                  latitude: latitude.toDouble(),
-                  longitude: longitude.toDouble(),
-                ),
-                town: town,
-              ),
+          for (final item in items) ?_savedPlace(item),
         ],
         _ => const [],
       };
@@ -142,10 +139,10 @@ class SavedPlacesStore extends ChangeNotifier {
         jsonEncode([
           for (final saved in places)
             {
-              'latitude': saved.place.latitude,
-              'longitude': saved.place.longitude,
-              'name': saved.name,
-              'town': saved.town,
+              'latitude': saved.place.latitude.value,
+              'longitude': saved.place.longitude.value,
+              'name': saved.name.value,
+              'town': saved.town.value,
             },
         ]),
       );
@@ -161,4 +158,31 @@ class SavedPlacesStore extends ChangeNotifier {
       return null;
     }
   }
+}
+
+/// Null without a name, a town or a place on the map.
+SavedPlace? _savedPlace(Object? item) {
+  if (item case {
+    'latitude': final num latitude,
+    'longitude': final num longitude,
+    'name': final String name,
+    'town': final String town,
+  }) {
+    return switch ((
+      PlaceName.tryParse(name),
+      Place.tryParse(
+        latitude: latitude.toDouble(),
+        longitude: longitude.toDouble(),
+      ),
+      TownName.tryParse(town),
+    )) {
+      (final name?, final place?, final town?) => SavedPlace(
+        name: name,
+        place: place,
+        town: town,
+      ),
+      _ => null,
+    };
+  }
+  return null;
 }

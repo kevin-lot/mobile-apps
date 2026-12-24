@@ -119,7 +119,7 @@ class _LinePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (steps.isEmpty) return;
-    final values = [for (final Temperature(:value) in steps) value];
+    final values = [for (final Temperature(:value) in steps) value.value];
     final lowest = values.reduce(math.min);
     final highest = values.reduce(math.max);
     // Room for the labels above the highest and under the lowest.
@@ -132,7 +132,7 @@ class _LinePainter extends CustomPainter {
     final length = end.difference(start).inMinutes;
     Offset at(Temperature step) => Offset(
       size.width * step.time.difference(start).inMinutes / length,
-      top + (bottom - top) * (0.5 - (step.value - middle) / span),
+      top + (bottom - top) * (0.5 - (step.value.value - middle) / span),
     );
     final points = [for (final step in steps) at(step)];
     final path = Path()..moveTo(points.first.dx, points.first.dy);
@@ -143,7 +143,7 @@ class _LinePainter extends CustomPainter {
     final heights = [for (var i = 0; i <= 8; i++) i / 8];
     final line = ui.Gradient.linear(Offset(0, bottom), Offset(0, top), [
       for (final part in heights)
-        temperatureColor(middle + span * (part - 0.5)),
+        temperatureColor(Celsius(middle + span * (part - 0.5))),
     ], heights);
     canvas
       ..drawPath(
@@ -183,7 +183,7 @@ class _LinePainter extends CustomPainter {
         text: TextSpan(text: degrees(step.value), style: label),
         textDirection: TextDirection.ltr,
       )..layout();
-      final below = step.value == lowest && steps.length > 6;
+      final below = step.value.value == lowest && steps.length > 6;
       final x = (point.dx - text.width / 2).clamp(0, size.width - text.width);
       final y = below ? point.dy + 6 : point.dy - 6 - text.height;
       text
@@ -199,7 +199,7 @@ class _LinePainter extends CustomPainter {
 
 /// The words of [temperatures] for a screen reader.
 String temperatureWords(List<Temperature> temperatures) {
-  final values = [for (final Temperature(:value) in temperatures) value];
+  final values = [for (final Temperature(:value) in temperatures) value.value];
   final lowest = values.reduce(math.min).round();
   final highest = values.reduce(math.max).round();
   return lowest == highest

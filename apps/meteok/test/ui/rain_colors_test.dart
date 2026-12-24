@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:meteok/src/place.dart';
 import 'package:meteok/src/rain/rain_forecast.dart';
 import 'package:meteok/src/ui/rain_colors.dart';
 
@@ -11,20 +12,20 @@ typedef _Pixels = Color Function(int x, int y);
 
 /// The legend of AROME, and the middle of each step in dBZ.
 const _arome = [
-  RainColor(color: Color(0xFF4B0097), dbz: 12),
-  RainColor(color: Color(0xFF2313C3), dbz: 18),
-  RainColor(color: Color(0xFF0737E7), dbz: 22),
-  RainColor(color: Color(0xFF0063FB), dbz: 26),
-  RainColor(color: Color(0xFF0797FB), dbz: 30),
-  RainColor(color: Color(0xFF23C3E7), dbz: 34),
-  RainColor(color: Color(0xFF4BE7C3), dbz: 38),
-  RainColor(color: Color(0xFF7BFB97), dbz: 42),
-  RainColor(color: Color(0xFFAFFB63), dbz: 46),
-  RainColor(color: Color(0xFFD7E737), dbz: 50),
-  RainColor(color: Color(0xFFF3C313), dbz: 54),
+  RainColor(color: Color(0xFF4B0097), dbz: Reflectivity(12)),
+  RainColor(color: Color(0xFF2313C3), dbz: Reflectivity(18)),
+  RainColor(color: Color(0xFF0737E7), dbz: Reflectivity(22)),
+  RainColor(color: Color(0xFF0063FB), dbz: Reflectivity(26)),
+  RainColor(color: Color(0xFF0797FB), dbz: Reflectivity(30)),
+  RainColor(color: Color(0xFF23C3E7), dbz: Reflectivity(34)),
+  RainColor(color: Color(0xFF4BE7C3), dbz: Reflectivity(38)),
+  RainColor(color: Color(0xFF7BFB97), dbz: Reflectivity(42)),
+  RainColor(color: Color(0xFFAFFB63), dbz: Reflectivity(46)),
+  RainColor(color: Color(0xFFD7E737), dbz: Reflectivity(50)),
+  RainColor(color: Color(0xFFF3C313), dbz: Reflectivity(54)),
 ];
 
-const _aromeFormat = AromeFormat(north: 50, south: 40);
+final _aromeFormat = AromeFormat(north: Latitude(50), south: Latitude(40));
 
 const _side = 16;
 
@@ -36,16 +37,25 @@ void main() {
 
   test('mm/h and dBZ: the law of Marshall and Palmer, in the two ways', () {
     // Z = 200 R^1.6: 1 mm/h is 23 dBZ.
-    expect(rainDbz(1), closeTo(23.01, 0.01));
+    expect(rainDbz(const RainRate(1)).value, closeTo(23.01, 0.01));
     for (final rate in <double>[0.1, 1, 7.6, 30]) {
-      expect(rainRate(rainDbz(rate)), closeTo(rate, 1e-9));
+      expect(rainRate(rainDbz(RainRate(rate))).value, closeTo(rate, 1e-9));
     }
   });
 
   test('the bars of a level have the color of its rain on the map', () {
-    expect(rainLevelColor(RainLevel.light), rainColor(rainDbz(0.5)));
-    expect(rainLevelColor(RainLevel.moderate), rainColor(rainDbz(4.4)));
-    expect(rainLevelColor(RainLevel.heavy), rainColor(rainDbz(15)));
+    expect(
+      rainLevelColor(RainLevel.light),
+      rainColor(rainDbz(const RainRate(0.5))),
+    );
+    expect(
+      rainLevelColor(RainLevel.moderate),
+      rainColor(rainDbz(const RainRate(4.4))),
+    );
+    expect(
+      rainLevelColor(RainLevel.heavy),
+      rainColor(rainDbz(const RainRate(15))),
+    );
     // Blue, then yellow and orange, then red to purple, as on the map.
     final hues = [
       for (final level in RainLevel.values)
@@ -60,8 +70,8 @@ void main() {
     for (final RainColor(:color, :dbz) in rainPalette) {
       expect(rainColor(dbz), color);
     }
-    expect(rainColor(0), rainPalette.first.color);
-    expect(rainColor(60), rainPalette.last.color);
+    expect(rainColor(const Reflectivity(0)), rainPalette.first.color);
+    expect(rainColor(const Reflectivity(60)), rainPalette.last.color);
   });
 
   /// The pixels of the rain of an image that [draw] makes.
@@ -131,7 +141,7 @@ void main() {
   test('a tile of Rainbow has the colors of the palette', () async {
     for (final RainColor(:color, :dbz) in rainPalette) {
       expectColor(
-        await rainOf(const RainbowFormat(), raw(dbz.round())),
+        await rainOf(const RainbowFormat(), raw(dbz.value.round())),
         color,
         reason: '$dbz dBZ',
       );
@@ -147,7 +157,7 @@ void main() {
     for (final RainColor(:color, :dbz) in _arome) {
       expectColor(
         await rainOf(_aromeFormat, color),
-        await rainOf(const RainbowFormat(), raw(dbz.round())),
+        await rainOf(const RainbowFormat(), raw(dbz.value.round())),
         reason: '$dbz dBZ',
       );
     }
@@ -256,7 +266,7 @@ void main() {
       double south = 40,
       double width = 10,
     }) => RainPainter(
-      format: AromeFormat(north: 50, south: south),
+      format: AromeFormat(north: Latitude(50), south: Latitude(south)),
       image: image ?? first,
       opacity: opacity,
       pixelRatio: pixelRatio,

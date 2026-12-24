@@ -1,24 +1,25 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:meteok/src/place.dart';
 import 'package:meteok/src/place_name.dart';
 import 'package:meteok/src/saved_places.dart';
 import 'package:shared_storage/settings.dart';
 
+import 'places.dart';
+
 void main() {
-  const bordeaux = SavedPlace(
-    name: 'Bordeaux',
-    place: Place(latitude: 44.8624, longitude: -0.5848),
-    town: 'Bordeaux',
+  final bordeaux = SavedPlace(
+    name: PlaceName('Bordeaux'),
+    place: placeAt(44.8624, -0.5848),
+    town: TownName('Bordeaux'),
   );
-  const lyon = SavedPlace(
-    name: 'Lyon',
-    place: Place(latitude: 45.758, longitude: 4.835),
-    town: 'Lyon',
+  final lyon = SavedPlace(
+    name: PlaceName('Lyon'),
+    place: placeAt(45.758, 4.835),
+    town: TownName('Lyon'),
   );
-  const paris = SavedPlace(
-    name: 'Paris',
-    place: Place(latitude: 48.8589, longitude: 2.347),
-    town: 'Paris',
+  final paris = SavedPlace(
+    name: PlaceName('Paris'),
+    place: placeAt(48.8589, 2.347),
+    town: TownName('Paris'),
   );
 
   late MemorySettings settings;
@@ -42,18 +43,18 @@ void main() {
   test('a place that is already saved is not saved two times', () async {
     final store = SavedPlacesStore(settings);
     await store.add(bordeaux);
-    await store.rename(bordeaux, 'Home');
+    await store.rename(bordeaux, PlaceName('Home'));
     await store.add(bordeaux);
-    expect(store.places, [bordeaux.renamed('Home')]);
+    expect(store.places, [bordeaux.renamed(PlaceName('Home'))]);
   });
 
   test('a new name; an empty name is the name of the town', () async {
     final store = SavedPlacesStore(settings);
     await store.add(bordeaux);
-    await store.rename(bordeaux, '  Home ');
-    expect(store.places.single.name, 'Home');
-    expect(store.places.single.town, 'Bordeaux');
-    await store.rename(store.places.single, ' ');
+    await store.rename(bordeaux, PlaceName.tryParse('  Home '));
+    expect(store.places.single.name.value, 'Home');
+    expect(store.places.single.town.value, 'Bordeaux');
+    await store.rename(store.places.single, PlaceName.tryParse(' '));
     expect(await reloaded(), [bordeaux]);
   });
 
@@ -72,7 +73,7 @@ void main() {
     final store = SavedPlacesStore(settings);
     await store.add(bordeaux);
     await store.add(paris);
-    await store.remove(bordeaux.renamed('Home'));
+    await store.remove(bordeaux.renamed(PlaceName('Home')));
     expect(await reloaded(), [paris]);
   });
 
@@ -81,7 +82,7 @@ void main() {
     var changes = 0;
     store.addListener(() => changes++);
     await store.add(bordeaux);
-    await store.rename(bordeaux, 'Home');
+    await store.rename(bordeaux, PlaceName('Home'));
     await store.remove(bordeaux);
     expect(changes, 3);
   });
@@ -96,16 +97,27 @@ void main() {
     },
   );
 
+  test('a stored place out of the map is dropped, the others stay', () async {
+    await SavedPlacesStore(settings).add(lyon);
+    const key = SettingKey('saved_places');
+    final stored = '${settings.values[key]}';
+    settings.values[key] = stored.replaceFirst(
+      '[',
+      '[{"latitude":200,"longitude":0,"name":"Home","town":"Lyon"},',
+    );
+    expect(await reloaded(), [lyon]);
+  });
+
   test('a town gives its name to its place', () {
     final saved = SavedPlace.of(
       Town(
-        department: '33',
-        name: 'Bègles',
-        place: Place(latitude: 44.8, longitude: -0.54),
+        department: DepartmentCode('33'),
+        name: TownName('Bègles'),
+        place: placeAt(44.8, -0.54),
       ),
     );
-    expect(saved.name, 'Bègles');
-    expect(saved.town, 'Bègles');
-    expect(saved.place, Place(latitude: 44.8, longitude: -0.54));
+    expect(saved.name.value, 'Bègles');
+    expect(saved.town.value, 'Bègles');
+    expect(saved.place, placeAt(44.8, -0.54));
   });
 }

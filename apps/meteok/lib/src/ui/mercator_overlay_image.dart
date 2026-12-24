@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_map/flutter_map.dart';
 
+import '../place.dart';
 import 'rain_colors.dart';
 
 /// An image with its place: an old image keeps its own one.
@@ -78,7 +79,10 @@ class _PlacedImageState extends State<_PlacedImage> {
     final camera = MapCamera.of(context);
     return CustomPaint(
       painter: RainPainter(
-        format: AromeFormat(north: bounds.north, south: bounds.south),
+        format: AromeFormat(
+          north: Latitude(bounds.north),
+          south: Latitude(bounds.south),
+        ),
         image: image.image,
         opacity: widget.overlay.opacity,
         pixelRatio: MediaQuery.devicePixelRatioOf(context),

@@ -15,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 import '../place.dart';
 import '../providers.dart';
 import '../rain/arome.dart';
+import '../rain/hourly_forecast.dart';
 import '../temperature/grib.dart';
 import '../temperature/temperature_client.dart';
 import 'color_scale.dart';
@@ -163,10 +164,10 @@ class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
       model: widget.model,
       time: widget.time,
       zone: GridZone(
-        east: zone.east,
-        north: zone.north,
-        south: zone.south,
-        west: zone.west,
+        east: Longitude(zone.east),
+        north: Latitude(zone.north),
+        south: Latitude(zone.south),
+        west: Longitude(zone.west),
       ),
     );
     final request = temperatureGridProvider(wanted);
@@ -226,8 +227,8 @@ class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
     setState(() {
       _shown = _Shown(
         bounds: LatLngBounds(
-          LatLng(grid.south - half, grid.west - half),
-          LatLng(grid.north + half, grid.east + half),
+          LatLng(grid.south.value - half, grid.west.value - half),
+          LatLng(grid.north.value + half, grid.east.value + half),
         ),
         image: image,
       );
@@ -292,14 +293,14 @@ class _TemperatureMapState extends State<TemperatureMap> {
 /// of the image are at equal distances on the map, not in degrees.
 Future<ui.Image> temperatureImage(TemperatureGrid grid) {
   final half = grid.step / 2;
-  final top = _mercator(grid.north + half);
-  final bottom = _mercator(grid.south - half);
+  final top = _mercator(grid.north.value + half);
+  final bottom = _mercator(grid.south.value - half);
   final width = grid.columns;
   final height = grid.rows;
   final pixels = Uint8List(width * height * 4);
   for (var y = 0; y < height; y++) {
     final latitude = _latitude(top + (bottom - top) * (y + 0.5) / height);
-    final row = ((grid.north - latitude) / grid.step).round().clamp(
+    final row = ((grid.north.value - latitude) / grid.step).round().clamp(
       0,
       height - 1,
     );
@@ -307,7 +308,7 @@ Future<ui.Image> temperatureImage(TemperatureGrid grid) {
       final celsius = grid.celsius[row * width + x];
       // No value: transparent.
       if (celsius.isNaN) continue;
-      final color = temperatureColor(celsius);
+      final color = temperatureColor(Celsius(celsius));
       final at = (y * width + x) * 4;
       pixels
         ..[at] = (color.r * 255).round()

@@ -9,7 +9,9 @@ import 'package:meteok/src/rain/source_failure.dart';
 import 'package:meteok/src/temperature/temperature_client.dart';
 import 'package:shared_result/testing.dart';
 
-const _place = Place(latitude: 44.84, longitude: -0.58);
+import '../places.dart';
+
+final _place = placeAt(44.84, -0.58);
 
 final _grib = File('test/temperature/small.grib').readAsBytesSync();
 final _now = DateTime.utc(2026, 12, 17, 14, 5);
@@ -18,9 +20,14 @@ void main() {
   test('the address names the run and the time, with no key', () {
     final address = temperatureCoverage(
       TemperatureModel.arome,
-      run: DateTime.utc(2026, 12, 17, 6),
+      run: ModelRun(DateTime.utc(2026, 12, 17, 6)),
       time: DateTime.utc(2026, 12, 18, 2),
-      zone: GridZone(east: 1, north: 46, south: 44, west: -2),
+      zone: GridZone(
+        east: Longitude(1),
+        north: Latitude(46),
+        south: Latitude(44),
+        west: Longitude(-2),
+      ),
     );
     expect(
       address.queryParameters['coverageid'],
@@ -56,7 +63,7 @@ void main() {
             : http.Response('no such data', 404);
       }),
       clock: () => _now,
-      key: ApiKey.of('a-key')!,
+      key: PortalKey.tryParse('a-key')!,
     );
 
     final temperatures = await client.at(
@@ -84,7 +91,7 @@ void main() {
         return http.Response.bytes(_grib, 200);
       }),
       clock: () => now,
-      key: ApiKey.of('a-key')!,
+      key: PortalKey.tryParse('a-key')!,
     );
     Future<void> read() async =>
         valueOf(await client.at(TemperatureModel.aromePi, _place, [now]));
@@ -112,7 +119,7 @@ void main() {
         return http.Response('refused', 401);
       }),
       clock: () => _now,
-      key: ApiKey.of('a-key')!,
+      key: PortalKey.tryParse('a-key')!,
     );
     final read = await client.at(TemperatureModel.arome, _place, [_now]);
     expect(failureOf(read), isA<BadStatus>());
@@ -123,7 +130,7 @@ void main() {
     final client = TemperatureClient(
       MockClient((_) async => http.Response('no', 404)),
       clock: () => _now,
-      key: ApiKey.of('a-key')!,
+      key: PortalKey.tryParse('a-key')!,
     );
     final read = await client.at(TemperatureModel.arome, _place, [_now]);
     expect(failureOf(read), isA<BadStatus>());

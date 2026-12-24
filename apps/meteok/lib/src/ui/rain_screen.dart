@@ -760,7 +760,7 @@ class _ViewPageState extends ConsumerState<_ViewPage>
   /// The place, the headline and the graph. Null with no data.
   Widget? _top(Place? place) {
     final now = ref.watch(clockProvider)();
-    final name = ref.watch(shownPlaceProvider)?.name ?? _town(place);
+    final name = ref.watch(shownPlaceProvider)?.name.value ?? _town(place);
     if (widget.kind == ViewKind.temperature) {
       final view = _temperature(now: now, place: name);
       // The data came, with no temperature in it.
@@ -794,7 +794,7 @@ class _ViewPageState extends ConsumerState<_ViewPage>
   String? _town(Place? place) {
     if (place == null) return null;
     final town = ref.watch(placeNameProvider(roundedPlace(place)));
-    if (town.value case final name?) return name;
+    if (town.value case final name?) return name.value;
     return town.isLoading ? null : 'Here';
   }
 }

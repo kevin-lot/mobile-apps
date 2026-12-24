@@ -71,7 +71,7 @@ class SettingsScreen extends StatelessWidget {
   );
 }
 
-class _KeyTile extends ConsumerWidget {
+class _KeyTile<K extends ApiKey> extends ConsumerWidget {
   const _KeyTile({
     super.key,
     required this.form,
@@ -81,13 +81,13 @@ class _KeyTile extends ConsumerWidget {
     required this.without,
   });
 
-  final KeyDialog Function(ApiKeyStore store) form;
+  final KeyDialog Function(ApiKeyStore<K> store) form;
 
-  final Provider<ApiKeyStore> store;
+  final Provider<ApiKeyStore<K>> store;
 
   final String title;
 
-  final Provider<ApiKey?> value;
+  final Provider<K?> value;
 
   /// What is missing without the key.
   final String without;

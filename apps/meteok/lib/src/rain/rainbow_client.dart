@@ -12,6 +12,9 @@ import 'hourly_forecast.dart';
 import 'rain_forecast.dart';
 import 'source_failure.dart';
 
+/// A set of data of Rainbow: the API names it by its [time].
+extension type const RainbowSnapshot(DateTime time) implements Object {}
+
 /// The header of the key. Never in the address: an error shows the address.
 const rainbowKeyHeader = 'Ocp-Apim-Subscription-Key';
 
@@ -41,14 +44,15 @@ class RainbowClient {
     : _http = sourceClient(client);
 
   final http.Client _http;
-  final ApiKey _key;
+  final RainbowKey _key;
 
   /// The rain and the temperatures of the next hours at [place].
   Future<Result<HourlyForecast, SourceFailure>> hours(Place place) async {
     final json = await _json(
-      _address('/weather/v1/forecast/${place.longitude}/${place.latitude}', {
-        'forecast_hours': '$_hours',
-      }),
+      _address(
+        '/weather/v1/forecast/${place.longitude.value}/${place.latitude.value}',
+        {'forecast_hours': '$_hours'},
+      ),
     );
     return json.andThen(parseHours);
   }
@@ -56,24 +60,24 @@ class RainbowClient {
   /// The rain of each minute of the next hour at [place], from [snapshot].
   Future<Result<RainForecast, SourceFailure>> minutes(
     Place place, {
-    required DateTime snapshot,
+    required RainbowSnapshot snapshot,
   }) async {
     final json = await _json(
       _address(
-        '/nowcast/v1/precip-global/${place.longitude}/${place.latitude}',
+        '/nowcast/v1/precip-global/${place.longitude.value}/${place.latitude.value}',
       ),
     );
-    return json.andThen((json) => parseMinutes(json, updated: snapshot));
+    return json.andThen((json) => parseMinutes(json, updated: snapshot.time));
   }
 
-  /// The time of the last data. This request is free.
-  Future<Result<DateTime, SourceFailure>> snapshot() async {
+  /// The last data. This request is free.
+  Future<Result<RainbowSnapshot, SourceFailure>> snapshot() async {
     final json = await _json(
       _address('/tiles/v1/snapshot', {'layer': 'precip-global'}),
     );
     return json.andThen(
       (json) => switch (json) {
-        {'snapshot': final int time} => Ok(_time(time)),
+        {'snapshot': final int time} => Ok(RainbowSnapshot(_time(time))),
         _ => const Err(UnreadableAnswer('Not a snapshot')),
       },
     );
@@ -108,7 +112,7 @@ Result<HourlyForecast, SourceFailure> parseHours(Object? json) {
               'startTimestamp': final int start,
               'temperature': final num value,
             })
-              Temperature(time: _time(start), value: value.toDouble()),
+              Temperature(time: _time(start), value: Celsius(value.toDouble())),
         ],
         updated: _time(updated),
       ),
@@ -153,9 +157,9 @@ List<DateTime> rainbowSteps(DateTime now) {
 
 /// The address of the tiles at [time], for a layer of flutter_map: what Rainbow
 /// saw before [snapshot], and its forecast after it. A tile never changes.
-String rainbowTiles(DateTime time, {required DateTime snapshot}) {
-  final ahead = time.difference(snapshot).inSeconds;
-  final (data, forecast) = ahead > 0 ? (snapshot, ahead) : (time, 0);
+String rainbowTiles(DateTime time, {required RainbowSnapshot snapshot}) {
+  final ahead = time.difference(snapshot.time).inSeconds;
+  final (data, forecast) = ahead > 0 ? (snapshot.time, ahead) : (time, 0);
   final seconds = data.millisecondsSinceEpoch ~/ 1000;
   return 'https://$_host/tiles/v1/precip-global/$seconds/$forecast'
       '/{z}/{x}/{y}?color=$_palette';
@@ -172,7 +176,7 @@ RainStep? _hour(Object? item) {
   }) {
     return RainStep(
       end: _time(start).add(const Duration(hours: 1)),
-      level: rainLevelOf(rain.toDouble()),
+      level: rainLevelOf(RainRate(rain.toDouble())),
       start: _time(start),
     );
   }
@@ -188,7 +192,7 @@ RainStep? _minute(Object? item) => switch (item) {
   } =>
     RainStep(
       end: _time(end),
-      level: rainLevelOf(rain.toDouble()),
+      level: rainLevelOf(RainRate(rain.toDouble())),
       start: _time(start),
     ),
   _ => null,

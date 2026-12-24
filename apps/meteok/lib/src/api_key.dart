@@ -9,7 +9,7 @@ import 'package:shared_storage/secret_storage.dart';
 /// The key of a source. It has only characters that an HTTP header accepts:
 /// the error of a header shows it.
 @immutable
-class ApiKey {
+sealed class ApiKey {
   const ApiKey._(this.value);
 
   static final characters = RegExp('[!-~]');
@@ -18,51 +18,80 @@ class ApiKey {
   final String value;
 
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => Object.hash(runtimeType, value);
 
-  /// The key in [text], without the characters that it cannot have. Null
-  /// when nothing stays.
-  static ApiKey? of(String text) {
+  /// The characters of [text] that a key can have. Null when nothing stays.
+  static String? _cleaned(String text) {
     final value = characters.allMatches(text).map((match) => match[0]).join();
-    return value.isEmpty ? null : ApiKey._(value);
+    return value.isEmpty ? null : value;
   }
 
   /// Never the value: a log or an error can show this text.
   @override
-  String toString() => 'ApiKey(hidden)';
+  String toString() => '$runtimeType(hidden)';
 
   @override
-  bool operator ==(Object other) => other is ApiKey && other.value == value;
+  bool operator ==(Object other) =>
+      other is ApiKey &&
+      other.runtimeType == runtimeType &&
+      other.value == value;
+}
+
+/// The key of the API portal of Météo-France: the maps, and the temperature of
+/// now.
+final class PortalKey extends ApiKey {
+  const PortalKey._(super.value) : super._();
+
+  static PortalKey? tryParse(String text) => switch (ApiKey._cleaned(text)) {
+    final value? => PortalKey._(value),
+    null => null,
+  };
+}
+
+/// The key of Rainbow: the forecasts, and the map of now.
+final class RainbowKey extends ApiKey {
+  const RainbowKey._(super.value) : super._();
+
+  static RainbowKey? tryParse(String text) => switch (ApiKey._cleaned(text)) {
+    final value? => RainbowKey._(value),
+    null => null,
+  };
 }
 
 /// A key of the user, in the encrypted storage of the device. Never in the
 /// code: anyone with the APK could read it.
-class ApiKeyStore extends ChangeNotifier {
-  /// The key of the API portal of Météo-France: the maps, and the
-  /// temperature of now.
-  ApiKeyStore.portal(SecretStorage storage)
-    : this._(storage, const SecretName('meteo_france_portal_key'));
+class ApiKeyStore<K extends ApiKey> extends ChangeNotifier {
+  ApiKeyStore._(this._storage, this._name, this._parse);
 
-  /// The key of Rainbow: the forecasts, and the map of now.
-  ApiKeyStore.rainbow(SecretStorage storage)
-    : this._(storage, const SecretName('rainbow_key'));
-
-  ApiKeyStore._(this._storage, this._name);
-
-  ApiKey? _key;
+  K? _key;
 
   /// Its name in the storage. With another one, the user would lose the key.
   final SecretName _name;
 
+  final K? Function(String text) _parse;
+
   final SecretStorage _storage;
 
   /// Null while none is entered.
-  ApiKey? get key => _key;
+  K? get key => _key;
+
+  static ApiKeyStore<PortalKey> portal(SecretStorage storage) => ApiKeyStore._(
+    storage,
+    const SecretName('meteo_france_portal_key'),
+    PortalKey.tryParse,
+  );
+
+  static ApiKeyStore<RainbowKey> rainbow(SecretStorage storage) =>
+      ApiKeyStore._(
+        storage,
+        const SecretName('rainbow_key'),
+        RainbowKey.tryParse,
+      );
 
   /// Reads the stored key. A key that the storage cannot read (its Keystore
   /// key is lost) is not there: the app starts, and the user enters it again.
   Future<void> load() async {
-    _key = ApiKey.of(await _stored() ?? '');
+    _key = _parse(await _stored() ?? '');
     notifyListeners();
   }
 
@@ -75,7 +104,7 @@ class ApiKeyStore extends ChangeNotifier {
 
   /// Keeps the key in [text]. With no key in it, it removes the old one.
   Future<void> save(String text) async {
-    final key = ApiKey.of(text);
+    final key = _parse(text);
     if (key == null) return remove();
     await _storage.write(_name, key.value);
     _key = key;

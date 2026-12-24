@@ -6,14 +6,56 @@ import 'dart:async';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_result/result.dart';
 
-/// A place on the map, in degrees.
-extension type const Place._(({double latitude, double longitude}) _value) {
-  const Place({required double latitude, required double longitude})
+/// The degrees to the north of the equator, from -90 to 90.
+extension type const Latitude._(double value) {
+  factory Latitude(double value) =>
+      tryParse(value) ??
+      (throw ArgumentError.value(value, 'value', 'must be from -90 to 90'));
+
+  /// The latitude [degrees] to the north of this one, or the pole.
+  Latitude moved(double degrees) =>
+      Latitude._((value + degrees).clamp(-90, 90));
+
+  static Latitude? tryParse(double value) =>
+      value >= -90 && value <= 90 ? Latitude._(value) : null;
+}
+
+/// The degrees to the east of Greenwich, from -180 to 180.
+extension type const Longitude._(double value) {
+  factory Longitude(double value) =>
+      tryParse(value) ??
+      (throw ArgumentError.value(value, 'value', 'must be from -180 to 180'));
+
+  /// The longitude [degrees] to the east of this one, or the last one.
+  Longitude moved(double degrees) =>
+      Longitude._((value + degrees).clamp(-180, 180));
+
+  static Longitude? tryParse(double value) =>
+      value >= -180 && value <= 180 ? Longitude._(value) : null;
+}
+
+/// A place on the map.
+extension type const Place._(
+  ({Latitude latitude, Longitude longitude}) _value,
+) {
+  const Place({required Latitude latitude, required Longitude longitude})
     : this._((latitude: latitude, longitude: longitude));
 
-  double get latitude => _value.latitude;
+  Latitude get latitude => _value.latitude;
 
-  double get longitude => _value.longitude;
+  Longitude get longitude => _value.longitude;
+
+  /// Null when a value is not on the map.
+  static Place? tryParse({
+    required double latitude,
+    required double longitude,
+  }) => switch ((Latitude.tryParse(latitude), Longitude.tryParse(longitude))) {
+    (final latitude?, final longitude?) => Place(
+      latitude: latitude,
+      longitude: longitude,
+    ),
+    _ => null,
+  };
 }
 
 /// The oldest position that Android can give at once. The default of 5 seconds
@@ -90,9 +132,13 @@ Future<Result<Place, LocationFailure>> currentPlace() async {
         timeLimit: placeTimeout,
       ),
     ).timeout(placeTimeout);
-    return Ok(
-      Place(latitude: position.latitude, longitude: position.longitude),
-    );
+    return switch (Place.tryParse(
+      latitude: position.latitude,
+      longitude: position.longitude,
+    )) {
+      final place? => Ok(place),
+      null => const Err(NoPosition()),
+    };
   } on TimeoutException {
     return const Err(NoPosition());
   } on PositionUpdateException {
@@ -114,8 +160,8 @@ Future<void> openLocationSettings() => Geolocator.openLocationSettings();
 /// [place] to about 100 m: enough for the rain, and the sources do not know
 /// the address of the user.
 Place roundedPlace(Place place) => Place(
-  latitude: _rounded(place.latitude),
-  longitude: _rounded(place.longitude),
+  latitude: Latitude(_rounded(place.latitude.value)),
+  longitude: Longitude(_rounded(place.longitude.value)),
 );
 
 double _rounded(double degrees) => (degrees * 1000).round() / 1000;

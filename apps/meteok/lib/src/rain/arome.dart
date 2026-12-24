@@ -40,7 +40,7 @@ class AromeClient {
 
   final http.Client _http;
 
-  final ApiKey _key;
+  final PortalKey _key;
 
   /// The image at [address], from [aromeImage].
   Future<Result<Uint8List, SourceFailure>> image(Uri address) async {

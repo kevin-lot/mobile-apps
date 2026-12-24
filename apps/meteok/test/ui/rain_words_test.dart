@@ -137,9 +137,9 @@ void main() {
   });
 
   test('a rate of rain: one decimal under 1 mm/h, or a whole number', () {
-    expect(rateText(0.115), '0.1');
-    expect(rateText(0.64), '0.6');
-    expect(rateText(2.05), '2');
-    expect(rateText(20.5), '21');
+    expect(rateText(const RainRate(0.115)), '0.1');
+    expect(rateText(const RainRate(0.64)), '0.6');
+    expect(rateText(const RainRate(2.05)), '2');
+    expect(rateText(const RainRate(20.5)), '21');
   });
 }

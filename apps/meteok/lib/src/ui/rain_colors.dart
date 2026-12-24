@@ -7,37 +7,41 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 
+import '../place.dart';
 import '../rain/rain_forecast.dart';
 import 'color_scale.dart';
 
 /// The [color] of a rain of [dbz].
-extension type const RainColor._(({Color color, double dbz}) _value) {
-  const RainColor({required Color color, required double dbz})
+extension type const RainColor._(({Color color, Reflectivity dbz}) _value) {
+  const RainColor({required Color color, required Reflectivity dbz})
     : this._((color: color, dbz: dbz));
 
   Color get color => _value.color;
 
-  double get dbz => _value.dbz;
+  Reflectivity get dbz => _value.dbz;
 }
+
+/// What a radar sees of a rain, in dBZ.
+extension type const Reflectivity(double value) {}
 
 /// The palette of a radar, the weakest rain first. A rain has the color of its
 /// intensity in dBZ, between two of them. `shaders/rain.frag` has their number.
 const rainPalette = <RainColor>[
-  RainColor(color: Color(0xFF35C3F0), dbz: 8),
-  RainColor(color: Color(0xFF1490F5), dbz: 16),
-  RainColor(color: Color(0xFF0A55E0), dbz: 20),
-  RainColor(color: Color(0xFF12A150), dbz: 24),
-  RainColor(color: Color(0xFF35CC35), dbz: 28),
-  RainColor(color: Color(0xFFFFDD00), dbz: 32),
-  RainColor(color: Color(0xFFFF9500), dbz: 36),
-  RainColor(color: Color(0xFFF02A1A), dbz: 40),
-  RainColor(color: Color(0xFFB0006A), dbz: 44),
+  RainColor(color: Color(0xFF35C3F0), dbz: Reflectivity(8)),
+  RainColor(color: Color(0xFF1490F5), dbz: Reflectivity(16)),
+  RainColor(color: Color(0xFF0A55E0), dbz: Reflectivity(20)),
+  RainColor(color: Color(0xFF12A150), dbz: Reflectivity(24)),
+  RainColor(color: Color(0xFF35CC35), dbz: Reflectivity(28)),
+  RainColor(color: Color(0xFFFFDD00), dbz: Reflectivity(32)),
+  RainColor(color: Color(0xFFFF9500), dbz: Reflectivity(36)),
+  RainColor(color: Color(0xFFF02A1A), dbz: Reflectivity(40)),
+  RainColor(color: Color(0xFFB0006A), dbz: Reflectivity(44)),
 ];
 
 /// The colors of [rainPalette] at their dBZ, for [colorAt].
 final rainStops = [
   for (final RainColor(:color, :dbz) in rainPalette)
-    ColorStop(color: color, value: dbz),
+    ColorStop(color: color, value: dbz.value),
 ];
 
 /// How an image gives its rain, and the place of its rows.
@@ -50,9 +54,9 @@ sealed class RainImageFormat {
 final class AromeFormat extends RainImageFormat {
   const AromeFormat({required this.north, required this.south});
 
-  final double north;
+  final Latitude north;
 
-  final double south;
+  final Latitude south;
 
   @override
   int get hashCode => Object.hash(north, south);
@@ -119,7 +123,7 @@ class RainPainter extends CustomPainter {
         color.r,
         color.g,
         color.b,
-        dbz,
+        dbz.value,
       ],
     ];
     final shader = program.fragmentShader()..setImageSampler(0, image);
@@ -145,25 +149,25 @@ Future<ui.FragmentProgram> loadRainProgram() =>
     ui.FragmentProgram.fromAsset('shaders/rain.frag');
 
 /// The color of [dbz] on the maps, between the colors of [rainPalette].
-Color rainColor(double dbz) => colorAt(rainStops, dbz);
+Color rainColor(Reflectivity dbz) => colorAt(rainStops, dbz.value);
 
-/// The dBZ of a rain of [rate] mm/h, by the law of Marshall and Palmer.
-double rainDbz(double rate) =>
-    10 * math.log(200 * math.pow(rate, 1.6)) / math.ln10;
+/// The dBZ of a rain of [rate], by the law of Marshall and Palmer.
+Reflectivity rainDbz(RainRate rate) =>
+    Reflectivity(10 * math.log(200 * math.pow(rate.value, 1.6)) / math.ln10);
 
 /// The color of the bars of [level]: the one of the map for a rain in the
-/// middle of the level, in mm/h.
+/// middle of the level.
 Color rainLevelColor(RainLevel level) => rainColor(
   rainDbz(switch (level) {
-    RainLevel.dry => 0.1,
-    RainLevel.light => 0.5,
-    RainLevel.moderate => 4.4,
-    RainLevel.heavy => 15,
+    RainLevel.dry => const RainRate(0.1),
+    RainLevel.light => const RainRate(0.5),
+    RainLevel.moderate => const RainRate(4.4),
+    RainLevel.heavy => const RainRate(15),
   }),
 );
 
-/// The rain in mm/h of [dbz], by the law of Marshall and Palmer: Z = 200 R^1.6.
-double rainRate(double dbz) =>
-    math.pow(math.pow(10, dbz / 10) / 200, 1 / 1.6).toDouble();
+/// The rain of [dbz], by the law of Marshall and Palmer: Z = 200 R^1.6.
+RainRate rainRate(Reflectivity dbz) =>
+    RainRate(math.pow(math.pow(10, dbz.value / 10) / 200, 1 / 1.6).toDouble());
 
-double _radians(double degrees) => degrees * math.pi / 180;
+double _radians(Latitude latitude) => latitude.value * math.pi / 180;

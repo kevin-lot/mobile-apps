@@ -13,7 +13,15 @@ void main() {
 
   test('the levels follow the rain of one hour', () {
     expect(
-      [0, 0.09, 0.1, 2.5, 2.6, 7.6, 7.7].map((mm) => rainLevelOf(mm * 1.0)),
+      [
+        0,
+        0.09,
+        0.1,
+        2.5,
+        2.6,
+        7.6,
+        7.7,
+      ].map((mm) => rainLevelOf(RainRate(mm * 1.0))),
       [
         RainLevel.dry,
         RainLevel.dry,

@@ -71,8 +71,8 @@ class PlaceMap extends ConsumerStatefulWidget {
 
   /// To about 1 km: the noise of the position does not move the map.
   LatLng get center => LatLng(
-    (place.latitude * 100).round() / 100,
-    (place.longitude * 100).round() / 100,
+    (place.latitude.value * 100).round() / 100,
+    (place.longitude.value * 100).round() / 100,
   );
 
   @override

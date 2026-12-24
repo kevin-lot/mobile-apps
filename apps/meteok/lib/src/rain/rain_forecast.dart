@@ -3,6 +3,9 @@ library;
 
 import 'dart:math' as math;
 
+/// The strength of a rain, in mm for each hour.
+extension type const RainRate(double value) {}
+
 /// What the user must know first: when the rain starts or stops.
 sealed class RainSummary {
   const RainSummary();

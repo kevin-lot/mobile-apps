@@ -13,6 +13,8 @@ import 'package:meteok/src/ui/place_map.dart';
 import 'package:meteok/src/ui/view_skeleton.dart';
 import 'package:shared_storage/settings.dart';
 
+import '../places.dart';
+
 void main() {
   Widget map(
     Place place, {
@@ -38,13 +40,13 @@ void main() {
     ),
   );
 
-  const paris = Place(latitude: 48.86, longitude: 2.35);
+  final paris = placeAt(48.86, 2.35);
 
   MapCamera camera(WidgetTester tester) =>
       MapCamera.of(tester.element(find.byType(BaseMapLayer)));
 
   testWidgets('the place is in the middle, to about 1 km', (tester) async {
-    await tester.pumpWidget(map(Place(latitude: 44.8378, longitude: -0.5792)));
+    await tester.pumpWidget(map(placeAt(44.8378, -0.5792)));
     expect(camera(tester).center.latitude, 44.84);
     expect(camera(tester).center.longitude, -0.58);
     expect(camera(tester).zoom, 9);
@@ -56,17 +58,17 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(map(paris));
-    await tester.pumpWidget(map(Place(latitude: 48.861, longitude: 2.351)));
+    await tester.pumpWidget(map(placeAt(48.861, 2.351)));
     await tester.pump();
     expect(camera(tester).center.latitude, 48.86);
-    await tester.pumpWidget(map(Place(latitude: 44.84, longitude: -0.58)));
+    await tester.pumpWidget(map(placeAt(44.84, -0.58)));
     await tester.pump();
     expect(camera(tester).center.latitude, 44.84);
     expect(camera(tester).center.longitude, -0.58);
   });
 
   testWidgets('the map takes a new zoom at the same place', (tester) async {
-    const place = paris;
+    final place = paris;
     await tester.pumpWidget(map(place));
     await tester.pumpWidget(map(place, zoom: 6));
     await tester.pump();

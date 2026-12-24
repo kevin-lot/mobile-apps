@@ -120,7 +120,7 @@ final nextHourTemperaturesProvider = FutureProvider<TemperatureReading>((
 });
 
 /// The name of a place. Null outside France.
-final placeNameProvider = FutureProvider.family<String?, Place>(
+final placeNameProvider = FutureProvider.family<TownName?, Place>(
   (ref, place) async =>
       valueOrThrow(await townOf(place, ref.watch(httpClientProvider))),
 );
@@ -135,7 +135,7 @@ final placeProvider = FutureProvider<Place>((ref) async {
 
 /// The key of the API portal of Météo-France, for the maps and the temperature
 /// of now. Null while none is entered.
-final portalKeyProvider = Provider<ApiKey?>(
+final portalKeyProvider = Provider<PortalKey?>(
   (ref) => _keyOf(ref, portalKeyStoreProvider),
 );
 
@@ -148,17 +148,17 @@ final portalKeyRefusedProvider = FutureProvider<bool>((ref) async {
 });
 
 /// The stored key of the portal, read from the device before the start.
-final portalKeyStoreProvider = Provider<ApiKeyStore>(
+final portalKeyStoreProvider = Provider<ApiKeyStore<PortalKey>>(
   (ref) => throw UnimplementedError('Given by main, after the key is read'),
 );
 
 /// The key of Rainbow. Null while none is entered.
-final rainbowKeyProvider = Provider<ApiKey?>(
+final rainbowKeyProvider = Provider<RainbowKey?>(
   (ref) => _keyOf(ref, rainbowKeyStoreProvider),
 );
 
 /// The stored key of Rainbow, read from the device before the start.
-final rainbowKeyStoreProvider = Provider<ApiKeyStore>(
+final rainbowKeyStoreProvider = Provider<ApiKeyStore<RainbowKey>>(
   (ref) => throw UnimplementedError('Given by main, after the key is read'),
 );
 
@@ -216,8 +216,8 @@ final slowLoadingProvider = NotifierProvider<SlowLoading, bool>(
   () => throw UnimplementedError('Given by main, after it is read'),
 );
 
-/// The time of the last data of Rainbow.
-final snapshotProvider = FutureProvider<DateTime>((ref) async {
+/// The last data of Rainbow.
+final snapshotProvider = FutureProvider<RainbowSnapshot>((ref) async {
   final client = _rainbow(ref);
   return valueOrThrow(await client.snapshot());
 });
@@ -273,7 +273,7 @@ void listenPortalKey(WidgetRef ref, VoidCallback onRead) =>
     });
 
 /// The key in a store, read again when the user changes it.
-ApiKey? _keyOf(Ref ref, Provider<ApiKeyStore> stored) =>
+K? _keyOf<K extends ApiKey>(Ref ref, Provider<ApiKeyStore<K>> stored) =>
     _listened(ref, stored, (store) => store.key);
 
 /// The [value] of a store, read again when the store changes.

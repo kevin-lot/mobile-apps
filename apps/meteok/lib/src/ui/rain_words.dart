@@ -42,8 +42,8 @@ String dayHeadline(DayForecast day, RainPeriod period, DateTime now) {
   };
 }
 
-/// A temperature in °C, as "9°".
-String degrees(double value) => '${value.round()}°';
+/// [celsius] as "9°".
+String degrees(Celsius celsius) => '${celsius.value.round()}°';
 
 /// The sentence that the user reads first: when the rain starts or stops.
 /// [headlineTime] gives the time of this change.
@@ -100,11 +100,11 @@ String problem(Object error) => switch (error) {
 
 /// The temperatures of a period for a screen reader.
 String rangeWords(TemperatureRange range) =>
-    'from ${range.lowest.round()} to ${range.highest.round()} degrees';
+    'from ${range.lowest.value.round()} to ${range.highest.value.round()} degrees';
 
-/// A rain of [rate] mm/h, with no unit: one decimal under 1.
-String rateText(double rate) =>
-    rate < 1 ? rate.toStringAsFixed(1) : '${rate.round()}';
+/// [rate] in mm/h, with no unit: one decimal under 1.
+String rateText(RainRate rate) =>
+    rate.value < 1 ? rate.value.toStringAsFixed(1) : '${rate.value.round()}';
 
 /// The rain of [steps] for a screen reader: one part for each change.
 String timelineWords(List<RainStep> steps) {

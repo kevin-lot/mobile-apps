@@ -6,33 +6,34 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:meteok/src/api_key.dart';
-import 'package:meteok/src/place.dart';
 import 'package:meteok/src/rain/rain_forecast.dart';
 import 'package:meteok/src/rain/rainbow_client.dart';
 import 'package:meteok/src/rain/source_failure.dart';
 import 'package:shared_result/testing.dart';
 
 import '../forecasts.dart';
+import '../places.dart';
 
-const _place = Place(latitude: 48.86, longitude: 2.35);
+final _place = placeAt(48.86, 2.35);
 
 void main() {
-  final snapshot = DateTime.utc(2026, 12, 11, 22, 40);
+  final time = DateTime.utc(2026, 12, 11, 22, 40);
+  final snapshot = RainbowSnapshot(time);
 
   RainbowClient client(http.Response Function(http.Request) answer) =>
       RainbowClient(
         MockClient((request) async => answer(request)),
-        key: ApiKey.of('a-key')!,
+        key: RainbowKey.tryParse('a-key')!,
       );
 
   test('the next hour only: a step for each minute, with its level', () {
     final forecast = valueOf(
       parseMinutes(
         minutesJson([0, 1, 5, 10, 0, 0, 0, 0, 0], later: 50),
-        updated: snapshot,
+        updated: time,
       ),
     );
-    expect(forecast.updated, snapshot);
+    expect(forecast.updated, time);
     expect(forecast.steps, hasLength(60));
     expect(forecast.minutes, hasLength(240));
     expect(forecast.steps.first.start, firstStep);
@@ -63,7 +64,7 @@ void main() {
       },
     ]) {
       expect(
-        failureOf(parseMinutes(json, updated: snapshot)),
+        failureOf(parseMinutes(json, updated: time)),
         isA<UnreadableAnswer>(),
       );
     }
@@ -76,7 +77,7 @@ void main() {
       return http.Response(
         jsonEncode(switch (request.url.pathSegments.first) {
           'nowcast' => minutesJson(List.filled(9, 0)),
-          'tiles' => snapshotJson(snapshot),
+          'tiles' => snapshotJson(time),
           _ => hoursJson([0], start: firstStep),
         }),
         200,
@@ -96,12 +97,12 @@ void main() {
   });
 
   test('the tiles: what Rainbow saw, then its forecast', () {
-    final seconds = snapshot.millisecondsSinceEpoch ~/ 1000;
+    final seconds = time.millisecondsSinceEpoch ~/ 1000;
     expect(
       [
         for (final minutes in [-10, 0, 20])
           rainbowTiles(
-            snapshot.add(Duration(minutes: minutes)),
+            time.add(Duration(minutes: minutes)),
             snapshot: snapshot,
           ),
       ],
@@ -149,7 +150,7 @@ void main() {
   test('the steps of the map: 3 before now, now, and 3 after it', () {
     final steps = rainbowSteps(DateTime.utc(2026, 12, 11, 22, 47, 30));
     expect(steps.first, DateTime.utc(2026, 12, 11, 22, 10));
-    expect(steps[3], snapshot);
+    expect(steps[3], time);
     expect(steps.last, DateTime.utc(2026, 12, 11, 23, 10));
     expect(steps, hasLength(7));
   });
