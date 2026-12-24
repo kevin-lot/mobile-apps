@@ -6,11 +6,22 @@ import '../models/podcast.dart';
 import 'itunes_search_client.dart';
 import 'podcast_index_client.dart';
 
-typedef _Outcome = ({
-  List<Podcast> podcasts,
-  Object? error,
-  StackTrace? stackTrace,
-});
+/// The [podcasts] of a search, or its [error].
+extension type const _Outcome._(
+  ({Object? error, List<Podcast> podcasts, StackTrace? stackTrace}) _value,
+) {
+  const _Outcome({
+    required Object? error,
+    required List<Podcast> podcasts,
+    required StackTrace? stackTrace,
+  }) : this._((error: error, podcasts: podcasts, stackTrace: stackTrace));
+
+  Object? get error => _value.error;
+
+  List<Podcast> get podcasts => _value.podcasts;
+
+  StackTrace? get stackTrace => _value.stackTrace;
+}
 
 /// Searches Apple (popular first) and Podcast Index (more shows) together.
 /// How the results merge: design/podkast/feature/search.md.
@@ -56,9 +67,12 @@ class MergedDirectory implements PodcastDirectory {
   }
 
   static Future<_Outcome> _settle(Future<List<Podcast>> search) => search.then(
-    (podcasts) => (podcasts: podcasts, error: null, stackTrace: null),
-    onError: (Object error, StackTrace stackTrace) =>
-        (podcasts: const <Podcast>[], error: error, stackTrace: stackTrace),
+    (podcasts) => _Outcome(error: null, podcasts: podcasts, stackTrace: null),
+    onError: (Object error, StackTrace stackTrace) => _Outcome(
+      error: error,
+      podcasts: const <Podcast>[],
+      stackTrace: stackTrace,
+    ),
   );
 
   @override

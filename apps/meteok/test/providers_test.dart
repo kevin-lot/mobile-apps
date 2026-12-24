@@ -29,10 +29,10 @@ void main() {
   group('the place of the forecasts', () {
     const home = SavedPlace(
       name: 'Home',
-      place: (latitude: 44.86, longitude: -0.58),
+      place: Place(latitude: 44.86, longitude: -0.58),
       town: 'Bordeaux',
     );
-    const Place phone = (latitude: 48.86, longitude: 2.35);
+    const Place phone = Place(latitude: 48.86, longitude: 2.35);
 
     late SavedPlacesStore store;
     late int asked;

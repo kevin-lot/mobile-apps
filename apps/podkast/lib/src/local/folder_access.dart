@@ -9,10 +9,33 @@ import 'opened_file.dart';
 import 'scanned_show.dart';
 
 /// A file of the podcasts folder, as Android lists it.
-typedef FolderFile = ({DateTime modified, String path, int sizeInBytes});
+extension type const FolderFile._(
+  ({DateTime modified, String path, int sizeInBytes}) _value,
+) {
+  const FolderFile({
+    required DateTime modified,
+    required String path,
+    required int sizeInBytes,
+  }) : this._((modified: modified, path: path, sizeInBytes: sizeInBytes));
 
-/// The [bytes] are null when the image still has the version known.
-typedef FolderImageRead = ({Uint8List? bytes, String version});
+  DateTime get modified => _value.modified;
+
+  String get path => _value.path;
+
+  int get sizeInBytes => _value.sizeInBytes;
+}
+
+extension type const FolderImageRead._(
+  ({Uint8List? bytes, String version}) _value,
+) {
+  const FolderImageRead({required Uint8List? bytes, required String version})
+    : this._((bytes: bytes, version: version));
+
+  /// Null when the image still has the version known.
+  Uint8List? get bytes => _value.bytes;
+
+  String get version => _value.version;
+}
 
 /// The podcasts folder, with the access that the user gives when they pick it.
 /// The app has no other access. A path is the one of the phone.
@@ -103,7 +126,7 @@ class AndroidFolderAccess implements FolderAccess {
     }
     return [
       for (final file in found ?? const <Map<Object?, Object?>>[])
-        (
+        FolderFile(
           modified: DateTime.fromMillisecondsSinceEpoch(
             file['modified']! as int,
           ),
@@ -155,7 +178,7 @@ class AndroidFolderAccess implements FolderAccess {
       'known': known,
       'url': '$image',
     });
-    return (
+    return FolderImageRead(
       bytes: read!['bytes'] as Uint8List?,
       version: read['version']! as String,
     );

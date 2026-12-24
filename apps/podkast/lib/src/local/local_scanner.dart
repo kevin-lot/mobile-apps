@@ -70,7 +70,7 @@ class LocalScanner {
   /// [onPart] has a show after each [batch]: Android can stop the app.
   Future<List<ScannedShow>> scanAll(
     String rootPath, {
-    KnownFiles known = const {},
+    KnownFiles known = const KnownFiles.none(),
     Future<void> Function(Map<String, Uri> links)? onLinks,
     Future<void> Function(ScannedShow show)? onPart,
   }) async {
@@ -103,7 +103,7 @@ class LocalScanner {
   Future<ScannedShow> scanShow(
     String rootPath,
     String showPath, {
-    KnownFiles known = const {},
+    KnownFiles known = const KnownFiles.none(),
   }) async {
     final (root, path) = (_normalize(rootPath), _normalize(showPath));
     final files = await _folder.files(root, path, recursive: path != root);
@@ -194,7 +194,7 @@ class LocalScanner {
     // The parts keep them: only the end of the scan tells that they are gone.
     final present = {for (final file in files) file.path};
     final gone = [
-      for (final file in known.values)
+      for (final file in known.files)
         if (showPathOf(root, file.path) == path && !present.contains(file.path))
           file,
     ];

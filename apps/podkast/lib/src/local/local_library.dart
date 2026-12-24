@@ -21,7 +21,21 @@ import 'local_show_store.dart';
 export 'folder_preference.dart';
 
 /// An audio file of the folder, as the episode of its show.
-typedef PhoneFile = ({PodcastEpisode item, DateTime modified, int sizeInBytes});
+extension type const PhoneFile._(
+  ({PodcastEpisode item, DateTime modified, int sizeInBytes}) _value,
+) {
+  const PhoneFile({
+    required PodcastEpisode item,
+    required DateTime modified,
+    required int sizeInBytes,
+  }) : this._((item: item, modified: modified, sizeInBytes: sizeInBytes));
+
+  PodcastEpisode get item => _value.item;
+
+  DateTime get modified => _value.modified;
+
+  int get sizeInBytes => _value.sizeInBytes;
+}
 
 /// Whether the app may read and write the folder that the user picked. [lost]:
 /// the access was taken back in the settings of Android.
@@ -55,8 +69,8 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   /// Single-show scans in flight, shared by concurrent callers.
   final _inFlight = <Uri, Future<void>>{};
 
-  /// What the scans read of each file, by path: its date and size.
-  KnownFiles _known = const {};
+  /// What the scans read of each file: its date and size.
+  KnownFiles _known = const KnownFiles.none();
 
   /// The feed that `.podkast.json` names, by folder URL: see [folderOf].
   Map<String, Uri> _links = const {};
@@ -116,7 +130,7 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   List<PhoneFile> get files => [
     for (final PodcastFeed(:podcast, :episodes) in _shows ?? const [])
       for (final episode in episodes)
-        (
+        PhoneFile(
           item: PodcastEpisode(podcast, episode),
           modified:
               _known[episode.guid]?.modified ??
@@ -357,7 +371,7 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
       (feed, guid) => inFeed(feed) && !present.contains(guid),
     );
     final gone = {
-      for (final file in known.values)
+      for (final file in known.files)
         if (!present.contains(file.path)) file.episode.audioUrl,
     };
     if (gone.isNotEmpty) await _onFilesGone?.call(gone);
@@ -377,9 +391,9 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     if (before != null) {
       final prefix = folderUrl(before);
       bool inFolder(String feed) => feed.startsWith(prefix);
-      final files = await _rows.knownFiles(inFolder);
+      final known = await _rows.knownFiles(inFolder);
       await _onFilesGone?.call({
-        for (final file in files.values) file.episode.audioUrl,
+        for (final file in known.files) file.episode.audioUrl,
       });
       await _db.transaction(() async {
         await _rows.delete(inFolder, keepInUse: true);
@@ -488,9 +502,7 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
       show = await _scanner.scanShow(
         folder,
         feedUrl.toFilePath(),
-        known: force
-            ? known.map((path, file) => MapEntry(path, file.outdated))
-            : known,
+        known: force ? known.outdated : known,
       );
     } on LocalFolderMissing catch (e) {
       throw FeedException('Folder not found: ${e.path}');

@@ -185,7 +185,7 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
               readOnly: widget.readOnly,
               selection: selection == null
                   ? null
-                  : (
+                  : EpisodeSelection(
                       selected: selection.contains(episode),
                       onToggle: () => _select(items, episode),
                       onRange: () => _selectRange(items, episode),

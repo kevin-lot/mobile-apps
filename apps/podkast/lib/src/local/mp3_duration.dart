@@ -1,6 +1,16 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+/// A frame [header], and where it starts.
+extension type const _FoundFrame._(({_FrameHeader header, int offset}) _value) {
+  const _FoundFrame({required _FrameHeader header, required int offset})
+    : this._((header: header, offset: offset));
+
+  _FrameHeader get header => _value.header;
+
+  int get offset => _value.offset;
+}
+
 /// Bitrates in kbit/s, indexed by the 4-bit header field (0 = free, 15 = bad).
 const _bitratesV1 = {
   1: [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448],
@@ -129,7 +139,7 @@ Duration? _duration(RandomAccessFile raf) {
   final window = raf.readSync(_syncSearchWindow);
   final first = _findFrame(window, 0);
   if (first == null) return null;
-  final (offset, header) = first;
+  final _FoundFrame(:header, :offset) = first;
 
   // Xing/Info sits right after the side information; VBRI at a fixed 32.
   final tagOffset = offset + 4 + header.sideInfoSize;
@@ -151,8 +161,8 @@ Duration? _duration(RandomAccessFile raf) {
   if (_hasTag(window, tagOffset) || _hasVbri(window, vbriOffset)) {
     final next = _findFrame(window, offset + header.frameLength);
     if (next == null) return null;
-    dataStart = audioStart + next.$1;
-    bitrate = next.$2.bitrate;
+    dataStart = audioStart + next.offset;
+    bitrate = next.header.bitrate;
   }
   final audioBytes = audioEnd - dataStart;
   if (audioBytes <= 0) return null;
@@ -161,7 +171,7 @@ Duration? _duration(RandomAccessFile raf) {
 
 /// The first frame header at or after [start]. A second header must follow it:
 /// random bytes often look like a sync word.
-(int, _FrameHeader)? _findFrame(Uint8List bytes, int start) {
+_FoundFrame? _findFrame(Uint8List bytes, int start) {
   for (var i = start; i + 4 <= bytes.length; i++) {
     if (bytes[i] != 0xFF) continue;
     final header = _FrameHeader.parse(bytes, i);
@@ -170,7 +180,7 @@ Duration? _duration(RandomAccessFile raf) {
     if (next + 4 <= bytes.length && _FrameHeader.parse(bytes, next) == null) {
       continue;
     }
-    return (i, header);
+    return _FoundFrame(header: header, offset: i);
   }
   return null;
 }

@@ -119,7 +119,7 @@ class SavedPlacesStore extends ChangeNotifier {
             })
               SavedPlace(
                 name: name,
-                place: (
+                place: Place(
                   latitude: latitude.toDouble(),
                   longitude: longitude.toDouble(),
                 ),

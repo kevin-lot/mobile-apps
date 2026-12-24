@@ -124,7 +124,7 @@ void main() {
       fetcher: network,
     );
     await repo.refresh(dartPodcast);
-    expect(artworks.checks, [(cover, force: false)]);
+    expect(artworks.checks, [ArtworkCheck(force: false, url: cover)]);
 
     // Fresh: not read, so not checked.
     await repo.refresh(dartPodcast);
@@ -133,8 +133,8 @@ void main() {
     await repo.refresh(dartPodcast, force: true);
     await repo.refreshAll([dartPodcast]);
     expect(artworks.checks.skip(1), [
-      (cover, force: true),
-      (cover, force: true),
+      ArtworkCheck(force: true, url: cover),
+      ArtworkCheck(force: true, url: cover),
     ]);
     expect(network.requests, hasLength(3));
   });
@@ -280,7 +280,7 @@ void main() {
 
       now = now.add(const Duration(hours: 2));
       await repo.refresh(dartPodcast);
-      expect(network.requests.last.$2, '"v1"');
+      expect(network.requests.last.etag, '"v1"');
       expect(await rows(), before);
       final podcast = await db.select(db.podcasts).getSingle();
       expect(podcast.fetchedAt!.toUtc(), now);

@@ -6,6 +6,15 @@ import 'package:drift/drift.dart';
 
 import '../database.steps.dart';
 
+extension type const _Show._(({String title, String url}) _value) {
+  const _Show({required String title, required String url})
+    : this._((title: title, url: url));
+
+  String get title => _value.title;
+
+  String get url => _value.url;
+}
+
 /// Gives each podcast of the library its place by title: the subscriptions and
 /// the shows of the folder. Uses version 12 shapes, so later versions work.
 class LibraryOrderImporter {
@@ -25,9 +34,12 @@ class LibraryOrderImporter {
         .get();
     final byTitle = [
       for (final row in rows)
-        (row.read<String>('feed_url'), row.read<String>('title').toLowerCase()),
-    ]..sort((a, b) => a.$2.compareTo(b.$2));
-    for (final (position, (url, _)) in byTitle.indexed) {
+        _Show(
+          title: row.read<String>('title').toLowerCase(),
+          url: row.read<String>('feed_url'),
+        ),
+    ]..sort((a, b) => a.title.compareTo(b.title));
+    for (final (position, _Show(:url)) in byTitle.indexed) {
       await _db
           .into(_schema.libraryOrder)
           .insert(

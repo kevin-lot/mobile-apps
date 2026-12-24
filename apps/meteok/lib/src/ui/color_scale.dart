@@ -8,6 +8,16 @@ import 'package:material_ui/material_ui.dart';
 
 import 'rain_icons.dart';
 
+/// The [color] of a [value] on a scale.
+extension type const ColorStop._(({Color color, double value}) _value) {
+  const ColorStop({required Color color, required double value})
+    : this._((color: color, value: value));
+
+  Color get color => _value.color;
+
+  double get value => _value.value;
+}
+
 /// The legend of a map: its [colors] from left to right, and [labels] under
 /// them at equal distances, each in the middle of its place.
 class ColorScale extends StatelessWidget {
@@ -84,13 +94,13 @@ class _Labels extends MultiChildLayoutDelegate {
 
 /// A color for each value at fixed [stops]: the colors between them are mixed.
 /// Under the first stop and over the last one, their colors.
-Color colorAt(List<(double, Color)> stops, double value) {
-  final (first, firstColor) = stops.first;
-  if (value <= first) return firstColor;
-  for (final (i, (at, color)) in stops.indexed.skip(1)) {
-    if (value > at) continue;
-    final (before, beforeColor) = stops[i - 1];
-    return Color.lerp(beforeColor, color, (value - before) / (at - before))!;
+Color colorAt(List<ColorStop> stops, double value) {
+  if (value <= stops.first.value) return stops.first.color;
+  for (final (i, stop) in stops.indexed.skip(1)) {
+    if (value > stop.value) continue;
+    final before = stops[i - 1];
+    final part = (value - before.value) / (stop.value - before.value);
+    return Color.lerp(before.color, stop.color, part)!;
   }
-  return stops.last.$2;
+  return stops.last.color;
 }

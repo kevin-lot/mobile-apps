@@ -23,7 +23,14 @@ import 'rain_map.dart';
 import 'temperature_colors.dart';
 
 /// The image of a grid, with the edges of its cells.
-typedef _Shown = ({LatLngBounds bounds, ui.Image image});
+extension type const _Shown._(({LatLngBounds bounds, ui.Image image}) _value) {
+  const _Shown({required LatLngBounds bounds, required ui.Image image})
+    : this._((bounds: bounds, image: image));
+
+  LatLngBounds get bounds => _value.bounds;
+
+  ui.Image get image => _value.image;
+}
 
 const _opacity = 0.65;
 
@@ -96,9 +103,9 @@ class TemperatureScale extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ColorScale(
-    colors: [for (final (_, color) in temperatureStops) color],
+    colors: [for (final ColorStop(:color) in temperatureStops) color],
     labels: [
-      for (final (degrees, _) in temperatureStops) '${degrees.round()}°',
+      for (final ColorStop(:value) in temperatureStops) '${value.round()}°',
     ],
   );
 }
@@ -112,7 +119,7 @@ class _GridPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final (:bounds, :image) = shown;
+    final _Shown(:bounds, :image) = shown;
     final rect = Rect.fromPoints(
       camera.getOffsetFromOrigin(bounds.northWest),
       camera.getOffsetFromOrigin(bounds.southEast),
@@ -152,16 +159,17 @@ class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
       _tell(failed: false);
       return const SizedBox.shrink();
     }
-    final request = temperatureGridProvider((
+    final wanted = TemperatureGridRequest(
       model: widget.model,
       time: widget.time,
-      zone: (
+      zone: GridZone(
         east: zone.east,
         north: zone.north,
         south: zone.south,
         west: zone.west,
       ),
-    ));
+    );
+    final request = temperatureGridProvider(wanted);
     final grid = ref.watch(request);
     final isOther = _request != null && _request != request;
     _request = request;
@@ -216,7 +224,7 @@ class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
     final half = grid.step / 2;
     final old = _shown;
     setState(() {
-      _shown = (
+      _shown = _Shown(
         bounds: LatLngBounds(
           LatLng(grid.south - half, grid.west - half),
           LatLng(grid.north + half, grid.east + half),

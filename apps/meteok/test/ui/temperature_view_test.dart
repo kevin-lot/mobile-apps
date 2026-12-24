@@ -1,6 +1,7 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:meteok/src/rain/hourly_forecast.dart';
 import 'package:meteok/src/ui/rain_parts.dart';
 import 'package:meteok/src/ui/temperature_colors.dart';
 import 'package:meteok/src/ui/temperature_view.dart';
@@ -23,9 +24,12 @@ void main() {
                 end: end,
                 start: start,
                 steps: [
-                  (time: start, value: 0),
-                  (time: start.add(const Duration(hours: 1)), value: 15),
-                  (time: end, value: 30),
+                  Temperature(time: start, value: 0),
+                  Temperature(
+                    time: start.add(const Duration(hours: 1)),
+                    value: 15,
+                  ),
+                  Temperature(time: end, value: 30),
                 ],
                 times: const [],
               ),

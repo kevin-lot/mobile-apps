@@ -6,8 +6,21 @@ import 'package:flutter/foundation.dart' show immutable;
 import '../models/episode.dart';
 import '../models/podcast.dart';
 
-/// What a previous scan read, by file path.
-typedef KnownFiles = Map<String, ScannedFile>;
+/// The files that a previous scan read.
+extension type const KnownFiles._(Map<String, ScannedFile> _byPath) {
+  KnownFiles(Iterable<ScannedFile> files)
+    : this._({for (final file in files) file.path: file});
+
+  const KnownFiles.none() : this._(const {});
+
+  Iterable<ScannedFile> get files => _byPath.values;
+
+  /// The same files, that the next scan reads again.
+  KnownFiles get outdated =>
+      KnownFiles([for (final file in files) file.outdated]);
+
+  ScannedFile? operator [](String path) => _byPath[path];
+}
 
 /// The scanned folder doesn't exist (an unmounted card, say).
 class LocalFolderMissing implements Exception {

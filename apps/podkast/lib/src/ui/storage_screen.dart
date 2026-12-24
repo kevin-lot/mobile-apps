@@ -72,7 +72,9 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
   @override
   Widget build(BuildContext context) {
     final downloads = ref.watch(downloadsProvider);
-    final (all: newest, :bytesOnDisk) = ref.watch(downloadListProvider);
+    final DownloadList(all: newest, :bytesOnDisk) = ref.watch(
+      downloadListProvider,
+    );
     final items = _byPodcast
         ? byPodcast(
             newest,

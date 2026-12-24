@@ -60,16 +60,21 @@ void main() {
     return shown;
   }
 
+  /// The primary colour that [seed] gives.
+  Color primaryOf(int seed) {
+    final colors = SeedColors(brightness: Brightness.light, seed: seed);
+    return container.read(seedColorsProvider(colors)).primary;
+  }
+
   /// The primary colour for [artworkUrl], once its cover is read.
   Future<Color> shownFor(WidgetTester tester, Uri? artworkUrl) async {
     if (artworkUrl != null) {
       // Read first, in real time: image decoding does not progress in the
       // test's fake time.
+      final first = CoverRevision(artworkUrl: artworkUrl, revision: 0);
       await tester.runAsync(
         () => container
-            .read(
-              coverSeedProvider((artworkUrl: artworkUrl, revision: 0)).future,
-            )
+            .read(coverSeedProvider(first).future)
             .then((_) {}, onError: (_) {}),
       );
     }
@@ -96,12 +101,7 @@ void main() {
     expect(expected.primary, isNot(fromTitle().primary));
     final seed = container.read(coverSeedsProvider)[cover];
     expect(seed, isNotNull);
-    expect(
-      container
-          .read(seedColorsProvider((brightness: Brightness.light, seed: seed!)))
-          .primary,
-      expected.primary,
-    );
+    expect(primaryOf(seed!), expected.primary);
   });
 
   testWidgets('a stored colour: in the first frame, the cover not read', (
@@ -113,21 +113,15 @@ void main() {
 
     final shown = await pumpShown(tester, broken);
 
-    expect(
-      shown,
-      container
-          .read(seedColorsProvider((brightness: Brightness.light, seed: seed)))
-          .primary,
-    );
+    expect(shown, primaryOf(seed));
   });
 
   testWidgets('the cover changes during the read: nothing stored', (
     tester,
   ) async {
     await tester.runAsync(() async {
-      final read = container.read(
-        coverSeedProvider((artworkUrl: cover, revision: 0)).future,
-      );
+      final first = CoverRevision(artworkUrl: cover, revision: 0);
+      final read = container.read(coverSeedProvider(first).future);
       artworks.change(cover);
       await read;
     });
@@ -139,18 +133,15 @@ void main() {
   ) async {
     final old = Colors.teal.toARGB32();
     final read = Completer<int>();
+    final second = CoverRevision(artworkUrl: cover, revision: 1);
     container.dispose();
     container = ProviderContainer(
       overrides: [
         artworksProvider.overrideWithValue(artworks),
-        coverSeedProvider((artworkUrl: cover, revision: 1))
-            .overrideWith((_) => read.future),
+        coverSeedProvider(second).overrideWith((_) => read.future),
       ],
     );
     await container.read(coverSeedsProvider).save(cover, old);
-    Color primaryOf(int seed) => container
-        .read(seedColorsProvider((brightness: Brightness.light, seed: seed)))
-        .primary;
     expect(await pumpShown(tester, cover), primaryOf(old));
 
     artworks.change(cover);

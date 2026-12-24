@@ -14,6 +14,16 @@ import 'package:podkast/src/ratings/apple_ratings.dart';
 
 import 'fixtures.dart';
 
+/// A request of a feed, with the `ETag` sent.
+extension type const FeedRequest._(({String? etag, Uri url}) _value) {
+  const FeedRequest({required String? etag, required Uri url})
+    : this._((etag: etag, url: url));
+
+  String? get etag => _value.etag;
+
+  Uri get url => _value.url;
+}
+
 /// Serves [chapters] for every chapters file; records what was asked.
 class FakeChaptersFetcher implements ChaptersFileFetcher {
   FakeChaptersFetcher({this.chapters = const []});
@@ -87,8 +97,7 @@ class FakeFeedFetcher implements FeedFetcher {
   /// Fails like a phone offline.
   bool offline = false;
 
-  /// Each request: the URL and the `ETag` sent.
-  final requests = <(Uri, String?)>[];
+  final requests = <FeedRequest>[];
 
   String? etag;
   PodcastFeed feed;
@@ -102,7 +111,7 @@ class FakeFeedFetcher implements FeedFetcher {
     String? etag,
     String? lastModified,
   }) async {
-    requests.add((feedUrl, etag));
+    requests.add(FeedRequest(etag: etag, url: feedUrl));
     await slow;
     if (offline) throw const SocketException('offline');
     if (etag != null && etag == this.etag) return const FeedNotModified();

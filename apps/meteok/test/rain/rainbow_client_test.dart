@@ -4,13 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:meteok/src/api_key.dart';
+import 'package:meteok/src/place.dart';
 import 'package:meteok/src/rain/rain_forecast.dart';
 import 'package:meteok/src/rain/rainbow_client.dart';
 import 'package:meteok/src/rain/source_error.dart';
 
 import '../forecasts.dart';
 
-const _place = (latitude: 48.86, longitude: 2.35);
+const _place = Place(latitude: 48.86, longitude: 2.35);
 
 void main() {
   final snapshot = DateTime.utc(2026, 12, 11, 22, 40);

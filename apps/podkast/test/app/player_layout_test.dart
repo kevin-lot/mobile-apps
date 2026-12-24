@@ -18,6 +18,16 @@ import '../support/app_harness.dart';
 import '../support/fakes.dart';
 import '../support/roboto.dart';
 
+/// A [text] and its [place] on the screen.
+extension type const _ShownText._(({Rect place, String text}) _value) {
+  const _ShownText({required Rect place, required String text})
+    : this._((place: place, text: text));
+
+  Rect get place => _value.place;
+
+  String get text => _value.text;
+}
+
 /// The theme's line height of a label, 1.43 × 14 sp, is 20.02 px: the text
 /// takes 20 px.
 const _subPixel = 0.1;
@@ -27,17 +37,17 @@ void main() {
 
   setUpAll(loadRoboto);
 
-  /// The texts drawn under [of], with their place on the screen.
-  List<(String, Rect)> textsIn(WidgetTester tester, Finder of) => [
+  /// The texts drawn under [of].
+  List<_ShownText> textsIn(WidgetTester tester, Finder of) => [
     for (final element
         in find.descendant(matching: find.byType(RichText), of: of).evaluate())
       // Not an icon: Flutter draws one as a text.
       if (element.findAncestorWidgetOfExactType<Icon>() == null)
         if (element.renderObject case final RenderParagraph paragraph
             when paragraph.hasSize && paragraph.size.width > 0)
-          (
-            paragraph.text.toPlainText(),
-            MatrixUtils.transformRect(
+          _ShownText(
+            text: paragraph.text.toPlainText(),
+            place: MatrixUtils.transformRect(
               paragraph.getTransformTo(null),
               Offset.zero & paragraph.size,
             ),
@@ -50,8 +60,9 @@ void main() {
     return [
       for (var i = 0; i < texts.length; i++)
         for (var j = i + 1; j < texts.length; j++)
-          if (texts[i].$2.overlaps(texts[j].$2))
-            '"${texts[i].$1}" ${texts[i].$2} and "${texts[j].$1}" ${texts[j].$2}',
+          if (texts[i].place.overlaps(texts[j].place))
+            '"${texts[i].text}" ${texts[i].place} and '
+                '"${texts[j].text}" ${texts[j].place}',
     ];
   }
 
@@ -88,9 +99,9 @@ void main() {
     expect(underArtwork, moreOrLessEquals(underControls));
   });
 
-  /// The full player of "Null safety deep dive" on a phone, with [chapters],
-  /// and the fake playback.
-  Future<(Finder, FakePlayback)> openPlayer(
+  /// Opens the full player of "Null safety deep dive" on a phone, with
+  /// [chapters]. Returns its playback.
+  Future<FakePlayback> openPlayer(
     WidgetTester tester, {
     List<Chapter> chapters = const [],
   }) async {
@@ -121,12 +132,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    return (find.byType(PlayerScreen), app.playback);
+    return app.playback;
   }
 
   testWidgets('the full player: the same gap between the titles, the seek '
       'bar with its times, and the buttons', (tester) async {
-    final (player, _) = await openPlayer(tester);
+    final player = find.byType(PlayerScreen);
+    await openPlayer(tester);
     Rect rectOf(Finder finder) =>
         tester.getRect(find.descendant(matching: finder, of: player).first);
     final podcast = rectOf(find.text('Dart Weekly'));
@@ -156,7 +168,8 @@ void main() {
   testWidgets('the chapter is a block of its own, the same gap around it', (
     tester,
   ) async {
-    final (player, playback) = await openPlayer(
+    final player = find.byType(PlayerScreen);
+    final playback = await openPlayer(
       tester,
       chapters: const [Chapter(start: Duration.zero, title: 'Welcome')],
     );
@@ -188,7 +201,8 @@ void main() {
     ) async {
       tester.platformDispatcher.textScaleFactorTestValue = scale;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      final (player, _) = await openPlayer(
+      final player = find.byType(PlayerScreen);
+      await openPlayer(
         tester,
         chapters: const [Chapter(start: Duration.zero, title: 'Welcome')],
       );

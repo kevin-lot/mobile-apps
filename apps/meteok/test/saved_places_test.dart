@@ -1,21 +1,23 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meteok/src/place.dart';
+import 'package:meteok/src/place_name.dart';
 import 'package:meteok/src/saved_places.dart';
 import 'package:shared_storage/settings.dart';
 
 void main() {
   const bordeaux = SavedPlace(
     name: 'Bordeaux',
-    place: (latitude: 44.8624, longitude: -0.5848),
+    place: Place(latitude: 44.8624, longitude: -0.5848),
     town: 'Bordeaux',
   );
   const lyon = SavedPlace(
     name: 'Lyon',
-    place: (latitude: 45.758, longitude: 4.835),
+    place: Place(latitude: 45.758, longitude: 4.835),
     town: 'Lyon',
   );
   const paris = SavedPlace(
     name: 'Paris',
-    place: (latitude: 48.8589, longitude: 2.347),
+    place: Place(latitude: 48.8589, longitude: 2.347),
     town: 'Paris',
   );
 
@@ -95,13 +97,15 @@ void main() {
   );
 
   test('a town gives its name to its place', () {
-    final saved = SavedPlace.of((
-      department: '33',
-      name: 'Bègles',
-      place: (latitude: 44.8, longitude: -0.54),
-    ));
+    final saved = SavedPlace.of(
+      Town(
+        department: '33',
+        name: 'Bègles',
+        place: Place(latitude: 44.8, longitude: -0.54),
+      ),
+    );
     expect(saved.name, 'Bègles');
     expect(saved.town, 'Bègles');
-    expect(saved.place, (latitude: 44.8, longitude: -0.54));
+    expect(saved.place, Place(latitude: 44.8, longitude: -0.54));
   });
 }

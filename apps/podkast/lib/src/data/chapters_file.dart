@@ -56,11 +56,14 @@ List<Chapter> parseChaptersFile(String json) {
   return const [];
 }
 
-({Duration start, String title})? _chapterOf(Object? item) => switch (item) {
+Chapter? _chapterOf(Object? item) => switch (item) {
   {'toc': false} => null,
   {'startTime': final num seconds, 'title': final String title}
       when _isStart(seconds) =>
-    (start: Duration(milliseconds: (seconds * 1000).round()), title: title),
+    Chapter(
+      start: Duration(milliseconds: (seconds * 1000).round()),
+      title: title,
+    ),
   _ => null,
 };
 

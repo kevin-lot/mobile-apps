@@ -3,6 +3,16 @@ library;
 
 import '../models/episode.dart';
 
+/// How many [episodes] a [host] serves.
+extension type const HostCount._(({int episodes, String host}) _value) {
+  const HostCount({required int episodes, required String host})
+    : this._((episodes: episodes, host: host));
+
+  int get episodes => _value.episodes;
+
+  String get host => _value.host;
+}
+
 final _audioExtension = RegExp(
   r'\.(mp3|m4a|aac|ogg|opus|wav|flac|mp4)$',
   caseSensitive: false,
@@ -34,7 +44,7 @@ String audioHost(Uri audioUrl) {
 
 /// The hosts of [episodes]' audio files, the most used first, with how many
 /// episodes each serves.
-List<({String host, int episodes})> audioHosts(Iterable<Episode> episodes) {
+List<HostCount> audioHosts(Iterable<Episode> episodes) {
   final counts = <String, int>{};
   for (final episode in episodes) {
     final host = audioHost(episode.audioUrl);
@@ -43,7 +53,7 @@ List<({String host, int episodes})> audioHosts(Iterable<Episode> episodes) {
   }
   final sorted = counts.entries.toList()
     ..sort((a, b) => b.value.compareTo(a.value));
-  return [for (final e in sorted) (host: e.key, episodes: e.value)];
+  return [for (final e in sorted) HostCount(episodes: e.value, host: e.key)];
 }
 
 /// `media.example.com`, not `redirect.mp3` nor `track`.

@@ -60,10 +60,10 @@ class _FakeGeolocator extends GeolocatorPlatform
 
 void main() {
   test('the sources get the place to about 100 m', () {
-    expect(roundedPlace((latitude: 44.83784, longitude: -0.57916)), (
-      latitude: 44.838,
-      longitude: -0.579,
-    ));
+    expect(
+      roundedPlace(Place(latitude: 44.83784, longitude: -0.57916)),
+      Place(latitude: 44.838, longitude: -0.579),
+    );
   });
 
   test(
@@ -76,8 +76,8 @@ void main() {
       await pumpEventQueue();
       expect(geolocator.requests, 1);
       geolocator.answer.complete(LocationPermission.whileInUse);
-      expect(await first, (latitude: 48.86, longitude: 2.35));
-      expect(await second, (latitude: 48.86, longitude: 2.35));
+      expect(await first, Place(latitude: 48.86, longitude: 2.35));
+      expect(await second, Place(latitude: 48.86, longitude: 2.35));
     },
   );
 
@@ -97,10 +97,10 @@ void main() {
       permission: LocationPermission.whileInUse,
     );
     final container = ProviderContainer.test();
-    expect(await container.read(devicePlaceProvider.future), (
-      latitude: 48.86,
-      longitude: 2.35,
-    ));
+    expect(
+      await container.read(devicePlaceProvider.future),
+      Place(latitude: 48.86, longitude: 2.35),
+    );
   });
 
   test('Android stops its request at the time limit', () async {

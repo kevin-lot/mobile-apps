@@ -27,7 +27,7 @@ DateTime? parseId3Date(Uint8List tag) {
   final parsed = parseId3Tag(tag);
   if (parsed == null) return null;
   final texts = <String, String>{
-    for (final (:data, :id) in parsed.frames)
+    for (final Id3Frame(:data, :id) in parsed.frames)
       if (const {'TDRL', 'TDRC', 'TYER', 'TDAT'}.contains(id))
         id: ?id3Text(data)?.trim(),
   };

@@ -119,7 +119,7 @@ class _LinePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (steps.isEmpty) return;
-    final values = [for (final (time: _, :value) in steps) value];
+    final values = [for (final Temperature(:value) in steps) value];
     final lowest = values.reduce(math.min);
     final highest = values.reduce(math.max);
     // Room for the labels above the highest and under the lowest.
@@ -199,7 +199,7 @@ class _LinePainter extends CustomPainter {
 
 /// The words of [temperatures] for a screen reader.
 String temperatureWords(List<Temperature> temperatures) {
-  final values = [for (final (time: _, :value) in temperatures) value];
+  final values = [for (final Temperature(:value) in temperatures) value];
   final lowest = values.reduce(math.min).round();
   final highest = values.reduce(math.max).round();
   return lowest == highest

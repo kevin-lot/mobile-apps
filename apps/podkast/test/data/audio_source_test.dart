@@ -53,8 +53,8 @@ void main() {
         episode('https://cdn.host.fr/3.mp3'),
       ]),
       [
-        (host: 'cdn.host.fr', episodes: 2),
-        (host: 'old.example.com', episodes: 1),
+        HostCount(episodes: 2, host: 'cdn.host.fr'),
+        HostCount(episodes: 1, host: 'old.example.com'),
       ],
     );
   });

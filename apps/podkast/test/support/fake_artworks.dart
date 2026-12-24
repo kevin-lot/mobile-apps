@@ -6,9 +6,19 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:podkast/src/library/artworks.dart';
 
+/// A check asked for, of the image at [url].
+extension type const ArtworkCheck._(({bool force, Uri url}) _value) {
+  const ArtworkCheck({required bool force, required Uri url})
+    : this._((force: force, url: url));
+
+  /// The age of the copy does not count.
+  bool get force => _value.force;
+
+  Uri get url => _value.url;
+}
+
 class FakeArtworks extends ChangeNotifier implements Artworks {
-  /// The checks asked for: the image, and whether the age counts.
-  final checks = <(Uri, {bool force})>[];
+  final checks = <ArtworkCheck>[];
 
   final _changes = <Uri, int>{};
 
@@ -26,7 +36,7 @@ class FakeArtworks extends ChangeNotifier implements Artworks {
 
   @override
   Future<void> refresh(Uri url, {bool force = false}) async =>
-      checks.add((url, force: force));
+      checks.add(ArtworkCheck(force: force, url: url));
 
   @override
   int revisionOf(Uri url) => _changes[url] ?? 0;

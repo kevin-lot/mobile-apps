@@ -131,7 +131,7 @@ void main() {
         Podcast(feedUrl: dartPodcast.feedUrl, title: 'From OPML'),
       ], now: DateTime.utc(2026));
 
-      final (:added, :already) = await importSubscriptions(
+      final ImportCount(:added, :already) = await importSubscriptions(
         opml,
         subscriptions,
         feeds,

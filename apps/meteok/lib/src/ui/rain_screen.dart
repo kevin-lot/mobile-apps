@@ -36,6 +36,18 @@ import 'temperature_map.dart';
 import 'temperature_view.dart';
 import 'view_skeleton.dart';
 
+/// What the user can do when the app has no location.
+extension type const _LocationAction._(
+  ({String label, VoidCallback onAction}) _value,
+) {
+  const _LocationAction({required String label, required VoidCallback onAction})
+    : this._((label: label, onAction: onAction));
+
+  String get label => _value.label;
+
+  VoidCallback get onAction => _value.onAction;
+}
+
 /// The text of a page of the temperature when its source gives none.
 const noTemperature = 'No temperature for these hours.';
 
@@ -253,11 +265,20 @@ class _Notices extends ConsumerWidget {
     final error = this.error;
     final place = ref.watch(placeProvider).error;
     final hasKey = ref.watch(rainbowKeyProvider) != null;
-    final (String, VoidCallback)? location = switch (place) {
-      LocationOff() => ('Turn on', openLocationSettings),
-      LocationRefused(forever: true) => ('Open settings', openAppSettings),
+    final _LocationAction? location = switch (place) {
+      LocationOff() => _LocationAction(
+        label: 'Turn on',
+        onAction: openLocationSettings,
+      ),
+      LocationRefused(forever: true) => _LocationAction(
+        label: 'Open settings',
+        onAction: openAppSettings,
+      ),
       // A new reading shows the question of Android again.
-      LocationRefused() => ('Allow access', onReload),
+      LocationRefused() => _LocationAction(
+        label: 'Allow access',
+        onAction: onReload,
+      ),
       _ => null,
     };
     final needsPortal = temperature || view.period != null;
@@ -280,9 +301,9 @@ class _Notices extends ConsumerWidget {
     };
     final what = temperature ? 'the temperature' : 'the rain on the map';
     final notices = [
-      if (location case (final action, final onAction))
+      if (location case _LocationAction(:final label, :final onAction))
         SetupCard(
-          action: action,
+          action: label,
           icon: Icons.location_on_outlined,
           onAction: onAction,
           text: problem(place!),
@@ -682,19 +703,19 @@ class _ViewPageState extends ConsumerState<_ViewPage>
 
   Future<void> _refreshByHand() async {
     final count = _refresh.count + 1;
-    setState(() => _refresh = (count: count, runs: true));
+    setState(() => _refresh = HandRefresh(count: count, runs: true));
     widget.onReload();
     // If not, a map of the same hour keeps its grid.
     ref.invalidate(temperatureGridProvider);
     // The screen shows the error: the loaders only wait.
     await ref.read(_data.future).then<void>((_) {}, onError: (_) {});
     if (!mounted || _refresh.count != count) return;
-    setState(() => _refresh = (count: count, runs: false));
+    setState(() => _refresh = HandRefresh(count: count, runs: false));
   }
 
   Widget? _temperature({required DateTime now, required String? place}) {
     switch ((_last.value, widget.view.period)) {
-      case (final ({List<Temperature> steps, DateTime updated}) reading, null)
+      case (final TemperatureReading reading, null)
           when reading.steps.isNotEmpty:
         return TemperatureView(
           end: reading.steps.last.time,

@@ -126,7 +126,11 @@ void main() {
       addTearDown(subscription.cancel);
       await pumpEventQueue();
       expect(counts.last, {
-        dartPodcast.feedUrl: (started: 0, unplayed: 15, fresh: 0),
+        dartPodcast.feedUrl: ListeningCounts(
+          fresh: 0,
+          started: 0,
+          unplayed: 15,
+        ),
       });
 
       await history.record(
@@ -147,7 +151,11 @@ void main() {
 
       // Barely started counts as unplayed, not as started.
       expect(counts.last, {
-        dartPodcast.feedUrl: (started: 2, unplayed: 14, fresh: 0),
+        dartPodcast.feedUrl: ListeningCounts(
+          fresh: 0,
+          started: 2,
+          unplayed: 14,
+        ),
       });
     });
 

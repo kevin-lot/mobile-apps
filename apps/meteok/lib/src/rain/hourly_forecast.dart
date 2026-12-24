@@ -6,10 +6,26 @@ import 'dart:math' as math;
 import 'rain_forecast.dart';
 
 /// A temperature in °C, at its time.
-typedef Temperature = ({DateTime time, double value});
+extension type const Temperature._(({DateTime time, double value}) _value) {
+  const Temperature({required DateTime time, required double value})
+    : this._((time: time, value: value));
+
+  DateTime get time => _value.time;
+
+  double get value => _value.value;
+}
 
 /// The lowest and the highest temperature of a period, in °C.
-typedef TemperatureRange = ({double highest, double lowest});
+extension type const TemperatureRange._(
+  ({double highest, double lowest}) _value,
+) {
+  const TemperatureRange({required double highest, required double lowest})
+    : this._((highest: highest, lowest: lowest));
+
+  double get highest => _value.highest;
+
+  double get lowest => _value.lowest;
+}
 
 /// The two periods of 24 hours of the app. The first one starts at the hour
 /// of now: a period always has its 24 hours, also in the evening.
@@ -88,13 +104,13 @@ class HourlyForecast {
     final start = period.start(now);
     final end = start.add(RainPeriod.length);
     final degrees = [
-      for (final (time: _, :value) in temperaturesOf(period, now)) value,
+      for (final Temperature(:value) in temperaturesOf(period, now)) value,
     ];
     return DayForecast(
       end: end,
       range: degrees.isEmpty
           ? null
-          : (
+          : TemperatureRange(
               highest: degrees.reduce(math.max),
               lowest: degrees.reduce(math.min),
             ),

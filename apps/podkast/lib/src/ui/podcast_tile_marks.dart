@@ -168,7 +168,7 @@ class TileCounts extends StatelessWidget {
   Widget build(BuildContext context) {
     final counts = this.counts;
     if (counts == null) return const SizedBox(height: height);
-    final (:started, :unplayed, fresh: _) = counts;
+    final ListeningCounts(:started, :unplayed) = counts;
     return SizedBox(
       height: height,
       child: Padding(

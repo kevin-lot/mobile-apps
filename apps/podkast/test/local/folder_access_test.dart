@@ -6,6 +6,18 @@ import 'package:podkast/src/local/folder_access.dart';
 import 'package:podkast/src/local/opened_file.dart';
 import 'package:podkast/src/local/scanned_show.dart';
 
+/// A [file], with the [descriptor] that Android gives.
+extension type const _OpenFile._(
+  ({int descriptor, RandomAccessFile file}) _value,
+) {
+  const _OpenFile({required int descriptor, required RandomAccessFile file})
+    : this._((descriptor: descriptor, file: file));
+
+  int get descriptor => _value.descriptor;
+
+  RandomAccessFile get file => _value.file;
+}
+
 const _root = '/storage/emulated/0/Podcasts';
 
 void main() {
@@ -27,7 +39,7 @@ void main() {
 
   /// A descriptor of [file], as Android gives it: the address of the file is
   /// the only link to it in `/proc`.
-  (RandomAccessFile, int) descriptorOf(File file) {
+  _OpenFile descriptorOf(File file) {
     final path = file.absolute.path;
     final open = file.openSync();
     final link = Directory('/proc/self/fd')
@@ -40,7 +52,10 @@ void main() {
             return false;
           }
         });
-    return (open, int.parse(link.path.split('/').last));
+    return _OpenFile(
+      descriptor: int.parse(link.path.split('/').last),
+      file: open,
+    );
   }
 
   test('an address is the one that Android makes', () {
@@ -68,7 +83,7 @@ void main() {
       ],
     );
     expect(await access.files(_root, _root, recursive: true), [
-      (
+      FolderFile(
         modified: DateTime.fromMillisecondsSinceEpoch(1000),
         path: '$_root/A/ep.mp3',
         sizeInBytes: 3,
@@ -94,7 +109,7 @@ void main() {
 
   test('a file reads by its descriptor as by its path', () async {
     final file = File('test/fixtures/tagged.mp3');
-    final (open, descriptor) = descriptorOf(file);
+    final _OpenFile(:descriptor, file: open) = descriptorOf(file);
     addTearDown(open.closeSync);
     answer('podkast/folder', () => [descriptor, -1]);
     final url = access.urlOf(_root, '$_root/ep.mp3');

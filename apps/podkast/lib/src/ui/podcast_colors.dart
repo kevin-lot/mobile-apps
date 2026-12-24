@@ -17,9 +17,23 @@ import 'artwork.dart';
 import 'motion.dart';
 
 /// The image of a cover, and how many times it changed.
-typedef CoverRevision = ({Uri artworkUrl, int revision});
+extension type const CoverRevision._(({Uri artworkUrl, int revision}) _value) {
+  const CoverRevision({required Uri artworkUrl, required int revision})
+    : this._((artworkUrl: artworkUrl, revision: revision));
 
-typedef SeedColors = ({Brightness brightness, int seed});
+  Uri get artworkUrl => _value.artworkUrl;
+
+  int get revision => _value.revision;
+}
+
+extension type const SeedColors._(({Brightness brightness, int seed}) _value) {
+  const SeedColors({required Brightness brightness, required int seed})
+    : this._((brightness: brightness, seed: seed));
+
+  Brightness get brightness => _value.brightness;
+
+  int get seed => _value.seed;
+}
 
 /// The dominant colour of a cover at its revision, read at 48 px.
 /// [CoverSeeds] keeps it, so later starts do not read the cover again.
@@ -27,7 +41,7 @@ final coverSeedProvider = FutureProvider.family<int, CoverRevision>((
   ref,
   cover,
 ) async {
-  final (:artworkUrl, :revision) = cover;
+  final CoverRevision(:artworkUrl, :revision) = cover;
   final artworks = ref.watch(artworksProvider);
   final source = ArtworkImage(artworks, artworkUrl);
   final image = await _decode(ResizeImage(source, height: 48, width: 48));
@@ -121,9 +135,8 @@ ColorScheme podcastColors(
   final theme = Theme.of(context);
   final seed = _seedOf(ref, podcast);
   if (seed == null) return theme.colorScheme;
-  return ref.watch(
-    seedColorsProvider((brightness: theme.brightness, seed: seed)),
-  );
+  final colors = SeedColors(brightness: theme.brightness, seed: seed);
+  return ref.watch(seedColorsProvider(colors));
 }
 
 /// The pixels come as AABBGGRR: AARRGGBB.
@@ -165,10 +178,9 @@ int? _seedOf(WidgetRef ref, Podcast podcast) {
   // Read, not watched: a new colour comes through coverSeedProvider.
   final stored = ref.read(coverSeedsProvider)[url];
   if (stored != null && revision == 0) return stored;
+  final cover = CoverRevision(artworkUrl: url, revision: revision);
   // The old colour stays while the new one is read.
-  return switch (ref.watch(
-    coverSeedProvider((artworkUrl: url, revision: revision)),
-  )) {
+  return switch (ref.watch(coverSeedProvider(cover))) {
     AsyncData(:final value) => value,
     AsyncError() => stored ?? fromTitle,
     _ => stored,

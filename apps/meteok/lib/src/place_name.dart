@@ -8,8 +8,23 @@ import 'package:http/http.dart' as http;
 import 'place.dart';
 import 'rain/source_error.dart';
 
-/// A town of France, with its middle.
-typedef Town = ({String? department, String name, Place place});
+/// A town of France.
+extension type const Town._(
+  ({String? department, String name, Place place}) _value,
+) {
+  const Town({
+    required String? department,
+    required String name,
+    required Place place,
+  }) : this._((department: department, name: name, place: place));
+
+  String? get department => _value.department;
+
+  String get name => _value.name;
+
+  /// The middle of the town.
+  Place get place => _value.place;
+}
 
 /// The towns whose name is like [text], the largest first. Two towns can have
 /// the same name: [Town.department] tells them apart.
@@ -30,13 +45,13 @@ Future<List<Town>> searchTowns(String text, http.Client client) async {
           'centre': {'coordinates': [final num longitude, final num latitude]},
           'nom': final String name,
         })
-          (
+          Town(
             department: switch (item['codeDepartement']) {
               final String code => code,
               _ => null,
             },
             name: name,
-            place: (
+            place: Place(
               latitude: latitude.toDouble(),
               longitude: longitude.toDouble(),
             ),

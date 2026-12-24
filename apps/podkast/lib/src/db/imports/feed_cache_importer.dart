@@ -12,7 +12,14 @@ import '../../models/podcast_episode.dart';
 import '../database.steps.dart';
 
 /// The Podcast Index and Apple ids of a podcast, when known.
-typedef _PodcastIds = ({int? itunes, int? podcastIndex});
+extension type const _PodcastIds._(({int? itunes, int? podcastIndex}) _value) {
+  const _PodcastIds({required int? itunes, required int? podcastIndex})
+    : this._((itunes: itunes, podcastIndex: podcastIndex));
+
+  int? get itunes => _value.itunes;
+
+  int? get podcastIndex => _value.podcastIndex;
+}
 
 /// Writes through the version-5 shapes, not the app's current tables, so
 /// this step keeps working whatever later versions change.
@@ -110,12 +117,12 @@ class FeedCacheImporter {
         row.read<String>('feed_url'): switch (jsonDecode(
           row.read<String>('podcast_json'),
         )) {
-          {'id': final int? id, 'itunesId': final int? itunes} => (
+          {'id': final int? id, 'itunesId': final int? itunes} => _PodcastIds(
             itunes: itunes,
             podcastIndex: id,
           ),
-          {'id': final int? id} => (itunes: null, podcastIndex: id),
-          _ => (itunes: null, podcastIndex: null),
+          {'id': final int? id} => _PodcastIds(itunes: null, podcastIndex: id),
+          _ => _PodcastIds(itunes: null, podcastIndex: null),
         },
     };
   }

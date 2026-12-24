@@ -61,14 +61,18 @@ class FakeFolderAccess implements FolderAccess {
     return [
       for (final entity in folder.listSync(recursive: recursive))
         if (entity is File)
-          (
+          FolderFile(
             modified: entity.lastModifiedSync(),
             path: entity.path,
             sizeInBytes: entity.lengthSync(),
           ),
       for (final MapEntry(key: image, value: bytes) in images.entries)
         if (recursive ? image.startsWith('$path/') : _parent(image) == path)
-          (modified: DateTime(2026), path: image, sizeInBytes: bytes.length),
+          FolderFile(
+            modified: DateTime(2026),
+            path: image,
+            sizeInBytes: bytes.length,
+          ),
     ];
   }
 
@@ -110,7 +114,7 @@ class FakeFolderAccess implements FolderAccess {
     final bytes = images[_pathOf(image)];
     if (!granted || bytes == null) throw PlatformException(code: 'missing');
     final version = '$bytes';
-    return (
+    return FolderImageRead(
       bytes: version == known ? null : Uint8List.fromList(bytes),
       version: version,
     );

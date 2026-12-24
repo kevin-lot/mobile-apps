@@ -312,7 +312,7 @@ List<Chapter> _podloveChapters(XmlElement item) {
       namespaceUri: _podloveNs,
     ))
       if (parseNormalPlayTime(chapter.getAttribute('start')) case final start?)
-        (start: start, title: chapter.getAttribute('title') ?? ''),
+        Chapter(start: start, title: chapter.getAttribute('title') ?? ''),
   ]);
 }
 

@@ -320,7 +320,7 @@ void main() {
     // Android stops the app here: the next scan knows the files.
     final next = FakeScanner(shows: [localShow]);
     await fakeLibrary(db: db, scanner: next).init();
-    expect(next.knownSeen.single, hasLength(1));
+    expect(next.knownSeen.single.files, hasLength(1));
 
     gate.complete();
     await scan;
@@ -417,11 +417,11 @@ void main() {
       final scanner = FakeScanner(shows: [localShow]);
       final library = fakeLibrary(db: db, scanner: scanner);
       await library.init();
-      expect(scanner.knownSeen.single, isEmpty);
+      expect(scanner.knownSeen.single.files, isEmpty);
 
       await library.rescan();
 
-      final known = scanner.knownSeen.last.values.single;
+      final known = scanner.knownSeen.last.files.single;
       expect(known.episode, localShow.episodes.single);
       expect(known.isCurrent(0, DateTime(2026)), isTrue);
     });
@@ -548,7 +548,7 @@ void main() {
           scanner: FakeScanner(shows: [show]),
         );
         await library.init();
-        expect(artworks.checks, [(cover, force: true)]);
+        expect(artworks.checks, [ArtworkCheck(force: true, url: cover)]);
         await library.refresh(show.podcast, force: true);
         expect(artworks.checks, hasLength(2));
       },
@@ -588,7 +588,7 @@ void main() {
       expect(
         [
           for (final known in scanner.knownSeen.sublist(1))
-            known.values.single.modified.millisecondsSinceEpoch == 0,
+            known.files.single.modified.millisecondsSinceEpoch == 0,
         ],
         [false, true],
       );

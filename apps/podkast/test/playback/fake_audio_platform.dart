@@ -2,13 +2,23 @@ import 'dart:async';
 
 import 'package:just_audio_platform_interface/just_audio_platform_interface.dart';
 
+/// A load of the audio at [url], from [position].
+extension type const AudioLoad._(({Duration? position, String url}) _value) {
+  const AudioLoad({required Duration? position, required String url})
+    : this._((position: position, url: url));
+
+  Duration? get position => _value.position;
+
+  String get url => _value.url;
+}
+
 class FakeAudioPlayerPlatform extends AudioPlayerPlatform {
   FakeAudioPlayerPlatform(super.id, this.duration);
 
   final _events = StreamController<PlaybackEventMessage>.broadcast();
 
-  /// Every load, in order: (audio URL, initial position).
-  final loads = <(String, Duration?)>[];
+  /// Every load, in order.
+  final loads = <AudioLoad>[];
 
   /// HTTP headers the player was asked to send, per load.
   final loadHeaders = <Map<String, String>?>[];
@@ -62,7 +72,7 @@ class FakeAudioPlayerPlatform extends AudioPlayerPlatform {
   @override
   Future<LoadResponse> load(LoadRequest request) async {
     final source = _uriSourceOf(request.audioSourceMessage);
-    loads.add((source.uri, request.initialPosition));
+    loads.add(AudioLoad(position: request.initialPosition, url: source.uri));
     loadHeaders.add(source.headers);
     _position = request.initialPosition ?? Duration.zero;
     if (loadGate case final gate?) {

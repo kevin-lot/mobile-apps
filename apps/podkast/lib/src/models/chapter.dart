@@ -42,7 +42,10 @@ List<Chapter> decodeChapters(String? json) {
   return sortedChapters([
     for (final item in list)
       if (item case {'start': final int ms, 'title': final String title})
-        (start: Duration(milliseconds: ms), title: title),
+        Chapter(
+          start: Duration(milliseconds: ms),
+          title: title,
+        ),
   ]);
 }
 
@@ -54,9 +57,9 @@ String encodeChapters(List<Chapter> chapters) => jsonEncode([
 
 /// Chapters in the order of their start. Drops the untitled ones and those
 /// before 0. One start keeps its first chapter only.
-List<Chapter> sortedChapters(Iterable<({Duration start, String title})> raw) {
+List<Chapter> sortedChapters(Iterable<Chapter> raw) {
   final byStart = <Duration, Chapter>{};
-  for (final (:start, :title) in raw) {
+  for (final Chapter(:start, :title) in raw) {
     final trimmed = title.trim();
     if (trimmed.isEmpty || start.isNegative) continue;
     byStart.putIfAbsent(start, () => Chapter(start: start, title: trimmed));

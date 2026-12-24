@@ -12,6 +12,18 @@ import 'folder_access.dart';
 import 'id3_tag.dart';
 import 'opened_file.dart';
 
+/// A [chapter], with the [element] that names it in the tables.
+extension type const _ListedChapter._(
+  ({Chapter chapter, String element}) _value,
+) {
+  const _ListedChapter({required Chapter chapter, required String element})
+    : this._((chapter: chapter, element: element));
+
+  Chapter get chapter => _value.chapter;
+
+  String get element => _value.element;
+}
+
 /// A table of contents: a `CTOC` frame.
 class _Toc {
   const _Toc({
@@ -58,13 +70,16 @@ Future<List<Chapter>> id3Chapters(File file) =>
 List<Chapter> parseId3Chapters(Uint8List tag) {
   final parsed = parseId3Tag(tag);
   if (parsed == null) return const [];
-  final (:frames, :version) = parsed;
-  final chapters = <String, ({Duration start, String title})>{};
+  final Id3Tag(:frames, :version) = parsed;
+  final chapters = <String, Chapter>{};
   final tocs = <String, _Toc>{};
-  for (final (:data, :id) in frames) {
+  for (final Id3Frame(:data, :id) in frames) {
     switch (id) {
       case 'CHAP':
-        if (_chapter(data, version) case (final element, final chapter)) {
+        if (_chapter(data, version) case _ListedChapter(
+          :final chapter,
+          :final element,
+        )) {
           chapters[element] = chapter;
         }
       case 'CTOC':
@@ -80,10 +95,7 @@ List<Chapter> parseId3Chapters(Uint8List tag) {
 
 /// The `CHAP` frame: its element id, its start, and the title of its
 /// `TIT2` sub-frame.
-(String, ({Duration start, String title}))? _chapter(
-  Uint8List data,
-  int version,
-) {
+_ListedChapter? _chapter(Uint8List data, int version) {
   final end = data.indexOf(0);
   if (end < 0 || end + 17 > data.length) return null;
   final element = latin1.decode(data.sublist(0, end));
@@ -93,7 +105,13 @@ List<Chapter> parseId3Chapters(Uint8List tag) {
       if (sub.id == 'TIT2') id3Text(sub.data),
   ].firstOrNull;
   if (title == null) return null;
-  return (element, (start: Duration(milliseconds: startMs), title: title));
+  return _ListedChapter(
+    chapter: Chapter(
+      start: Duration(milliseconds: startMs),
+      title: title,
+    ),
+    element: element,
+  );
 }
 
 /// The chapter elements that [toc] lists, in order, through nested tables.

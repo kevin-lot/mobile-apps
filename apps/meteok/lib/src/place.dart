@@ -5,7 +5,15 @@ import 'dart:async';
 
 import 'package:geolocator/geolocator.dart';
 
-typedef Place = ({double latitude, double longitude});
+/// A place on the map, in degrees.
+extension type const Place._(({double latitude, double longitude}) _value) {
+  const Place({required double latitude, required double longitude})
+    : this._((latitude: latitude, longitude: longitude));
+
+  double get latitude => _value.latitude;
+
+  double get longitude => _value.longitude;
+}
 
 /// The oldest position that Android can give at once. The default of 5 seconds
 /// is too short: a phone that does not move may find no new position.
@@ -67,7 +75,7 @@ Future<Place> currentPlace() async {
         timeLimit: placeTimeout,
       ),
     ).timeout(placeTimeout);
-    return (latitude: position.latitude, longitude: position.longitude);
+    return Place(latitude: position.latitude, longitude: position.longitude);
   } on TimeoutException {
     throw const NoPosition();
   } on LocationServiceDisabledException {
@@ -86,7 +94,9 @@ Future<void> openLocationSettings() => Geolocator.openLocationSettings();
 
 /// [place] to about 100 m: enough for the rain, and the sources do not know
 /// the address of the user.
-Place roundedPlace(Place place) =>
-    (latitude: _rounded(place.latitude), longitude: _rounded(place.longitude));
+Place roundedPlace(Place place) => Place(
+  latitude: _rounded(place.latitude),
+  longitude: _rounded(place.longitude),
+);
 
 double _rounded(double degrees) => (degrees * 1000).round() / 1000;

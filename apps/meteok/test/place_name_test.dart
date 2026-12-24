@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:meteok/src/place.dart';
 import 'package:meteok/src/place_name.dart';
 import 'package:meteok/src/rain/source_error.dart';
 
@@ -68,15 +69,15 @@ void main() {
         '"coordinates":[-0.7824,45.8956]}}]',
       );
       expect(towns, [
-        (
+        Town(
           department: '33',
           name: 'Bordeaux',
-          place: (latitude: 44.8624, longitude: -0.5848),
+          place: Place(latitude: 44.8624, longitude: -0.5848),
         ),
-        (
+        Town(
           department: null,
           name: 'Bords',
-          place: (latitude: 45.8956, longitude: -0.7824),
+          place: Place(latitude: 45.8956, longitude: -0.7824),
         ),
       ]);
     });

@@ -35,18 +35,9 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final (:all, :bytesOnDisk) = ref.watch(downloadListProvider);
+    final DownloadList(:all, :bytesOnDisk) = ref.watch(downloadListProvider);
     final doneCount = all.where((d) => d.isDone).length;
-    final (
-      :access,
-      :folder,
-      folderMissing: _,
-      isScanning: _,
-      linkedFolders: _,
-      shows: _,
-    ) = ref.watch(
-      localFolderProvider,
-    );
+    final LocalFolderState(:access, :folder) = ref.watch(localFolderProvider);
     return SettingsPage(
       app: appTitle('Podkast'),
       target: target,
@@ -179,7 +170,7 @@ Future<void> _import(BuildContext context, WidgetRef ref) async {
   }
   if (opml == null) return;
   try {
-    final (:added, :already) = await importSubscriptions(
+    final ImportCount(:added, :already) = await importSubscriptions(
       opml,
       subscriptions,
       feeds,

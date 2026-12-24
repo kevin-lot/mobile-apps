@@ -62,7 +62,7 @@ class ArtworkSource extends FileService {
   Future<FolderImageRead> _readFile(File file, String? known) async {
     final stat = await file.stat();
     final version = '${stat.size}-${stat.modified.millisecondsSinceEpoch}';
-    return (
+    return FolderImageRead(
       bytes: known == version ? null : await file.readAsBytes(),
       version: version,
     );

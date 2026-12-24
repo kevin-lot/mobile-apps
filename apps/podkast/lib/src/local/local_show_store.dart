@@ -74,17 +74,17 @@ class LocalShowStore {
         _db.episodes.episodeKey.equalsExp(_db.localFiles.episodeKey),
       ),
     ]).get();
-    return {
+    return KnownFiles([
       for (final row in rows)
         if (row.readTable(_db.localFiles) case final file
             when inFeed(file.feedUrl))
-          row.readTable(_db.episodes).guid: ScannedFile(
+          ScannedFile(
             artist: file.artist,
             episode: StoredFeeds.episodeOf(row.readTable(_db.episodes)),
             modified: DateTime.fromMillisecondsSinceEpoch(file.modifiedMs),
             sizeInBytes: file.sizeInBytes,
           ),
-    };
+    ]);
   }
 
   /// The feed that each folder of [folder] names, by folder URL.

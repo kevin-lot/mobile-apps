@@ -20,12 +20,30 @@ import '../support/fake_folder.dart';
 import '../support/fake_storage.dart';
 
 /// An image that can change or go away: on a server, or in the folder.
-typedef _Source = ({
-  Uri url,
-  Duration maxAge,
-  void Function(List<int> bytes) put,
-  void Function() remove,
-});
+extension type const _Source._(
+  ({
+    Duration maxAge,
+    void Function(List<int> bytes) put,
+    void Function() remove,
+    Uri url,
+  })
+  _value,
+) {
+  const _Source({
+    required Duration maxAge,
+    required void Function(List<int> bytes) put,
+    required void Function() remove,
+    required Uri url,
+  }) : this._((maxAge: maxAge, put: put, remove: remove, url: url));
+
+  Duration get maxAge => _value.maxAge;
+
+  void Function(List<int> bytes) get put => _value.put;
+
+  void Function() get remove => _value.remove;
+
+  Uri get url => _value.url;
+}
 
 class _Folder implements FileSystem {
   _Folder(this.path);
@@ -113,7 +131,7 @@ void main() {
     temp.deleteSync(recursive: true);
   });
 
-  _Source server() => (
+  _Source server() => _Source(
     url: Uri.parse('https://example.com/cover.jpg'),
     maxAge: MaxAge.onlineArtwork,
     put: (bytes) => online = bytes,
@@ -122,17 +140,17 @@ void main() {
 
   _Source device() {
     final file = File('${temp.path}/cover.jpg');
-    return (
-      url: file.uri,
+    return _Source(
       maxAge: MaxAge.device,
       put: file.writeAsBytesSync,
       remove: file.deleteSync,
+      url: file.uri,
     );
   }
 
   _Source folder() {
     const path = '/music/Show/cover.jpg';
-    return (
+    return _Source(
       url: FakeFolderAccess.addressOf(path),
       maxAge: MaxAge.device,
       put: (bytes) => podcasts.images[path] = bytes,
@@ -147,7 +165,7 @@ void main() {
   ]) {
     group(name, () {
       test('the copy shows while it is fresh, then a new image', () async {
-        final (:url, :maxAge, :put, remove: _) = source();
+        final _Source(:maxAge, :put, :url) = source();
         final images = artworks();
         put([1]);
         expect(await images.load(url), [1]);
@@ -167,7 +185,7 @@ void main() {
       });
 
       test('a pull checks a fresh copy', () async {
-        final (:url, maxAge: _, :put, remove: _) = source();
+        final _Source(:put, :url) = source();
         final images = artworks();
         put([1]);
         await images.load(url);
@@ -178,7 +196,7 @@ void main() {
       });
 
       test('the file of the copy: made, then checked when old', () async {
-        final (:url, :maxAge, :put, remove: _) = source();
+        final _Source(:maxAge, :put, :url) = source();
         final images = artworks();
         expect(await images.fileOf(url), isNull);
 
@@ -195,7 +213,7 @@ void main() {
       });
 
       test('the same image: nothing changes', () async {
-        final (:url, :maxAge, :put, remove: _) = source();
+        final _Source(:maxAge, :put, :url) = source();
         final images = artworks();
         put([1]);
         await images.load(url);
@@ -206,7 +224,7 @@ void main() {
       });
 
       test('the source is gone: the copy stays', () async {
-        final (:url, maxAge: _, :put, :remove) = source();
+        final _Source(:put, :remove, :url) = source();
         final images = artworks();
         put([1]);
         await images.load(url);
@@ -217,7 +235,7 @@ void main() {
       });
 
       test('a new image: its stored colour is forgotten', () async {
-        final (:url, maxAge: _, :put, remove: _) = source();
+        final _Source(:put, :url) = source();
         await db
             .into(db.podcasts)
             .insert(
@@ -245,7 +263,7 @@ void main() {
   }
 
   test('an old copy shows at once, then it is checked', () async {
-    final (:url, :maxAge, :put, remove: _) = server();
+    final _Source(:maxAge, :put, :url) = server();
     final images = artworks();
     put([1]);
     await images.load(url);
@@ -263,7 +281,7 @@ void main() {
   });
 
   test('a server with no version: the same bytes are the same image', () async {
-    final (:url, maxAge: _, :put, remove: _) = server();
+    final _Source(:put, :url) = server();
     sendsVersions = false;
     final images = artworks();
     put([1]);
@@ -275,7 +293,7 @@ void main() {
   });
 
   test('an unchanged image online costs a 304', () async {
-    final (:url, maxAge: _, :put, remove: _) = server();
+    final _Source(:put, :url) = server();
     final images = artworks();
     put([1]);
     await images.load(url);
@@ -284,7 +302,7 @@ void main() {
   });
 
   test('two checks at the same time: one change', () async {
-    final (:url, maxAge: _, :put, remove: _) = server();
+    final _Source(:put, :url) = server();
     final images = artworks();
     put([1]);
     await images.load(url);
@@ -298,7 +316,7 @@ void main() {
   });
 
   test('two widgets ask for a new image: one copy', () async {
-    final (:url, maxAge: _, :put, remove: _) = server();
+    final _Source(:put, :url) = server();
     final images = artworks();
     put([1]);
     await Future.wait([images.load(url), images.load(url)]);
@@ -306,7 +324,7 @@ void main() {
   });
 
   test('a copy of an old version, valid for one year: checked', () async {
-    final (:url, maxAge: _, :put, remove: _) = server();
+    final _Source(:put, :url) = server();
     final images = artworks();
     put([1]);
     final today = now;
@@ -320,7 +338,7 @@ void main() {
   });
 
   test('a page in place of the image: the copy stays', () async {
-    final (:url, maxAge: _, :put, remove: _) = server();
+    final _Source(:put, :url) = server();
     final images = artworks();
     put([1]);
     await images.load(url);
@@ -332,14 +350,14 @@ void main() {
   });
 
   test('an image sent as text: shown', () async {
-    final (:url, maxAge: _, :put, remove: _) = server();
+    final _Source(:put, :url) = server();
     put([1]);
     contentType = 'text/plain';
     expect(await artworks().load(url), [1]);
   });
 
   test('a download that stops, with another type: the copy stays', () async {
-    final (:url, maxAge: _, :put, remove: _) = server();
+    final _Source(:put, :url) = server();
     final images = artworks();
     put([1]);
     await images.load(url);
@@ -352,7 +370,7 @@ void main() {
   });
 
   test('the system deleted the copy: the colour is read again', () async {
-    final (:url, maxAge: _, :put, remove: _) = server();
+    final _Source(:put, :url) = server();
     put([1]);
     await seeds.save(url, 0xFF336699);
     final images = artworks();
@@ -368,13 +386,13 @@ void main() {
   });
 
   test('an image never shown is not checked', () async {
-    final (:url, maxAge: _, put: _, remove: _) = server();
+    final _Source(:url) = server();
     await artworks().refresh(url, force: true);
     expect(requests, isEmpty);
   });
 
   test('no image: an error, and the next load tries again', () async {
-    final (:url, maxAge: _, :put, remove: _) = device();
+    final _Source(:put, :url) = device();
     final images = artworks();
     await expectLater(images.load(url), throwsException);
     put([1]);

@@ -24,6 +24,37 @@ import 'slow_loading.dart';
 import 'temperature/grib.dart';
 import 'temperature/temperature_client.dart';
 
+/// The grid of [model] that a map asks for.
+extension type const TemperatureGridRequest._(
+  ({TemperatureModel model, DateTime time, GridZone zone}) _value,
+) {
+  const TemperatureGridRequest({
+    required TemperatureModel model,
+    required DateTime time,
+    required GridZone zone,
+  }) : this._((model: model, time: time, zone: zone));
+
+  TemperatureModel get model => _value.model;
+
+  DateTime get time => _value.time;
+
+  GridZone get zone => _value.zone;
+}
+
+/// The temperatures of the next hour, and the time of their reading.
+extension type const TemperatureReading._(
+  ({List<Temperature> steps, DateTime updated}) _value,
+) implements Object {
+  const TemperatureReading({
+    required List<Temperature> steps,
+    required DateTime updated,
+  }) : this._((steps: steps, updated: updated));
+
+  List<Temperature> get steps => _value.steps;
+
+  DateTime get updated => _value.updated;
+}
+
 /// The client of the rain maps. Null while no key is entered.
 final aromeProvider = Provider<AromeClient?>(
   (ref) => switch (ref.watch(portalKeyProvider)) {
@@ -69,23 +100,18 @@ final httpClientProvider = Provider<http.Client>((ref) {
   return client;
 });
 
-/// The temperatures of the next hour, each 15 minutes, from AROME-PI, and the
-/// time of their reading.
-final nextHourTemperaturesProvider =
-    FutureProvider<({List<Temperature> steps, DateTime updated})>((ref) async {
-      final client =
-          ref.watch(temperatureProvider) ?? (throw const NoPortalKey());
-      final place = roundedPlace(await ref.watch(placeProvider.future));
-      final now = ref.watch(clockProvider)();
-      return (
-        steps: await client.at(
-          TemperatureModel.aromePi,
-          place,
-          nextHourSteps(now),
-        ),
-        updated: now,
-      );
-    });
+/// The temperatures of the next hour, each 15 minutes, from AROME-PI.
+final nextHourTemperaturesProvider = FutureProvider<TemperatureReading>((
+  ref,
+) async {
+  final client = ref.watch(temperatureProvider) ?? (throw const NoPortalKey());
+  final place = roundedPlace(await ref.watch(placeProvider.future));
+  final now = ref.watch(clockProvider)();
+  return TemperatureReading(
+    steps: await client.at(TemperatureModel.aromePi, place, nextHourSteps(now)),
+    updated: now,
+  );
+});
 
 /// The name of a place. Null outside France.
 final placeNameProvider = FutureProvider.family<String?, Place>(
@@ -190,10 +216,7 @@ final snapshotProvider = FutureProvider<DateTime>((ref) {
 /// The temperatures of a map: the grid of a model in a zone at a time. A grid
 /// goes with its last map: a new step has a new grid.
 final temperatureGridProvider = FutureProvider.autoDispose
-    .family<
-      TemperatureGrid,
-      ({TemperatureModel model, DateTime time, GridZone zone})
-    >((ref, request) {
+    .family<TemperatureGrid, TemperatureGridRequest>((ref, request) {
       final client =
           ref.watch(temperatureProvider) ?? (throw const NoPortalKey());
       return client.grid(request.model, request.zone, request.time);

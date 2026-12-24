@@ -27,12 +27,7 @@ const _pngStart = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
 const _service = 'arome/1.0/wms/MF-NWP-HIGHRES-AROME-001-FRANCE-WMS';
 
 /// The zone of the model. The WMS refuses an image that goes out of it.
-const ({double east, double north, double south, double west}) _zone = (
-  east: 16,
-  north: 55.4,
-  south: 37.5,
-  west: -12,
-);
+final _zone = LatLngBounds(const LatLng(55.4, -12), const LatLng(37.5, 16));
 
 /// The images of the model, with the key of the user.
 class AromeClient {

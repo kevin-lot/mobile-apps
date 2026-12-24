@@ -11,17 +11,17 @@ typedef _Pixels = Color Function(int x, int y);
 
 /// The legend of AROME, and the middle of each step in dBZ.
 const _arome = [
-  (color: Color(0xFF4B0097), dbz: 12),
-  (color: Color(0xFF2313C3), dbz: 18),
-  (color: Color(0xFF0737E7), dbz: 22),
-  (color: Color(0xFF0063FB), dbz: 26),
-  (color: Color(0xFF0797FB), dbz: 30),
-  (color: Color(0xFF23C3E7), dbz: 34),
-  (color: Color(0xFF4BE7C3), dbz: 38),
-  (color: Color(0xFF7BFB97), dbz: 42),
-  (color: Color(0xFFAFFB63), dbz: 46),
-  (color: Color(0xFFD7E737), dbz: 50),
-  (color: Color(0xFFF3C313), dbz: 54),
+  RainColor(color: Color(0xFF4B0097), dbz: 12),
+  RainColor(color: Color(0xFF2313C3), dbz: 18),
+  RainColor(color: Color(0xFF0737E7), dbz: 22),
+  RainColor(color: Color(0xFF0063FB), dbz: 26),
+  RainColor(color: Color(0xFF0797FB), dbz: 30),
+  RainColor(color: Color(0xFF23C3E7), dbz: 34),
+  RainColor(color: Color(0xFF4BE7C3), dbz: 38),
+  RainColor(color: Color(0xFF7BFB97), dbz: 42),
+  RainColor(color: Color(0xFFAFFB63), dbz: 46),
+  RainColor(color: Color(0xFFD7E737), dbz: 50),
+  RainColor(color: Color(0xFFF3C313), dbz: 54),
 ];
 
 const _aromeFormat = AromeFormat(north: 50, south: 40);
@@ -57,7 +57,7 @@ void main() {
   });
 
   test('each color of the palette at its dBZ, a mix between', () {
-    for (final (:color, :dbz) in rainPalette) {
+    for (final RainColor(:color, :dbz) in rainPalette) {
       expect(rainColor(dbz), color);
     }
     expect(rainColor(0), rainPalette.first.color);
@@ -129,7 +129,7 @@ void main() {
   }
 
   test('a tile of Rainbow has the colors of the palette', () async {
-    for (final (:color, :dbz) in rainPalette) {
+    for (final RainColor(:color, :dbz) in rainPalette) {
       expectColor(
         await rainOf(const RainbowFormat(), raw(dbz.round())),
         color,
@@ -144,10 +144,10 @@ void main() {
   });
 
   test('AROME and Rainbow: one color for one intensity', () async {
-    for (final (:color, :dbz) in _arome) {
+    for (final RainColor(:color, :dbz) in _arome) {
       expectColor(
         await rainOf(_aromeFormat, color),
-        await rainOf(const RainbowFormat(), raw(dbz)),
+        await rainOf(const RainbowFormat(), raw(dbz.round())),
         reason: '$dbz dBZ',
       );
     }

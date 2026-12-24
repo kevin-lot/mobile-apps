@@ -43,7 +43,7 @@ class FakeScanner extends LocalScanner {
   @override
   Future<List<ScannedShow>> scanAll(
     String rootPath, {
-    KnownFiles known = const {},
+    KnownFiles known = const KnownFiles.none(),
     Future<void> Function(Map<String, Uri> links)? onLinks,
     Future<void> Function(ScannedShow show)? onPart,
   }) async {
@@ -66,7 +66,7 @@ class FakeScanner extends LocalScanner {
   Future<ScannedShow> scanShow(
     String rootPath,
     String showPath, {
-    KnownFiles known = const {},
+    KnownFiles known = const KnownFiles.none(),
   }) async {
     knownSeen.add(known);
     if (missing.contains(showPath)) throw LocalFolderMissing(showPath);

@@ -9,6 +9,27 @@ import 'package:shared_http/http_client.dart';
 
 import '../models/podcast.dart';
 
+/// What the feeds of one show have in common.
+extension type const _ShowKey._(
+  ({int episodeCount, DateTime lastEpisodeAt, String title}) _value,
+) {
+  const _ShowKey({
+    required int episodeCount,
+    required DateTime lastEpisodeAt,
+    required String title,
+  }) : this._((
+         episodeCount: episodeCount,
+         lastEpisodeAt: lastEpisodeAt,
+         title: title,
+       ));
+
+  int get episodeCount => _value.episodeCount;
+
+  DateTime get lastEpisodeAt => _value.lastEpisodeAt;
+
+  String get title => _value.title;
+}
+
 /// The results asked to each directory for a search. Podcast Index gives 60 at
 /// most, measured: see design/podkast/feature/search.md.
 const searchSize = 60;
@@ -55,7 +76,7 @@ class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
   /// count and last episode make one show; other copies stay, for the user.
   @visibleForTesting
   static List<Podcast> withoutCopies(List<Podcast> podcasts) {
-    final kept = <(String, int, DateTime), int>{};
+    final kept = <_ShowKey, int>{};
     final result = <Podcast>[];
     for (final podcast in podcasts) {
       final (count, last) = (podcast.episodeCount, podcast.lastEpisodeAt);
@@ -63,7 +84,11 @@ class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
         result.add(podcast);
         continue;
       }
-      final key = (podcast.title.trim().toLowerCase(), count, last);
+      final key = _ShowKey(
+        episodeCount: count,
+        lastEpisodeAt: last,
+        title: podcast.title.trim().toLowerCase(),
+      );
       final at = kept[key];
       if (at == null) {
         kept[key] = result.length;

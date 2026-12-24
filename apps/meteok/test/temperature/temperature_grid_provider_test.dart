@@ -20,11 +20,12 @@ void main() {
       ],
       retry: (_, _) => null,
     );
-    final request = temperatureGridProvider((
+    final wanted = TemperatureGridRequest(
       model: TemperatureModel.arome,
       time: DateTime.utc(2026, 12, 18, 12),
-      zone: (east: 0.0, north: 45.0, south: 44.0, west: -1.0),
-    ));
+      zone: GridZone(east: 0.0, north: 45.0, south: 44.0, west: -1.0),
+    );
+    final request = temperatureGridProvider(wanted);
     final map = container.listen(request, (_, _) {});
     await container.read(request.future);
     expect(container.read(request.exists), isTrue);

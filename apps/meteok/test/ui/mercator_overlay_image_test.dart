@@ -22,8 +22,8 @@ void main() {
     program = await loadRainProgram();
   });
 
-  /// The row of the line of rain on the map, with the layer of [overlay].
-  Future<({double drawn, double expected})> line(
+  /// The rows between the line of rain on the map and its place, with the layer of [overlay].
+  Future<double> shift(
     WidgetTester tester,
     BaseOverlayImage Function(ImageProvider) overlay,
   ) async {
@@ -80,18 +80,14 @@ void main() {
       weights += 255 - red;
     }
     final camera = MapCamera.of(tester.element(find.byType(OverlayImageLayer)));
-    return (
-      drawn: sum / weights,
-      expected:
-          (camera.projectAtZoom(const LatLng(_line, 0)) - camera.pixelOrigin)
-              .dy,
-    );
+    final place = camera.projectAtZoom(const LatLng(_line, 0));
+    return sum / weights - (place - camera.pixelOrigin).dy;
   }
 
   testWidgets('a latitude of the image is at its place on the map', (
     tester,
   ) async {
-    final (:drawn, :expected) = await line(
+    final rows = await shift(
       tester,
       (image) => MercatorOverlayImage(
         bounds: _bounds,
@@ -99,17 +95,17 @@ void main() {
         program: program,
       ),
     );
-    expect(drawn, closeTo(expected, 0.5));
+    expect(rows, closeTo(0, 0.5));
   });
 
   testWidgets('the class of flutter_map moves it: ours is necessary', (
     tester,
   ) async {
-    final (:drawn, :expected) = await line(
+    final rows = await shift(
       tester,
       (image) => OverlayImage(bounds: _bounds, imageProvider: image),
     );
-    expect((drawn - expected).abs(), greaterThan(2));
+    expect(rows.abs(), greaterThan(2));
   });
 
   testWidgets('it tells when its image is there, or not', (tester) async {
@@ -122,16 +118,16 @@ void main() {
           onLoaded: () => told.add('loaded'),
           program: program,
         );
-    await line(tester, (image) => overlay(_bounds, image));
+    await shift(tester, (image) => overlay(_bounds, image));
     expect(told, ['loaded']);
 
     // The old image of the same place is still right.
-    await line(tester, (_) => overlay(_bounds, MemoryImage(Uint8List(3))));
+    await shift(tester, (_) => overlay(_bounds, MemoryImage(Uint8List(3))));
     expect(told, ['loaded']);
 
     // At another place, the rest of the map would look dry.
     final other = LatLngBounds(const LatLng(41, -5), const LatLng(51, 5));
-    await line(tester, (_) => overlay(other, MemoryImage(Uint8List(4))));
+    await shift(tester, (_) => overlay(other, MemoryImage(Uint8List(4))));
     expect(told, ['loaded', 'error']);
   });
 }

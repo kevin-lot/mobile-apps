@@ -3,17 +3,20 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meteok/src/ui/color_scale.dart';
 
 void main() {
-  const stops = <(double, Color)>[
-    (0, Color(0xFF000000)),
-    (10, Color(0xFFFFFFFF)),
+  const stops = <ColorStop>[
+    ColorStop(color: Color(0xFF000000), value: 0),
+    ColorStop(color: Color(0xFFFFFFFF), value: 10),
   ];
 
   test('each stop has its color, the ends stay, a mix between', () {
-    expect(colorAt(stops, 0), stops.first.$2);
-    expect(colorAt(stops, 10), stops.last.$2);
-    expect(colorAt(stops, -5), stops.first.$2);
-    expect(colorAt(stops, 50), stops.last.$2);
-    expect(colorAt(stops, 5), Color.lerp(stops.first.$2, stops.last.$2, 0.5));
+    expect(colorAt(stops, 0), stops.first.color);
+    expect(colorAt(stops, 10), stops.last.color);
+    expect(colorAt(stops, -5), stops.first.color);
+    expect(colorAt(stops, 50), stops.last.color);
+    expect(
+      colorAt(stops, 5),
+      Color.lerp(stops.first.color, stops.last.color, 0.5),
+    );
   });
 
   testWidgets('a legend narrower than its labels does not fail', (

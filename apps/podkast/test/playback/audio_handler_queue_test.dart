@@ -15,6 +15,20 @@ import 'package:podkast/src/playback/queue_store.dart';
 
 import 'handler_fixture.dart';
 
+/// A [handler] with its own [preloader].
+extension type const _Preloading._(
+  ({PodkastAudioHandler handler, NextPreloader preloader}) _value,
+) {
+  const _Preloading({
+    required PodkastAudioHandler handler,
+    required NextPreloader preloader,
+  }) : this._((handler: handler, preloader: preloader));
+
+  PodkastAudioHandler get handler => _value.handler;
+
+  NextPreloader get preloader => _value.preloader;
+}
+
 void main() {
   final f = HandlerFixture.setUp();
 
@@ -32,7 +46,7 @@ void main() {
 
       expect(f.store.entries[f.key(a)]!.completed, isTrue);
       expect(f.handler.nowPlaying.value?.episode, c);
-      expect(f.platform.player.loads.last.$1, 'https://example.com/c.mp3');
+      expect(f.platform.player.loads.last.url, 'https://example.com/c.mp3');
       expect(f.handler.upNext.value.map((i) => i.episode), [b]);
       // Still "playing" across the change: no pause, so Android keeps the
       // foreground service and its wake lock with the screen off.
@@ -145,7 +159,7 @@ void main() {
       await f.handler.skipToNext();
       expect(f.handler.nowPlaying.value?.episode.guid, 'a');
       expect(
-        f.platform.player.loads.last.$2,
+        f.platform.player.loads.last.position,
         around(const Duration(minutes: 7)),
       );
     });
@@ -168,7 +182,7 @@ void main() {
       await f.handler.addToQueue(PodcastEpisode(podcast, anEpisode('a')));
       expect(f.handler.nowPlaying.value?.episode.guid, 'a');
       expect(f.handler.upNext.value, isEmpty);
-      expect(f.platform.player.loads.single.$1, 'https://example.com/a.mp3');
+      expect(f.platform.player.loads.single.url, 'https://example.com/a.mp3');
 
       await f.handler.playNext(
         PodcastEpisode(podcast, anEpisode('b')),
@@ -219,7 +233,7 @@ void main() {
       await f.handler.play();
       // Stopped: just_audio made a new native player for b.
       expect(
-        f.platform.players.last.loads.last.$1,
+        f.platform.players.last.loads.last.url,
         'https://example.com/b.mp3',
       );
     });
@@ -277,7 +291,7 @@ void main() {
     tearDown(() => temp.deleteSync(recursive: true));
 
     /// A player that fetches the next episode in the last [before].
-    (PodkastAudioHandler, NextPreloader) preloading(Duration before) {
+    _Preloading preloading(Duration before) {
       final preloader = NextPreloader(
         directory: temp.path,
         httpClient: MockClient((request) async {
@@ -292,13 +306,15 @@ void main() {
         preloader: preloader,
       );
       addTearDown(handler.dispose);
-      return (handler, preloader);
+      return _Preloading(handler: handler, preloader: preloader);
     }
 
     test('near the end, the next one is fetched, then plays from its '
         'file', () async {
       // 30-minute episodes: always in the last hour.
-      final (handler, preloader) = preloading(const Duration(hours: 1));
+      final _Preloading(:handler, :preloader) = preloading(
+        const Duration(hours: 1),
+      );
       await handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
       await handler.addToQueue(PodcastEpisode(podcast, anEpisode('b')));
 
@@ -310,7 +326,7 @@ void main() {
       await pumpEventQueue();
 
       expect(handler.nowPlaying.value?.episode, anEpisode('b'));
-      final loaded = Uri.parse(f.platform.players.last.loads.last.$1);
+      final loaded = Uri.parse(f.platform.players.last.loads.last.url);
       expect(loaded.isScheme('file'), isTrue);
       expect(File.fromUri(loaded).readAsStringSync(), 'audio');
     });
@@ -340,7 +356,7 @@ void main() {
 
       f.platform.players.last.complete();
       await pumpEventQueue();
-      expect(f.platform.players.last.loads.last.$1, '$url');
+      expect(f.platform.players.last.loads.last.url, '$url');
     });
 
     test('the next one leaves the queue: its fetch stops', () async {
@@ -374,7 +390,7 @@ void main() {
     });
 
     test('far from the end, nothing is fetched: it streams', () async {
-      final (handler, _) = preloading(const Duration(minutes: 1));
+      final _Preloading(:handler) = preloading(const Duration(minutes: 1));
       await handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
       await handler.addToQueue(PodcastEpisode(podcast, anEpisode('b')));
 
@@ -384,7 +400,7 @@ void main() {
 
       expect(fetched, isEmpty);
       expect(
-        f.platform.players.last.loads.last.$1,
+        f.platform.players.last.loads.last.url,
         'https://example.com/b.mp3',
       );
     });

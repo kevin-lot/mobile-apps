@@ -142,7 +142,7 @@ class DownloadManager extends ChangeNotifier {
     ..._byKey.values.toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
     ...[
-      for (final (:item, :modified, :sizeInBytes) in _library.files)
+      for (final PhoneFile(:item, :modified, :sizeInBytes) in _library.files)
         DownloadInfo(
           createdAt: modified,
           filePath: item.episode.guid,

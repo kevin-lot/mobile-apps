@@ -15,7 +15,34 @@ import '../rain/source_error.dart';
 import 'grib.dart';
 
 /// A zone of the grid: its edges, in degrees.
-typedef GridZone = ({double east, double north, double south, double west});
+extension type const GridZone._(
+  ({double east, double north, double south, double west}) _value,
+) {
+  const GridZone({
+    required double east,
+    required double north,
+    required double south,
+    required double west,
+  }) : this._((east: east, north: north, south: south, west: west));
+
+  double get east => _value.east;
+
+  double get north => _value.north;
+
+  double get south => _value.south;
+
+  double get west => _value.west;
+}
+
+/// The last [run] that answered, and when.
+extension type const _KeptRun._(({DateTime found, DateTime run}) _value) {
+  const _KeptRun({required DateTime found, required DateTime run})
+    : this._((found: found, run: run));
+
+  DateTime get found => _value.found;
+
+  DateTime get run => _value.run;
+}
 
 /// The name of the data: the air, 2 m above the ground.
 const _coverage = 'TEMPERATURE__SPECIFIC_HEIGHT_LEVEL_ABOVE_GROUND';
@@ -91,8 +118,8 @@ class TemperatureClient {
   }) : _clock = clock ?? DateTime.now,
        _http = sourceClient(client);
 
-  /// The last run that answered, for each model, and when.
-  final _runs = <TemperatureModel, ({DateTime found, DateTime run})>{};
+  /// The last run that answered, for each model.
+  final _runs = <TemperatureModel, _KeptRun>{};
 
   final DateTime Function() _clock;
 
@@ -108,7 +135,7 @@ class TemperatureClient {
   ) async {
     // The WCS gives no point: a zone of a few cells around it.
     final margin = model.cell * 2;
-    final zone = (
+    final zone = GridZone(
       east: place.longitude + margin,
       north: place.latitude + margin,
       south: place.latitude - margin,
@@ -122,7 +149,7 @@ class TemperatureClient {
     return [
       for (final (index, grid) in [first, ...others].indexed)
         if (grid.at(place.latitude, place.longitude) case final value?)
-          (time: times[index], value: value),
+          Temperature(time: times[index], value: value),
     ];
   }
 
@@ -144,7 +171,7 @@ class TemperatureClient {
       // This run does not exist yet, or does not have this time.
       if (bytes == null) continue;
       // A use of the kept run does not make it newer.
-      _runs[model] = (found: fresh ? kept.found : now, run: run);
+      _runs[model] = _KeptRun(found: fresh ? kept.found : now, run: run);
       // A large grid takes time to read: not in the isolate of the screen.
       return bytes.length < _readHere
           ? parseGrib(bytes)

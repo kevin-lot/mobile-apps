@@ -5,6 +5,24 @@ import 'package:podkast/src/ui/motion.dart';
 import 'package:podkast/src/ui/player/action_icons.dart';
 import 'package:podkast/src/ui/player/player_actions.dart';
 
+/// The loop of an action, one [period] long.
+extension type const _Animation._(
+  ({Widget icon, String painter, Duration period}) _value,
+) {
+  const _Animation({
+    required Widget icon,
+    required String painter,
+    required Duration period,
+  }) : this._((icon: icon, painter: painter, period: period));
+
+  Widget get icon => _value.icon;
+
+  /// The key of the painter.
+  String get painter => _value.painter;
+
+  Duration get period => _value.period;
+}
+
 /// Keeps the bounds of what a painter draws, with the width of the strokes.
 class _BoundsCanvas implements Canvas {
   final bounds = <Rect>[];
@@ -129,23 +147,34 @@ void main() {
   testWidgets('each animation stays in the ink of its action, at any frame', (
     tester,
   ) async {
-    // The painter's key, the icon, and its loop.
-    final animations = <(String, Widget, Duration)>[
-      ('boost-waves', const BoostIcon(level: 3), BoostIcon.period),
-      (
-        'cast-connecting',
-        const CastConnectingIcon(),
-        CastConnectingIcon.period,
+    const animations = [
+      _Animation(
+        icon: BoostIcon(level: 3),
+        painter: 'boost-waves',
+        period: BoostIcon.period,
       ),
-      ('queue-icon', const QueueIcon(running: true), QueueIcon.period),
-      (
-        'sleep-zs',
-        const SleepZs(running: true, child: Icon(Icons.bedtime)),
-        SleepZs.period,
+      _Animation(
+        icon: CastConnectingIcon(),
+        painter: 'cast-connecting',
+        period: CastConnectingIcon.period,
       ),
-      ('speed-wind', const SpeedIcon(speed: 1.3), SpeedIcon.period),
+      _Animation(
+        icon: QueueIcon(running: true),
+        painter: 'queue-icon',
+        period: QueueIcon.period,
+      ),
+      _Animation(
+        icon: SleepZs(running: true, child: Icon(Icons.bedtime)),
+        painter: 'sleep-zs',
+        period: SleepZs.period,
+      ),
+      _Animation(
+        icon: SpeedIcon(speed: 1.3),
+        painter: 'speed-wind',
+        period: SpeedIcon.period,
+      ),
     ];
-    for (final (key, icon, period) in animations) {
+    for (final _Animation(:icon, painter: key, :period) in animations) {
       // No label: the narrowest ink.
       await tester.pumpWidget(host(LabelledIcon(icon: icon, label: '')));
       final ink = RRect.fromRectAndRadius(

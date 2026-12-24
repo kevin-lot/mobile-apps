@@ -14,6 +14,16 @@ import 'library_order.dart';
 import 'opml.dart';
 import 'subscriptions.dart';
 
+/// The feeds of an OPML file: the new ones, and those of the library.
+extension type const ImportCount._(({int added, int already}) _value) {
+  const ImportCount({required int added, required int already})
+    : this._((added: added, already: already));
+
+  int get added => _value.added;
+
+  int get already => _value.already;
+}
+
 /// Writes the subscriptions, in the order of the library ([positions]), to
 /// `podkast-subscriptions-<yyyy-mm-dd>.opml` in [folder]. No folder show.
 Future<File> exportSubscriptions(
@@ -31,7 +41,7 @@ Future<File> exportSubscriptions(
 
 /// Subscribes to the new feeds of [opml], in its order, then reads them for
 /// artwork and episodes. Throws a [FormatException] when not OPML.
-Future<({int added, int already})> importSubscriptions(
+Future<ImportCount> importSubscriptions(
   String opml,
   SubscriptionStore subscriptions,
   FeedRepository feeds,
@@ -45,7 +55,10 @@ Future<({int added, int already})> importSubscriptions(
     await subscriptions.subscribe(podcast);
   }
   unawaited(_completeFromFeeds(added, feeds));
-  return (added: added.length, already: listed.length - added.length);
+  return ImportCount(
+    added: added.length,
+    already: listed.length - added.length,
+  );
 }
 
 /// An OPML file names only a feed and a title. Reading the feed fills the

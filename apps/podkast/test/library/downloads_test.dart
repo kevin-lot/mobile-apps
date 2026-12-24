@@ -74,7 +74,7 @@ class _GatedScanner extends LocalScanner {
   @override
   Future<List<ScannedShow>> scanAll(
     String rootPath, {
-    KnownFiles known = const {},
+    KnownFiles known = const KnownFiles.none(),
     Future<void> Function(Map<String, Uri> links)? onLinks,
     Future<void> Function(ScannedShow show)? onPart,
   }) async {

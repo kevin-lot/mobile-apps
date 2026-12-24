@@ -111,7 +111,7 @@ HourlyForecast parseHours(Object? json) {
             'startTimestamp': final int start,
             'temperature': final num value,
           })
-            (time: _time(start), value: value.toDouble()),
+            Temperature(time: _time(start), value: value.toDouble()),
       ],
       updated: _time(updated),
     );

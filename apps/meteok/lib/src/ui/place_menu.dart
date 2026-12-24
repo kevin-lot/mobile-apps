@@ -11,7 +11,14 @@ import 'place_search_screen.dart';
 
 /// What the user picks in the menu: a [place], null for the place of the
 /// phone, or a new place to [add].
-typedef _Choice = ({bool add, Place? place});
+extension type const _Choice._(({bool add, Place? place}) _value) {
+  const _Choice({required bool add, required Place? place})
+    : this._((add: add, place: place));
+
+  bool get add => _value.add;
+
+  Place? get place => _value.place;
+}
 
 class _PlaceMenu extends ConsumerWidget {
   const _PlaceMenu();
@@ -27,7 +34,7 @@ class _PlaceMenu extends ConsumerWidget {
           children: [
             _PlaceTile(
               icon: Icons.my_location,
-              onTap: () => navigator.pop<_Choice>((add: false, place: null)),
+              onTap: () => navigator.pop(_Choice(add: false, place: null)),
               selected: shown == null,
               subtitle: 'Where the phone is',
               title: 'Here',
@@ -36,14 +43,14 @@ class _PlaceMenu extends ConsumerWidget {
               _PlaceTile(
                 icon: Icons.place_outlined,
                 onTap: () =>
-                    navigator.pop<_Choice>((add: false, place: saved.place)),
+                    navigator.pop(_Choice(add: false, place: saved.place)),
                 selected: shown == saved,
                 subtitle: saved.name == saved.town ? null : saved.town,
                 title: saved.name,
               ),
             ListTile(
               leading: const Icon(Icons.add),
-              onTap: () => navigator.pop<_Choice>((add: true, place: null)),
+              onTap: () => navigator.pop(_Choice(add: true, place: null)),
               title: const Text('Add a place'),
             ),
           ],
