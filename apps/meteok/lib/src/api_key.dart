@@ -41,17 +41,18 @@ class ApiKeyStore extends ChangeNotifier {
   /// The key of the API portal of Météo-France: the maps, and the
   /// temperature of now.
   ApiKeyStore.portal(SecretStorage storage)
-    : this._(storage, 'meteo_france_portal_key');
+    : this._(storage, const SecretName('meteo_france_portal_key'));
 
   /// The key of Rainbow: the forecasts, and the map of now.
-  ApiKeyStore.rainbow(SecretStorage storage) : this._(storage, 'rainbow_key');
+  ApiKeyStore.rainbow(SecretStorage storage)
+    : this._(storage, const SecretName('rainbow_key'));
 
   ApiKeyStore._(this._storage, this._name);
 
   ApiKey? _key;
 
   /// Its name in the storage. With another one, the user would lose the key.
-  final String _name;
+  final SecretName _name;
 
   final SecretStorage _storage;
 

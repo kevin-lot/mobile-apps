@@ -6,7 +6,7 @@ import 'package:shared_storage/secret_storage.dart';
 /// A storage whose reads fail: its Keystore key lost (a restore).
 class _BrokenStorage extends MemorySecretStorage {
   @override
-  Future<String?> read(String name) async =>
+  Future<String?> read(SecretName name) async =>
       throw PlatformException(code: 'decrypt');
 }
 

@@ -6,7 +6,7 @@ import 'package:shared_storage/secret_storage.dart';
 /// A storage whose reads fail: its Keystore key is lost.
 class _BrokenStorage extends MemorySecretStorage {
   @override
-  Future<String?> read(String name) async =>
+  Future<String?> read(SecretName name) async =>
       throw PlatformException(code: 'decrypt');
 }
 
@@ -40,7 +40,8 @@ void main() {
 
   test('a stored key is read by its name, and cleaned', () async {
     // The name in the storage does not change: the user would lose the key.
-    storage.values['meteo_france_portal_key'] = ' a-\u200bkey\n';
+    storage.values[const SecretName('meteo_france_portal_key')] =
+        ' a-\u200bkey\n';
     final store = ApiKeyStore.portal(storage);
     await store.load();
     expect(store.key?.value, 'a-key');

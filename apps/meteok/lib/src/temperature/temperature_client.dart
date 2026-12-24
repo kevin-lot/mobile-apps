@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_http/status_code.dart';
 import 'package:shared_result/result.dart';
 
 import '../api_key.dart';
@@ -182,7 +183,7 @@ class TemperatureClient {
       );
       switch (body) {
         // This run does not exist yet, or does not have this time.
-        case Err(failure: BadStatus(statusCode: 404)):
+        case Err(failure: BadStatus(statusCode: StatusCode.notFound)):
           continue;
         case Err(:final failure):
           return Err(failure);
@@ -195,7 +196,7 @@ class TemperatureClient {
               : compute(parseGrib, bytes);
       }
     }
-    return const Err(BadStatus(404));
+    return const Err(BadStatus(StatusCode.notFound));
   }
 }
 

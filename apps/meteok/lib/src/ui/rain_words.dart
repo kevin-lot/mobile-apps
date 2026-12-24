@@ -1,6 +1,8 @@
 /// The words of the views: the headlines, the lines under them, the problems.
 library;
 
+import 'package:shared_http/status_code.dart';
+
 import '../place.dart';
 import '../rain/hourly_forecast.dart';
 import '../rain/rain_forecast.dart';
@@ -83,7 +85,9 @@ bool needsUser(Object error) => switch (error) {
   LocationOff() ||
   LocationRefused() ||
   NoRainbowKey() ||
-  BadStatus(statusCode: 401 || 403) => true,
+  BadStatus(
+    statusCode: StatusCode.unauthorized || StatusCode.forbidden,
+  ) => true,
   _ => false,
 };
 
@@ -135,8 +139,9 @@ String _minutes(Duration duration) {
 }
 
 String _sourceProblem(SourceFailure failure) => switch (failure) {
-  BadStatus(statusCode: 401 || 403) => 'Rainbow refused the API key.',
-  BadStatus(statusCode: 429) =>
+  BadStatus(statusCode: StatusCode.unauthorized || StatusCode.forbidden) =>
+    'Rainbow refused the API key.',
+  BadStatus(statusCode: StatusCode.tooManyRequests) =>
     'The free requests are used for now. Try again later.',
   NoRainbowKey() => 'Enter the Rainbow API key to see the forecast.',
   NoRainForecastHere() => 'Rainbow has no rain forecast here.',

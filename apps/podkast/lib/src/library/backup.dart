@@ -201,7 +201,7 @@ Future<bool> applyPendingRestore(
   }
 }
 
-void _addMeta(String path, Map<String, Object?> preferences) {
+void _addMeta(String path, Map<SettingKey, Object?> preferences) {
   // A missing file must fail, not become an empty backup.
   final copy = sqlite3.open(path, mode: OpenMode.readWrite);
   try {
@@ -298,13 +298,13 @@ bool _isPreference(Object? value) => switch (value) {
 
 /// Puts the database of the backup [pending] in place of the one of the app.
 /// Gives the choices of the backup.
-Future<Result<Map<String, Object?>, BackupFailure>> _putBack(
+Future<Result<Map<SettingKey, Object?>, BackupFailure>> _putBack(
   File pending,
   String supportFolder,
 ) async {
   try {
     final copy = sqlite3.open(pending.path);
-    final Result<Map<String, Object?>, BackupFailure> preferences;
+    final Result<Map<SettingKey, Object?>, BackupFailure> preferences;
     try {
       preferences = _readPreferences(copy);
       copy.execute('DROP TABLE $_metaTable');
@@ -346,7 +346,9 @@ String? _readMeta(Database copy, String key) {
 }
 
 /// The choices, when they have the types that `shared_preferences` keeps.
-Result<Map<String, Object?>, BackupFailure> _readPreferences(Database copy) {
+Result<Map<SettingKey, Object?>, BackupFailure> _readPreferences(
+  Database copy,
+) {
   final text = _readMeta(copy, 'preferences');
   if (text == null) return const Ok({});
   final Object? decoded;
@@ -358,15 +360,18 @@ Result<Map<String, Object?>, BackupFailure> _readPreferences(Database copy) {
   return switch (decoded) {
     final Map<String, Object?> choices
         when choices.values.every(_isPreference) =>
-      Ok(choices),
+      Ok({
+        for (final MapEntry(:key, :value) in choices.entries)
+          SettingKey(key): value,
+      }),
     _ => const Err(BackupDamaged()),
   };
 }
 
 /// A missing folder of another device gives way to this one.
-Map<String, Object?> _withLocalFolder(
-  Map<String, Object?> restored,
-  Map<String, Object?> current,
+Map<SettingKey, Object?> _withLocalFolder(
+  Map<SettingKey, Object?> restored,
+  Map<SettingKey, Object?> current,
 ) {
   final folder = restored[localFolderKey];
   if (folder is! String || Directory(folder).existsSync()) return restored;

@@ -45,7 +45,7 @@ final trendingPodcast = Podcast(
 
 /// A [BadStatus] with [statusCode].
 Matcher isStatus(int statusCode) => isA<BadStatus>().having(
-  (failure) => failure.statusCode,
+  (failure) => failure.statusCode.value,
   'statusCode',
   statusCode,
 );

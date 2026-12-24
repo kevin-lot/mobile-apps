@@ -14,7 +14,7 @@ class SlowLoading extends Notifier<bool> {
 
   static const shortest = Duration(seconds: 4);
 
-  static const _name = 'slow_loading';
+  static const _name = SettingKey('slow_loading');
 
   final Settings _settings;
 

@@ -13,8 +13,8 @@ import '../data/podcast_index_client.dart';
 class PodcastIndexKeyStore extends ChangeNotifier {
   PodcastIndexKeyStore(this._storage);
 
-  static const _keyName = 'podcast_index_key';
-  static const _secretName = 'podcast_index_secret';
+  static const _keyName = SecretName('podcast_index_key');
+  static const _secretName = SecretName('podcast_index_secret');
 
   PodcastIndexCredentials? _credentials;
   final SecretStorage _storage;

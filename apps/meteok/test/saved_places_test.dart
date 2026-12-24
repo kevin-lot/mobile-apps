@@ -90,7 +90,7 @@ void main() {
     'a storage that it cannot read gives no place: the app starts',
     () async {
       for (final text in ['not json', '{"a":1}', '[{"name":"Home"}]']) {
-        settings.values['saved_places'] = text;
+        settings.values[const SettingKey('saved_places')] = text;
         expect(await reloaded(), isEmpty, reason: text);
       }
     },

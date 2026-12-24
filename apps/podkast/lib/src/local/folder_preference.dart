@@ -2,9 +2,10 @@
 library;
 
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_storage/settings.dart';
 
 /// The key of the folder in `shared_preferences`. A restore reads it too.
-const localFolderKey = 'local.folder';
+const localFolderKey = SettingKey('local.folder');
 
 /// Remembers which folder holds the local podcasts. None before the user picks
 /// one.
@@ -22,10 +23,10 @@ class SharedPreferencesFolderPreference implements FolderPreference {
   final SharedPreferencesAsync _preferences;
 
   @override
-  Future<String?> load() => _preferences.getString(localFolderKey);
+  Future<String?> load() => _preferences.getString(localFolderKey.value);
 
   @override
   Future<void> save(String? path) => path == null
-      ? _preferences.remove(localFolderKey)
-      : _preferences.setString(localFolderKey, path);
+      ? _preferences.remove(localFolderKey.value)
+      : _preferences.setString(localFolderKey.value, path);
 }

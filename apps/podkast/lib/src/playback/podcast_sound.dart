@@ -48,7 +48,7 @@ class PodcastSound {
 class PodcastSoundStore extends ChangeNotifier {
   PodcastSoundStore(this._settings);
 
-  static const _key = 'playback.perPodcast';
+  static const _key = SettingKey('playback.perPodcast');
 
   final _byFeed = <Uri, PodcastSound>{};
 

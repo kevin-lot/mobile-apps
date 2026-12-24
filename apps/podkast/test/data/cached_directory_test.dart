@@ -3,6 +3,7 @@ import 'package:podkast/src/data/cached_directory.dart';
 import 'package:podkast/src/data/podcast_index_client.dart';
 import 'package:podkast/src/data/source_failure.dart';
 import 'package:podkast/src/models/podcast.dart';
+import 'package:shared_http/status_code.dart';
 import 'package:shared_result/result.dart';
 import 'package:shared_result/testing.dart';
 
@@ -21,7 +22,7 @@ class _CountingDirectory implements PodcastDirectory {
     int max = 30,
   }) async {
     searches++;
-    if (fail) return const Err(BadStatus(500));
+    if (fail) return Err(BadStatus(StatusCode(500)));
     final results = [
       Podcast(feedUrl: Uri.parse('https://x.test/$term'), title: term),
     ];

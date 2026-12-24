@@ -3,6 +3,7 @@
 library;
 
 import 'package:http/http.dart' as http;
+import 'package:shared_http/status_code.dart';
 import 'package:shared_result/result.dart';
 
 import '../api_key.dart';
@@ -83,7 +84,7 @@ class RainbowClient {
       _http.get(address, headers: {rainbowKeyHeader: _key.value}),
     );
     return switch (body) {
-      Err(failure: BadStatus(statusCode: 404)) => const Err(
+      Err(failure: BadStatus(statusCode: StatusCode.notFound)) => const Err(
         NoRainForecastHere(),
       ),
       _ => body.andThen(jsonOf),

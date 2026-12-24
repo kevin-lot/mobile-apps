@@ -12,23 +12,23 @@ void main() {
 
     test('replaceAll removes the old choices and keeps each type', () async {
       final settings = SharedPreferencesSettings();
-      await settings.setString('old', 'gone');
+      await settings.setString(const SettingKey('old'), 'gone');
 
       // As JSON gives them back: a list of strings is a List<dynamic>.
       await settings.replaceAll({
-        'flag': true,
-        'list': <dynamic>['a', 'b'],
-        'number': 2,
-        'ratio': 1.5,
-        'text': 'x',
+        const SettingKey('flag'): true,
+        const SettingKey('list'): <dynamic>['a', 'b'],
+        const SettingKey('number'): 2,
+        const SettingKey('ratio'): 1.5,
+        const SettingKey('text'): 'x',
       });
 
       expect(await settings.getAll(), {
-        'flag': true,
-        'list': ['a', 'b'],
-        'number': 2,
-        'ratio': 1.5,
-        'text': 'x',
+        const SettingKey('flag'): true,
+        const SettingKey('list'): ['a', 'b'],
+        const SettingKey('number'): 2,
+        const SettingKey('ratio'): 1.5,
+        const SettingKey('text'): 'x',
       });
     });
   });
@@ -36,9 +36,9 @@ void main() {
   group('MemorySettings', () {
     test('replaceAll removes the old choices', () async {
       final settings = MemorySettings();
-      await settings.setBool('old', true);
-      await settings.replaceAll({'text': 'x'});
-      expect(await settings.getAll(), {'text': 'x'});
+      await settings.setBool(const SettingKey('old'), true);
+      await settings.replaceAll({const SettingKey('text'): 'x'});
+      expect(await settings.getAll(), {const SettingKey('text'): 'x'});
     });
   });
 }

@@ -3,6 +3,7 @@ import 'dart:isolate';
 
 import 'package:http/http.dart' as http;
 import 'package:shared_http/http_client.dart';
+import 'package:shared_http/status_code.dart';
 import 'package:shared_result/result.dart';
 import 'package:xml/xml.dart';
 
@@ -112,7 +113,7 @@ class RssFeedClient implements FeedFetcher {
         'If-Modified-Since': ?lastModified,
       });
     switch (await openedOf(_http.send(request))) {
-      case Err(failure: BadStatus(statusCode: 304)):
+      case Err(failure: BadStatus(statusCode: StatusCode.notModified)):
         return const Ok(FeedNotModified());
       case Err(:final failure):
         return Err(failure);

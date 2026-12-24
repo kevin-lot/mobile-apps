@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_http/status_code.dart';
 import 'package:shared_ui/layout.dart';
 import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/setup_card.dart';
@@ -158,7 +159,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
           'podcasts.';
     }
     return switch (ref.watch(trendingRefreshProvider)) {
-      AsyncError(error: BadStatus(statusCode: 401)) =>
+      AsyncError(error: BadStatus(statusCode: StatusCode.unauthorized)) =>
         'Podcast Index refused your key.',
       _ => null,
     };
@@ -252,7 +253,10 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
         // The card tells it.
         (
           null,
-          AsyncError(error: NoPodcastIndexKey() || BadStatus(statusCode: 401)),
+          AsyncError(
+            error: NoPodcastIndexKey() ||
+                BadStatus(statusCode: StatusCode.unauthorized),
+          ),
         ) =>
           _nothing,
         (null, AsyncError(:final error)) => _error(error),
@@ -307,7 +311,8 @@ class _Message extends StatelessWidget {
 
 String _problem(SourceFailure failure) => switch (failure) {
   AnswerNotRead() => _notReached,
-  BadStatus(statusCode: 401) => 'Podcast Index refused your key.',
+  BadStatus(statusCode: StatusCode.unauthorized) =>
+    'Podcast Index refused your key.',
   BadStatus() => _notReached,
   NoPodcastIndexKey() => 'Add your Podcast Index key in the settings.',
   RequestRejected(:final reason) => reason ?? 'Request rejected',

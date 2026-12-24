@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_http/status_code.dart';
 import 'package:shared_ui/home_bar.dart';
 import 'package:shared_ui/layout.dart';
 import 'package:shared_ui/motion.dart';
@@ -286,7 +287,8 @@ class _Notices extends ConsumerWidget {
     // forecasts are from Rainbow.
     final fromPortal = temperature && view.period == null;
     final keyRefused = switch (error) {
-      BadStatus(statusCode: 401 || 403) => true,
+      BadStatus(statusCode: StatusCode.unauthorized || StatusCode.forbidden) =>
+        true,
       _ => false,
     };
     // A key can open AROME and not AROME-PI: only this forecast tells it.

@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_http/http_client.dart';
+import 'package:shared_http/status_code.dart';
 import 'package:shared_result/result.dart';
 
 import '../data/podcast_index_client.dart';
@@ -39,7 +40,9 @@ class ApplePodcastsPage implements AppleRatingSource {
       ),
     );
     return switch (page) {
-      Err(failure: BadStatus(statusCode: 404)) => const Ok(null),
+      Err(failure: BadStatus(statusCode: StatusCode.notFound)) => const Ok(
+        null,
+      ),
       _ => page.map(
         (html) =>
             parseAppleRating(utf8.decode(html, allowMalformed: true), itunesId),

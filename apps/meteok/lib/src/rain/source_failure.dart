@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:shared_http/http_client.dart';
+import 'package:shared_http/status_code.dart';
 import 'package:shared_result/result.dart';
 
 /// The longest wait for an answer, with its new tries.
@@ -24,7 +25,7 @@ sealed class SourceFailure implements Failure {
 final class BadStatus extends SourceFailure {
   const BadStatus(this.statusCode);
 
-  final int statusCode;
+  final StatusCode statusCode;
 
   @override
   String get message => 'HTTP $statusCode';
@@ -78,7 +79,9 @@ Future<Result<Uint8List, SourceFailure>> bodyOf(
 ) async => switch (await answerOf(answer)) {
   Err(:final failure) => Err(SourceUnreachable(failure.message)),
   Ok(value: http.Response(statusCode: 200, :final bodyBytes)) => Ok(bodyBytes),
-  Ok(value: http.Response(:final statusCode)) => Err(BadStatus(statusCode)),
+  Ok(value: http.Response(:final statusCode)) => Err(
+    BadStatus(StatusCode(statusCode)),
+  ),
 };
 
 Result<Object?, SourceFailure> jsonOf(Uint8List body) {

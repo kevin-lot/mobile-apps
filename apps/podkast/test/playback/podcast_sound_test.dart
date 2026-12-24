@@ -29,7 +29,8 @@ void main() {
     });
 
     test('unreadable: starts afresh', () async {
-      final settings = MemorySettings()..values['playback.perPodcast'] = '{';
+      final settings = MemorySettings()
+        ..values[const SettingKey('playback.perPodcast')] = '{';
       final sounds = PodcastSoundStore(settings);
       await sounds.load();
       expect(sounds.of(podcast.feedUrl), const PodcastSound());

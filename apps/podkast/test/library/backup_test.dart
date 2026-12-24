@@ -19,7 +19,7 @@ import '../support/fixtures.dart';
 /// Writing the choices fails: a full disk, for example.
 class _FailingSettings extends MemorySettings {
   @override
-  Future<void> replaceAll(Map<String, Object?> values) =>
+  Future<void> replaceAll(Map<SettingKey, Object?> values) =>
       Future.error(PlatformException(code: 'full'));
 }
 
@@ -38,7 +38,7 @@ void main() {
     support = '${folder.path}/support';
     Directory(support).createSync();
     await SubscriptionStore(db).subscribe(dartPodcast);
-    await settings.setBool('episodes.hidePlayed', true);
+    await settings.setBool(const SettingKey('episodes.hidePlayed'), true);
   });
 
   tearDown(() async {
@@ -116,11 +116,13 @@ void main() {
     final file = await export();
     valueOf(await backupsOf(db).stageRestore(file.path));
     final restored = MemorySettings();
-    await restored.setString('other', 'gone');
+    await restored.setString(const SettingKey('other'), 'gone');
 
     expect(await applyPendingRestore(support, restored), isTrue);
 
-    expect(await restored.getAll(), {'episodes.hidePlayed': true});
+    expect(await restored.getAll(), {
+      const SettingKey('episodes.hidePlayed'): true,
+    });
     expect(File('$support/restore-pending.sqlite').existsSync(), isFalse);
     final reopened = AppDatabase(
       NativeDatabase(File('$support/podkast.sqlite')),
@@ -147,32 +149,34 @@ void main() {
   });
 
   group('the podcasts folder', () {
-    Future<Map<String, Object?>> restoreWith(String backupFolder) async {
-      await settings.setString('local.folder', backupFolder);
+    Future<Map<SettingKey, Object?>> restoreWith(String backupFolder) async {
+      await settings.setString(const SettingKey('local.folder'), backupFolder);
       final file = await export();
       valueOf(await backupsOf(db).stageRestore(file.path));
       final here = MemorySettings();
-      await here.setString('local.folder', '/here');
+      await here.setString(const SettingKey('local.folder'), '/here');
       await applyPendingRestore(support, here);
       return here.getAll();
     }
 
     test('of the backup, when it exists here', () async {
       final choices = await restoreWith(folder.path);
-      expect(choices['local.folder'], folder.path);
-      expect(choices['episodes.hidePlayed'], isTrue);
+      expect(choices[const SettingKey('local.folder')], folder.path);
+      expect(choices[const SettingKey('episodes.hidePlayed')], isTrue);
     });
 
     test('of this device, when the backup\'s is missing', () async {
       final choices = await restoreWith('/no/such/folder');
-      expect(choices['local.folder'], '/here');
-      expect(choices['episodes.hidePlayed'], isTrue);
+      expect(choices[const SettingKey('local.folder')], '/here');
+      expect(choices[const SettingKey('episodes.hidePlayed')], isTrue);
     });
   });
 
   test('without a staged backup, the start changes nothing', () async {
     expect(await applyPendingRestore(support, settings), isFalse);
-    expect(await settings.getAll(), {'episodes.hidePlayed': true});
+    expect(await settings.getAll(), {
+      const SettingKey('episodes.hidePlayed'): true,
+    });
   });
 
   test('staged choices of a wrong type are dropped at the start', () async {
@@ -194,7 +198,9 @@ void main() {
 
     expect(File('$support/restore-pending.sqlite').existsSync(), isFalse);
     expect(File('$support/podkast.sqlite').readAsStringSync(), 'current');
-    expect(await settings.getAll(), {'episodes.hidePlayed': true});
+    expect(await settings.getAll(), {
+      const SettingKey('episodes.hidePlayed'): true,
+    });
   });
 
   test('a staged text that is not UTF-8 is dropped at the start', () async {

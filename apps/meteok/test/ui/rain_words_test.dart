@@ -3,6 +3,7 @@ import 'package:meteok/src/place.dart';
 import 'package:meteok/src/rain/rain_forecast.dart';
 import 'package:meteok/src/rain/source_failure.dart';
 import 'package:meteok/src/ui/rain_words.dart';
+import 'package:shared_http/status_code.dart';
 
 import '../forecasts.dart';
 
@@ -113,19 +114,25 @@ void main() {
       problem(const NoRainForecastHere()),
       contains('no rain forecast here'),
     );
-    expect(problem(const BadStatus(500)), contains('try again'));
+    expect(problem(BadStatus(StatusCode(500))), contains('try again'));
     expect(problem(const SourceUnreachable('closed')), contains('connection'));
     expect(problem(const NoPosition()), contains("Can't find where you are"));
   });
 
   test('no key, or no free request left: their own words', () {
     expect(problem(const NoRainbowKey()), contains('Enter the Rainbow'));
-    expect(problem(const BadStatus(429)), contains('free requests'));
+    expect(
+      problem(const BadStatus(StatusCode.tooManyRequests)),
+      contains('free requests'),
+    );
   });
 
   test('a refused key is not a problem of connection', () {
     for (final code in [401, 403]) {
-      expect(problem(BadStatus(code)), contains('refused the API key'));
+      expect(
+        problem(BadStatus(StatusCode(code))),
+        contains('refused the API key'),
+      );
     }
   });
 

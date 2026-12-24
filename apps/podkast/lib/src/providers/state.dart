@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_app/providers.dart';
 
+import 'package:shared_storage/settings.dart';
+
 import '../cast/caster.dart';
 import '../data/podcast_index_client.dart';
 import '../data/rss_feed.dart';
@@ -283,7 +285,7 @@ final upNextProvider = Provider.autoDispose<List<PodcastEpisode>>(
 
 /// The choice of [hidePlayedProvider].
 class HidePlayed extends Notifier<bool> {
-  static const _key = 'episodes.hidePlayed';
+  static const _key = SettingKey('episodes.hidePlayed');
 
   @override
   bool build() {
