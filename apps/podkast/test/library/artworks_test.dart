@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:file/file.dart' as disk;
 import 'package:file/local.dart' as disk;
+import 'package:file/memory.dart' as disk;
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -47,13 +48,13 @@ extension type const _Source._(
 }
 
 class _Folder implements FileSystem {
-  _Folder(this.path);
+  _Folder(this.path, this.files);
 
+  final disk.FileSystem files;
   final String path;
 
   @override
-  Future<disk.File> createFile(String name) async =>
-      const disk.LocalFileSystem().file('$path/$name');
+  Future<disk.File> createFile(String name) async => files.file('$path/$name');
 }
 
 void main() {
@@ -63,6 +64,9 @@ void main() {
   late AppDatabase db;
   late CoverSeeds seeds;
   late FakeFolderAccess podcasts;
+
+  /// Where the copies are.
+  late disk.FileSystem files;
 
   /// The requests to the server, with their `If-None-Match`.
   late List<String?> requests;
@@ -107,7 +111,7 @@ void main() {
             );
           }),
         ),
-        fileSystem: _Folder('${temp.path}/copies'),
+        fileSystem: _Folder('${temp.path}/copies', files),
         repo: NonStoringObjectProvider(),
       ),
     ),
@@ -121,6 +125,7 @@ void main() {
     db = memoryDatabase();
     seeds = await CoverSeeds.load(db);
     podcasts = FakeFolderAccess();
+    files = const disk.LocalFileSystem();
     requests = [];
     online = null;
     sendsVersions = true;
@@ -384,6 +389,26 @@ void main() {
     final folder = Directory('${temp.path}/cover.jpg')..createSync();
     expect(failureOf(await artworks().load(folder.uri)), isA<ArtworkNotRead>());
     expect(Directory('${temp.path}/copies').listSync(), isEmpty);
+  });
+
+  test('the system deletes the copy during its read: no error', () async {
+    var gone = false;
+    files = disk.MemoryFileSystem(
+      opHandle: (path, operation) {
+        if (!gone || operation != disk.FileSystemOp.read) return;
+        throw FileSystemException('gone', path);
+      },
+    )..directory('${temp.path}/copies').createSync(recursive: true);
+    final _Source(:put, :url) = server();
+    final images = artworks();
+    put([1]);
+    valueOf(await images.load(url));
+
+    gone = true;
+    put([1, 2]);
+    await images.refresh(url, force: true);
+    expect(failureOf(await images.load(url)), isA<ArtworkNotRead>());
+    expect(await images.fileOf(url), isNotNull);
   });
 
   test('an image never shown is not checked', () async {

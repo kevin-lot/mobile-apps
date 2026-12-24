@@ -2,6 +2,7 @@
 library;
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
@@ -64,9 +65,9 @@ class Artworks extends ChangeNotifier {
   Future<Result<Uint8List, ArtworkNotRead>> load(Uri url) async {
     final copy = await _copies.getFileFromCache('$url');
     if (copy == null) return _firstCopy(url);
-    final bytes = await copy.file.readAsBytes();
+    final bytes = await _bytesOf(copy);
     unawaited(refresh(url));
-    return Ok(bytes);
+    return bytes;
   }
 
   /// Checks the source of [url] when the copy is old, or at once with [force].
@@ -83,6 +84,15 @@ class Artworks extends ChangeNotifier {
 
   /// How many times the image at [url] changed since the start of the app.
   int revisionOf(Uri url) => _revisions[url] ?? 0;
+
+  /// The image in [copy]. The system can empty the cache at any time.
+  Future<Result<Uint8List, ArtworkNotRead>> _bytesOf(FileInfo copy) async {
+    try {
+      return Ok(await copy.file.readAsBytes());
+    } on FileSystemException catch (e) {
+      return Err(ArtworkNotRead('$e'));
+    }
+  }
 
   Future<void> _check(Uri url) async {
     if (!await _replaceCopy(url)) return;
@@ -119,10 +129,10 @@ class Artworks extends ChangeNotifier {
       case Err(:final failure):
         return Err(failure);
       case Ok(value: final copy):
-        final bytes = await copy.file.readAsBytes();
+        final bytes = await _bytesOf(copy);
         // The system can empty the cache: the image may have changed since.
         if (_seeds[url] != null) await _noteChange(url);
-        return Ok(bytes);
+        return bytes;
     }
   }
 
@@ -136,15 +146,23 @@ class Artworks extends ChangeNotifier {
   /// Asks the source for the image. Whether another image is in the copy now.
   Future<bool> _replaceCopy(Uri url) async {
     final before = await _copies.getFileFromCache('$url');
-    final old = await before?.file.readAsBytes();
+    final old = before == null ? null : await _bytesOf(before);
     switch (await _download(url)) {
       case Err(:final failure):
         debugPrint('Artwork not checked: $failure');
         return false;
+      case Ok(value: final after) when after.file.path == before?.file.path:
+        return false;
       case Ok(value: final after):
-        if (after.file.path == before?.file.path) return false;
-        // Some servers send the same image again.
-        return !listEquals(old, await after.file.readAsBytes());
+        return switch ((old, await _bytesOf(after))) {
+          // Some servers send the same image again.
+          (Ok(value: final old), Ok(value: final bytes)) => !listEquals(
+            old,
+            bytes,
+          ),
+          (_, Ok()) => true,
+          (_, Err()) => false,
+        };
     }
   }
 }

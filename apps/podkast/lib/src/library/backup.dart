@@ -241,6 +241,9 @@ Result<void, BackupFailure> _check(String path, int schemaVersion) {
     );
     if (foreign.isNotEmpty) return const Err(NotBackup());
     return _readPreferences(copy);
+  } on FormatException {
+    // A text that is not UTF-8: SQLite does not check it.
+    return const Err(BackupDamaged());
   } on SqliteException {
     return const Err(BackupDamaged());
   } finally {
@@ -317,6 +320,8 @@ Future<Result<Map<String, Object?>, BackupFailure>> _putBack(
     return preferences;
   } on FileSystemException catch (e) {
     return Err(DataNotRestored('$e'));
+  } on FormatException catch (e) {
+    return Err(DataNotRestored(e.message));
   } on SqliteException catch (e) {
     return Err(DataNotRestored('$e'));
   } finally {

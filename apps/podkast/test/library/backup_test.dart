@@ -197,6 +197,16 @@ void main() {
     expect(await settings.getAll(), {'episodes.hidePlayed': true});
   });
 
+  test('a staged text that is not UTF-8 is dropped at the start', () async {
+    final file = await export();
+    _breakPreferences(file.path);
+    await File(file.path).copy('$support/restore-pending.sqlite');
+
+    expect(await applyPendingRestore(support, settings), isFalse);
+
+    expect(File('$support/restore-pending.sqlite').existsSync(), isFalse);
+  });
+
   group('check', () {
     test('accepts a backup of an older schema', () async {
       final file = await export();
@@ -276,6 +286,15 @@ void main() {
       });
     }
 
+    test('refuses a text that is not UTF-8', () async {
+      final file = await export();
+      _breakPreferences(file.path);
+      expect(
+        failureOf(await backupsOf(db).check(file.path)),
+        isA<BackupDamaged>(),
+      );
+    });
+
     test('refuses a damaged database', () async {
       for (var i = 0; i < 200; i++) {
         await SubscriptionStore(db).subscribe(
@@ -304,6 +323,13 @@ void main() {
     });
   });
 }
+
+void _breakPreferences(String path) => sqlite3.open(path)
+  ..execute(
+    "UPDATE podkast_backup SET value = CAST(x'FF' AS TEXT) "
+    "WHERE key = 'preferences'",
+  )
+  ..close();
 
 void _setPreferences(String path, String json) => sqlite3.open(path)
   ..execute("UPDATE podkast_backup SET value = ? WHERE key = 'preferences'", [
