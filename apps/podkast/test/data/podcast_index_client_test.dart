@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:podkast/src/data/podcast_index_client.dart';
+import 'package:podkast/src/data/podcast_index_credentials.dart';
 import 'package:podkast/src/data/source_failure.dart';
 import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/ids.dart';
@@ -12,9 +13,9 @@ import 'package:shared_result/testing.dart';
 
 import '../support/fixtures.dart';
 
-const _credentials = PodcastIndexCredentials(
-  apiKey: 'key',
-  apiSecret: 'secret',
+final _credentials = PodcastIndexCredentials(
+  apiKey: PodcastIndexKey.tryParse('key')!,
+  apiSecret: PodcastIndexSecret.tryParse('secret')!,
 );
 final _now = DateTime.fromMillisecondsSinceEpoch(1700000000 * 1000);
 

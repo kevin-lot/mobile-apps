@@ -67,9 +67,8 @@ abstract interface class Playback {
   /// Seeks relative to the current position, clamped to the episode.
   Future<void> seekBy(Duration offset);
 
-  /// The gain boost in dB (see `boostLevels`), kept for the podcast
-  /// playing.
-  Future<void> setBoost(int db);
+  /// The gain boost, kept for the podcast playing.
+  Future<void> setBoost(BoostLevel boost);
 
   /// Pauses after [duration] of listening.
   void setSleepTimer(Duration duration);
@@ -78,7 +77,7 @@ abstract interface class Playback {
   void setSleepTimerToEndOfEpisode();
 
   /// The speed, kept for the podcast playing.
-  Future<void> setSpeed(double speed);
+  Future<void> changeSpeed(PlaybackSpeed speed);
 
   /// Plays the first queued episode now.
   Future<void> skipToNext();
@@ -105,7 +104,7 @@ class PlaybackStatus {
     this.phase = PlayerPhase.idle,
     this.playing = false,
     this.seeking = false,
-    this.speed = 1.0,
+    this.speed = PlaybackSpeed.normal,
   });
 
   final Duration bufferedPosition;
@@ -120,7 +119,7 @@ class PlaybackStatus {
   /// The player buffers because of a seek in the loaded episode.
   final bool seeking;
 
-  final double speed;
+  final PlaybackSpeed speed;
 
   @override
   int get hashCode => Object.hash(
@@ -144,7 +143,7 @@ class PlaybackStatus {
     PlayerPhase? phase,
     bool? playing,
     bool? seeking,
-    double? speed,
+    PlaybackSpeed? speed,
   }) => PlaybackStatus(
     bufferedPosition: bufferedPosition ?? this.bufferedPosition,
     duration: duration ?? this.duration,

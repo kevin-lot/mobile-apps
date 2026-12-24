@@ -9,16 +9,18 @@ import 'package:drift/native.dart';
 import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/download_keep_alive.dart';
 import 'package:podkast/src/library/storage_space.dart';
+import 'package:podkast/src/models/byte_size.dart';
 import 'package:podkast/src/models/paths.dart';
 
 /// A disk with [free] bytes left (100 GB unless set); null: unknown.
 class FakeStorageSpace implements StorageSpace {
-  FakeStorageSpace([this.free = 100 * 1000 * 1000 * 1000]);
+  FakeStorageSpace([int? free = 100 * 1000 * 1000 * 1000])
+    : free = ByteSize.tryParse(free);
 
-  int? free;
+  ByteSize? free;
 
   @override
-  Future<int?> freeBytes(RootFolder folder) async => free;
+  Future<ByteSize?> freeBytes(RootFolder folder) async => free;
 }
 
 /// Records what the download service is told.

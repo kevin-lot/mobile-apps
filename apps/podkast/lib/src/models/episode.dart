@@ -1,6 +1,7 @@
 import 'package:shared_result/result.dart';
 
 import 'addresses.dart';
+import 'byte_size.dart';
 import 'chapter.dart';
 import 'ids.dart';
 import 'stored_copy.dart';
@@ -40,7 +41,7 @@ class Episode {
   final Uri? link;
   final String? mimeType;
   final DateTime? publishedAt;
-  final int? sizeInBytes;
+  final ByteSize? sizeInBytes;
   final String title;
 
   @override
@@ -73,7 +74,7 @@ class Episode {
                     _ => null,
                   },
                   sizeInBytes: switch (json['sizeInBytes']) {
-                    final int size => size,
+                    final int size => ByteSize.tryParse(size),
                     _ => null,
                   },
                   title: title,
@@ -93,7 +94,7 @@ class Episode {
     'title': title,
     'audioUrl': audioUrl.toString(),
     'mimeType': ?mimeType,
-    'sizeInBytes': ?sizeInBytes,
+    'sizeInBytes': ?sizeInBytes?.value,
     'description': ?description,
     'publishedAt': ?publishedAt?.toUtc().toIso8601String(),
     'durationMs': ?duration?.inMilliseconds,

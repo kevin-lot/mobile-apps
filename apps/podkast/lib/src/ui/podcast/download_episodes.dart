@@ -55,7 +55,7 @@ Future<bool> _confirmLowSpace(BuildContext context, DownloadPlan plan) {
   final freeBytes = plan.freeBytes!;
   final size = formatBytes(plan.bytes);
   final free = formatBytes(freeBytes);
-  final left = formatBytes((freeBytes - plan.bytes).clamp(0, freeBytes));
+  final left = formatBytes(freeBytes.without(plan.bytes));
   return confirm(
     context,
     action: plan.fits ? 'Download' : 'Download anyway',

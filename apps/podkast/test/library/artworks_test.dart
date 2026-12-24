@@ -255,16 +255,19 @@ void main() {
         final images = artworks();
         put([1]);
         valueOf(await images.load(ArtworkUrl(url)));
-        await seeds.save(ArtworkUrl(url), 0xFF336699);
+        await seeds.save(ArtworkUrl(url), const CoverSeed(0xFF336699));
 
         await images.refresh(ArtworkUrl(url), force: true);
-        expect((await CoverSeeds.load(db))[ArtworkUrl(url)], 0xFF336699);
+        expect(
+          (await CoverSeeds.load(db))[ArtworkUrl(url)],
+          const CoverSeed(0xFF336699),
+        );
 
         put([1, 2]);
         await images.refresh(ArtworkUrl(url), force: true);
         expect((await CoverSeeds.load(db))[ArtworkUrl(url)], isNull);
         // Still shown until the new one is read.
-        expect(seeds[ArtworkUrl(url)], 0xFF336699);
+        expect(seeds[ArtworkUrl(url)], const CoverSeed(0xFF336699));
       });
     });
   }
@@ -382,7 +385,7 @@ void main() {
   test('the system deleted the copy: the colour is read again', () async {
     final _Source(:put, :url) = server();
     put([1]);
-    await seeds.save(ArtworkUrl(url), 0xFF336699);
+    await seeds.save(ArtworkUrl(url), const CoverSeed(0xFF336699));
     final images = artworks();
     valueOf(await images.load(ArtworkUrl(url)));
     expect(images.revisionOf(ArtworkUrl(url)), 1);

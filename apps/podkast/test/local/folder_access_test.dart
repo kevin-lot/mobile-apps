@@ -6,7 +6,9 @@ import 'package:podkast/src/local/folder_access.dart';
 import 'package:podkast/src/local/folder_failure.dart';
 import 'package:podkast/src/local/opened_file.dart';
 import 'package:podkast/src/models/addresses.dart';
+import 'package:podkast/src/models/byte_size.dart';
 import 'package:podkast/src/models/paths.dart';
+import 'package:podkast/src/models/versions.dart';
 import 'package:shared_result/testing.dart';
 
 /// A [file], with the [descriptor] that Android gives.
@@ -97,7 +99,7 @@ void main() {
         FolderFile(
           modified: DateTime.fromMillisecondsSinceEpoch(1000),
           path: FilePath('$_root/A/ep.mp3'),
-          sizeInBytes: 3,
+          sizeInBytes: ByteSize(3),
         ),
       ],
     );
@@ -181,7 +183,7 @@ void main() {
 
     answer('podkast/folder', () => {'version': '1-2'});
     final again = valueOf(
-      await access.readImage(ArtworkUrl(url), known: '1-2'),
+      await access.readImage(ArtworkUrl(url), known: ImageVersion('1-2')),
     );
     expect((again.bytes, again.version), (null, '1-2'));
     expect(calls, [

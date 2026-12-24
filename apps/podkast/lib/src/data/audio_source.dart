@@ -5,13 +5,13 @@ import '../models/addresses.dart';
 import '../models/episode.dart';
 
 /// How many [episodes] a [host] serves.
-extension type const HostCount._(({int episodes, String host}) _value) {
-  const HostCount({required int episodes, required String host})
+extension type const HostCount._(({int episodes, HostName host}) _value) {
+  const HostCount({required int episodes, required HostName host})
     : this._((episodes: episodes, host: host));
 
   int get episodes => _value.episodes;
 
-  String get host => _value.host;
+  HostName get host => _value.host;
 }
 
 final _audioExtension = RegExp(
@@ -21,9 +21,9 @@ final _audioExtension = RegExp(
 
 final _hostName = RegExp(r'^([a-z0-9-]+\.)+[a-z]{2,}$', caseSensitive: false);
 
-/// The host of [audioUrl], without `www.`. Measurement redirects (podtrac,
+/// The host of [audioUrl]; null for a file. Measurement redirects (podtrac,
 /// chtbl) carry the real host in their path: it is read there.
-String audioHost(AudioUrl audioUrl) {
+HostName? audioHost(AudioUrl audioUrl) {
   var url = audioUrl.value;
   while (true) {
     final segments = url.pathSegments;
@@ -40,16 +40,16 @@ String audioHost(AudioUrl audioUrl) {
       scheme: url.scheme,
     );
   }
-  return url.host.toLowerCase().replaceFirst(RegExp(r'^www\.'), '');
+  return HostName.tryParse(url.host);
 }
 
 /// The hosts of [episodes]' audio files, the most used first, with how many
 /// episodes each serves.
 List<HostCount> audioHosts(Iterable<Episode> episodes) {
-  final counts = <String, int>{};
+  final counts = <HostName, int>{};
   for (final episode in episodes) {
     final host = audioHost(episode.audioUrl);
-    if (host.isEmpty) continue;
+    if (host == null) continue;
     counts[host] = (counts[host] ?? 0) + 1;
   }
   final sorted = counts.entries.toList()

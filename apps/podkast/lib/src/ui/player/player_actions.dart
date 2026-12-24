@@ -16,10 +16,12 @@ import 'action_icons.dart';
 import 'queue_screen.dart';
 
 /// Besides 1×, which "Turn off" goes back to.
-const _speeds = [0.8, 0.9, 1.1, 1.2, 1.3];
+final _speeds = [
+  for (final speed in const [0.8, 0.9, 1.1, 1.2, 1.3]) PlaybackSpeed(speed),
+];
 
 /// The gain boost of the podcast playing, for quiet ones: a menu of
-/// [boostLevels]. Kept for that podcast.
+/// [BoostLevel]. Kept for that podcast.
 class BoostButton extends ConsumerWidget {
   const BoostButton({super.key, required this.playback});
 
@@ -27,21 +29,23 @@ class BoostButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final boost = ref.watch(currentSoundProvider)?.boostDb ?? 0;
-    return PopupMenuButton<int>(
+    final boost = ref.watch(currentSoundProvider)?.boost ?? BoostLevel.off;
+    return PopupMenuButton<BoostLevel>(
       borderRadius: LabelledIcon.inkRadius,
       initialValue: boost,
       itemBuilder: (_) => [
-        for (final db in boostLevels.where((db) => db > 0))
-          PopupMenuItem(value: db, child: Text('+$db dB')),
-        if (boost > 0) const PopupMenuItem(value: 0, child: Text('Turn off')),
+        for (final level in BoostLevel.values)
+          if (level != BoostLevel.off)
+            PopupMenuItem(value: level, child: Text('+${level.db} dB')),
+        if (boost != BoostLevel.off)
+          const PopupMenuItem(value: BoostLevel.off, child: Text('Turn off')),
       ],
       onSelected: playback.setBoost,
       tooltip: 'Volume boost',
       child: LabelledIcon(
-        active: boost > 0,
-        icon: BoostIcon(level: boostLevels.indexOf(boost).clamp(0, 3)),
-        label: boost == 0 ? 'Boost' : '+$boost dB',
+        active: boost != BoostLevel.off,
+        icon: BoostIcon(level: boost),
+        label: boost == BoostLevel.off ? 'Boost' : '+${boost.db} dB',
       ),
     );
   }
@@ -195,28 +199,33 @@ class SpeedButton extends ConsumerWidget {
   final Playback playback;
 
   /// `1×`, `1.25×`, `0.8×`.
-  static String _label(double speed) =>
-      '${speed.toString().replaceFirst(RegExp(r'\.0$'), '')}×';
+  static String _label(PlaybackSpeed speed) =>
+      '${speed.value.toString().replaceFirst(RegExp(r'\.0$'), '')}×';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(playbackStatusProvider);
-    return PopupMenuButton<double>(
+    return PopupMenuButton<PlaybackSpeed>(
       borderRadius: LabelledIcon.inkRadius,
       initialValue: status.speed,
       itemBuilder: (_) => [
         for (final speed in _speeds)
           PopupMenuItem(value: speed, child: Text(_label(speed))),
-        if (status.speed != 1.0)
-          const PopupMenuItem(value: 1.0, child: Text('Turn off')),
+        if (status.speed != PlaybackSpeed.normal)
+          const PopupMenuItem(
+            value: PlaybackSpeed.normal,
+            child: Text('Turn off'),
+          ),
       ],
-      onSelected: playback.setSpeed,
+      onSelected: playback.changeSpeed,
       tooltip: 'Playback speed',
       // Like the other actions: "Speed", or the speed when it's not 1×.
       child: LabelledIcon(
-        active: status.speed != 1.0,
+        active: status.speed != PlaybackSpeed.normal,
         icon: SpeedIcon(speed: status.speed),
-        label: status.speed == 1.0 ? 'Speed' : _label(status.speed),
+        label: status.speed == PlaybackSpeed.normal
+            ? 'Speed'
+            : _label(status.speed),
       ),
     );
   }

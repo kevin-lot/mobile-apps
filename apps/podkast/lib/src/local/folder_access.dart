@@ -7,37 +7,41 @@ import 'package:flutter/services.dart';
 import 'package:shared_result/result.dart';
 
 import '../models/addresses.dart';
+import '../models/byte_size.dart';
 import '../models/paths.dart';
+import '../models/versions.dart';
 import 'folder_failure.dart';
 import 'opened_file.dart';
 
 /// A file of the podcasts folder, as Android lists it.
 extension type const FolderFile._(
-  ({DateTime modified, FilePath path, int sizeInBytes}) _value,
+  ({DateTime modified, FilePath path, ByteSize sizeInBytes}) _value,
 ) {
   const FolderFile({
     required DateTime modified,
     required FilePath path,
-    required int sizeInBytes,
+    required ByteSize sizeInBytes,
   }) : this._((modified: modified, path: path, sizeInBytes: sizeInBytes));
 
   DateTime get modified => _value.modified;
 
   FilePath get path => _value.path;
 
-  int get sizeInBytes => _value.sizeInBytes;
+  ByteSize get sizeInBytes => _value.sizeInBytes;
 }
 
 extension type const FolderImageRead._(
-  ({Uint8List? bytes, String version}) _value,
+  ({Uint8List? bytes, ImageVersion version}) _value,
 ) {
-  const FolderImageRead({required Uint8List? bytes, required String version})
-    : this._((bytes: bytes, version: version));
+  const FolderImageRead({
+    required Uint8List? bytes,
+    required ImageVersion version,
+  }) : this._((bytes: bytes, version: version));
 
   /// Null when the image still has the version known.
   Uint8List? get bytes => _value.bytes;
 
-  String get version => _value.version;
+  ImageVersion get version => _value.version;
 }
 
 /// The podcasts folder, with the access that the user gives when they pick it.
@@ -80,7 +84,7 @@ abstract interface class FolderAccess {
 
   Future<Result<FolderImageRead, FolderFailure>> readImage(
     ArtworkUrl image, {
-    String? known,
+    ImageVersion? known,
   });
 
   /// Gives the access back to Android.
@@ -169,7 +173,8 @@ class AndroidFolderAccess implements FolderAccess {
                 file['modified']! as int,
               ),
               path: path,
-              sizeInBytes: file['size']! as int,
+              sizeInBytes:
+                  ByteSize.tryParse(file['size']! as int) ?? ByteSize.zero,
             ),
       ],
     );
@@ -211,9 +216,13 @@ class AndroidFolderAccess implements FolderAccess {
     return opened.map(
       (opened) => [
         for (final (i, descriptor) in opened!.indexed)
-          descriptor < 0
-              ? null
-              : OpenedFile('${urls[i]}', descriptor: descriptor),
+          switch (FileDescriptor.tryParse(descriptor)) {
+            final descriptor? => OpenedFile(
+              '${urls[i]}',
+              descriptor: descriptor,
+            ),
+            null => null,
+          },
       ],
     );
   }
@@ -256,12 +265,12 @@ class AndroidFolderAccess implements FolderAccess {
   @override
   Future<Result<FolderImageRead, FolderFailure>> readImage(
     ArtworkUrl image, {
-    String? known,
+    ImageVersion? known,
   }) async {
     final read = await _asked(
       'read',
       _files.invokeMapMethod<String, Object?>('read', {
-        'known': known,
+        'known': known?.value,
         'url': '$image',
       }),
       path: '$image',
@@ -269,7 +278,7 @@ class AndroidFolderAccess implements FolderAccess {
     return read.map(
       (read) => FolderImageRead(
         bytes: read!['bytes'] as Uint8List?,
-        version: read['version']! as String,
+        version: ImageVersion(read['version']! as String),
       ),
     );
   }

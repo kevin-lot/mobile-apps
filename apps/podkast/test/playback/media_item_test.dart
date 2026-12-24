@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/models/addresses.dart';
+import 'package:podkast/src/models/byte_size.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/podcast.dart';
@@ -59,10 +60,10 @@ void main() {
   });
 
   test('formatBytes', () {
-    expect(formatBytes(512), '512 B');
-    expect(formatBytes(2048), '2 KB');
-    expect(formatBytes(45 * 1024 * 1024), '45 MB');
-    expect(formatBytes(1395864371), '1.3 GB');
+    expect(formatBytes(ByteSize(512)), '512 B');
+    expect(formatBytes(ByteSize(2048)), '2 KB');
+    expect(formatBytes(ByteSize(45 * 1024 * 1024)), '45 MB');
+    expect(formatBytes(ByteSize(1395864371)), '1.3 GB');
   });
 
   test('formatPosition uses clock style', () {

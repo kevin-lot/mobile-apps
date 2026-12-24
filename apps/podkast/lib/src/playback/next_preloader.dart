@@ -159,7 +159,7 @@ class NextPreloader {
     final sink = part.openWrite();
     final done = Completer<void>();
     final body = response
-        .limitedTo(maxAudioBytes)
+        .limitedTo(maxAudioBytes.value)
         .listen(
           sink.add,
           cancelOnError: true,

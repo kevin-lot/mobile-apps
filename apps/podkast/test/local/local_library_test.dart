@@ -9,6 +9,7 @@ import 'package:podkast/src/library/freshness.dart';
 import 'package:podkast/src/library/subscriptions.dart';
 import 'package:podkast/src/local/local_library.dart';
 import 'package:podkast/src/models/addresses.dart';
+import 'package:podkast/src/models/byte_size.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/paths.dart';
@@ -425,7 +426,7 @@ void main() {
 
       final known = scanner.knownSeen.last.files.single;
       expect(known.episode, localShow.episodes.single);
-      expect(known.isCurrent(0, DateTime(2026)), isTrue);
+      expect(known.isCurrent(ByteSize.zero, DateTime(2026)), isTrue);
     });
 
     test('a pull during the scan of the folder keeps the new order', () async {

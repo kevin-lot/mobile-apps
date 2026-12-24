@@ -9,6 +9,7 @@ import 'package:drift/drift.dart';
 import '../data/rss_feed.dart';
 import '../db/database.dart';
 import '../models/addresses.dart';
+import '../models/byte_size.dart';
 import '../models/chapter.dart';
 import '../models/episode.dart';
 import '../models/ids.dart';
@@ -50,7 +51,7 @@ class StoredFeeds {
       link: _uri(row.link),
       mimeType: row.mimeType,
       publishedAt: row.publishedAt?.toUtc(),
-      sizeInBytes: row.sizeInBytes,
+      sizeInBytes: ByteSize.tryParse(row.sizeInBytes),
       title: row.title,
     );
   }
@@ -96,7 +97,7 @@ class StoredFeeds {
     publishedAt: Value(episode.publishedAt),
     // Back in the feed (or still there): not removed.
     removedAt: const Value(null),
-    sizeInBytes: Value(episode.sizeInBytes),
+    sizeInBytes: Value(episode.sizeInBytes?.value),
     title: episode.title,
   );
 

@@ -12,17 +12,18 @@ import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/chapter.dart';
 import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/podcast.dart';
+import 'package:podkast/src/models/versions.dart';
 import 'package:podkast/src/ratings/apple_ratings.dart';
 import 'package:shared_result/result.dart';
 
 import 'fixtures.dart';
 
 /// A request of a feed, with the `ETag` sent.
-extension type const FeedRequest._(({String? etag, FeedUrl url}) _value) {
-  const FeedRequest({required String? etag, required FeedUrl url})
+extension type const FeedRequest._(({ETag? etag, FeedUrl url}) _value) {
+  const FeedRequest({required ETag? etag, required FeedUrl url})
     : this._((etag: etag, url: url));
 
-  String? get etag => _value.etag;
+  ETag? get etag => _value.etag;
 
   FeedUrl get url => _value.url;
 }
@@ -107,7 +108,7 @@ class FakeFeedFetcher implements FeedFetcher {
 
   final requests = <FeedRequest>[];
 
-  String? etag;
+  ETag? etag;
   PodcastFeed feed;
 
   /// Each answer waits for it, like a slow network.
@@ -116,8 +117,8 @@ class FakeFeedFetcher implements FeedFetcher {
   @override
   Future<Result<FeedFetch, SourceFailure>> fetchFeed(
     FeedUrl feedUrl, {
-    String? etag,
-    String? lastModified,
+    ETag? etag,
+    LastModified? lastModified,
   }) async {
     requests.add(FeedRequest(etag: etag, url: feedUrl));
     await slow;

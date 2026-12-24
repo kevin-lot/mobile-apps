@@ -15,6 +15,7 @@ import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
+import 'package:podkast/src/models/versions.dart';
 import 'package:shared_result/result.dart';
 import 'package:shared_result/testing.dart';
 
@@ -29,8 +30,8 @@ class _FailingFetcher implements FeedFetcher {
   @override
   Future<Result<FeedFetch, SourceFailure>> fetchFeed(
     FeedUrl feedUrl, {
-    String? etag,
-    String? lastModified,
+    ETag? etag,
+    LastModified? lastModified,
   }) async => Err(failure);
 }
 
@@ -53,8 +54,8 @@ class _GatedFetcher implements FeedFetcher {
   @override
   Future<Result<FeedFetch, SourceFailure>> fetchFeed(
     FeedUrl feedUrl, {
-    String? etag,
-    String? lastModified,
+    ETag? etag,
+    LastModified? lastModified,
   }) async {
     started++;
     onStart();
@@ -90,7 +91,7 @@ void main() {
 
   setUp(() {
     db = AppDatabase(NativeDatabase.memory());
-    network = FakeFeedFetcher(etag: '"v1"');
+    network = FakeFeedFetcher(etag: ETag('"v1"'));
     now = DateTime.utc(2026, 11, 26, 9);
   });
   tearDown(() => db.close());
@@ -167,12 +168,12 @@ void main() {
     await db
         .update(db.episodes)
         .write(const EpisodesCompanion(fetchedChapters: Value('[]')));
-    network.etag = '"v2"';
+    network.etag = ETag('"v2"');
     valueOf(await repo.refresh(dartPodcast, force: true));
     expect((await rows()).single.fetchedChapters, '[]');
 
     network
-      ..etag = '"v3"'
+      ..etag = ETag('"v3"')
       ..feed = PodcastFeed(
         episodes: [withChapters('https://example.com/2.json')],
         podcast: dartPodcast,

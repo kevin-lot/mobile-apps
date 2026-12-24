@@ -6,30 +6,31 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../playback/podcast_sound.dart';
 import '../motion.dart';
 
 /// The space beside the icon of an action, in its ink. The animations of the
 /// icon stay in the ink: its clip cuts nothing that was drawn.
 const actionIconMargin = 12.0;
 
-/// The boost: a speaker whose [level] waves (from 0 to 3) pulse outward
+/// The boost: a speaker whose waves, more at a higher [level], pulse outward
 /// while it is on; the plain volume icon while it is off.
 class BoostIcon extends StatelessWidget {
   const BoostIcon({super.key, required this.level});
 
   static const period = Duration(milliseconds: 1600);
 
-  final int level;
+  final BoostLevel level;
 
   @override
   Widget build(BuildContext context) {
-    if (level == 0) return const Icon(Icons.volume_up_outlined);
+    if (level == BoostLevel.off) return const Icon(Icons.volume_up_outlined);
     final theme = IconTheme.of(context);
     return Looping(
       builder: (context, time) => CustomPaint(
         foregroundPainter: _WavesPainter(
           color: theme.color ?? Colors.black,
-          level: level,
+          level: level.index,
           time: time,
         ),
         key: const ValueKey('boost-waves'),
@@ -124,11 +125,11 @@ class SpeedIcon extends StatelessWidget {
   /// One pass of the wind at 1×; shorter when faster.
   static const period = Duration(milliseconds: 1400);
 
-  final double speed;
+  final PlaybackSpeed speed;
 
   @override
   Widget build(BuildContext context) {
-    if (speed == 1.0) return const Icon(Icons.speed);
+    if (speed == PlaybackSpeed.normal) return const Icon(Icons.speed);
     final color = IconTheme.of(context).color ?? Colors.black;
     return Looping(
       builder: (context, time) => Stack(
@@ -147,7 +148,7 @@ class SpeedIcon extends StatelessWidget {
                 painter: _WindPainter(
                   color: color,
                   // 2 streaks at 0.8×, 7 at 1.3×.
-                  lines: ((speed - 0.6) * 10).round().clamp(2, 7),
+                  lines: ((speed.value - 0.6) * 10).round().clamp(2, 7),
                   time: time,
                 ),
               ),
@@ -155,7 +156,7 @@ class SpeedIcon extends StatelessWidget {
           ),
         ],
       ),
-      period: period * (1 / speed),
+      period: period * (1 / speed.value),
       running: true,
     );
   }

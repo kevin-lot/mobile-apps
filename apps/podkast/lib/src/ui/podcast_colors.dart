@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_app/providers.dart';
 import 'package:shared_result/result.dart';
 
+import '../library/cover_seeds.dart';
 import '../models/addresses.dart';
 import '../models/podcast.dart';
 import '../providers/services.dart';
@@ -31,18 +32,20 @@ extension type const CoverRevision._(
   int get revision => _value.revision;
 }
 
-extension type const SeedColors._(({Brightness brightness, int seed}) _value) {
-  const SeedColors({required Brightness brightness, required int seed})
+extension type const SeedColors._(
+  ({Brightness brightness, CoverSeed seed}) _value,
+) {
+  const SeedColors({required Brightness brightness, required CoverSeed seed})
     : this._((brightness: brightness, seed: seed));
 
   Brightness get brightness => _value.brightness;
 
-  int get seed => _value.seed;
+  CoverSeed get seed => _value.seed;
 }
 
 /// The dominant colour of a cover at its revision, read at 48 px.
 /// [CoverSeeds] keeps it, so later starts do not read the cover again.
-final coverSeedProvider = FutureProvider.family<int, CoverRevision>((
+final coverSeedProvider = FutureProvider.family<CoverSeed, CoverRevision>((
   ref,
   cover,
 ) async {
@@ -58,10 +61,11 @@ final coverSeedProvider = FutureProvider.family<int, CoverRevision>((
       bytes.buffer.asUint32List(),
       128,
     );
-    final seed = Score.score({
+    final best = Score.score({
       for (final MapEntry(:key, :value) in quantized.colorToCount.entries)
         _argbFromAbgr(key): value,
-    }, desired: 1).first;
+    }, desired: 1);
+    final seed = CoverSeed(best.first);
     // The image changed during the read: the next revision stores its colour.
     if (artworks.revisionOf(artworkUrl) == revision) {
       await ref.read(coverSeedsProvider).save(artworkUrl, seed);
@@ -78,7 +82,7 @@ final seedColorsProvider = Provider.family<ColorScheme, SeedColors>(
   (ref, colors) => ColorScheme.fromSeed(
     brightness: colors.brightness,
     dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
-    seedColor: Color(colors.seed),
+    seedColor: Color(colors.seed.value),
   ),
 );
 
@@ -189,8 +193,8 @@ Future<Result<ui.Image, CoverNotDecoded>> _decode(ImageProvider provider) {
 }
 
 /// [podcast]'s seed colour; null while its cover is read.
-int? _seedOf(WidgetRef ref, Podcast podcast) {
-  final fromTitle = TitleArtwork.colorOf(podcast.title).toARGB32();
+CoverSeed? _seedOf(WidgetRef ref, Podcast podcast) {
+  final fromTitle = CoverSeed(TitleArtwork.colorOf(podcast.title).toARGB32());
   final url = podcast.artworkUrl;
   if (url == null) return fromTitle;
   final revision = ref.watch(artworkRevisionProvider(url));

@@ -103,6 +103,21 @@ extension type const FolderUrl._(Uri value) implements Object {
   };
 }
 
+/// The name of a server, in lower case and without `www.`.
+extension type const HostName._(String value) implements Object {
+  factory HostName(String value) =>
+      tryParse(value) ??
+      (throw ArgumentError.value(value, 'value', 'must not be empty'));
+
+  static final _www = RegExp(r'^www\.');
+
+  static HostName? tryParse(String value) =>
+      switch (value.toLowerCase().replaceFirst(_www, '')) {
+        '' => null,
+        final name => HostName._(name),
+      };
+}
+
 Uri _checked(Uri value, Set<String> schemes) {
   if (_isOf(value, schemes)) return value;
   throw ArgumentError.value('$value', 'value', 'must be one of $schemes');

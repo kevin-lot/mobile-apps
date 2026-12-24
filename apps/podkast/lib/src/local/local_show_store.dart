@@ -10,6 +10,7 @@ import '../db/database.dart';
 import '../library/library_order.dart';
 import '../library/stored_feeds.dart';
 import '../models/addresses.dart';
+import '../models/byte_size.dart';
 import '../models/paths.dart';
 import '../models/podcast_episode.dart';
 import 'local_scanner.dart';
@@ -155,7 +156,7 @@ class LocalShowStore {
               episodeKey: key,
               feedUrl: url,
               modifiedMs: file.modified.millisecondsSinceEpoch,
-              sizeInBytes: file.sizeInBytes,
+              sizeInBytes: file.sizeInBytes.value,
             ),
           );
     }
@@ -208,7 +209,7 @@ class LocalShowStore {
       artist: file.artist,
       episode: episode,
       modified: DateTime.fromMillisecondsSinceEpoch(file.modifiedMs),
-      sizeInBytes: file.sizeInBytes,
+      sizeInBytes: ByteSize.tryParse(file.sizeInBytes) ?? ByteSize.zero,
     );
   }
 

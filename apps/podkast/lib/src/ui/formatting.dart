@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import '../models/byte_size.dart';
+
 const _entities = {
   '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', //
   '&#39;': "'", '&apos;': "'", '&nbsp;': ' ',
@@ -20,9 +22,9 @@ String folderName(Directory folder) => folder.path
     .lastWhere((part) => part.isNotEmpty, orElse: () => '/');
 
 /// `512 KB`, `42 MB`, `1.3 GB` (1 KB = 1024 bytes).
-String formatBytes(int bytes) {
+String formatBytes(ByteSize bytes) {
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  var value = bytes.toDouble();
+  var value = bytes.value.toDouble();
   var unit = 0;
   while (value >= 1024 && unit < units.length - 1) {
     value /= 1024;

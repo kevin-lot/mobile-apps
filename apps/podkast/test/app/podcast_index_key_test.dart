@@ -152,7 +152,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Set: search uses'), findsOneWidget);
-    expect(store.credentials?.apiKey, 'KEY');
+    expect(store.credentials?.apiKey.value, 'KEY');
     expect(storage.values.values, containsAll(['KEY', 'secret']));
 
     await tester.tap(find.text('Podcast Index key'));

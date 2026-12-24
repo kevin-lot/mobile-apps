@@ -15,6 +15,7 @@ import '../db/database.dart';
 import '../models/addresses.dart';
 import '../models/podcast.dart';
 import '../models/podcast_episode.dart';
+import '../models/versions.dart';
 import 'artworks.dart';
 import 'freshness.dart';
 import 'podcast_stats.dart';
@@ -141,8 +142,8 @@ class FeedRepository with StoredSource {
     )..where((p) => p.feedUrl.equals(url))).getSingleOrNull();
     final result = await _fetcher.fetchFeed(
       known.feedUrl,
-      etag: stored?.etag,
-      lastModified: stored?.lastModified,
+      etag: ETag.tryParse(stored?.etag),
+      lastModified: LastModified.tryParse(stored?.lastModified),
     );
     final now = _clock();
     switch (result) {
@@ -261,11 +262,11 @@ class FeedRepository with StoredSource {
               author: Value(podcast.author),
               changedAt: Value(changed ? now : stored?.changedAt),
               description: Value(podcast.description),
-              etag: Value(fetched.etag),
+              etag: Value(fetched.etag?.value),
               feedUrl: url,
               fetchedAt: Value(now),
               itunesId: Value(known.itunesId?.value ?? stored?.itunesId),
-              lastModified: Value(fetched.lastModified),
+              lastModified: Value(fetched.lastModified?.value),
               link: Value(podcast.link?.toString()),
               podcastIndexId: Value(known.id?.value ?? stored?.podcastIndexId),
               // First read: what it has isn't new.

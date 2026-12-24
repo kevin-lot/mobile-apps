@@ -18,6 +18,7 @@ import '../local/folder_failure.dart';
 import '../local/local_library.dart';
 import '../local/podcast_folders.dart';
 import '../models/addresses.dart';
+import '../models/byte_size.dart';
 import '../models/episode.dart';
 import '../models/paths.dart';
 import '../models/podcast_episode.dart';
@@ -60,16 +61,16 @@ class DownloadInfo {
     required this.filePath,
     required this.item,
     required this.status,
-    this.receivedBytes = 0,
+    this.receivedBytes = ByteSize.zero,
     this.totalBytes,
   });
 
   final DateTime createdAt;
   final FilePath filePath;
   final PodcastEpisode item;
-  final int receivedBytes;
+  final ByteSize receivedBytes;
   final DownloadStatus status;
-  final int? totalBytes;
+  final ByteSize? totalBytes;
 
   @override
   int get hashCode =>
@@ -81,14 +82,14 @@ class DownloadInfo {
   /// Between 0 and 1, when the server sent the size.
   double? get progress {
     final total = totalBytes;
-    if (total == null || total <= 0) return null;
-    return (receivedBytes / total).clamp(0.0, 1.0);
+    if (total == null || total == ByteSize.zero) return null;
+    return (receivedBytes.value / total.value).clamp(0.0, 1.0);
   }
 
   DownloadInfo copyWith({
-    int? receivedBytes,
+    ByteSize? receivedBytes,
     DownloadStatus? status,
-    int? totalBytes,
+    ByteSize? totalBytes,
   }) => DownloadInfo(
     createdAt: createdAt,
     filePath: filePath,
@@ -187,9 +188,9 @@ class DownloadManager extends ChangeNotifier {
     ]..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
   ];
 
-  /// Bytes used by the audio files of the folder.
-  int get totalBytesOnDisk =>
-      _library.files.fold(0, (sum, file) => sum + file.sizeInBytes);
+  /// The space that the audio files of the folder use.
+  ByteSize get totalBytesOnDisk =>
+      _library.files.fold(ByteSize.zero, (sum, file) => sum + file.sizeInBytes);
 
   static Future<void> _deleteIfExists(File file) async {
     try {
@@ -298,7 +299,7 @@ class DownloadManager extends ChangeNotifier {
         : _library.fileOf(item);
     final path = file?.audioUrl.file;
     if (file == null || path == null) return null;
-    final size = file.sizeInBytes ?? 0;
+    final size = file.sizeInBytes ?? ByteSize.zero;
     return DownloadInfo(
       createdAt: DateTime.fromMillisecondsSinceEpoch(0),
       filePath: path,
@@ -335,11 +336,12 @@ class DownloadManager extends ChangeNotifier {
         createdAt: row.createdAt,
         filePath: path,
         item: item,
-        receivedBytes: row.status == DownloadStatus.failed
-            ? row.receivedBytes
-            : 0,
+        receivedBytes: switch (ByteSize.tryParse(row.receivedBytes)) {
+          final received? when row.status == DownloadStatus.failed => received,
+          _ => ByteSize.zero,
+        },
         status: row.status,
-        totalBytes: row.totalBytes,
+        totalBytes: ByteSize.tryParse(row.totalBytes),
       );
     }
     notifyListeners();
@@ -552,12 +554,12 @@ class DownloadManager extends ChangeNotifier {
     EpisodeKey key,
   ) async {
     await part.parent.create(recursive: true);
-    final total = response.contentLength;
+    final total = ByteSize.tryParse(response.contentLength);
     var received = 0;
     var lastNotified = DateTime.fromMillisecondsSinceEpoch(0);
     final sink = part.openWrite();
     try {
-      await for (final chunk in response.limitedTo(maxAudioBytes)) {
+      await for (final chunk in response.limitedTo(maxAudioBytes.value)) {
         if (transfer.cancelled) break;
         sink.add(chunk);
         received += chunk.length;
@@ -565,7 +567,7 @@ class DownloadManager extends ChangeNotifier {
         if (now.difference(lastNotified) >= _progressInterval) {
           lastNotified = now;
           _byKey[key] = _byKey[key]!.copyWith(
-            receivedBytes: received,
+            receivedBytes: ByteSize(received),
             totalBytes: total,
           );
           notifyListeners();

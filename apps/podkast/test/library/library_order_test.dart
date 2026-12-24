@@ -7,6 +7,7 @@ import 'package:podkast/src/library/subscriptions.dart';
 import 'package:podkast/src/local/local_show_store.dart';
 import 'package:podkast/src/local/scanned_show.dart';
 import 'package:podkast/src/models/addresses.dart';
+import 'package:podkast/src/models/byte_size.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/podcast.dart';
@@ -147,7 +148,7 @@ void main() {
               title: 'One',
             ),
             modified: DateTime(2026),
-            sizeInBytes: 1,
+            sizeInBytes: ByteSize(1),
           ),
         ],
         filesRead: 1,

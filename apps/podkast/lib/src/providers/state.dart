@@ -9,11 +9,12 @@ import 'package:shared_app/providers.dart';
 import 'package:shared_storage/settings.dart';
 
 import '../cast/caster.dart';
-import '../data/podcast_index_client.dart';
+import '../data/podcast_index_credentials.dart';
 import '../data/rss_feed.dart';
 import '../library/downloads.dart';
 import '../local/local_library.dart';
 import '../models/addresses.dart';
+import '../models/byte_size.dart';
 import '../models/chapter.dart';
 import '../models/ids.dart';
 import '../models/paths.dart';
@@ -71,16 +72,16 @@ extension type const CastState._(
 
 /// The downloads, and the space that the files use.
 extension type const DownloadList._(
-  ({List<DownloadInfo> all, int bytesOnDisk}) _value,
+  ({List<DownloadInfo> all, ByteSize bytesOnDisk}) _value,
 ) {
   const DownloadList({
     required List<DownloadInfo> all,
-    required int bytesOnDisk,
+    required ByteSize bytesOnDisk,
   }) : this._((all: all, bytesOnDisk: bytesOnDisk));
 
   List<DownloadInfo> get all => _value.all;
 
-  int get bytesOnDisk => _value.bytesOnDisk;
+  ByteSize get bytesOnDisk => _value.bytesOnDisk;
 }
 
 /// What the podcast list and the settings show of the folder.

@@ -11,6 +11,7 @@ import '../library/freshness.dart';
 import '../library/stored_feeds.dart';
 import '../library/stored_source.dart';
 import '../models/addresses.dart';
+import '../models/byte_size.dart';
 import '../models/episode.dart';
 import '../models/paths.dart';
 import '../models/podcast.dart';
@@ -27,19 +28,19 @@ export 'folder_preference.dart';
 
 /// An audio file of the folder, as the episode of its show.
 extension type const PhoneFile._(
-  ({PodcastEpisode item, DateTime modified, int sizeInBytes}) _value,
+  ({PodcastEpisode item, DateTime modified, ByteSize sizeInBytes}) _value,
 ) {
   const PhoneFile({
     required PodcastEpisode item,
     required DateTime modified,
-    required int sizeInBytes,
+    required ByteSize sizeInBytes,
   }) : this._((item: item, modified: modified, sizeInBytes: sizeInBytes));
 
   PodcastEpisode get item => _value.item;
 
   DateTime get modified => _value.modified;
 
-  int get sizeInBytes => _value.sizeInBytes;
+  ByteSize get sizeInBytes => _value.sizeInBytes;
 }
 
 /// Whether the app may read and write the folder that the user picked. [lost]:
@@ -469,7 +470,8 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     return PhoneFile(
       item: item,
       modified: known?.modified ?? DateTime.fromMillisecondsSinceEpoch(0),
-      sizeInBytes: known?.sizeInBytes ?? item.episode.sizeInBytes ?? 0,
+      sizeInBytes:
+          known?.sizeInBytes ?? item.episode.sizeInBytes ?? ByteSize.zero,
     );
   }
 

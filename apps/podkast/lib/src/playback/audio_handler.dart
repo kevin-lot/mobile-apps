@@ -202,6 +202,14 @@ class PodkastAudioHandler extends BaseAudioHandler
   }
 
   @override
+  Future<void> changeSpeed(PlaybackSpeed speed) async {
+    if (_nowPlaying.value case final current?) {
+      await sounds.setSpeed(current.podcast.feedUrl, speed);
+    }
+    await _player.setSpeed(speed.value);
+  }
+
+  @override
   Future<void> pause() async {
     await _player.pause();
     await saveProgress();
@@ -252,19 +260,19 @@ class PodkastAudioHandler extends BaseAudioHandler
   }
 
   @override
-  Future<void> setBoost(int db) async {
+  Future<void> setBoost(BoostLevel boost) async {
     if (_nowPlaying.value case final current?) {
-      await sounds.setBoost(current.podcast.feedUrl, db);
+      await sounds.setBoost(current.podcast.feedUrl, boost);
     }
-    await _boost.setGain(db);
+    await _boost.setGain(boost);
   }
 
+  /// From the controls of the system.
   @override
   Future<void> setSpeed(double speed) async {
-    if (_nowPlaying.value case final current?) {
-      await sounds.setSpeed(current.podcast.feedUrl, speed);
+    if (PlaybackSpeed.tryParse(speed) case final speed?) {
+      await changeSpeed(speed);
     }
-    await _player.setSpeed(speed);
   }
 
   /// The system's "stop", such as a swiped notification: releases the player
@@ -346,8 +354,8 @@ class PodkastAudioHandler extends BaseAudioHandler
   /// [podcast]'s speed and boost, on the player.
   Future<void> _applySound(Podcast podcast) async {
     final sound = sounds.of(podcast.feedUrl);
-    await _player.setSpeed(sound.speed);
-    await _boost.setGain(sound.boostDb);
+    await _player.setSpeed(sound.speed.value);
+    await _boost.setGain(sound.boost);
   }
 
   void _broadcast() {
@@ -370,7 +378,7 @@ class PodkastAudioHandler extends BaseAudioHandler
         PlayerPhase.completed || PlayerPhase.ready => _seek != null,
         PlayerPhase.idle => false,
       },
-      speed: _player.speed,
+      speed: PlaybackSpeed.tryParse(_player.speed),
     );
     if (phase == PlayerPhase.completed) unawaited(_onCompleted());
     // Seeking back after the end makes it a normal listen again.
@@ -415,7 +423,9 @@ class PodkastAudioHandler extends BaseAudioHandler
     await queueStore.saveCurrent(null);
     _position.value = Duration.zero;
     _seek = null;
-    _status.value = PlaybackStatus(speed: _player.speed);
+    _status.value = PlaybackStatus(
+      speed: PlaybackSpeed.tryParse(_player.speed) ?? PlaybackSpeed.normal,
+    );
     mediaItem.add(null);
     await super.stop();
   }

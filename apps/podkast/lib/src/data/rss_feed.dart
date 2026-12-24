@@ -8,9 +8,11 @@ import 'package:shared_result/result.dart';
 import 'package:xml/xml.dart';
 
 import '../models/addresses.dart';
+import '../models/byte_size.dart';
 import '../models/chapter.dart';
 import '../models/episode.dart';
 import '../models/podcast.dart';
+import '../models/versions.dart';
 import 'episode_identity.dart';
 import 'podcast_index_client.dart' show PodcastIndexClient;
 import 'size_limits.dart';
@@ -57,8 +59,8 @@ sealed class FeedFetch {
 abstract interface class FeedFetcher {
   Future<Result<FeedFetch, SourceFailure>> fetchFeed(
     FeedUrl feedUrl, {
-    String? etag,
-    String? lastModified,
+    ETag? etag,
+    LastModified? lastModified,
   });
 }
 
@@ -67,9 +69,9 @@ abstract interface class FeedFetcher {
 class FeedFetched extends FeedFetch {
   const FeedFetched(this.feed, {this.etag, this.lastModified});
 
-  final String? etag;
+  final ETag? etag;
   final PodcastFeed feed;
-  final String? lastModified;
+  final LastModified? lastModified;
 }
 
 /// HTTP 304: unchanged since the validators sent.
@@ -104,14 +106,14 @@ class RssFeedClient implements FeedFetcher {
   @override
   Future<Result<FeedFetch, SourceFailure>> fetchFeed(
     FeedUrl feedUrl, {
-    String? etag,
-    String? lastModified,
+    ETag? etag,
+    LastModified? lastModified,
   }) async {
     final request = http.Request('GET', feedUrl.value)
       ..headers.addAll({
         'User-Agent': PodcastIndexClient.userAgent,
-        'If-None-Match': ?etag,
-        'If-Modified-Since': ?lastModified,
+        'If-None-Match': ?etag?.value,
+        'If-Modified-Since': ?lastModified?.value,
       });
     switch (await openedOf(_http.send(request))) {
       case Err(failure: BadStatus(statusCode: StatusCode.notModified)):
@@ -123,8 +125,10 @@ class RssFeedClient implements FeedFetcher {
         return feed.map(
           (feed) => FeedFetched(
             feed,
-            etag: response.headers['etag'],
-            lastModified: response.headers['last-modified'],
+            etag: ETag.tryParse(response.headers['etag']),
+            lastModified: LastModified.tryParse(
+              response.headers['last-modified'],
+            ),
           ),
         );
     }
@@ -133,7 +137,7 @@ class RssFeedClient implements FeedFetcher {
   Future<Result<PodcastFeed, SourceFailure>> _read(
     http.StreamedResponse response,
     FeedUrl feedUrl,
-  ) async => switch (await answerOf(response.bytesUpTo(maxFeedBytes))) {
+  ) async => switch (await answerOf(response.bytesUpTo(maxFeedBytes.value))) {
     Err(:final failure) => Err(AnswerNotRead(failure)),
     // Off the UI's isolate: a long-running show's feed is megabytes of XML.
     // Feeds are almost always UTF-8, but servers often omit the charset.
@@ -304,7 +308,9 @@ Episode? _parseEpisode(XmlElement item, {ArtworkUrl? fallbackImage}) {
     link: _uri(_text(item, 'link')),
     mimeType: enclosure?.getAttribute('type'),
     publishedAt: publishedAt,
-    sizeInBytes: int.tryParse(enclosure?.getAttribute('length') ?? ''),
+    sizeInBytes: ByteSize.tryParse(
+      int.tryParse(enclosure?.getAttribute('length') ?? ''),
+    ),
     title: _text(item, 'title') ?? 'Untitled episode',
   );
 }

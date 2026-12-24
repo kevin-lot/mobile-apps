@@ -13,6 +13,7 @@ import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
+import 'package:podkast/src/models/versions.dart';
 import 'package:podkast/src/playback/listening_history.dart';
 import 'package:shared_result/testing.dart';
 
@@ -29,7 +30,7 @@ void main() {
 
   setUp(() {
     db = AppDatabase(NativeDatabase.memory());
-    network = FakeFeedFetcher(etag: '"v1"');
+    network = FakeFeedFetcher(etag: ETag('"v1"'));
     now = DateTime.utc(2026, 11, 26, 9);
   });
   tearDown(() => db.close());

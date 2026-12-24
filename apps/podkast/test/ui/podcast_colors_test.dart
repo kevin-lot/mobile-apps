@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:podkast/src/library/cover_seeds.dart';
 import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/providers/services.dart';
@@ -66,7 +67,7 @@ void main() {
   }
 
   /// The primary colour that [seed] gives.
-  Color primaryOf(int seed) {
+  Color primaryOf(CoverSeed seed) {
     final colors = SeedColors(brightness: Brightness.light, seed: seed);
     return container.read(seedColorsProvider(colors)).primary;
   }
@@ -115,7 +116,7 @@ void main() {
     tester,
   ) async {
     // Stored for a cover that can't be read: only the store can give it.
-    final seed = Colors.teal.toARGB32();
+    final seed = CoverSeed(Colors.teal.toARGB32());
     await container.read(coverSeedsProvider).save(broken, seed);
 
     final shown = await pumpShown(tester, broken);
@@ -138,8 +139,8 @@ void main() {
   testWidgets('the cover changes: the old colour stays until the new one', (
     tester,
   ) async {
-    final old = Colors.teal.toARGB32();
-    final read = Completer<int>();
+    final old = CoverSeed(Colors.teal.toARGB32());
+    final read = Completer<CoverSeed>();
     final second = CoverRevision(artworkUrl: cover, revision: 1);
     container.dispose();
     container = ProviderContainer(
@@ -155,7 +156,7 @@ void main() {
     await tester.pump();
     expect(await pumpShown(tester, cover), primaryOf(old));
 
-    final seed = Colors.orange.toARGB32();
+    final seed = CoverSeed(Colors.orange.toARGB32());
     read.complete(seed);
     await tester.pumpAndSettle();
     expect(await pumpShown(tester, cover), primaryOf(seed));

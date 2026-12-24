@@ -12,6 +12,7 @@ import 'package:shared_http/http_client.dart';
 
 import '../local/folder_access.dart';
 import '../models/addresses.dart';
+import '../models/versions.dart';
 import 'freshness.dart';
 
 /// The same for each copy: the cache library deletes the old file before the
@@ -38,7 +39,9 @@ class ArtworkSource extends FileService {
     Map<String, String>? headers,
   }) async {
     final artwork = ArtworkUrl(Uri.parse(url));
-    final known = headers?[HttpHeaders.ifNoneMatchHeader];
+    final known = ImageVersion.tryParse(
+      headers?[HttpHeaders.ifNoneMatchHeader],
+    );
     if (artwork.isInFolder) {
       final image = await _folder.readImage(artwork, known: known);
       return _ofDevice(valueOrThrow(image));
@@ -58,14 +61,16 @@ class ArtworkSource extends FileService {
   /// The image is read before the answer: one that does not open leaves no
   /// broken copy.
   FileServiceResponse _ofDevice(FolderImageRead image) => _DeviceImage(
-    eTag: image.version,
+    eTag: image.version.value,
     validTill: _clock().add(MaxAge.device),
     bytes: image.bytes,
   );
 
-  Future<FolderImageRead> _readFile(File file, String? known) async {
+  Future<FolderImageRead> _readFile(File file, ImageVersion? known) async {
     final stat = await file.stat();
-    final version = '${stat.size}-${stat.modified.millisecondsSinceEpoch}';
+    final version = ImageVersion(
+      '${stat.size}-${stat.modified.millisecondsSinceEpoch}',
+    );
     return FolderImageRead(
       bytes: known == version ? null : await file.readAsBytes(),
       version: version,

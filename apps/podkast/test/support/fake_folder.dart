@@ -9,7 +9,9 @@ import 'dart:typed_data';
 import 'package:podkast/src/local/folder_access.dart';
 import 'package:podkast/src/local/folder_failure.dart';
 import 'package:podkast/src/models/addresses.dart';
+import 'package:podkast/src/models/byte_size.dart';
 import 'package:podkast/src/models/paths.dart';
+import 'package:podkast/src/models/versions.dart';
 import 'package:shared_result/result.dart';
 
 class FakeFolderAccess implements FolderAccess {
@@ -80,14 +82,14 @@ class FakeFolderAccess implements FolderAccess {
           FolderFile(
             modified: entity.lastModifiedSync(),
             path: FilePath(entity.path),
-            sizeInBytes: entity.lengthSync(),
+            sizeInBytes: ByteSize(entity.lengthSync()),
           ),
       for (final MapEntry(key: image, value: bytes) in images.entries)
         if (recursive ? image.startsWith('$path/') : _parent(image) == path)
           FolderFile(
             modified: DateTime(2026),
             path: FilePath(image),
-            sizeInBytes: bytes.length,
+            sizeInBytes: ByteSize(bytes.length),
           ),
     ]);
   }
@@ -139,11 +141,11 @@ class FakeFolderAccess implements FolderAccess {
   @override
   Future<Result<FolderImageRead, FolderFailure>> readImage(
     ArtworkUrl image, {
-    String? known,
+    ImageVersion? known,
   }) async {
     final bytes = images[_pathOf(image.value)];
     if (!granted || bytes == null) return Err(FolderMissing('$image'));
-    final version = '$bytes';
+    final version = ImageVersion('$bytes');
     return Ok(
       FolderImageRead(
         bytes: version == known ? null : Uint8List.fromList(bytes),

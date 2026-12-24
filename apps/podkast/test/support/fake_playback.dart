@@ -155,10 +155,10 @@ class FakePlayback implements Playback {
   }
 
   @override
-  Future<void> setBoost(int db) async {
-    calls.add('setBoost $db');
+  Future<void> setBoost(BoostLevel boost) async {
+    calls.add('setBoost ${boost.db}');
     if (nowPlaying.value case final current?) {
-      await sounds.setBoost(current.podcast.feedUrl, db);
+      await sounds.setBoost(current.podcast.feedUrl, boost);
     }
   }
 
@@ -178,8 +178,8 @@ class FakePlayback implements Playback {
   }
 
   @override
-  Future<void> setSpeed(double speed) async {
-    calls.add('setSpeed $speed');
+  Future<void> changeSpeed(PlaybackSpeed speed) async {
+    calls.add('changeSpeed $speed');
     if (nowPlaying.value case final current?) {
       await sounds.setSpeed(current.podcast.feedUrl, speed);
     }

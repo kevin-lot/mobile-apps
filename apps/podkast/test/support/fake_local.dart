@@ -12,6 +12,7 @@ import 'package:podkast/src/local/folder_failure.dart';
 import 'package:podkast/src/local/local_library.dart';
 import 'package:podkast/src/local/local_scanner.dart';
 import 'package:podkast/src/models/addresses.dart';
+import 'package:podkast/src/models/byte_size.dart';
 import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/paths.dart';
 import 'package:podkast/src/playback/listening_history.dart';
@@ -91,7 +92,7 @@ class FakeScanner extends LocalScanner {
         ScannedFile(
           episode: episode,
           modified: modified[episode.guid] ?? DateTime(2026),
-          sizeInBytes: episode.sizeInBytes ?? 0,
+          sizeInBytes: episode.sizeInBytes ?? ByteSize.zero,
         ),
     ];
     final result = [

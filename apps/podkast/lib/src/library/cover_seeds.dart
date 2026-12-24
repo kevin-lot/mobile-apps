@@ -5,6 +5,10 @@ library;
 import '../db/database.dart';
 import '../models/addresses.dart';
 
+/// The dominant colour of a cover, from which its page takes all its colours:
+/// `0xAARRGGBB`.
+extension type const CoverSeed(int value) implements Object {}
+
 /// The dominant colour of each cover read, by artwork URL. Loaded at start,
 /// so the tiles have their colours in the first frame.
 class CoverSeeds {
@@ -14,7 +18,7 @@ class CoverSeeds {
   CoverSeeds._stored(AppDatabase this._db, this._seeds);
 
   final AppDatabase? _db;
-  final Map<ArtworkUrl, int> _seeds;
+  final Map<ArtworkUrl, CoverSeed> _seeds;
 
   /// Every stored colour, in one query. Colours of covers not used any more go
   /// first, so the table does not grow for ever.
@@ -25,7 +29,8 @@ class CoverSeeds {
     );
     final rows = await db.select(db.coverColors).get();
     return CoverSeeds._stored(db, {
-      for (final row in rows) ?ArtworkUrl.tryParse(row.artworkUrl): row.seed,
+      for (final row in rows)
+        ?ArtworkUrl.tryParse(row.artworkUrl): CoverSeed(row.seed),
     });
   }
 
@@ -40,7 +45,7 @@ class CoverSeeds {
   }
 
   /// Keeps the colour of the cover at [artworkUrl].
-  Future<void> save(ArtworkUrl artworkUrl, int seed) async {
+  Future<void> save(ArtworkUrl artworkUrl, CoverSeed seed) async {
     _seeds[artworkUrl] = seed;
     final db = _db;
     if (db == null) return;
@@ -49,11 +54,11 @@ class CoverSeeds {
         .insertOnConflictUpdate(
           CoverColorsCompanion.insert(
             artworkUrl: artworkUrl.toString(),
-            seed: seed,
+            seed: seed.value,
           ),
         );
   }
 
   /// The colour of the cover at [artworkUrl], when read before.
-  int? operator [](ArtworkUrl artworkUrl) => _seeds[artworkUrl];
+  CoverSeed? operator [](ArtworkUrl artworkUrl) => _seeds[artworkUrl];
 }

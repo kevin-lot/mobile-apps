@@ -23,12 +23,12 @@ final podcast = Podcast(
   title: 'Example Show',
 );
 
-/// Records the gains set, in dB.
+/// Records the gains set.
 class FakeLoudnessBoost implements LoudnessBoost {
-  final gains = <int>[];
+  final gains = <BoostLevel>[];
 
   @override
-  Future<void> setGain(int db) async => gains.add(db);
+  Future<void> setGain(BoostLevel boost) async => gains.add(boost);
 }
 
 /// A player, its fake native backend and its listening history: new for

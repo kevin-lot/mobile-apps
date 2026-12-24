@@ -8,6 +8,7 @@ import 'package:shared_http/http_client.dart';
 import 'package:shared_http/status_code.dart';
 import 'package:shared_result/result.dart';
 
+import '../data/country_code.dart';
 import '../data/podcast_index_client.dart';
 import '../data/source_failure.dart';
 import '../db/database.dart';
@@ -24,11 +25,13 @@ abstract interface class AppleRatingSource {
 /// Apple has no ratings API: its public podcast page holds them. The format is
 /// not official: when it changes, no rating shows.
 class ApplePodcastsPage implements AppleRatingSource {
-  ApplePodcastsPage({this.country = 'fr', http.Client? httpClient})
-    : _http = httpClient ?? newHttpClient();
+  ApplePodcastsPage({
+    this.country = CountryCode.france,
+    http.Client? httpClient,
+  }) : _http = httpClient ?? newHttpClient();
 
   /// The storefront: ratings differ from one country to the next.
-  final String country;
+  final CountryCode country;
 
   final http.Client _http;
 
@@ -40,7 +43,7 @@ class ApplePodcastsPage implements AppleRatingSource {
       _http.get(
         Uri.https(
           'podcasts.apple.com',
-          '/$country/podcast/id${itunesId.value}',
+          '/${country.value}/podcast/id${itunesId.value}',
         ),
         headers: const {'User-Agent': 'Mozilla/5.0 (Podkast)'},
       ),

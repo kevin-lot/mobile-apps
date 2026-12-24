@@ -8,6 +8,7 @@ import '../db/database.dart' show DownloadStatus;
 import '../library/downloads.dart';
 import '../local/local_library.dart';
 import '../models/addresses.dart';
+import '../models/byte_size.dart';
 import '../models/podcast_episode.dart';
 import '../providers/services.dart';
 import '../providers/state.dart';
@@ -192,7 +193,10 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
   }) async {
     final bytes = items
         .where((d) => d.isDone)
-        .fold(0, (sum, d) => sum + (d.totalBytes ?? d.receivedBytes));
+        .fold(
+          ByteSize.zero,
+          (sum, d) => sum + (d.totalBytes ?? d.receivedBytes),
+        );
     final confirmed = await confirm(
       context,
       action: all ? 'Delete all' : 'Delete',

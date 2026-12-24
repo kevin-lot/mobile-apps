@@ -17,14 +17,14 @@ void main() {
     final store = PodcastIndexKeyStore(storage)..addListener(() => changes++);
 
     await store.save(apiKey: ' KEY ', apiSecret: 'secret\n');
-    expect(store.credentials?.apiKey, 'KEY');
-    expect(store.credentials?.apiSecret, 'secret');
+    expect(store.credentials?.apiKey.value, 'KEY');
+    expect(store.credentials?.apiSecret.value, 'secret');
     expect(changes, 1);
 
     final restarted = PodcastIndexKeyStore(storage);
     await restarted.load();
-    expect(restarted.credentials?.apiKey, 'KEY');
-    expect(restarted.credentials?.apiSecret, 'secret');
+    expect(restarted.credentials?.apiKey.value, 'KEY');
+    expect(restarted.credentials?.apiSecret.value, 'secret');
   });
 
   test('none at first; removed with clear, or by saving blanks', () async {
@@ -42,6 +42,13 @@ void main() {
     await store.save(apiKey: 'KEY', apiSecret: '  ');
     expect(store.credentials, isNull);
     expect(storage.values, isEmpty);
+  });
+
+  test('a log never shows the key and the secret', () async {
+    final store = PodcastIndexKeyStore(MemorySecretStorage());
+    await store.save(apiKey: 'KEY', apiSecret: 'secret');
+    expect('${store.credentials?.apiKey}', 'PodcastIndexKey(hidden)');
+    expect('${store.credentials?.apiSecret}', 'PodcastIndexSecret(hidden)');
   });
 
   test('a storage that cannot be read counts as no key', () async {

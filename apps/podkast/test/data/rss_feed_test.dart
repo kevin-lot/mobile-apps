@@ -6,6 +6,7 @@ import 'package:podkast/src/data/rss_feed.dart';
 import 'package:podkast/src/data/source_failure.dart';
 import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/chapter.dart';
+import 'package:podkast/src/models/versions.dart';
 import 'package:shared_http/http_client.dart';
 import 'package:shared_result/testing.dart';
 
@@ -323,8 +324,8 @@ void main() {
       );
       final result = await client.fetchFeed(
         _feedUrl,
-        etag: '"v1"',
-        lastModified: 'Thu, 26 Nov 2026',
+        etag: ETag('"v1"'),
+        lastModified: LastModified('Thu, 26 Nov 2026'),
       );
       expect(valueOf(result), isA<FeedNotModified>());
       expect(asked.headers['If-None-Match'], '"v1"');
@@ -343,7 +344,7 @@ void main() {
         httpClient: MockClient((_) async => http.Response('<rss/>', 500)),
       );
       expect(
-        failureOf(await client.fetchFeed(_feedUrl, etag: '"v1"')),
+        failureOf(await client.fetchFeed(_feedUrl, etag: ETag('"v1"'))),
         isStatus(500),
       );
     });

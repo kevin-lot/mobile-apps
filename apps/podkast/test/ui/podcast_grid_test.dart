@@ -3,6 +3,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:podkast/src/library/cover_seeds.dart';
 import 'package:podkast/src/library/podcast_stats.dart';
 import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/podcast.dart';
@@ -516,7 +517,7 @@ void main() {
             }),
           ),
           coverSeedProvider(first)
-              .overrideWith((_) async => Colors.orange.toARGB32()),
+              .overrideWith((_) async => CoverSeed(Colors.orange.toARGB32())),
         ],
         child: MaterialApp(
           home: Scaffold(

@@ -4,8 +4,6 @@ import '../models/addresses.dart';
 import '../models/podcast.dart';
 import 'formatting.dart';
 
-final _www = RegExp(r'^www\.');
-
 /// The directories that found a result, one per line, small, at the end of
 /// its row.
 class FoundBy extends StatelessWidget {
@@ -30,13 +28,13 @@ class FoundBy extends StatelessWidget {
   }
 }
 
-/// The feed's host, without `www.`.
-String feedHost(FeedUrl feedUrl) => feedUrl.value.host.replaceFirst(_www, '');
+/// The feed's host; null for a folder of the phone.
+HostName? feedHost(FeedUrl feedUrl) => HostName.tryParse(feedUrl.value.host);
 
 /// What tells apart a show listed under many feeds. For example:
 /// "91 episodes · 25 Nov 2026 · host" (count, last episode, feed host).
 String resultDetails(Podcast podcast) => [
   if (podcast.episodeCount case final count?) formatEpisodeCount(count),
   if (podcast.lastEpisodeAt case final date?) formatDate(date),
-  feedHost(podcast.feedUrl),
+  ?feedHost(podcast.feedUrl)?.value,
 ].join(' · ');
