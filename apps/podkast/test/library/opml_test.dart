@@ -109,7 +109,7 @@ void main() {
 
       final export = await exportSubscriptions(
         subscriptions,
-        '${temp.path}/Download',
+        Directory('${temp.path}/Download'),
         now: DateTime(2026, 12, 1, 9),
         positions: {dartPodcast.feedUrl: 1, _nova.feedUrl: 0},
       );

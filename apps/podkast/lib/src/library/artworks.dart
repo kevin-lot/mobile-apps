@@ -50,7 +50,7 @@ class Artworks extends ChangeNotifier {
 
   /// The file of the copy of [url], checked first when it is old. Null when the
   /// image does not open.
-  Future<String?> fileOf(ArtworkUrl url) async {
+  Future<File?> fileOf(ArtworkUrl url) async {
     await refresh(url);
     if (await _copies.getFileFromCache('$url') == null) {
       if (await _firstCopy(url) case Err(:final failure)) {
@@ -58,7 +58,7 @@ class Artworks extends ChangeNotifier {
         return null;
       }
     }
-    return (await _copies.getFileFromCache('$url'))?.file.path;
+    return (await _copies.getFileFromCache('$url'))?.file;
   }
 
   /// The image at [url], from the copy: made now when there is none. An old

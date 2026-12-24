@@ -15,6 +15,7 @@ import '../data/podcast_index_client.dart' show PodcastIndexClient;
 import '../data/size_limits.dart';
 import '../data/source_failure.dart';
 import '../models/addresses.dart';
+import '../models/paths.dart';
 import '../models/podcast_episode.dart';
 
 /// Fetches the next queued episode before its turn, so the queue goes on
@@ -26,7 +27,7 @@ class NextPreloader {
   /// Episodes whose fetch failed: streamed, not fetched again.
   final _failed = <PodcastEpisode>{};
 
-  final String directory;
+  final Directory directory;
   Future<void>? _fetch;
 
   /// The episode being fetched, and its end.
@@ -55,7 +56,7 @@ class NextPreloader {
 
   /// The fetched file of [item], when whole.
   AudioUrl? fileFor(PodcastEpisode item) {
-    final file = File(_pathOf(item));
+    final file = _fileOf(item);
     return file.existsSync() ? AudioUrl(file.uri) : null;
   }
 
@@ -80,11 +81,10 @@ class NextPreloader {
 
   /// Deletes every file but [keepPaths], with `.part` files of cut fetches. An
   /// older fetch still running then fails to rename, and is not kept.
-  Future<void> _deleteOthers({required Set<String> keepPaths}) async {
-    final folder = Directory(directory);
-    if (!folder.existsSync()) return;
-    await for (final entry in folder.list()) {
-      if (entry is! File || keepPaths.contains(entry.path)) continue;
+  Future<void> _deleteOthers({required Set<FilePath> keepPaths}) async {
+    if (!directory.existsSync()) return;
+    await for (final entry in directory.list()) {
+      if (entry is! File || keepPaths.contains(FilePath(entry.path))) continue;
       await _deleteIfThere(entry);
     }
   }
@@ -92,8 +92,8 @@ class NextPreloader {
   Future<Result<void, SourceFailure>> _fetched(
     PodcastEpisode next,
     File part,
-    String path, {
-    required Set<String> keepPaths,
+    File file, {
+    required Set<FilePath> keepPaths,
   }) async {
     if (await answerOf(_makeRoom(part, keepPaths)) case Err(:final failure)) {
       return Err(AnswerNotRead(failure));
@@ -104,17 +104,20 @@ class NextPreloader {
       case Err(:final failure):
         return Err(failure);
       case Ok(value: final response):
-        final written = await answerOf(_write(response, next, part, path));
+        final written = await answerOf(_write(response, next, part, file));
         return written.mapFailure(AnswerNotRead.new);
     }
   }
 
   Future<void> _fetchFile(PodcastEpisode next, {PodcastEpisode? keep}) async {
-    final path = _pathOf(next);
-    final part = File('$path.part');
+    final file = _fileOf(next);
+    final part = File('${file.path}.part');
     try {
-      final keepPaths = {path, if (keep != null) _pathOf(keep)};
-      if (await _fetched(next, part, path, keepPaths: keepPaths) case Err(
+      final keepPaths = {
+        FilePath(file.path),
+        if (keep != null) FilePath(_fileOf(keep).path),
+      };
+      if (await _fetched(next, part, file, keepPaths: keepPaths) case Err(
         :final failure,
       )) {
         // Streamed then, as without the preloader.
@@ -130,27 +133,28 @@ class NextPreloader {
     }
   }
 
-  Future<void> _makeRoom(File part, Set<String> keepPaths) async {
+  Future<void> _makeRoom(File part, Set<FilePath> keepPaths) async {
     await _deleteOthers(keepPaths: keepPaths);
     await part.parent.create(recursive: true);
   }
 
   /// One name per episode; the audio extension is kept for the players.
-  String _pathOf(PodcastEpisode item) {
+  File _fileOf(PodcastEpisode item) {
     final key = item.key;
     final hash = sha1.convert(utf8.encode(key.value)).toString();
     final segment = item.episode.audioUrl.value.pathSegments.lastOrNull ?? '';
     final match = RegExp(r'\.([A-Za-z0-9]{2,4})$').firstMatch(segment);
-    return '$directory/$hash.${match?.group(1)?.toLowerCase() ?? 'mp3'}';
+    final extension = match?.group(1)?.toLowerCase() ?? 'mp3';
+    return File('${directory.path}/$hash.$extension');
   }
 
-  /// Writes the body of [response] into [part], then names it [path], unless
+  /// Writes the body of [response] into [part], then names it [file], unless
   /// [cancel] stops it.
   Future<void> _write(
     http.StreamedResponse response,
     PodcastEpisode next,
     File part,
-    String path,
+    File file,
   ) async {
     final sink = part.openWrite();
     final done = Completer<void>();
@@ -177,6 +181,6 @@ class NextPreloader {
       await sink.close();
     }
     // Cancelled, or another episode asked for: this one is not needed.
-    if (_fetching == next) await part.rename(path);
+    if (_fetching == next) await part.rename(file.path);
   }
 }

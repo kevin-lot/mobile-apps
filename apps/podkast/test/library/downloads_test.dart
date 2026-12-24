@@ -17,6 +17,7 @@ import 'package:podkast/src/local/podcast_folders.dart';
 import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/ids.dart';
+import 'package:podkast/src/models/paths.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:shared_result/result.dart';
@@ -58,11 +59,11 @@ class _GatedFolderAccess extends FakeFolderAccess {
   @override
   Future<Result<void, FolderFailure>> save(
     File source,
-    String path, {
-    required String part,
-    required String root,
+    FilePath path, {
+    required FileName part,
+    required RootFolder root,
   }) async {
-    if (path.endsWith('.mp3')) {
+    if (path.value.endsWith('.mp3')) {
       if (!copying.isCompleted) copying.complete();
       await copied;
     }
@@ -72,19 +73,19 @@ class _GatedFolderAccess extends FakeFolderAccess {
 
 /// A scanner whose full scan waits for [gate] after it listed the folder.
 class _GatedScanner extends LocalScanner {
-  _GatedScanner({required super.artworkCachePath, required super.folder});
+  _GatedScanner({required super.artworkCache, required super.folder});
 
   Future<void>? gate;
 
   @override
   Future<Result<List<ScannedShow>, FolderFailure>> scanAll(
-    String rootPath, {
+    RootFolder root, {
     KnownFiles known = const KnownFiles.none(),
     Future<void> Function(Map<FolderUrl, FeedUrl> links)? onLinks,
     Future<void> Function(ScannedShow show)? onPart,
   }) async {
     final shows = await super.scanAll(
-      rootPath,
+      root,
       known: known,
       onLinks: onLinks,
       onPart: onPart,
@@ -148,10 +149,10 @@ void main() {
     fetched = [];
     library = fakeLibrary(
       db: db,
-      folder: MemoryFolderPreference(root),
+      folder: MemoryFolderPreference(RootFolder(root)),
       folderAccess: access,
       scanner: LocalScanner(
-        artworkCachePath: '${dir.path}/art',
+        artworkCache: Directory('${dir.path}/art'),
         folder: access,
       ),
     );
@@ -188,16 +189,16 @@ void main() {
     final downloads = DownloadManager(
       db: db,
       folders: PodcastFolders(
-        coversDirectory: '${dir.path}/covers',
+        coversDirectory: Directory('${dir.path}/covers'),
         folder: access,
         httpClient: client,
         library: library,
-        tempDirectory: '${dir.path}/temp',
+        tempDirectory: Directory('${dir.path}/temp'),
       ),
       httpClient: client,
       keepAlive: keepAlive,
       library: library,
-      tempDirectory: '${dir.path}/temp',
+      tempDirectory: Directory('${dir.path}/temp'),
     );
     addTearDown(downloads.dispose);
     return downloads;
@@ -506,7 +507,7 @@ void main() {
       final downloads = manager(server(gate: gate));
       final running = downloads.download(_item);
       final part = downloads.infoFor(_item)!.filePath;
-      while (!File(part).existsSync()) {
+      while (!File(part.value).existsSync()) {
         await Future<void>.delayed(const Duration(milliseconds: 1));
       }
 
@@ -514,7 +515,7 @@ void main() {
       gate.complete();
       await Future.wait([running, cancelled]);
 
-      expect(File(part).existsSync(), isFalse);
+      expect(File(part.value).existsSync(), isFalse);
     }, _SlowExists());
   });
 
@@ -667,12 +668,12 @@ void main() {
       'file', () async {
     final gate = Completer<void>();
     final scanner = _GatedScanner(
-      artworkCachePath: '${dir.path}/art',
+      artworkCache: Directory('${dir.path}/art'),
       folder: access,
     );
     library = fakeLibrary(
       db: db,
-      folder: MemoryFolderPreference(root),
+      folder: MemoryFolderPreference(RootFolder(root)),
       folderAccess: access,
       scanner: scanner,
     );
@@ -711,10 +712,10 @@ void main() {
     access = _GatedFolderAccess(copying, copied.future);
     library = fakeLibrary(
       db: db,
-      folder: MemoryFolderPreference(root),
+      folder: MemoryFolderPreference(RootFolder(root)),
       folderAccess: access,
       scanner: LocalScanner(
-        artworkCachePath: '${dir.path}/art',
+        artworkCache: Directory('${dir.path}/art'),
         folder: access,
       ),
     );

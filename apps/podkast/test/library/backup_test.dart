@@ -48,11 +48,10 @@ void main() {
   });
 
   Backups backupsOf(AppDatabase db) =>
-      Backups(db: db, settings: settings, supportFolder: support);
+      Backups(db: db, settings: settings, supportFolder: Directory(support));
 
-  Future<Result<File, BackupFailure>> tryExport() =>
-      backupsOf(db)
-          .export('${folder.path}/Download', now: DateTime(2026, 12, 6));
+  Future<Result<File, BackupFailure>> tryExport() => backupsOf(db)
+      .export(Directory('${folder.path}/Download'), now: DateTime(2026, 12, 6));
 
   Future<File> export() async => valueOf(await tryExport());
 
@@ -81,8 +80,8 @@ void main() {
   test('two exports at once both keep the data', () async {
     final backups = backupsOf(db);
     final files = await Future.wait([
-      backups.export('${folder.path}/Download'),
-      backups.export('${folder.path}/Download'),
+      backups.export(Directory('${folder.path}/Download')),
+      backups.export(Directory('${folder.path}/Download')),
     ]);
     for (final file in files) {
       final copy = sqlite3.open(valueOf(file).path);
@@ -115,11 +114,11 @@ void main() {
 
   test('a restore at the next start brings back the data', () async {
     final file = await export();
-    valueOf(await backupsOf(db).stageRestore(file.path));
+    valueOf(await backupsOf(db).stageRestore(File(file.path)));
     final restored = MemorySettings();
     await restored.setString(const SettingKey('other'), 'gone');
 
-    expect(await applyPendingRestore(support, restored), isTrue);
+    expect(await applyPendingRestore(Directory(support), restored), isTrue);
 
     expect(await restored.getAll(), {
       const SettingKey('episodes.hidePlayed'): true,
@@ -142,9 +141,12 @@ void main() {
 
   test('the data comes back even when the choices fail', () async {
     final file = await export();
-    valueOf(await backupsOf(db).stageRestore(file.path));
+    valueOf(await backupsOf(db).stageRestore(File(file.path)));
 
-    expect(await applyPendingRestore(support, _FailingSettings()), isTrue);
+    expect(
+      await applyPendingRestore(Directory(support), _FailingSettings()),
+      isTrue,
+    );
 
     expect(File('$support/podkast.sqlite').existsSync(), isTrue);
   });
@@ -153,10 +155,10 @@ void main() {
     Future<Map<SettingKey, Object?>> restoreWith(String backupFolder) async {
       await settings.setString(const SettingKey('local.folder'), backupFolder);
       final file = await export();
-      valueOf(await backupsOf(db).stageRestore(file.path));
+      valueOf(await backupsOf(db).stageRestore(File(file.path)));
       final here = MemorySettings();
       await here.setString(const SettingKey('local.folder'), '/here');
-      await applyPendingRestore(support, here);
+      await applyPendingRestore(Directory(support), here);
       return here.getAll();
     }
 
@@ -174,7 +176,7 @@ void main() {
   });
 
   test('without a staged backup, the start changes nothing', () async {
-    expect(await applyPendingRestore(support, settings), isFalse);
+    expect(await applyPendingRestore(Directory(support), settings), isFalse);
     expect(await settings.getAll(), {
       const SettingKey('episodes.hidePlayed'): true,
     });
@@ -185,7 +187,7 @@ void main() {
     _setPreferences(file.path, '[]');
     await File(file.path).copy('$support/restore-pending.sqlite');
 
-    expect(await applyPendingRestore(support, settings), isFalse);
+    expect(await applyPendingRestore(Directory(support), settings), isFalse);
 
     expect(File('$support/restore-pending.sqlite').existsSync(), isFalse);
     expect(File('$support/podkast.sqlite').existsSync(), isFalse);
@@ -195,7 +197,7 @@ void main() {
     File('$support/restore-pending.sqlite').writeAsStringSync('not sqlite');
     File('$support/podkast.sqlite').writeAsStringSync('current');
 
-    expect(await applyPendingRestore(support, settings), isFalse);
+    expect(await applyPendingRestore(Directory(support), settings), isFalse);
 
     expect(File('$support/restore-pending.sqlite').existsSync(), isFalse);
     expect(File('$support/podkast.sqlite').readAsStringSync(), 'current');
@@ -209,7 +211,7 @@ void main() {
     _breakPreferences(file.path);
     await File(file.path).copy('$support/restore-pending.sqlite');
 
-    expect(await applyPendingRestore(support, settings), isFalse);
+    expect(await applyPendingRestore(Directory(support), settings), isFalse);
 
     expect(File('$support/restore-pending.sqlite').existsSync(), isFalse);
   });
@@ -219,19 +221,25 @@ void main() {
       final file = await export();
       final copy = sqlite3.open(file.path)..userVersion = 10;
       copy.close();
-      valueOf(await backupsOf(db).check(file.path));
+      valueOf(await backupsOf(db).check(File(file.path)));
     });
 
     test('refuses a schema older than the first backup', () async {
       final file = await export();
       final copy = sqlite3.open(file.path)..userVersion = 9;
       copy.close();
-      expect(failureOf(await backupsOf(db).check(file.path)), isA<NotBackup>());
+      expect(
+        failureOf(await backupsOf(db).check(File(file.path))),
+        isA<NotBackup>(),
+      );
     });
 
     test('refuses a file that is not a database', () async {
       final file = File('${folder.path}/notes.txt')..writeAsStringSync('hi');
-      expect(failureOf(await backupsOf(db).check(file.path)), isA<NotBackup>());
+      expect(
+        failureOf(await backupsOf(db).check(File(file.path))),
+        isA<NotBackup>(),
+      );
     });
 
     test('refuses a database that is not a backup', () async {
@@ -239,7 +247,10 @@ void main() {
       sqlite3.open(path)
         ..execute('CREATE TABLE t (x)')
         ..close();
-      expect(failureOf(await backupsOf(db).check(path)), isA<NotBackup>());
+      expect(
+        failureOf(await backupsOf(db).check(File(path))),
+        isA<NotBackup>(),
+      );
     });
 
     test('refuses a backup of a newer schema', () async {
@@ -247,7 +258,7 @@ void main() {
       final copy = sqlite3.open(file.path)..userVersion = db.schemaVersion + 1;
       copy.close();
       expect(
-        failureOf(await backupsOf(db).check(file.path)),
+        failureOf(await backupsOf(db).check(File(file.path))),
         isA<BackupTooNew>(),
       );
     });
@@ -260,7 +271,10 @@ void main() {
           'BEGIN DELETE FROM subscriptions; END',
         )
         ..close();
-      expect(failureOf(await backupsOf(db).check(file.path)), isA<NotBackup>());
+      expect(
+        failureOf(await backupsOf(db).check(File(file.path))),
+        isA<NotBackup>(),
+      );
     });
 
     test('refuses a backup of a newer format', () async {
@@ -272,7 +286,7 @@ void main() {
         )
         ..close();
       expect(
-        failureOf(await backupsOf(db).check(file.path)),
+        failureOf(await backupsOf(db).check(File(file.path))),
         isA<BackupTooNew>(),
       );
     });
@@ -287,7 +301,7 @@ void main() {
         final file = await export();
         _setPreferences(file.path, preferences);
         expect(
-          failureOf(await backupsOf(db).check(file.path)),
+          failureOf(await backupsOf(db).check(File(file.path))),
           isA<BackupDamaged>(),
         );
       });
@@ -297,7 +311,7 @@ void main() {
       final file = await export();
       _breakPreferences(file.path);
       expect(
-        failureOf(await backupsOf(db).check(file.path)),
+        failureOf(await backupsOf(db).check(File(file.path))),
         isA<BackupDamaged>(),
       );
     });
@@ -318,7 +332,7 @@ void main() {
       bytes.fillRange(pageSize, pageSize * 2, 0x55);
       file.writeAsBytesSync(bytes);
       expect(
-        failureOf(await backupsOf(db).check(file.path)),
+        failureOf(await backupsOf(db).check(File(file.path))),
         isA<BackupDamaged>(),
       );
     });
@@ -326,7 +340,7 @@ void main() {
     test('a refused file is not staged', () async {
       final file = File('${folder.path}/notes.txt')..writeAsStringSync('hi');
       expect(
-        failureOf(await backupsOf(db).stageRestore(file.path)),
+        failureOf(await backupsOf(db).stageRestore(File(file.path))),
         isA<NotBackup>(),
       );
       expect(File('$support/restore-pending.sqlite').existsSync(), isFalse);

@@ -44,13 +44,13 @@ void main() {
   }
 
   testWidgets('back up writes one file into Download', (tester) async {
-    await pumpApp(tester, exportFolder: () async => download.path);
+    await pumpApp(tester, exportFolder: () async => download);
     final path = await backUp(tester);
     expect(path, endsWith('.sqlite'));
   });
 
   testWidgets('back up names the folder and the file', (tester) async {
-    await pumpApp(tester, exportFolder: () async => download.path);
+    await pumpApp(tester, exportFolder: () async => download);
     final path = await backUp(tester);
     final folder = download.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
     final name = File(path).uri.pathSegments.last;
@@ -58,7 +58,7 @@ void main() {
   });
 
   testWidgets('back up says it runs, and ignores a second tap', (tester) async {
-    await pumpApp(tester, exportFolder: () async => download.path);
+    await pumpApp(tester, exportFolder: () async => download);
     await openSettings(tester);
 
     await tester.tap(find.text('Back up'));
@@ -81,8 +81,8 @@ void main() {
     final app = await pumpApp(
       tester,
       exitApp: () async => exited = true,
-      exportFolder: () async => download.path,
-      pickFile: () async => path,
+      exportFolder: () async => download,
+      pickFile: () async => File(path),
     );
     path = await backUp(tester);
 
@@ -111,8 +111,8 @@ void main() {
     await pumpApp(
       tester,
       exitApp: () async => exited = true,
-      exportFolder: () async => download.path,
-      pickFile: () async => path,
+      exportFolder: () async => download,
+      pickFile: () async => File(path),
     );
     path = await backUp(tester);
     await tester.tap(find.text('Restore a backup'));
@@ -141,8 +141,8 @@ void main() {
     late String path;
     final app = await pumpApp(
       tester,
-      exportFolder: () async => download.path,
-      pickFile: () async => path,
+      exportFolder: () async => download,
+      pickFile: () async => File(path),
     );
     path = await backUp(tester);
 
@@ -161,7 +161,7 @@ void main() {
     tester,
   ) async {
     final notes = File('${download.path}/notes.txt')..writeAsStringSync('hi');
-    await pumpApp(tester, pickFile: () async => notes.path);
+    await pumpApp(tester, pickFile: () async => notes);
     await openSettings(tester);
 
     await tester.tap(find.text('Restore a backup'));

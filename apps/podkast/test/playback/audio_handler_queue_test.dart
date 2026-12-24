@@ -294,7 +294,7 @@ void main() {
     /// A player that fetches the next episode in the last [before].
     _Preloading preloading(Duration before) {
       final preloader = NextPreloader(
-        directory: temp.path,
+        directory: Directory(temp.path),
         httpClient: MockClient((request) async {
           fetched.add(request.url);
           return http.Response('audio', 200);
@@ -342,7 +342,7 @@ void main() {
         player: f.newPlayer(),
         preloadBefore: const Duration(hours: 1),
         preloader: NextPreloader(
-          directory: temp.path,
+          directory: Directory(temp.path),
           httpClient: MockClient((request) async {
             fetched.add(request.url);
             return http.Response('audio', 200);
@@ -364,7 +364,7 @@ void main() {
       final body = StreamController<List<int>>();
       addTearDown(body.close);
       final preloader = NextPreloader(
-        directory: temp.path,
+        directory: Directory(temp.path),
         httpClient: MockClient.streaming(
           (request, _) async => http.StreamedResponse(body.stream, 200),
         ),

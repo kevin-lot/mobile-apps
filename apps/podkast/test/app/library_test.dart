@@ -6,6 +6,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/library/library_order.dart';
+import 'package:podkast/src/models/paths.dart';
 import 'package:podkast/src/ui/app_logo.dart';
 import 'package:podkast/src/ui/motion.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
@@ -135,7 +136,8 @@ void main() {
   testWidgets('a new install asks nothing, and the settings give the folder', (
     tester,
   ) async {
-    final folder = FakeFolderAccess(granted: false)..picked = '/music/Podcasts';
+    final folder = FakeFolderAccess(granted: false)
+      ..picked = RootFolder('/music/Podcasts');
     await pumpApp(
       tester,
       folderAccess: folder,
@@ -169,14 +171,14 @@ void main() {
 
   testWidgets('a missing folder can be swapped for another', (tester) async {
     final scanner = FakeScanner(missing: {'/music/Podcasts'});
-    final picked = <String?>[];
+    final picked = <RootFolder?>[];
     await pumpApp(
       tester,
       library: (db) => fakeLibrary(db: db, scanner: scanner),
       pickFolder: ({initialDirectory}) async {
         picked.add(initialDirectory);
         scanner.shows = [localShowIn('/music/Elsewhere')];
-        return const Ok('/music/Elsewhere');
+        return Ok(RootFolder('/music/Elsewhere'));
       },
     );
     expect(find.text('Folder not found: /music/Podcasts'), findsOneWidget);
@@ -203,7 +205,8 @@ void main() {
     await pumpApp(
       tester,
       library: (db) => fakeLibrary(db: db, scanner: scanner),
-      pickFolder: ({initialDirectory}) async => const Ok('/music/Elsewhere'),
+      pickFolder: ({initialDirectory}) async =>
+          Ok(RootFolder('/music/Elsewhere')),
     );
     // No longer in the tabs' bars.
     expect(find.byTooltip('Downloads'), findsNothing);
@@ -227,7 +230,8 @@ void main() {
   testWidgets('the access taken back: a card leads to the folder', (
     tester,
   ) async {
-    final folder = FakeFolderAccess(granted: false)..picked = '/music/Podcasts';
+    final folder = FakeFolderAccess(granted: false)
+      ..picked = RootFolder('/music/Podcasts');
     await pumpApp(
       tester,
       folderAccess: folder,

@@ -10,6 +10,7 @@ import '../db/database.dart';
 import '../library/library_order.dart';
 import '../library/stored_feeds.dart';
 import '../models/addresses.dart';
+import '../models/paths.dart';
 import '../models/podcast_episode.dart';
 import 'local_scanner.dart';
 
@@ -202,7 +203,7 @@ class LocalShowStore {
     final feedUrl = FeedUrl.tryParse(file.feedUrl);
     if (feedUrl == null || !inFeed(feedUrl)) return null;
     final episode = StoredFeeds.episodeOf(row);
-    if (episode == null) return null;
+    if (episode == null || FilePath.tryParse(row.guid) == null) return null;
     return ScannedFile(
       artist: file.artist,
       episode: episode,

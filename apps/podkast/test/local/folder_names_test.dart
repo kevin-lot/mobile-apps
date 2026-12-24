@@ -1,10 +1,13 @@
 import 'dart:convert';
 
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/local/folder_names.dart';
 import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/ids.dart';
+import 'package:podkast/src/models/paths.dart';
 
 void main() {
   test('file names: date, safe title, the audio extension', () {
@@ -37,7 +40,7 @@ void main() {
       _episode('1', date: DateTime(2026, 11, 5), title: '話' * 90),
     );
     expect(name, '2026-11-05 - ${'話' * 79}.m4a');
-    expect(utf8.encode(name).length, lessThanOrEqualTo(255));
+    expect(utf8.encode(name.value).length, lessThanOrEqualTo(255));
   });
 
   test('a name that fits keeps all its characters', () {
@@ -53,12 +56,20 @@ void main() {
     );
   });
 
+  test('the number of a folder with a long name fits in the 255 bytes', () {
+    expect(podcastFolderName('話' * 90, 1), '話' * 85);
+    expect(podcastFolderName('話' * 90, 2), '${'話' * 83} (2)');
+  });
+
   test('a part file is hidden, and keeps the extension', () {
-    final part = partName('/cache/a.part', '/music/P/2026 - A.mp3');
+    final part = partName(
+      File('/cache/a.part'),
+      FilePath('/music/P/2026 - A.mp3'),
+    );
     expect(part, startsWith('.'));
     expect(part, endsWith('.part.mp3'));
     expect(isPartName(part), isTrue);
-    expect(isPartName('2026 - A.mp3'), isFalse);
+    expect(isPartName(FileName('2026 - A.mp3')), isFalse);
   });
 }
 

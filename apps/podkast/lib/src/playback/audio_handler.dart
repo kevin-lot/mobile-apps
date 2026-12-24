@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'dart:io';
+
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
@@ -24,7 +26,7 @@ import 'remote_volume.dart';
 import 'sleep_timer_control.dart';
 
 /// The file of the app's copy of an image. Null when it does not open.
-typedef ArtworkFile = Future<String?> Function(ArtworkUrl artwork);
+typedef ArtworkFile = Future<File?> Function(ArtworkUrl artwork);
 
 /// Where to play an episode from: a downloaded file, or its URL.
 typedef AudioUriResolver = AudioUrl Function(PodcastEpisode item);
@@ -334,11 +336,11 @@ class PodkastAudioHandler extends BaseAudioHandler
   Future<void> _addFolderArtwork(PodcastEpisode shown) async {
     final artwork = shown.artworkUrl;
     if (artwork == null || !artwork.isInFolder) return;
-    final path = await _artworkFile?.call(artwork);
+    final file = await _artworkFile?.call(artwork);
     final item = mediaItem.value;
     // Another episode can be in the player since.
-    if (path == null || item == null || _nowPlaying.value != shown) return;
-    mediaItem.add(withArtworkFile(item, path));
+    if (file == null || item == null || _nowPlaying.value != shown) return;
+    mediaItem.add(withArtworkFile(item, file));
   }
 
   /// [podcast]'s speed and boost, on the player.

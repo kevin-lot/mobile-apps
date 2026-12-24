@@ -1,6 +1,8 @@
 /// The addresses that identify a podcast and its files.
 library;
 
+import 'paths.dart';
+
 const _app = {'file'};
 
 /// A file of the folder that the user picked: only the app can open it.
@@ -31,7 +33,12 @@ extension type const ArtworkUrl._(Uri value) implements Object {
 extension type const AudioUrl._(Uri value) implements Object {
   AudioUrl(Uri value) : this._(_checked(value, _allowed));
 
+  AudioUrl.ofFile(FilePath file) : this(Uri.file(file.value));
+
   static const _allowed = {..._app, ..._picked, ..._web};
+
+  /// Null for an address that is not one of a file.
+  FilePath? get file => isFile ? FilePath.tryParse(value.toFilePath()) : null;
 
   bool get isFile => _app.contains(value.scheme);
 
@@ -62,8 +69,9 @@ extension type const FeedUrl._(Uri value) implements Object {
   static const _allowed = {..._app, ..._web};
 
   /// The folder of a show of the device. Null for an online feed.
-  FolderUrl? get folder =>
-      isFolder ? FolderUrl.ofPath(value.toFilePath()) : null;
+  FolderUrl? get folder => isFolder
+      ? FolderUrl.tryParse('${Uri.directory(value.toFilePath())}')
+      : null;
 
   bool get isFolder => _app.contains(value.scheme);
 
@@ -77,32 +85,45 @@ extension type const FeedUrl._(Uri value) implements Object {
 extension type const FolderUrl._(Uri value) implements Object {
   FolderUrl(Uri value) : this._(_checkedFolder(value));
 
-  FolderUrl.ofPath(String path) : this(Uri.directory(path));
+  FolderUrl.ofRoot(RootFolder root) : this(Uri.directory(root.value));
+
+  FolderUrl.ofShow(ShowFolder show) : this(Uri.directory(show.value));
 
   /// The address of the show in this folder.
   FeedUrl get feed => FeedUrl(value);
+
+  ShowFolder get show => ShowFolder(value.toFilePath());
 
   /// Whether [url] is this folder, or is in it.
   bool holds(Uri url) => '$url'.startsWith('$value');
 
   static FolderUrl? tryParse(String? text) => switch (_parsed(text, _app)) {
-    final value? when value.path.endsWith('/') => FolderUrl._(value),
+    final value? when _isFolder(value) => FolderUrl._(value),
     _ => null,
   };
 }
 
 Uri _checked(Uri value, Set<String> schemes) {
-  if (schemes.contains(value.scheme)) return value;
-  throw ArgumentError.value(value, 'value', 'must be one of $schemes');
+  if (_isOf(value, schemes)) return value;
+  throw ArgumentError.value('$value', 'value', 'must be one of $schemes');
 }
 
 Uri _checkedFolder(Uri value) {
-  if (_checked(value, _app).path.endsWith('/')) return value;
-  throw ArgumentError.value(value, 'value', 'must end with /');
+  if (_isFolder(_checked(value, _app))) return value;
+  throw ArgumentError.value('$value', 'value', 'must be a folder');
 }
+
+/// The root of the phone is no folder of podcasts.
+bool _isFolder(Uri value) =>
+    value.path.endsWith('/') && ShowFolder.tryParse(value.toFilePath()) != null;
+
+/// A file is one of this phone: its address has no host.
+bool _isOf(Uri value, Set<String> schemes) =>
+    schemes.contains(value.scheme) &&
+    (!_app.contains(value.scheme) || value.host.isEmpty);
 
 Uri? _parsed(String? text, Set<String> schemes) =>
     switch (Uri.tryParse(text ?? '')) {
-      final value? when schemes.contains(value.scheme) => value,
+      final value? when _isOf(value, schemes) => value,
       _ => null,
     };

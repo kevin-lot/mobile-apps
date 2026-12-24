@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
@@ -69,7 +71,7 @@ Future<void> main() async {
   final support = await getApplicationSupportDirectory();
   final settings = SharedPreferencesSettings();
   // The restore chosen in the settings, before anything reads the data.
-  await applyPendingRestore(support.path, settings);
+  await applyPendingRestore(support, settings);
   final db = AppDatabase.open();
 
   final history = ListeningHistory(DatabaseProgressStore(db));
@@ -94,7 +96,7 @@ Future<void> main() async {
   final cache = await getApplicationCacheDirectory();
   // Downloads save covers here when the folder refuses them; the scan reads
   // them.
-  final covers = '${support.path}/covers';
+  final covers = Directory('${support.path}/covers');
   const folder = AndroidFolderAccess();
   late final PodkastAudioHandler playback;
   final library = LocalLibrary(
@@ -105,9 +107,9 @@ Future<void> main() async {
     history: history,
     onFilesGone: (audioUrls) => _unqueue(playback, audioUrls),
     scanner: LocalScanner(
-      artworkCachePath: '${cache.path}/artwork',
+      artworkCache: Directory('${cache.path}/artwork'),
       folder: folder,
-      savedCoversPath: covers,
+      savedCovers: covers,
     ),
   );
   final downloads = DownloadManager(
@@ -117,11 +119,11 @@ Future<void> main() async {
       folder: folder,
       httpClient: newHttpClient(),
       library: library,
-      tempDirectory: '${cache.path}/downloads',
+      tempDirectory: Directory('${cache.path}/downloads'),
     ),
     keepAlive: const AndroidDownloadKeepAlive(),
     library: library,
-    tempDirectory: '${cache.path}/downloads',
+    tempDirectory: Directory('${cache.path}/downloads'),
   );
   await downloads.load();
   // Before the playback: a headset can start it at once.
@@ -136,7 +138,7 @@ Future<void> main() async {
     audioUriFor: audioUriFor,
     history: history,
     // The next queued episode, fetched before its turn.
-    preloader: NextPreloader(directory: '${cache.path}/next'),
+    preloader: NextPreloader(directory: Directory('${cache.path}/next')),
     queueStore: DatabaseQueueStore(db),
     sounds: sounds,
   );
@@ -185,7 +187,7 @@ Future<void> main() async {
         subscriptionsProvider.overrideWithValue(subscriptions),
         downloadsProvider.overrideWithValue(downloads),
         backupsProvider.overrideWithValue(
-          Backups(db: db, settings: settings, supportFolder: support.path),
+          Backups(db: db, settings: settings, supportFolder: support),
         ),
         feedsProvider.overrideWithValue(feeds),
         libraryOrderProvider.overrideWithValue(libraryOrder),

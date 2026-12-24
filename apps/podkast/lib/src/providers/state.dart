@@ -16,6 +16,7 @@ import '../local/local_library.dart';
 import '../models/addresses.dart';
 import '../models/chapter.dart';
 import '../models/ids.dart';
+import '../models/paths.dart';
 import '../models/podcast.dart';
 import '../models/podcast_episode.dart';
 import '../playback/listening_history.dart';
@@ -86,7 +87,7 @@ extension type const DownloadList._(
 extension type const LocalFolderState._(
   ({
     LocalAccess access,
-    String? folder,
+    RootFolder? folder,
     bool folderMissing,
     bool isScanning,
     Map<FeedUrl, FolderUrl> linkedFolders,
@@ -96,7 +97,7 @@ extension type const LocalFolderState._(
 ) {
   const LocalFolderState({
     required LocalAccess access,
-    required String? folder,
+    required RootFolder? folder,
     required bool folderMissing,
     required bool isScanning,
     required Map<FeedUrl, FolderUrl> linkedFolders,
@@ -112,7 +113,7 @@ extension type const LocalFolderState._(
 
   LocalAccess get access => _value.access;
 
-  String? get folder => _value.folder;
+  RootFolder? get folder => _value.folder;
 
   bool get folderMissing => _value.folderMissing;
 

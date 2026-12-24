@@ -17,16 +17,16 @@ import java.io.IOException
 class PodcastsFolder(private val resolver: ContentResolver) {
     private val storage = Environment.getExternalStorageDirectory().path
 
-    fun pickIntent(current: String): Intent =
+    fun pickIntent(current: RootFolder): Intent =
         Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
             addFlags(ACCESS or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-            val id = idOf(current) ?: return@apply
-            putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri(AUTHORITY, id))
+            val id = idOf(current.value) ?: return@apply
+            putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri(AUTHORITY, id.value))
         }
 
     // Keeps the access to the picked folder, in place of the one before, and
     // gives its path.
-    fun keep(tree: Uri): String {
+    fun keep(tree: Uri): RootFolder {
         val path = pathOf(tree) ?: throw IllegalArgumentException("It is not in the main storage of the phone.")
         resolver.takePersistableUriPermission(tree, ACCESS)
         releaseAllBut(tree)
@@ -35,12 +35,12 @@ class PodcastsFolder(private val resolver: ContentResolver) {
 
     // The path of the folder that the app has the access to, if any: keep()
     // leaves one only.
-    fun granted(): String? =
+    fun granted(): RootFolder? =
         resolver.persistedUriPermissions
             .filter { it.isReadPermission && it.isWritePermission && DocumentsContract.isTreeUri(it.uri) }
             .firstNotNullOfOrNull { pathOf(it.uri) }
 
-    fun hasAccess(folder: String): Boolean {
+    fun hasAccess(folder: RootFolder): Boolean {
         val tree = treeOf(folder) ?: return false
         return resolver.persistedUriPermissions.any { it.uri == tree && it.isReadPermission && it.isWritePermission }
     }
@@ -50,20 +50,20 @@ class PodcastsFolder(private val resolver: ContentResolver) {
 
     // The files directly in the folder at path and, when recursive, in all its
     // folders. The folder is the root, or is in it.
-    fun files(root: String, path: String, recursive: Boolean): List<Map<String, Any>> {
-        val tree = treeOf(root) ?: throw FileNotFoundException(path)
-        val id = idOf(path) ?: throw FileNotFoundException(path)
+    fun files(root: RootFolder, path: FilePath, recursive: Boolean): List<Map<String, Any>> {
+        val tree = treeOf(root) ?: throw FileNotFoundException(path.value)
+        val id = idOf(path.value) ?: throw FileNotFoundException(path.value)
         val found = mutableListOf<Map<String, Any>>()
         val folders = ArrayDeque(listOf(id to path))
         while (folders.isNotEmpty()) {
             val (folderId, folder) = folders.removeFirst()
             for (entry in children(tree, folderId)) {
-                val entryPath = "$folder/${entry.name}"
+                val entryPath = FilePath("${folder.value}/${entry.name}")
                 if (entry.isFolder) {
                     if (recursive) folders += entry.id to entryPath
                     continue
                 }
-                found += mapOf("modified" to entry.modified, "path" to entryPath, "size" to entry.size)
+                found += mapOf("modified" to entry.modified, "path" to entryPath.value, "size" to entry.size)
             }
         }
         return found
@@ -98,10 +98,10 @@ class PodcastsFolder(private val resolver: ContentResolver) {
 
     // Copies source to the new file at path, through the file named part: a
     // copy cut short never has the final name.
-    fun save(root: String, source: File, path: String, part: String) {
-        val tree = treeOf(root) ?: throw FileNotFoundException(root)
-        val name = path.substringAfterLast('/')
-        val folder = makeFolder(tree, root, path.substringBeforeLast('/'))
+    fun save(root: RootFolder, source: File, path: FilePath, part: String) {
+        val tree = treeOf(root) ?: throw FileNotFoundException(root.value)
+        val name = path.name
+        val folder = makeFolder(tree, root, FilePath(path.value.substringBeforeLast('/')))
         // Android would give the copy another name, for example "name (1)".
         if (children(tree, folder).any { it.name.equals(name, ignoreCase = true) }) {
             throw IOException("$name is there already")
@@ -120,7 +120,7 @@ class PodcastsFolder(private val resolver: ContentResolver) {
 
     fun delete(file: Uri): Boolean = DocumentsContract.deleteDocument(resolver, file)
 
-    private fun children(tree: Uri, id: String): List<Entry> {
+    private fun children(tree: Uri, id: DocumentId): List<Entry> {
         val columns = arrayOf(
             Document.COLUMN_DOCUMENT_ID,
             Document.COLUMN_DISPLAY_NAME,
@@ -128,13 +128,13 @@ class PodcastsFolder(private val resolver: ContentResolver) {
             Document.COLUMN_SIZE,
             Document.COLUMN_LAST_MODIFIED,
         )
-        val address = DocumentsContract.buildChildDocumentsUriUsingTree(tree, id)
-        val cursor = resolver.query(address, columns, null, null, null) ?: throw FileNotFoundException(id)
+        val address = DocumentsContract.buildChildDocumentsUriUsingTree(tree, id.value)
+        val cursor = resolver.query(address, columns, null, null, null) ?: throw FileNotFoundException(id.value)
         return cursor.use {
             buildList {
                 while (it.moveToNext()) {
                     val isFolder = it.getString(2) == Document.MIME_TYPE_DIR
-                    add(Entry(it.getString(0), it.getString(1), isFolder, it.getLong(3), it.getLong(4)))
+                    add(Entry(DocumentId(it.getString(0)), it.getString(1), isFolder, it.getLong(3), it.getLong(4)))
                 }
             }
         }
@@ -151,31 +151,32 @@ class PodcastsFolder(private val resolver: ContentResolver) {
         }
     }
 
-    private fun document(tree: Uri, id: String): Uri = DocumentsContract.buildDocumentUriUsingTree(tree, id)
+    private fun document(tree: Uri, id: DocumentId): Uri =
+        DocumentsContract.buildDocumentUriUsingTree(tree, id.value)
 
     // `primary:Podcasts` for `/storage/emulated/0/Podcasts`.
-    private fun idOf(path: String): String? {
+    private fun idOf(path: String): DocumentId? {
         if (!path.startsWith("$storage/")) return null
-        return "$PRIMARY${path.removePrefix("$storage/").trimEnd('/')}"
+        return DocumentId("$PRIMARY${path.removePrefix("$storage/")}")
     }
 
     // The id of the folder at path, created with its parents when missing.
-    private fun makeFolder(tree: Uri, root: String, path: String): String {
-        var id = idOf(root) ?: throw FileNotFoundException(root)
-        for (name in path.removePrefix(root.trimEnd('/')).split('/').filter { it.isNotEmpty() }) {
+    private fun makeFolder(tree: Uri, root: RootFolder, path: FilePath): DocumentId {
+        var id = idOf(root.value) ?: throw FileNotFoundException(root.value)
+        for (name in path.value.removePrefix(root.value).split('/').filter { it.isNotEmpty() }) {
             val existing = children(tree, id).firstOrNull { it.isFolder && it.name.equals(name, ignoreCase = true) }
             id = existing?.id
-                ?: DocumentsContract.getDocumentId(create(document(tree, id), Document.MIME_TYPE_DIR, name))
+                ?: DocumentId(DocumentsContract.getDocumentId(create(document(tree, id), Document.MIME_TYPE_DIR, name)))
         }
         return id
     }
 
     private fun nameOf(file: Uri): String = DocumentsContract.getDocumentId(file).substringAfterLast('/')
 
-    private fun pathOf(tree: Uri): String? {
+    private fun pathOf(tree: Uri): RootFolder? {
         val id = DocumentsContract.getTreeDocumentId(tree)
         if (tree.authority != AUTHORITY || !id.startsWith(PRIMARY)) return null
-        return "$storage/${id.removePrefix(PRIMARY)}".trimEnd('/')
+        return RootFolder.parseOrNull("$storage/${id.removePrefix(PRIMARY)}".trimEnd('/'))
     }
 
     private fun releaseAllBut(kept: Uri?) {
@@ -188,14 +189,15 @@ class PodcastsFolder(private val resolver: ContentResolver) {
         }
     }
 
-    private fun treeOf(folder: String): Uri? = idOf(folder)?.let { DocumentsContract.buildTreeDocumentUri(AUTHORITY, it) }
+    private fun treeOf(folder: RootFolder): Uri? =
+        idOf(folder.value)?.let { DocumentsContract.buildTreeDocumentUri(AUTHORITY, it.value) }
 
     // Android adds an extension to a name that does not match its type.
     private fun typeOf(name: String): String =
         MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.').lowercase())
             ?: "application/octet-stream"
 
-    private class Entry(val id: String, val name: String, val isFolder: Boolean, val size: Long, val modified: Long)
+    private class Entry(val id: DocumentId, val name: String, val isFolder: Boolean, val size: Long, val modified: Long)
 
     private companion object {
         const val ACCESS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION

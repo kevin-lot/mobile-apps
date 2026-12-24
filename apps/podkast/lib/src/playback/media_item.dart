@@ -1,6 +1,8 @@
 /// What the system shows of the episode playing.
 library;
 
+import 'dart:io';
+
 import 'package:audio_service/audio_service.dart';
 
 import '../models/podcast_episode.dart';
@@ -24,6 +26,6 @@ MediaItem mediaItemFor(PodcastEpisode nowPlaying) {
   );
 }
 
-/// [item] with its image in the file [path], which `audio_service` opens.
-MediaItem withArtworkFile(MediaItem item, String path) =>
-    item.copyWith(extras: {...?item.extras, 'artCacheFile': path});
+/// [item] with its image in [file], which `audio_service` opens.
+MediaItem withArtworkFile(MediaItem item, File file) =>
+    item.copyWith(extras: {...?item.extras, 'artCacheFile': file.path});

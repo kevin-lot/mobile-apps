@@ -35,9 +35,9 @@ class FolderPlugin : FlutterPlugin {
         try {
             when (call.method) {
                 "delete" -> result.success(folder.delete(Uri.parse(text("url"))))
-                "files" -> result.success(folder.files(text("root"), text("path"), call.argument<Boolean>("recursive")!!))
-                "granted" -> result.success(folder.granted())
-                "hasAccess" -> result.success(folder.hasAccess(text("folder")))
+                "files" -> result.success(folder.files(RootFolder(text("root")), FilePath(text("path")), call.argument<Boolean>("recursive")!!))
+                "granted" -> result.success(folder.granted()?.value)
+                "hasAccess" -> result.success(folder.hasAccess(RootFolder(text("folder"))))
                 "open" -> result.success(folder.open(call.argument<List<String>>("urls")!!.map(Uri::parse)))
                 "read" -> result.success(folder.read(Uri.parse(text("url")), call.argument<String>("known")))
                 "release" -> {
@@ -45,7 +45,7 @@ class FolderPlugin : FlutterPlugin {
                     result.success(null)
                 }
                 "save" -> {
-                    folder.save(text("root"), File(text("source")), text("path"), text("part"))
+                    folder.save(RootFolder(text("root")), File(text("source")), FilePath(text("path")), text("part"))
                     result.success(null)
                 }
                 else -> result.notImplemented()

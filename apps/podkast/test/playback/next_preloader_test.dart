@@ -28,7 +28,7 @@ void main() {
 
   /// Serves each path as its content; 404 for "missing".
   NextPreloader preloader({int status = 200}) => NextPreloader(
-    directory: temp.path,
+    directory: Directory(temp.path),
     httpClient: MockClient((request) async {
       fetched.add(request.url);
       return http.Response(request.url.path, status);
@@ -91,7 +91,7 @@ void main() {
     setUp(() => bodies = {});
 
     NextPreloader slow() => NextPreloader(
-      directory: temp.path,
+      directory: Directory(temp.path),
       httpClient: MockClient.streaming((request, _) async {
         fetched.add(request.url);
         final body = bodies[request.url.path] = StreamController();

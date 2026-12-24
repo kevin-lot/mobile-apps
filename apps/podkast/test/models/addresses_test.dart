@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/models/addresses.dart';
+import 'package:podkast/src/models/paths.dart';
 
 void main() {
   final content = Uri.parse('content://folder/document/a');
@@ -47,7 +48,7 @@ void main() {
     expect(FeedUrl.tryParse('file:///music/Show/')?.isFolder, isTrue);
     expect(
       FeedUrl(Uri.directory('/music/Show')).folder,
-      FolderUrl.ofPath('/music/Show'),
+      FolderUrl.ofShow(ShowFolder('/music/Show')),
     );
     for (final text in [null, '', 'example.com/feed', '$content', '$ftp']) {
       expect(FeedUrl.tryParse(text), isNull, reason: text);
@@ -56,13 +57,23 @@ void main() {
   });
 
   test('a folder ends with a slash, and holds what is in it', () {
-    final music = FolderUrl.ofPath('/music');
+    final music = FolderUrl.ofShow(ShowFolder('/music'));
     expect(music.value, Uri.parse('file:///music/'));
     expect(music.feed, music.value);
     expect(music.holds(file), isTrue);
     expect(music.holds(Uri.parse('file:///music2/a')), isFalse);
     expect(FolderUrl.tryParse('file:///music/'), music);
-    for (final text in [null, 'file:///music', '$web/']) {
+    expect(music.show, '/music');
+    expect(AudioUrl(file).file, '/music/a');
+    expect(AudioUrl.ofFile(FilePath('/music/a')), file);
+    expect(AudioUrl(web).file, isNull);
+    for (final text in [
+      null,
+      'file:///',
+      'file:///music',
+      'file://host/music/',
+      '$web/',
+    ]) {
       expect(FolderUrl.tryParse(text), isNull, reason: text);
     }
     expect(() => FolderUrl(file), throwsArgumentError);

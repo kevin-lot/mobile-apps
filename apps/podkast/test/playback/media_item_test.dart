@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/episode.dart';
@@ -36,7 +38,7 @@ void main() {
       ),
     );
     expect(item.artUri, isNull);
-    expect(withArtworkFile(item, '/copies/a.image').extras, {
+    expect(withArtworkFile(item, File('/copies/a.image')).extras, {
       'artCacheFile': '/copies/a.image',
       'guid': 'ep-1',
     });

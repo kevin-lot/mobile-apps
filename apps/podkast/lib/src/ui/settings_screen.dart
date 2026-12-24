@@ -1,7 +1,7 @@
 /// The settings: the logo of the first screen opens them.
 library;
 
-import 'dart:io' show File;
+import 'dart:io' show Directory, File;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +17,7 @@ import '../library/opml.dart';
 import '../library/picked_file.dart';
 import '../library/subscriptions_transfer.dart';
 import '../local/local_library.dart';
+import '../models/paths.dart';
 import '../providers/services.dart';
 import '../providers/state.dart';
 import 'folder_choice.dart';
@@ -91,8 +92,8 @@ class SettingsScreen extends ConsumerWidget {
           onTap: () => _chooseFolder(context, ref),
           subtitle: Text(
             access == LocalAccess.lost
-                ? '$folder\nNo more access: choose the folder again'
-                : folder ?? 'Not chosen',
+                ? '${folder?.value}\nNo more access: choose the folder again'
+                : folder?.value ?? 'Not chosen',
           ),
           title: const Text('Podcasts folder'),
         ),
@@ -138,8 +139,8 @@ String _backupProblem(BackupFailure failure) => switch (failure) {
 /// Lets the user pick the podcasts folder, then rescans it.
 Future<void> _chooseFolder(BuildContext context, WidgetRef ref) async {
   final library = ref.read(localLibraryProvider);
-  final path = await pickPodcastsFolder(context, ref);
-  if (path != null) await library.changeFolder(path);
+  final folder = await pickPodcastsFolder(context, ref);
+  if (folder != null) await library.changeFolder(folder);
 }
 
 Future<void> _export(BuildContext context, WidgetRef ref) async {
@@ -198,9 +199,9 @@ Future<void> _restore(BuildContext context, WidgetRef ref) async {
   final appExit = ref.read(appExitProvider);
   final backups = ref.read(backupsProvider);
   final playback = ref.read(playbackProvider);
-  final path = await ref.read(filePathPickerProvider)();
-  if (path == null) return;
-  if (await backups.check(path) case Err(:final failure)) {
+  final file = await ref.read(filePickerProvider)();
+  if (file == null) return;
+  if (await backups.check(file) case Err(:final failure)) {
     messenger.say(_backupProblem(failure));
     return;
   }
@@ -214,7 +215,7 @@ Future<void> _restore(BuildContext context, WidgetRef ref) async {
     title: 'Restore this backup?',
   );
   if (!sure) return;
-  if (await backups.stageRestore(path) case Err(:final failure)) {
+  if (await backups.stageRestore(file) case Err(:final failure)) {
     messenger.say('Restore failed: ${_backupProblem(failure)}');
     return;
   }
@@ -227,20 +228,20 @@ Future<void> _restore(BuildContext context, WidgetRef ref) async {
 }
 
 /// Where the user finds [file]: `Download/podkast-backup-2026-12-10.sqlite`.
-String _savedAt(String folder, File file) =>
+String _savedAt(Directory folder, File file) =>
     '${folderName(folder)}/${file.uri.pathSegments.last}';
 
 Future<void> _stopUsingFolder(
   BuildContext context,
   WidgetRef ref,
-  String folder,
+  RootFolder folder,
 ) async {
   final library = ref.read(localLibraryProvider);
   final sure = await confirm(
     context,
     action: 'Stop using',
     text:
-        'Podkast gives up its access to ${folderName(folder)}, and its podcasts '
+        'Podkast gives up its access to ${folder.name.value}, and its podcasts '
         'leave the list. Your files stay on this phone. Choose the folder again '
         'to resume where you were.',
     title: 'Stop using this folder?',

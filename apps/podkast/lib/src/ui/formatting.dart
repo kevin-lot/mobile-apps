@@ -1,3 +1,5 @@
+import 'dart:io';
+
 const _entities = {
   '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', //
   '&#39;': "'", '&apos;': "'", '&nbsp;': ' ',
@@ -11,13 +13,11 @@ const _monthNames = [
 final _tag = RegExp(r'<[^>]*>');
 final _whitespace = RegExp(r'\s+');
 
-/// The last part of [folder]'s path: `Podcasts` for
-/// `/storage/emulated/0/Podcasts/`.
-String folderName(String? folder) =>
-    folder
-        ?.split('/')
-        .lastWhere((part) => part.isNotEmpty, orElse: () => '/') ??
-    '';
+/// The last part of the path of [folder]: `Download` for
+/// `/storage/emulated/0/Download/`.
+String folderName(Directory folder) => folder.path
+    .split('/')
+    .lastWhere((part) => part.isNotEmpty, orElse: () => '/');
 
 /// `512 KB`, `42 MB`, `1.3 GB` (1 KB = 1024 bytes).
 String formatBytes(int bytes) {

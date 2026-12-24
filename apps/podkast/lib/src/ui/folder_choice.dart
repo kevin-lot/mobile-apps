@@ -10,11 +10,15 @@ import 'package:shared_ui/confirm.dart';
 import 'package:shared_ui/messages.dart';
 
 import '../local/folder_failure.dart';
+import '../models/paths.dart';
 import '../providers/services.dart';
 
 /// The folder that the user picks in the screen of Android, which gives its
 /// access too; null when there is none. `changeFolder` then scans it.
-Future<String?> pickPodcastsFolder(BuildContext context, WidgetRef ref) async {
+Future<RootFolder?> pickPodcastsFolder(
+  BuildContext context,
+  WidgetRef ref,
+) async {
   final messenger = ScaffoldMessenger.of(context);
   final picked = await ref.read(folderPickerProvider)(
     initialDirectory: ref.read(localLibraryProvider).folder,
@@ -26,14 +30,14 @@ Future<String?> pickPodcastsFolder(BuildContext context, WidgetRef ref) async {
     case Err(:final failure):
       messenger.say('Can’t use this folder: $failure');
       return null;
-    case Ok(value: final path):
-      return path;
+    case Ok(value: final folder):
+      return folder;
   }
 }
 
 /// The podcasts folder, that the user picks first when the app has none, or
 /// cannot open it any more.
-Future<String?> podcastsFolderOrPick(
+Future<RootFolder?> podcastsFolderOrPick(
   BuildContext context,
   WidgetRef ref,
 ) async {
@@ -50,8 +54,8 @@ Future<String?> podcastsFolderOrPick(
     title: 'Podcasts folder',
   );
   if (!go || !context.mounted) return null;
-  final path = await pickPodcastsFolder(context, ref);
+  final folder = await pickPodcastsFolder(context, ref);
   // The download does not wait for the scan.
-  if (path != null) unawaited(library.changeFolder(path));
-  return path;
+  if (folder != null) unawaited(library.changeFolder(folder));
+  return folder;
 }

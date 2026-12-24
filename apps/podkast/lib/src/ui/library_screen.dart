@@ -11,11 +11,11 @@ import '../data/rss_feed.dart';
 import '../library/library_order.dart';
 import '../local/local_library.dart';
 import '../models/addresses.dart';
+import '../models/paths.dart';
 import '../models/podcast.dart';
 import '../providers/services.dart';
 import '../providers/state.dart';
 import 'app_logo.dart';
-import 'formatting.dart';
 import 'podcast/podcast_screen.dart';
 import 'podcast_grid.dart';
 import 'settings_screen.dart';
@@ -94,9 +94,9 @@ class LibraryScreen extends ConsumerWidget {
           Navigator.of(context)
               .push(SettingsScreen.route(target: SettingsScreen.folderLine)),
       text: isLost
-          ? 'Podkast has no more access to ${folderName(folder)}. Choose the '
+          ? 'Podkast has no more access to ${folder.name.value}. Choose the '
                 'folder again to see its podcasts.'
-          : 'Folder not found: $folder',
+          : 'Folder not found: ${folder.value}',
     );
   }
 
@@ -118,7 +118,7 @@ class _Empty extends StatelessWidget {
   const _Empty({required this.folder});
 
   /// Null before the user picks one.
-  final String? folder;
+  final RootFolder? folder;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -189,7 +189,7 @@ List<Podcast> _inLibrary(List<Podcast> subscribed, LocalFolderState folder) {
 }
 
 /// How to see the audio files of the user.
-String _ownFiles(String? folder) => folder == null
+String _ownFiles(RootFolder? folder) => folder == null
     ? 'choose a folder of audio files in the settings.'
-    : 'copy audio files into $folder, one subfolder per podcast, then pull '
+    : 'copy audio files into ${folder.value}, one subfolder per podcast, then pull '
           'down.';

@@ -11,6 +11,7 @@ import 'package:podkast/src/local/local_library.dart';
 import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/ids.dart';
+import 'package:podkast/src/models/paths.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/listening_history.dart';
@@ -48,7 +49,7 @@ void main() {
     final scanner = FakeScanner();
     final library = fakeLibrary(
       db: db,
-      folder: MemoryFolderPreference('/sdcard/Shows'),
+      folder: MemoryFolderPreference(RootFolder('/sdcard/Shows')),
       scanner: scanner,
     );
 
@@ -69,8 +70,8 @@ void main() {
     expect(library.access, LocalAccess.unknown);
     expect(scanner.scanned, isEmpty);
 
-    await library.changeFolder('/music/Podcasts');
-    expect(folder.path, '/music/Podcasts');
+    await library.changeFolder(RootFolder('/music/Podcasts'));
+    expect(folder.folder, '/music/Podcasts');
     expect(library.access, LocalAccess.granted);
     expect(library.shows, sameFeeds([localShow]));
   });
@@ -83,14 +84,14 @@ void main() {
       final library = fakeLibrary(
         db: db,
         folder: folder,
-        folderAccess: FakeFolderAccess()..kept = '/music/Podcasts',
+        folderAccess: FakeFolderAccess()..kept = RootFolder('/music/Podcasts'),
         scanner: scanner,
       );
 
       await library.init();
 
       expect(library.folder, '/music/Podcasts');
-      expect(folder.path, '/music/Podcasts');
+      expect(folder.folder, '/music/Podcasts');
       expect(library.access, LocalAccess.granted);
       expect(library.shows, sameFeeds([localShow]));
     },
@@ -109,7 +110,7 @@ void main() {
       await library.init();
       expect(library.folder, isNull);
 
-      access.kept = '/music/Podcasts';
+      access.kept = RootFolder('/music/Podcasts');
       await library.rescanOnReturn();
 
       expect(library.folder, '/music/Podcasts');
@@ -133,7 +134,7 @@ void main() {
   test('a return to the app during a stop keeps the folder away', () async {
     final library = fakeLibrary(
       db: db,
-      folderAccess: FakeFolderAccess()..kept = '/music/Podcasts',
+      folderAccess: FakeFolderAccess()..kept = RootFolder('/music/Podcasts'),
       scanner: FakeScanner(shows: [localShow]),
     );
     await library.init();
@@ -148,7 +149,7 @@ void main() {
   });
 
   test('two stops at once give the access back one time', () async {
-    final access = FakeFolderAccess()..kept = '/music/Podcasts';
+    final access = FakeFolderAccess()..kept = RootFolder('/music/Podcasts');
     final library = fakeLibrary(
       db: db,
       folderAccess: access,
@@ -170,7 +171,7 @@ void main() {
     final library = fakeLibrary(
       db: db,
       folder: MemoryFolderPreference(),
-      folderAccess: FakeFolderAccess()..kept = '/music/Podcasts',
+      folderAccess: FakeFolderAccess()..kept = RootFolder('/music/Podcasts'),
       scanner: scanner,
     );
 
@@ -183,7 +184,7 @@ void main() {
     final scanner = FakeScanner();
     final library = fakeLibrary(
       db: db,
-      folderAccess: FakeFolderAccess()..kept = '/sdcard/Other',
+      folderAccess: FakeFolderAccess()..kept = RootFolder('/sdcard/Other'),
       scanner: scanner,
     );
 
@@ -217,7 +218,7 @@ void main() {
 
     // The user picks the same folder.
     access.granted = true;
-    await library.changeFolder('/music/Podcasts');
+    await library.changeFolder(RootFolder('/music/Podcasts'));
     expect(library.access, LocalAccess.granted);
     expect(library.shows, sameFeeds([localShow]));
     expect(history.progressOf(item), isNotNull);
@@ -225,7 +226,7 @@ void main() {
 
   test('the folder no more used: no access, no rows, the progress', () async {
     final access = FakeFolderAccess();
-    final folder = MemoryFolderPreference('/music/Podcasts');
+    final folder = MemoryFolderPreference(RootFolder('/music/Podcasts'));
     final history = ListeningHistory(InMemoryProgressStore());
     final item = PodcastEpisode(localShow.podcast, localShow.episodes.single);
     await history.record(item, position: const Duration(minutes: 3));
@@ -243,7 +244,7 @@ void main() {
     await library.stopUsingFolder();
 
     expect(access.released, 1);
-    expect(folder.path, isNull);
+    expect(folder.folder, isNull);
     expect((library.folder, library.shows), (null, null));
     expect(gone, {item.episode.audioUrl});
     expect(await library.watch(localShow.podcast).first, isNull);
@@ -274,7 +275,7 @@ void main() {
     final access = FakeFolderAccess();
     LocalLibrary library(String? path) => fakeLibrary(
       db: db,
-      folder: MemoryFolderPreference(path),
+      folder: MemoryFolderPreference(RootFolder.tryParse(path)),
       folderAccess: access,
     );
     Future<bool> canUse(String? path) async {
@@ -349,15 +350,15 @@ void main() {
       missing: {'/music/Podcasts'},
       shows: [localShow, localShowIn('/music/Other')],
     );
-    final folder = MemoryFolderPreference('/music/Podcasts');
+    final folder = MemoryFolderPreference(RootFolder('/music/Podcasts'));
     final library = fakeLibrary(db: db, folder: folder, scanner: scanner);
 
     await library.init();
     expect(library.folderMissing, isTrue);
     expect(library.shows, isEmpty);
 
-    await library.changeFolder('/music/Other');
-    expect(folder.path, '/music/Other');
+    await library.changeFolder(RootFolder('/music/Other'));
+    expect(folder.folder, '/music/Other');
     expect(library.folderMissing, isFalse);
     expect(library.shows, sameFeeds([localShowIn('/music/Other')]));
   });
@@ -479,7 +480,7 @@ void main() {
       scanner.slow = gate.future;
       final rescan = library.rescan();
       await pumpEventQueue();
-      final change = library.changeFolder('/music/Other');
+      final change = library.changeFolder(RootFolder('/music/Other'));
       await pumpEventQueue();
       gate.complete();
       await (rescan, change).wait;
@@ -651,7 +652,7 @@ void main() {
       );
       await library.init();
 
-      await library.changeFolder('/music/Other');
+      await library.changeFolder(RootFolder('/music/Other'));
 
       expect(await library.watch(localShow.podcast).first, isNull);
       expect(
@@ -672,7 +673,7 @@ void main() {
       );
       await DatabaseQueueStore(db).saveCurrent(queued);
 
-      await library.changeFolder('/music/Other');
+      await library.changeFolder(RootFolder('/music/Other'));
 
       expect(await DatabaseQueueStore(db).loadCurrent(), queued);
       // Not listed among the new folder's shows.

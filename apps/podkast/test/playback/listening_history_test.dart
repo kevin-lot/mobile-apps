@@ -5,6 +5,7 @@ import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/ids.dart';
+import 'package:podkast/src/models/paths.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/listening_history.dart';
@@ -208,7 +209,7 @@ void main() {
       final seen = <EpisodeId?>[];
       final forgotten = await history.forgetWhere((key) {
         seen.add(key.id);
-        return key.isIn(FolderUrl.ofPath('/music'));
+        return key.isIn(FolderUrl.ofShow(ShowFolder('/music')));
       });
 
       expect(forgotten, 1);

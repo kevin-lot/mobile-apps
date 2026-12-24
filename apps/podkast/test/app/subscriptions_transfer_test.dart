@@ -36,7 +36,7 @@ void main() {
   }
 
   testWidgets('export writes the subscriptions into Download', (tester) async {
-    await pumpApp(tester, exportFolder: () async => download.path);
+    await pumpApp(tester, exportFolder: () async => download);
     await openDartWeekly(tester); // Subscribes.
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -56,7 +56,7 @@ void main() {
   });
 
   testWidgets('export names the folder and the file', (tester) async {
-    await pumpApp(tester, exportFolder: () async => download.path);
+    await pumpApp(tester, exportFolder: () async => download);
     await openDartWeekly(tester); // Subscribes.
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -71,7 +71,7 @@ void main() {
   });
 
   testWidgets('nothing to export without subscriptions', (tester) async {
-    await pumpApp(tester, exportFolder: () async => download.path);
+    await pumpApp(tester, exportFolder: () async => download);
     await openSettings(tester);
     await tester.tap(find.text('Export subscriptions'));
     await tester.pumpAndSettle();

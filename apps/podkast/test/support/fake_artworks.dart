@@ -31,7 +31,7 @@ class FakeArtworks extends ChangeNotifier implements Artworks {
   }
 
   @override
-  Future<String?> fileOf(ArtworkUrl url) async => url.value.toFilePath();
+  Future<File?> fileOf(ArtworkUrl url) async => File.fromUri(url.value);
 
   @override
   Future<Result<Uint8List, ArtworkNotRead>> load(ArtworkUrl url) async {

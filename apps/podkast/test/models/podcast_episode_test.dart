@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/ids.dart';
+import 'package:podkast/src/models/paths.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 
@@ -25,12 +26,12 @@ void main() {
   });
 
   test('a "#" in the guid does not change the split', () {
-    final folder = FolderUrl.ofPath('/music/Show #1');
+    final folder = FolderUrl.ofShow(ShowFolder('/music/Show #1'));
     final key = EpisodeKey(folder.feed, EpisodeId('/music/a#b.mp3'));
     expect(key.id, '/music/a#b.mp3');
     expect(key.idIn(folder.feed), '/music/a#b.mp3');
-    expect(key.isIn(FolderUrl.ofPath('/music')), isTrue);
-    expect(key.isIn(FolderUrl.ofPath('/mus')), isFalse);
+    expect(key.isIn(FolderUrl.ofShow(ShowFolder('/music'))), isTrue);
+    expect(key.isIn(FolderUrl.ofShow(ShowFolder('/mus'))), isFalse);
   });
 
   test('the same guid in two feeds: two episodes', () {

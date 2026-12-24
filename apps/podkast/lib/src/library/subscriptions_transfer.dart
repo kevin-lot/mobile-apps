@@ -43,12 +43,14 @@ final class ExportNotWritten implements Failure {
 /// `podkast-subscriptions-<yyyy-mm-dd>.opml` in [folder]. No folder show.
 Future<Result<File, ExportNotWritten>> exportSubscriptions(
   SubscriptionStore subscriptions,
-  String folder, {
+  Directory folder, {
   required Map<FeedUrl, int> positions,
   DateTime? now,
 }) async {
   final at = now ?? DateTime.now();
-  final file = File('$folder/${exportName('subscriptions', 'opml', at)}');
+  final file = File(
+    '${folder.path}/${exportName('subscriptions', 'opml', at)}',
+  );
   final podcasts = inLibraryOrder(subscriptions.podcasts, positions);
   try {
     await file.parent.create(recursive: true);
