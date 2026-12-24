@@ -6,8 +6,11 @@ import 'dart:async';
 
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_result/result.dart';
 
+import '../data/episode_source.dart';
 import '../data/rss_feed.dart';
+import '../data/source_failure.dart';
 import '../db/database.dart';
 import '../models/podcast.dart';
 import '../models/podcast_episode.dart';
@@ -32,7 +35,7 @@ class FeedRepository with StoredSource {
        stored = StoredFeeds(_db);
 
   /// Refreshes in flight, shared by concurrent callers.
-  final _inFlight = <Uri, Future<void>>{};
+  final _inFlight = <Uri, Future<Result<void, SourceFailure>>>{};
 
   @override
   final Artworks? artworks;
@@ -93,9 +96,15 @@ class FeedRepository with StoredSource {
   Future<PodcastFeed?> read(Uri feedUrl) => stored.read(feedUrl);
 
   @override
-  Future<void> readSource(Podcast podcast, {required bool force}) async {
-    await _refresh(podcast);
+  Future<Result<void, RefreshFailure>> readSource(
+    Podcast podcast, {
+    required bool force,
+  }) async {
+    if (await _refresh(podcast) case Err(:final failure)) {
+      return Err(FeedNotRead(failure));
+    }
     await checkArtworks([podcast.feedUrl], force: force);
+    return const Ok(null);
   }
 
   /// Refreshes every one of [podcasts], whatever their age (a pull on the
@@ -104,7 +113,7 @@ class FeedRepository with StoredSource {
       _refreshEach(podcasts.toList(), force: true);
 
   /// Refreshes those of [podcasts] older than [startMaxAge], [concurrency]
-  /// at a time. Failures are logged, not thrown: the others carry on.
+  /// at a time. Failures are logged: the others carry on.
   Future<void> refreshStale(Iterable<Podcast> podcasts) async => _refreshEach([
     for (final podcast in podcasts)
       if (await isFeedStale(podcast.feedUrl, startMaxAge)) podcast,
@@ -124,7 +133,7 @@ class FeedRepository with StoredSource {
   /// [StoredFeeds.watchLatest]).
   Stream<List<PodcastEpisode>> watchLatest() => stored.watchLatest();
 
-  Future<void> _fetchAndMerge(Podcast known) async {
+  Future<Result<void, SourceFailure>> _fetchAndMerge(Podcast known) async {
     final url = known.feedUrl.toString();
     final stored = await (_db.select(
       _db.podcasts,
@@ -136,15 +145,18 @@ class FeedRepository with StoredSource {
     );
     final now = _clock();
     switch (result) {
-      case FeedNotModified() when stored != null:
+      case Err(:final failure):
+        return Err(failure);
+      case Ok(value: FeedNotModified()) when stored != null:
         await (_db.update(_db.podcasts)..where((p) => p.feedUrl.equals(url)))
             .write(PodcastsCompanion(fetchedAt: Value(now)));
-      case FeedNotModified():
+      case Ok(value: FeedNotModified()):
         // No validators were sent: a 304 makes no sense.
-        throw const FeedException('Unexpected "not modified"');
-      case final FeedFetched fetched:
+        return const Err(UnreadableAnswer('Unexpected "not modified"'));
+      case Ok(value: final FeedFetched fetched):
         await _merge(known, stored, fetched, now);
     }
+    return const Ok(null);
   }
 
   /// Which of [keys] have listening progress, a download, or a place in
@@ -264,11 +276,12 @@ class FeedRepository with StoredSource {
     });
   }
 
-  Future<void> _refresh(Podcast podcast) {
+  Future<Result<void, SourceFailure>> _refresh(Podcast podcast) {
     final url = podcast.feedUrl;
-    // A block body: `remove` returns this very future, and `whenComplete`
-    // would wait for it, forever.
     return _inFlight[url] ??= _fetchAndMerge(podcast).whenComplete(() {
+      // A block: `whenComplete` would wait for this very future, that `remove`
+      // gives. Its callers read it.
+      // ignore: hardening/no_ignored_result
       _inFlight.remove(url);
     });
   }
@@ -281,10 +294,8 @@ class FeedRepository with StoredSource {
     Future<void> worker() async {
       while (pending.moveNext()) {
         final podcast = pending.current;
-        try {
-          await readSource(podcast, force: force);
-        } on Exception catch (e) {
-          debugPrint('Refresh of ${podcast.title} failed: $e');
+        if (await readSource(podcast, force: force) case Err(:final failure)) {
+          debugPrint('Refresh of ${podcast.title} failed: $failure');
         }
       }
     }

@@ -16,7 +16,7 @@ import '../place.dart';
 import '../providers.dart';
 import '../rain/hourly_forecast.dart';
 import '../rain/rain_forecast.dart';
-import '../rain/source_error.dart';
+import '../rain/source_failure.dart';
 import '../sun.dart';
 import '../temperature/temperature_client.dart';
 import 'app_logo.dart';
@@ -36,16 +36,24 @@ import 'temperature_map.dart';
 import 'temperature_view.dart';
 import 'view_skeleton.dart';
 
+/// What the user can do when the app has no location.
+extension type const _LocationAction._(
+  ({String label, VoidCallback onAction}) _value,
+) {
+  const _LocationAction({required String label, required VoidCallback onAction})
+    : this._((label: label, onAction: onAction));
+
+  String get label => _value.label;
+
+  VoidCallback get onAction => _value.onAction;
+}
+
 /// The text of a page of the temperature when its source gives none.
 const noTemperature = 'No temperature for these hours.';
 
 /// How often the forecast is read again while the screen is open: Rainbow has
 /// new data each 10 minutes, and this reading finds them soon after.
 const refreshPeriod = Duration(minutes: 5);
-
-/// The first [data] load. Not after an error: the page tells it.
-bool _loads(AsyncValue<Object> data) =>
-    data.isLoading && !data.hasValue && !data.hasError;
 
 /// What a view shows. The views of the rain come first, then the others.
 enum ViewKind {
@@ -257,11 +265,20 @@ class _Notices extends ConsumerWidget {
     final error = this.error;
     final place = ref.watch(placeProvider).error;
     final hasKey = ref.watch(rainbowKeyProvider) != null;
-    final (String, VoidCallback)? location = switch (place) {
-      LocationOff() => ('Turn on', openLocationSettings),
-      LocationRefused(forever: true) => ('Open settings', openAppSettings),
+    final _LocationAction? location = switch (place) {
+      LocationOff() => _LocationAction(
+        label: 'Turn on',
+        onAction: openLocationSettings,
+      ),
+      LocationRefused(forever: true) => _LocationAction(
+        label: 'Open settings',
+        onAction: openAppSettings,
+      ),
       // A new reading shows the question of Android again.
-      LocationRefused() => ('Allow access', onReload),
+      LocationRefused() => _LocationAction(
+        label: 'Allow access',
+        onAction: onReload,
+      ),
       _ => null,
     };
     final needsPortal = temperature || view.period != null;
@@ -269,7 +286,7 @@ class _Notices extends ConsumerWidget {
     // forecasts are from Rainbow.
     final fromPortal = temperature && view.period == null;
     final keyRefused = switch (error) {
-      SourceError(statusCode: 401 || 403) => true,
+      BadStatus(statusCode: 401 || 403) => true,
       _ => false,
     };
     // A key can open AROME and not AROME-PI: only this forecast tells it.
@@ -284,15 +301,15 @@ class _Notices extends ConsumerWidget {
     };
     final what = temperature ? 'the temperature' : 'the rain on the map';
     final notices = [
-      if (location case (final action, final onAction))
+      if (location case _LocationAction(:final label, :final onAction))
         SetupCard(
-          action: action,
+          action: label,
           icon: Icons.location_on_outlined,
           onAction: onAction,
           text: problem(place!),
         ),
       // A saved place needs no location.
-      if (place is LocationProblem)
+      if (place is LocationFailure)
         SetupCard(
           action: 'Choose a place',
           icon: Icons.place_outlined,
@@ -686,19 +703,26 @@ class _ViewPageState extends ConsumerState<_ViewPage>
 
   Future<void> _refreshByHand() async {
     final count = _refresh.count + 1;
-    setState(() => _refresh = (count: count, runs: true));
+    setState(() => _refresh = HandRefresh(count: count, runs: true));
     widget.onReload();
     // If not, a map of the same hour keeps its grid.
     ref.invalidate(temperatureGridProvider);
-    // The screen shows the error: the loaders only wait.
-    await ref.read(_data.future).then<void>((_) {}, onError: (_) {});
-    if (!mounted || _refresh.count != count) return;
-    setState(() => _refresh = (count: count, runs: false));
+    try {
+      await ref.read(_data.future);
+    } on LocationFailure {
+      // The screen shows it: the loaders only wait.
+    } on SourceFailure {
+      // The same.
+    } finally {
+      if (mounted && _refresh.count == count) {
+        setState(() => _refresh = HandRefresh(count: count, runs: false));
+      }
+    }
   }
 
   Widget? _temperature({required DateTime now, required String? place}) {
     switch ((_last.value, widget.view.period)) {
-      case (final ({List<Temperature> steps, DateTime updated}) reading, null)
+      case (final TemperatureReading reading, null)
           when reading.steps.isNotEmpty:
         return TemperatureView(
           end: reading.steps.last.time,
@@ -772,3 +796,7 @@ class _ViewPageState extends ConsumerState<_ViewPage>
     return town.isLoading ? null : 'Here';
   }
 }
+
+/// The first [data] load. Not after an error: the page tells it.
+bool _loads(AsyncValue<Object> data) =>
+    data.isLoading && !data.hasValue && !data.hasError;

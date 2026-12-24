@@ -10,6 +10,7 @@ import 'package:podkast/src/ui/app_logo.dart';
 import 'package:podkast/src/ui/motion.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:podkast/src/ui/settings_screen.dart';
+import 'package:shared_result/result.dart';
 import 'package:shared_ui/app_theme.dart';
 import 'package:shared_ui/setup_card.dart';
 import 'package:shared_ui/spinning_refresh.dart';
@@ -175,7 +176,7 @@ void main() {
       pickFolder: ({initialDirectory}) async {
         picked.add(initialDirectory);
         scanner.shows = [localShowIn('/music/Elsewhere')];
-        return '/music/Elsewhere';
+        return const Ok('/music/Elsewhere');
       },
     );
     expect(find.text('Folder not found: /music/Podcasts'), findsOneWidget);
@@ -202,7 +203,7 @@ void main() {
     await pumpApp(
       tester,
       library: (db) => fakeLibrary(db: db, scanner: scanner),
-      pickFolder: ({initialDirectory}) async => '/music/Elsewhere',
+      pickFolder: ({initialDirectory}) async => const Ok('/music/Elsewhere'),
     );
     // No longer in the tabs' bars.
     expect(find.byTooltip('Downloads'), findsNothing);

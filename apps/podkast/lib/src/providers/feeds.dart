@@ -3,6 +3,8 @@
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_app/providers.dart';
+import 'package:shared_result/result.dart';
 
 import '../data/rss_feed.dart';
 import '../library/podcast_stats.dart';
@@ -67,7 +69,8 @@ final podcastStatsProvider = StreamProvider.autoDispose
 /// The results of the directories for a search (3 letters or more).
 final searchResultsProvider = FutureProvider.autoDispose
     .family<List<Podcast>, String>(
-      (ref, query) => ref.watch(directoryProvider).search(query),
+      (ref, query) async =>
+          valueOrThrow(await ref.watch(directoryProvider).search(query)),
     );
 
 /// Podcast Index's "Trending", stored: live, null while never fetched.
@@ -118,10 +121,12 @@ mixin _LastRefresh {
 
   set state(AsyncValue<void>? value);
 
-  Future<void> _run(Future<void> Function() read) async {
+  Future<void> _run(Future<Result<void, Failure>> Function() read) async {
     final run = ++_started;
     state = const AsyncLoading();
-    final result = await AsyncValue.guard(read);
+    final result = await AsyncValue.guard(
+      () async => valueOrThrow(await read()),
+    );
     // The page can close during the refresh: then nobody reads the result.
     if (ref.mounted && run == _started) state = result;
   }

@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meteok/src/rain/hourly_forecast.dart';
 import 'package:meteok/src/rain/rain_forecast.dart';
 import 'package:meteok/src/rain/rainbow_client.dart';
+import 'package:meteok/src/rain/source_failure.dart';
+import 'package:shared_result/testing.dart';
 
 import '../forecasts.dart';
 
@@ -26,14 +28,16 @@ void main() {
 
   test('two periods of 24 hours, from the hour of now', () {
     // The API still gives 2 hours that passed.
-    final forecast = parseHours(
-      hoursJson([
-        9,
-        9,
-        ...List.filled(24, 0),
-        ...List.filled(24, 1),
-        9,
-      ], start: start.subtract(const Duration(hours: 2))),
+    final forecast = valueOf(
+      parseHours(
+        hoursJson([
+          9,
+          9,
+          ...List.filled(24, 0),
+          ...List.filled(24, 1),
+          9,
+        ], start: start.subtract(const Duration(hours: 2))),
+      ),
     );
     final first = forecast.day(RainPeriod.plus24, now);
     expect((first.start, first.end), (start, DateTime.utc(2026, 12, 11, 21)));
@@ -61,11 +65,13 @@ void main() {
   });
 
   test('the temperatures of a period: its lowest and its highest', () {
-    final forecast = parseHours(
-      hoursJson(
-        List.filled(48, 0),
-        start: start,
-        temperatures: [5, 3.4, ...List.filled(22, 6), 9.6, 20, -2],
+    final forecast = valueOf(
+      parseHours(
+        hoursJson(
+          List.filled(48, 0),
+          start: start,
+          temperatures: [5, 3.4, ...List.filled(22, 6), 9.6, 20, -2],
+        ),
       ),
     );
     // 9.6 is at the limit of the two periods: in the two.
@@ -77,13 +83,14 @@ void main() {
       highest: 20.0,
       lowest: -2.0,
     ));
-    final none = parseHours(hoursJson([0], start: start));
+    final none = valueOf(parseHours(hoursJson([0], start: start)));
     expect(none.day(RainPeriod.plus24, now).range, isNull);
   });
 
   test('an hour with no rain value: the period is not complete', () {
     DayForecast day(List<num?> rain) =>
-        parseHours(hoursJson(rain, start: start)).day(RainPeriod.plus24, now);
+        valueOf(parseHours(hoursJson(rain, start: start)))
+            .day(RainPeriod.plus24, now);
     expect(day(List.filled(24, 0)).complete, isTrue);
     expect(
       day([...List.filled(14, 0), null, ...List.filled(9, 0)]).complete,
@@ -93,11 +100,12 @@ void main() {
   });
 
   test('an unknown format is an error, not a dry day', () {
-    expect(() => parseHours({'type': 'Feature'}), throwsFormatException);
-    expect(
-      () => parseHours(hoursJson([], start: start)),
-      throwsFormatException,
-    );
+    for (final json in [
+      {'type': 'Feature'},
+      hoursJson([], start: start),
+    ]) {
+      expect(failureOf(parseHours(json)), isA<UnreadableAnswer>());
+    }
   });
 
   group('with the minutes', () {
@@ -107,8 +115,8 @@ void main() {
       start: start.add(Duration(minutes: from)),
     );
     List<RainLevel> levels(List<num> hours, List<RainStep> minutes) => [
-      for (final step in parseHours(
-        hoursJson(hours, start: start),
+      for (final step in valueOf(
+        parseHours(hoursJson(hours, start: start)),
       ).withMinutes(minutes).steps)
         step.level,
     ];

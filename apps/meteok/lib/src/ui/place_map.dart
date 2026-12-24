@@ -14,12 +14,19 @@ import 'base_map.dart';
 import 'long_wait.dart';
 import 'view_skeleton.dart';
 
-/// No refresh by hand yet.
-const HandRefresh noRefresh = (count: 0, runs: false);
-
 /// The refreshes that the user asked for: their number, and if the last one
 /// still runs.
-typedef HandRefresh = ({int count, bool runs});
+extension type const HandRefresh._(({int count, bool runs}) _value) {
+  const HandRefresh({required int count, required bool runs})
+    : this._((count: count, runs: runs));
+
+  int get count => _value.count;
+
+  bool get runs => _value.runs;
+}
+
+/// No refresh by hand yet.
+const HandRefresh noRefresh = HandRefresh(count: 0, runs: false);
 
 /// The map around [place]: the base, [layers], then [overlays]. A new place
 /// moves it. The loader covers it until the base and the layers show together.

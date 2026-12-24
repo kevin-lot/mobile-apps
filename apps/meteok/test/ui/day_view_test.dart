@@ -5,6 +5,7 @@ import 'package:meteok/src/rain/rainbow_client.dart';
 import 'package:meteok/src/ui/day_view.dart';
 import 'package:meteok/src/ui/rain_parts.dart';
 import 'package:meteok/src/ui/rain_words.dart';
+import 'package:shared_result/testing.dart';
 
 import '../forecasts.dart';
 
@@ -13,7 +14,9 @@ void main() {
 
   /// The view of the next 24 hours, with the rain of each one.
   Widget view(List<num?> rain, {RainPeriod period = RainPeriod.plus24}) {
-    final forecast = parseHours(hoursJson(rain, start: period.start(now)));
+    final forecast = valueOf(
+      parseHours(hoursJson(rain, start: period.start(now))),
+    );
     return MaterialApp(
       home: Scaffold(
         body: DayView(

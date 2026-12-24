@@ -20,6 +20,105 @@ import '../playback/podcast_sound.dart';
 import '../playback/sleep_timer.dart';
 import 'services.dart';
 
+/// What the players show of Google Cast.
+extension type const CastState._(
+  ({
+    CastTarget? castingTo,
+    Duration? duration,
+    bool isConnecting,
+    bool isPlaying,
+    Duration position,
+    List<CastTarget> targets,
+  })
+  _value,
+) {
+  const CastState({
+    required CastTarget? castingTo,
+    required Duration? duration,
+    required bool isConnecting,
+    required bool isPlaying,
+    required Duration position,
+    required List<CastTarget> targets,
+  }) : this._((
+         castingTo: castingTo,
+         duration: duration,
+         isConnecting: isConnecting,
+         isPlaying: isPlaying,
+         position: position,
+         targets: targets,
+       ));
+
+  CastTarget? get castingTo => _value.castingTo;
+
+  Duration? get duration => _value.duration;
+
+  bool get isConnecting => _value.isConnecting;
+
+  bool get isPlaying => _value.isPlaying;
+
+  /// Play and pause go to the Cast speaker: casting, or connecting to it.
+  bool get onSpeaker => castingTo != null || isConnecting;
+
+  Duration get position => _value.position;
+
+  List<CastTarget> get targets => _value.targets;
+}
+
+/// The downloads, and the space that the files use.
+extension type const DownloadList._(
+  ({List<DownloadInfo> all, int bytesOnDisk}) _value,
+) {
+  const DownloadList({
+    required List<DownloadInfo> all,
+    required int bytesOnDisk,
+  }) : this._((all: all, bytesOnDisk: bytesOnDisk));
+
+  List<DownloadInfo> get all => _value.all;
+
+  int get bytesOnDisk => _value.bytesOnDisk;
+}
+
+/// What the podcast list and the settings show of the folder.
+extension type const LocalFolderState._(
+  ({
+    LocalAccess access,
+    String? folder,
+    bool folderMissing,
+    bool isScanning,
+    Map<Uri, Uri> linkedFolders,
+    List<PodcastFeed>? shows,
+  })
+  _value,
+) {
+  const LocalFolderState({
+    required LocalAccess access,
+    required String? folder,
+    required bool folderMissing,
+    required bool isScanning,
+    required Map<Uri, Uri> linkedFolders,
+    required List<PodcastFeed>? shows,
+  }) : this._((
+         access: access,
+         folder: folder,
+         folderMissing: folderMissing,
+         isScanning: isScanning,
+         linkedFolders: linkedFolders,
+         shows: shows,
+       ));
+
+  LocalAccess get access => _value.access;
+
+  String? get folder => _value.folder;
+
+  bool get folderMissing => _value.folderMissing;
+
+  bool get isScanning => _value.isScanning;
+
+  Map<Uri, Uri> get linkedFolders => _value.linkedFolders;
+
+  List<PodcastFeed>? get shows => _value.shows;
+}
+
 /// How many times the image at [url] changed: what shows it watches this.
 final artworkRevisionProvider = Provider.autoDispose.family<int, Uri>((
   ref,
@@ -33,13 +132,13 @@ final artworkRevisionProvider = Provider.autoDispose.family<int, Uri>((
 final castStateProvider = Provider.autoDispose<CastState>((ref) {
   final caster = ref.watch(casterProvider);
   follow(ref, caster);
-  return (
-    targets: caster.targets,
+  return CastState(
     castingTo: caster.castingTo,
+    duration: caster.duration,
     isConnecting: caster.isConnecting,
     isPlaying: caster.isPlaying,
     position: caster.position,
-    duration: caster.duration,
+    targets: caster.targets,
   );
 });
 
@@ -79,12 +178,14 @@ final downloadInfoProvider = Provider.autoDispose
 
 /// Every running or failed download, then every file of the folder, the
 /// newest first; and the space that the files use.
-final downloadListProvider =
-    Provider.autoDispose<({List<DownloadInfo> all, int bytesOnDisk})>((ref) {
-      final downloads = ref.watch(downloadsProvider);
-      follow(ref, downloads);
-      return (all: downloads.all, bytesOnDisk: downloads.totalBytesOnDisk);
-    });
+final downloadListProvider = Provider.autoDispose<DownloadList>((ref) {
+  final downloads = ref.watch(downloadsProvider);
+  follow(ref, downloads);
+  return DownloadList(
+    all: downloads.all,
+    bytesOnDisk: downloads.totalBytesOnDisk,
+  );
+});
 
 /// Saved progress of one episode.
 final episodeProgressProvider = Provider.autoDispose
@@ -114,13 +215,13 @@ final libraryPositionsProvider = Provider.autoDispose<Map<String, int>>((ref) {
 final localFolderProvider = Provider.autoDispose<LocalFolderState>((ref) {
   final library = ref.watch(localLibraryProvider);
   follow(ref, library);
-  return (
-    folder: library.folder,
+  return LocalFolderState(
     access: library.access,
-    shows: library.shows,
-    isScanning: library.isScanning,
+    folder: library.folder,
     folderMissing: library.folderMissing,
+    isScanning: library.isScanning,
     linkedFolders: library.linkedFolders,
+    shows: library.shows,
   );
 });
 
@@ -180,31 +281,6 @@ final upNextProvider = Provider.autoDispose<List<PodcastEpisode>>(
   (ref) => _value(ref, ref.watch(playbackProvider).upNext),
 );
 
-/// What the players show of Google Cast.
-typedef CastState = ({
-  List<CastTarget> targets,
-  CastTarget? castingTo,
-  bool isConnecting,
-  bool isPlaying,
-  Duration position,
-  Duration? duration,
-});
-
-/// What the podcast list and the settings show of the folder.
-typedef LocalFolderState = ({
-  String? folder,
-  LocalAccess access,
-  List<PodcastFeed>? shows,
-  bool isScanning,
-  bool folderMissing,
-  Map<Uri, Uri> linkedFolders,
-});
-
-T _value<T>(Ref ref, ValueListenable<T> source) {
-  follow(ref, source);
-  return source.value;
-}
-
 /// The choice of [hidePlayedProvider].
 class HidePlayed extends Notifier<bool> {
   static const _key = 'episodes.hidePlayed';
@@ -245,7 +321,7 @@ class PlayedEpisodes extends Notifier<Set<String>> {
       !setEquals(previous, next);
 }
 
-extension CastControl on CastState {
-  /// Play and pause go to the Cast speaker: casting, or connecting to it.
-  bool get onSpeaker => castingTo != null || isConnecting;
+T _value<T>(Ref ref, ValueListenable<T> source) {
+  follow(ref, source);
+  return source.value;
 }

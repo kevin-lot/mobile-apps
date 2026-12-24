@@ -5,6 +5,9 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:podkast/src/data/itunes_search_client.dart';
 import 'package:podkast/src/models/podcast.dart';
+import 'package:shared_result/testing.dart';
+
+import '../support/fixtures.dart';
 
 void main() {
   test('searches French podcasts and maps the results', () async {
@@ -38,7 +41,9 @@ void main() {
       }),
     );
 
-    final podcasts = await client.search('  pieds sur terre ', max: 500);
+    final podcasts = valueOf(
+      await client.search('  pieds sur terre ', max: 500),
+    );
 
     expect(sent.host, 'itunes.apple.com');
     expect(sent.queryParameters, {
@@ -66,13 +71,13 @@ void main() {
     final client = ItunesSearchClient(
       httpClient: MockClient((_) => fail('should not send a request')),
     );
-    expect(await client.search('  '), isEmpty);
+    expect(valueOf(await client.search('  ')), isEmpty);
   });
 
-  test('the rate limit surfaces as an error', () async {
+  test('the rate limit is a failure', () async {
     final client = ItunesSearchClient(
       httpClient: MockClient((_) async => http.Response('', 403)),
     );
-    await expectLater(client.search('x'), throwsA(isA<http.ClientException>()));
+    expect(failureOf(await client.search('x')), isStatus(403));
   });
 }

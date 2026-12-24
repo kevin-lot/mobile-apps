@@ -262,7 +262,7 @@ class StoredFeeds {
       .map(
         (rows) => {
           for (final row in rows)
-            Uri.parse(row.read<String>('feed')): (
+            Uri.parse(row.read<String>('feed')): ListeningCounts(
               started: row.read<int>('started'),
               unplayed: row.read<int>('unplayed'),
               fresh: row.read<int>('fresh'),

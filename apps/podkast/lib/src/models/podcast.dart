@@ -1,15 +1,6 @@
-String? _nonEmpty(Object? value) {
-  if (value is! String) return null;
-  final trimmed = value.trim();
-  return trimmed.isEmpty ? null : trimmed;
-}
+import 'package:shared_result/result.dart';
 
-int? _positive(Object? value) => switch (value) {
-  final int number when number > 0 => number,
-  _ => null,
-};
-
-Uri? _uri(Object? value) => value is String ? Uri.tryParse(value) : null;
+import 'stored_copy.dart';
 
 /// A podcast directory a search result came from.
 enum DirectorySource {
@@ -37,38 +28,6 @@ class Podcast {
     this.link,
   });
 
-  factory Podcast.fromJson(Map<String, Object?> json) => Podcast(
-    artworkUrl: _uri(json['artworkUrl']),
-    author: json['author'] as String?,
-    description: json['description'] as String?,
-    feedUrl: Uri.parse(json['feedUrl']! as String),
-    id: json['id'] as int?,
-    itunesId: json['itunesId'] as int?,
-    link: _uri(json['link']),
-    title: json['title']! as String,
-  );
-
-  /// Builds a [Podcast] from a Podcast Index `feed` object.
-  factory Podcast.fromPodcastIndex(Map<String, dynamic> json) => Podcast(
-    artworkUrl: _uri(_nonEmpty(json['artwork']) ?? _nonEmpty(json['image'])),
-    author: _nonEmpty(json['author']) ?? _nonEmpty(json['ownerName']),
-    description: _nonEmpty(json['description']),
-    episodeCount: _positive(json['episodeCount']),
-    feedUrl: Uri.parse(json['url'] as String),
-    foundBy: const {DirectorySource.podcastIndex},
-    id: json['id'] as int?,
-    itunesId: _positive(json['itunesId']),
-    lastEpisodeAt: switch (json['newestItemPubdate']) {
-      final int seconds when seconds > 0 => DateTime.fromMillisecondsSinceEpoch(
-        seconds * 1000,
-        isUtc: true,
-      ),
-      _ => null,
-    },
-    link: _uri(_nonEmpty(json['link'])),
-    title: _nonEmpty(json['title']) ?? 'Untitled podcast',
-  );
-
   final Uri? artworkUrl;
   final String? author;
   final String? description;
@@ -95,6 +54,30 @@ class Podcast {
   @override
   int get hashCode => feedUrl.hashCode;
 
+  /// From the text of [toJson].
+  static Result<Podcast, UnreadableCopy> decode(String text) =>
+      copyOf(text).andThen(
+        (json) => switch (json) {
+          {'feedUrl': final String url, 'title': final String title} =>
+            switch (Uri.tryParse(url)) {
+              final feedUrl? => Ok(
+                Podcast(
+                  artworkUrl: _uri(json['artworkUrl']),
+                  author: _text(json['author']),
+                  description: _text(json['description']),
+                  feedUrl: feedUrl,
+                  id: _number(json['id']),
+                  itunesId: _number(json['itunesId']),
+                  link: _uri(json['link']),
+                  title: title,
+                ),
+              ),
+              null => const Err(UnreadableCopy('A feed with no address')),
+            },
+          _ => const Err(UnreadableCopy('Not a podcast')),
+        },
+      );
+
   /// From a result of iTunes Search. Null without a feed URL: Apple lists
   /// some shows and does not give their feed.
   static Podcast? fromItunes(Map<String, dynamic> json) {
@@ -114,6 +97,29 @@ class Podcast {
         _ => null,
       },
       title: _nonEmpty(json['collectionName']) ?? 'Untitled podcast',
+    );
+  }
+
+  /// From a `feed` object of Podcast Index. Null without a feed URL.
+  static Podcast? fromPodcastIndex(Map<String, dynamic> json) {
+    final feed = _uri(json['url']);
+    if (feed == null) return null;
+    return Podcast(
+      artworkUrl: _uri(_nonEmpty(json['artwork']) ?? _nonEmpty(json['image'])),
+      author: _nonEmpty(json['author']) ?? _nonEmpty(json['ownerName']),
+      description: _nonEmpty(json['description']),
+      episodeCount: _positive(json['episodeCount']),
+      feedUrl: feed,
+      foundBy: const {DirectorySource.podcastIndex},
+      id: _number(json['id']),
+      itunesId: _positive(json['itunesId']),
+      lastEpisodeAt: switch (json['newestItemPubdate']) {
+        final int seconds when seconds > 0 =>
+          DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true),
+        _ => null,
+      },
+      link: _uri(_nonEmpty(json['link'])),
+      title: _nonEmpty(json['title']) ?? 'Untitled podcast',
     );
   }
 
@@ -152,3 +158,20 @@ class Podcast {
   bool operator ==(Object other) =>
       other is Podcast && other.feedUrl == feedUrl;
 }
+
+String? _nonEmpty(Object? value) {
+  if (value is! String) return null;
+  final trimmed = value.trim();
+  return trimmed.isEmpty ? null : trimmed;
+}
+
+int? _number(Object? value) => value is int ? value : null;
+
+int? _positive(Object? value) => switch (value) {
+  final int number when number > 0 => number,
+  _ => null,
+};
+
+String? _text(Object? value) => value is String ? value : null;
+
+Uri? _uri(Object? value) => value is String ? Uri.tryParse(value) : null;

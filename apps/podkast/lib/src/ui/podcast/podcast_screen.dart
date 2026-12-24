@@ -31,22 +31,6 @@ import 'podcast_stats.dart';
 import 'scroll_to_row.dart';
 import 'selection_bar.dart';
 
-/// The feed's details, completed with what the directory knew (artwork,
-/// Podcast Index id) when the feed lacks them.
-Podcast _merge(Podcast? fromFeed, Podcast known) {
-  if (fromFeed == null) return known;
-  return Podcast(
-    artworkUrl: fromFeed.artworkUrl ?? known.artworkUrl,
-    author: fromFeed.author ?? known.author,
-    description: fromFeed.description ?? known.description,
-    feedUrl: known.feedUrl,
-    id: known.id,
-    itunesId: known.itunesId,
-    link: fromFeed.link ?? known.link,
-    title: fromFeed.title,
-  );
-}
-
 /// A podcast's details and episodes. Opened from Find podcasts it is
 /// [readOnly]: no play, queue, download or selection.
 class PodcastScreen extends ConsumerStatefulWidget {
@@ -201,7 +185,7 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
               readOnly: widget.readOnly,
               selection: selection == null
                   ? null
-                  : (
+                  : EpisodeSelection(
                       selected: selection.contains(episode),
                       onToggle: () => _select(items, episode),
                       onRange: () => _selectRange(items, episode),
@@ -388,5 +372,21 @@ class _ReadOnlyHint extends StatelessWidget {
       'Subscribe, then open it from your podcasts to play or download episodes.',
       style: Theme.of(context).textTheme.bodyMedium,
     ),
+  );
+}
+
+/// The feed's details, completed with what the directory knew (artwork,
+/// Podcast Index id) when the feed lacks them.
+Podcast _merge(Podcast? fromFeed, Podcast known) {
+  if (fromFeed == null) return known;
+  return Podcast(
+    artworkUrl: fromFeed.artworkUrl ?? known.artworkUrl,
+    author: fromFeed.author ?? known.author,
+    description: fromFeed.description ?? known.description,
+    feedUrl: known.feedUrl,
+    id: known.id,
+    itunesId: known.itunesId,
+    link: fromFeed.link ?? known.link,
+    title: fromFeed.title,
   );
 }

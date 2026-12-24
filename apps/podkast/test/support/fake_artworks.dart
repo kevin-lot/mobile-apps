@@ -5,10 +5,21 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:podkast/src/library/artworks.dart';
+import 'package:shared_result/result.dart';
+
+/// A check asked for, of the image at [url].
+extension type const ArtworkCheck._(({bool force, Uri url}) _value) {
+  const ArtworkCheck({required bool force, required Uri url})
+    : this._((force: force, url: url));
+
+  /// The age of the copy does not count.
+  bool get force => _value.force;
+
+  Uri get url => _value.url;
+}
 
 class FakeArtworks extends ChangeNotifier implements Artworks {
-  /// The checks asked for: the image, and whether the age counts.
-  final checks = <(Uri, {bool force})>[];
+  final checks = <ArtworkCheck>[];
 
   final _changes = <Uri, int>{};
 
@@ -22,11 +33,17 @@ class FakeArtworks extends ChangeNotifier implements Artworks {
   Future<String?> fileOf(Uri url) async => url.toFilePath();
 
   @override
-  Future<Uint8List> load(Uri url) => File(url.toFilePath()).readAsBytes();
+  Future<Result<Uint8List, ArtworkNotRead>> load(Uri url) async {
+    try {
+      return Ok(await File(url.toFilePath()).readAsBytes());
+    } on FileSystemException catch (e) {
+      return Err(ArtworkNotRead('$e'));
+    }
+  }
 
   @override
   Future<void> refresh(Uri url, {bool force = false}) async =>
-      checks.add((url, force: force));
+      checks.add(ArtworkCheck(force: force, url: url));
 
   @override
   int revisionOf(Uri url) => _changes[url] ?? 0;

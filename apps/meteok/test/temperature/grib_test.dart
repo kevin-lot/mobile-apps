@@ -2,7 +2,9 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meteok/src/rain/source_failure.dart';
 import 'package:meteok/src/temperature/grib.dart';
+import 'package:shared_result/testing.dart';
 
 import '../grib_fixture.dart';
 
@@ -13,7 +15,7 @@ Uint8List grib({List<int> packed = const [0, 10, 20, 30], int scan = 0}) =>
 void main() {
   test('reads the temperatures of AROME, in °C', () {
     final bytes = File('test/temperature/small.grib').readAsBytesSync();
-    final grid = parseGrib(bytes);
+    final grid = valueOf(parseGrib(bytes));
     expect(grid.step, closeTo(0.025, 1e-9));
     expect(grid.columns * grid.rows, grid.celsius.length);
     for (final value in grid.celsius) {
@@ -22,7 +24,7 @@ void main() {
   });
 
   test('a grid starts at its north west, west of 0° is negative', () {
-    final grid = parseGrib(grib());
+    final grid = valueOf(parseGrib(grib()));
     expect(grid.north, 45);
     expect(grid.west, -1);
     expect(grid.south, 44.5);
@@ -35,27 +37,29 @@ void main() {
   });
 
   test('out of the grid, no value', () {
-    final grid = parseGrib(grib());
+    final grid = valueOf(parseGrib(grib()));
     expect(grid.at(46, -1), isNull);
     expect(grid.at(45, 1), isNull);
   });
 
   test('another format is an error', () {
     expect(
-      () => parseGrib(Uint8List.fromList('<xml/>'.codeUnits)),
-      throwsFormatException,
+      failureOf(parseGrib(Uint8List.fromList('<xml/>'.codeUnits))),
+      isA<UnreadableAnswer>(),
     );
-    expect(() => parseGrib(grib(scan: 64)), throwsFormatException);
+    expect(failureOf(parseGrib(grib(scan: 64))), isA<UnreadableAnswer>());
     final cut = grib();
     expect(
-      () => parseGrib(cut.sublist(0, cut.length - 20)),
-      throwsFormatException,
+      failureOf(parseGrib(cut.sublist(0, cut.length - 20))),
+      isA<UnreadableAnswer>(),
     );
   });
 
   test('a cell with no value in the bitmap: none', () {
-    final grid = parseGrib(
-      gribGrid(known: [true, false, false, true], packed: [5, 7], west: 359),
+    final grid = valueOf(
+      parseGrib(
+        gribGrid(known: [true, false, false, true], packed: [5, 7], west: 359),
+      ),
     );
     expect(grid.at(45, -1), closeTo(5, 1e-4));
     expect(grid.at(45, -0.5), isNull);

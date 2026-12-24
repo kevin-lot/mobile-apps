@@ -10,38 +10,6 @@ import 'package:flutter/foundation.dart';
 import '../db/database.dart';
 import '../models/podcast.dart';
 
-/// Puts [feedUrl] at the end of the library, unless it has a place.
-Future<void> appendToLibrary(AppDatabase db, Uri feedUrl) => db.customInsert(
-  'INSERT OR IGNORE INTO library_order (feed_url, position) '
-  'SELECT ?, COALESCE(MAX(position) + 1, 0) FROM library_order',
-  updates: {db.libraryOrder},
-  variables: [Variable(feedUrl.toString())],
-);
-
-/// [podcasts] in the order of [positions]. A podcast without a place comes
-/// after the others, by title.
-List<Podcast> inLibraryOrder(
-  Iterable<Podcast> podcasts,
-  Map<String, int> positions,
-) {
-  int compare(Podcast a, Podcast b) => switch ((
-    positions[a.feedUrl.toString()],
-    positions[b.feedUrl.toString()],
-  )) {
-    (final int x, final int y) => x.compareTo(y),
-    (int(), null) => -1,
-    (null, int()) => 1,
-    _ => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
-  };
-  return podcasts.toList()..sort(compare);
-}
-
-/// Takes [feedUrl] out of the order: when it comes back, it goes at the end.
-Future<void> removeFromLibrary(AppDatabase db, Uri feedUrl) {
-  final url = feedUrl.toString();
-  return (db.delete(db.libraryOrder)..where((o) => o.feedUrl.equals(url))).go();
-}
-
 /// The place of each podcast in the grid of the library, in memory and in the
 /// database. The user moves them; a new podcast goes at the end.
 class LibraryOrderStore extends ChangeNotifier {
@@ -111,4 +79,36 @@ class LibraryOrderStore extends ChangeNotifier {
       ..addAll(positions);
     notifyListeners();
   }
+}
+
+/// Puts [feedUrl] at the end of the library, unless it has a place.
+Future<void> appendToLibrary(AppDatabase db, Uri feedUrl) => db.customInsert(
+  'INSERT OR IGNORE INTO library_order (feed_url, position) '
+  'SELECT ?, COALESCE(MAX(position) + 1, 0) FROM library_order',
+  updates: {db.libraryOrder},
+  variables: [Variable(feedUrl.toString())],
+);
+
+/// [podcasts] in the order of [positions]. A podcast without a place comes
+/// after the others, by title.
+List<Podcast> inLibraryOrder(
+  Iterable<Podcast> podcasts,
+  Map<String, int> positions,
+) {
+  int compare(Podcast a, Podcast b) => switch ((
+    positions[a.feedUrl.toString()],
+    positions[b.feedUrl.toString()],
+  )) {
+    (final int x, final int y) => x.compareTo(y),
+    (int(), null) => -1,
+    (null, int()) => 1,
+    _ => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
+  };
+  return podcasts.toList()..sort(compare);
+}
+
+/// Takes [feedUrl] out of the order: when it comes back, it goes at the end.
+Future<void> removeFromLibrary(AppDatabase db, Uri feedUrl) {
+  final url = feedUrl.toString();
+  return (db.delete(db.libraryOrder)..where((o) => o.feedUrl.equals(url))).go();
 }

@@ -21,6 +21,11 @@ leaves, it saves the progress. On the return, it refreshes the old feeds and sca
 the folder. A widget can follow the app for its own animation
 (`EntranceStagger`).
 
+A function that can fail returns a `Result`, with a failure of its module:
+`SourceFailure` for a server, `FolderFailure` for the podcasts folder. The
+screen chooses the text for the user
+([decision 0011](../decision/0011-shared-packages.md)).
+
 Riverpod's automatic retry is off: a failure shows a Retry button.
 
 ```
@@ -37,7 +42,7 @@ lib/
   src/ratings/         Apple ratings
   src/providers/       Riverpod providers
   src/ui/              Screens; player/ and podcast/ for their parts
-../../packages/        The code of the two apps: the settings, the secrets, the HTTP client, the design
+../../packages/        The code of the two apps: the settings, the secrets, the HTTP client, the results, the design
 drift_schemas/         The schema at every version
 test/                  Same layout as lib/src; app/ tests the whole app
 ```

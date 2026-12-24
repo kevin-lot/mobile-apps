@@ -3,13 +3,41 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/data/episode_source.dart';
+import 'package:podkast/src/data/source_failure.dart';
 import 'package:podkast/src/library/trending_store.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/providers/feeds.dart';
 import 'package:podkast/src/providers/services.dart';
 import 'package:shared_app/providers.dart';
+import 'package:shared_result/result.dart';
 
 import '../support/fakes.dart';
+
+/// Each refresh waits for its own completer in [calls].
+class _SlowSource implements EpisodeSource {
+  final calls = <Completer<Result<void, RefreshFailure>>>[];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
+  @override
+  Future<Result<void, RefreshFailure>> refresh(
+    Podcast podcast, {
+    bool force = false,
+  }) => (calls..add(Completer())).last.future;
+}
+
+/// Each refresh waits for its own completer in [calls].
+class _SlowTrending implements TrendingStore {
+  final calls = <Completer<Result<void, SourceFailure>>>[];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
+  @override
+  Future<Result<void, SourceFailure>> refresh({bool force = false}) =>
+      (calls..add(Completer())).last.future;
+}
 
 void main() {
   late _SlowSource source;
@@ -44,7 +72,7 @@ void main() {
       page.close();
       await container.pump();
 
-      source.calls.single.complete();
+      source.calls.single.complete(const Ok(null));
       await expectLater(refreshing, completes);
     },
   );
@@ -59,7 +87,7 @@ void main() {
       page.close();
       await container.pump();
 
-      trending.calls.single.complete();
+      trending.calls.single.complete(const Ok(null));
       await expectLater(refreshing, completes);
     },
   );
@@ -71,7 +99,7 @@ void main() {
       (_, next) => seen.add(next),
     );
     final refreshing = feedRefresh().refresh();
-    source.calls.single.complete();
+    source.calls.single.complete(const Ok(null));
     await refreshing;
     expect(seen, [isA<AsyncLoading<void>>(), isA<AsyncData<void>>()]);
   });
@@ -83,9 +111,9 @@ void main() {
     final newer = feedRefresh().refresh();
     final [olderCall, newerCall] = source.calls;
 
-    newerCall.complete();
+    newerCall.complete(const Ok(null));
     await newer;
-    olderCall.completeError(TimeoutException('Slow network'));
+    olderCall.complete(const Err(FeedNotRead(offlineFailure)));
     await older;
     expect(
       container.read(feedRefreshProvider(dartPodcast)),
@@ -100,34 +128,10 @@ void main() {
     final newer = notifier.refresh();
     final [olderCall, newerCall] = trending.calls;
 
-    newerCall.completeError(TimeoutException('Slow network'));
+    newerCall.complete(const Err(offlineFailure));
     await newer;
-    olderCall.complete();
+    olderCall.complete(const Ok(null));
     await older;
     expect(container.read(trendingRefreshProvider), isA<AsyncError<void>>());
   });
-}
-
-/// Each refresh waits for its own completer in [calls].
-class _SlowSource implements EpisodeSource {
-  final calls = <Completer<void>>[];
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-
-  @override
-  Future<void> refresh(Podcast podcast, {bool force = false}) =>
-      (calls..add(Completer())).last.future;
-}
-
-/// Each refresh waits for its own completer in [calls].
-class _SlowTrending implements TrendingStore {
-  final calls = <Completer<void>>[];
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-
-  @override
-  Future<void> refresh({bool force = false}) =>
-      (calls..add(Completer())).last.future;
 }

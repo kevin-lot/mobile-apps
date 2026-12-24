@@ -4,19 +4,20 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
-import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/download_keep_alive.dart';
 import 'package:podkast/src/library/downloads.dart';
+import 'package:podkast/src/local/folder_failure.dart';
 import 'package:podkast/src/local/local_library.dart';
 import 'package:podkast/src/local/local_scanner.dart';
 import 'package:podkast/src/local/podcast_folders.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
+import 'package:shared_result/result.dart';
 
 import '../support/fake_folder.dart';
 import '../support/fake_local.dart';
@@ -37,6 +38,93 @@ final _show = Podcast(
   feedUrl: Uri.parse('https://example.com/feed.xml'),
   title: 'Show',
 );
+
+final class _SlowExists extends IOOverrides {
+  @override
+  File createFile(String path) => _SlowExistsFile(super.createFile(path));
+}
+
+/// Waits for [copied] before it copies an episode, after it tells [copying].
+class _GatedFolderAccess extends FakeFolderAccess {
+  _GatedFolderAccess(this.copying, this.copied);
+
+  final Future<void> copied;
+  final Completer<void> copying;
+
+  @override
+  Future<Result<void, FolderFailure>> save(
+    File source,
+    String path, {
+    required String part,
+    required String root,
+  }) async {
+    if (path.endsWith('.mp3')) {
+      if (!copying.isCompleted) copying.complete();
+      await copied;
+    }
+    return super.save(source, path, part: part, root: root);
+  }
+}
+
+/// A scanner whose full scan waits for [gate] after it listed the folder.
+class _GatedScanner extends LocalScanner {
+  _GatedScanner({required super.artworkCachePath, required super.folder});
+
+  Future<void>? gate;
+
+  @override
+  Future<Result<List<ScannedShow>, FolderFailure>> scanAll(
+    String rootPath, {
+    KnownFiles known = const KnownFiles.none(),
+    Future<void> Function(Map<String, Uri> links)? onLinks,
+    Future<void> Function(ScannedShow show)? onPart,
+  }) async {
+    final shows = await super.scanAll(
+      rootPath,
+      known: known,
+      onLinks: onLinks,
+      onPart: onPart,
+    );
+    await gate;
+    return shows;
+  }
+}
+
+/// A file whose [exists] answers late: another delete can come before its use.
+class _SlowExistsFile implements File {
+  _SlowExistsFile(this._file);
+
+  final File _file;
+
+  @override
+  Directory get parent => _file.parent;
+
+  @override
+  String get path => _file.path;
+
+  @override
+  Future<FileSystemEntity> delete({bool recursive = false}) =>
+      _file.delete(recursive: recursive);
+
+  @override
+  Future<bool> exists() async {
+    final found = await _file.exists();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    return found;
+  }
+
+  @override
+  bool existsSync() => _file.existsSync();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
+  @override
+  IOSink openWrite({
+    Encoding encoding = utf8,
+    FileMode mode = FileMode.write,
+  }) => _file.openWrite(encoding: encoding, mode: mode);
+}
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -439,8 +527,9 @@ void main() {
     await downloads.load();
     expect(downloads.infoFor(_item)!.isDownloading, isTrue);
 
-    await downloads.resumeAfter(
-      Future.error(PlatformException(code: 'failed')),
+    await expectLater(
+      downloads.resumeAfter(Future.error(StateError('a bug'))),
+      throwsStateError,
     );
 
     expect(downloads.infoFor(_item)!.isDone, isTrue);
@@ -645,90 +734,3 @@ Episode _numbered(int i) => Episode(
   guid: 'ep-$i',
   title: 'Episode $i',
 );
-
-final class _SlowExists extends IOOverrides {
-  @override
-  File createFile(String path) => _SlowExistsFile(super.createFile(path));
-}
-
-/// Waits for [copied] before it copies an episode, after it tells [copying].
-class _GatedFolderAccess extends FakeFolderAccess {
-  _GatedFolderAccess(this.copying, this.copied);
-
-  final Future<void> copied;
-  final Completer<void> copying;
-
-  @override
-  Future<void> save(
-    File source,
-    String path, {
-    required String part,
-    required String root,
-  }) async {
-    if (path.endsWith('.mp3')) {
-      if (!copying.isCompleted) copying.complete();
-      await copied;
-    }
-    return super.save(source, path, part: part, root: root);
-  }
-}
-
-/// A scanner whose full scan waits for [gate] after it listed the folder.
-class _GatedScanner extends LocalScanner {
-  _GatedScanner({required super.artworkCachePath, required super.folder});
-
-  Future<void>? gate;
-
-  @override
-  Future<List<ScannedShow>> scanAll(
-    String rootPath, {
-    KnownFiles known = const {},
-    Future<void> Function(Map<String, Uri> links)? onLinks,
-    Future<void> Function(ScannedShow show)? onPart,
-  }) async {
-    final shows = await super.scanAll(
-      rootPath,
-      known: known,
-      onLinks: onLinks,
-      onPart: onPart,
-    );
-    await gate;
-    return shows;
-  }
-}
-
-/// A file whose [exists] answers late: another delete can come before its use.
-class _SlowExistsFile implements File {
-  _SlowExistsFile(this._file);
-
-  final File _file;
-
-  @override
-  Directory get parent => _file.parent;
-
-  @override
-  String get path => _file.path;
-
-  @override
-  Future<FileSystemEntity> delete({bool recursive = false}) =>
-      _file.delete(recursive: recursive);
-
-  @override
-  Future<bool> exists() async {
-    final found = await _file.exists();
-    await Future<void>.delayed(const Duration(milliseconds: 100));
-    return found;
-  }
-
-  @override
-  bool existsSync() => _file.existsSync();
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-
-  @override
-  IOSink openWrite({
-    Encoding encoding = utf8,
-    FileMode mode = FileMode.write,
-  }) => _file.openWrite(encoding: encoding, mode: mode);
-}

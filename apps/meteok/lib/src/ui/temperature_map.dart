@@ -22,55 +22,17 @@ import 'place_map.dart';
 import 'rain_map.dart';
 import 'temperature_colors.dart';
 
-const _opacity = 0.65;
-
 /// The image of a grid, with the edges of its cells.
-typedef _Shown = ({LatLngBounds bounds, ui.Image image});
+extension type const _Shown._(({LatLngBounds bounds, ui.Image image}) _value) {
+  const _Shown({required LatLngBounds bounds, required ui.Image image})
+    : this._((bounds: bounds, image: image));
 
-/// The image of [grid], each row at its place on a map in Mercator: the rows
-/// of the image are at equal distances on the map, not in degrees.
-Future<ui.Image> temperatureImage(TemperatureGrid grid) {
-  final half = grid.step / 2;
-  final top = _mercator(grid.north + half);
-  final bottom = _mercator(grid.south - half);
-  final width = grid.columns;
-  final height = grid.rows;
-  final pixels = Uint8List(width * height * 4);
-  for (var y = 0; y < height; y++) {
-    final latitude = _latitude(top + (bottom - top) * (y + 0.5) / height);
-    final row = ((grid.north - latitude) / grid.step).round().clamp(
-      0,
-      height - 1,
-    );
-    for (var x = 0; x < width; x++) {
-      final celsius = grid.celsius[row * width + x];
-      // No value: transparent.
-      if (celsius.isNaN) continue;
-      final color = temperatureColor(celsius);
-      final at = (y * width + x) * 4;
-      pixels
-        ..[at] = (color.r * 255).round()
-        ..[at + 1] = (color.g * 255).round()
-        ..[at + 2] = (color.b * 255).round()
-        ..[at + 3] = 255;
-    }
-  }
-  final image = Completer<ui.Image>();
-  ui.decodeImageFromPixels(
-    pixels,
-    width,
-    height,
-    ui.PixelFormat.rgba8888,
-    image.complete,
-  );
-  return image.future;
+  LatLngBounds get bounds => _value.bounds;
+
+  ui.Image get image => _value.image;
 }
 
-double _latitude(double mercator) =>
-    (2 * math.atan(math.exp(mercator)) - math.pi / 2) * 180 / math.pi;
-
-double _mercator(double latitude) =>
-    math.log(math.tan(math.pi / 4 + latitude * math.pi / 360));
+const _opacity = 0.65;
 
 /// The temperatures of [model] at [time], on the part of the map that shows.
 /// Nothing while they load; a sentence when they fail.
@@ -141,9 +103,9 @@ class TemperatureScale extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ColorScale(
-    colors: [for (final (_, color) in temperatureStops) color],
+    colors: [for (final ColorStop(:color) in temperatureStops) color],
     labels: [
-      for (final (degrees, _) in temperatureStops) '${degrees.round()}°',
+      for (final ColorStop(:value) in temperatureStops) '${value.round()}°',
     ],
   );
 }
@@ -157,7 +119,7 @@ class _GridPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final (:bounds, :image) = shown;
+    final _Shown(:bounds, :image) = shown;
     final rect = Rect.fromPoints(
       camera.getOffsetFromOrigin(bounds.northWest),
       camera.getOffsetFromOrigin(bounds.southEast),
@@ -197,16 +159,17 @@ class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
       _tell(failed: false);
       return const SizedBox.shrink();
     }
-    final request = temperatureGridProvider((
+    final wanted = TemperatureGridRequest(
       model: widget.model,
       time: widget.time,
-      zone: (
+      zone: GridZone(
         east: zone.east,
         north: zone.north,
         south: zone.south,
         west: zone.west,
       ),
-    ));
+    );
+    final request = temperatureGridProvider(wanted);
     final grid = ref.watch(request);
     final isOther = _request != null && _request != request;
     _request = request;
@@ -261,7 +224,7 @@ class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
     final half = grid.step / 2;
     final old = _shown;
     setState(() {
-      _shown = (
+      _shown = _Shown(
         bounds: LatLngBounds(
           LatLng(grid.south - half, grid.west - half),
           LatLng(grid.north + half, grid.east + half),
@@ -324,3 +287,48 @@ class _TemperatureMapState extends State<TemperatureMap> {
     zoom: widget.zoom,
   );
 }
+
+/// The image of [grid], each row at its place on a map in Mercator: the rows
+/// of the image are at equal distances on the map, not in degrees.
+Future<ui.Image> temperatureImage(TemperatureGrid grid) {
+  final half = grid.step / 2;
+  final top = _mercator(grid.north + half);
+  final bottom = _mercator(grid.south - half);
+  final width = grid.columns;
+  final height = grid.rows;
+  final pixels = Uint8List(width * height * 4);
+  for (var y = 0; y < height; y++) {
+    final latitude = _latitude(top + (bottom - top) * (y + 0.5) / height);
+    final row = ((grid.north - latitude) / grid.step).round().clamp(
+      0,
+      height - 1,
+    );
+    for (var x = 0; x < width; x++) {
+      final celsius = grid.celsius[row * width + x];
+      // No value: transparent.
+      if (celsius.isNaN) continue;
+      final color = temperatureColor(celsius);
+      final at = (y * width + x) * 4;
+      pixels
+        ..[at] = (color.r * 255).round()
+        ..[at + 1] = (color.g * 255).round()
+        ..[at + 2] = (color.b * 255).round()
+        ..[at + 3] = 255;
+    }
+  }
+  final image = Completer<ui.Image>();
+  ui.decodeImageFromPixels(
+    pixels,
+    width,
+    height,
+    ui.PixelFormat.rgba8888,
+    image.complete,
+  );
+  return image.future;
+}
+
+double _latitude(double mercator) =>
+    (2 * math.atan(math.exp(mercator)) - math.pi / 2) * 180 / math.pi;
+
+double _mercator(double latitude) =>
+    math.log(math.tan(math.pi / 4 + latitude * math.pi / 360));

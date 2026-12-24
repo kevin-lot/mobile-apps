@@ -11,30 +11,13 @@ import 'place_search_screen.dart';
 
 /// What the user picks in the menu: a [place], null for the place of the
 /// phone, or a new place to [add].
-typedef _Choice = ({bool add, Place? place});
+extension type const _Choice._(({bool add, Place? place}) _value) {
+  const _Choice({required bool add, required Place? place})
+    : this._((add: add, place: place));
 
-/// Shows the menu of the places: the place of the phone, the saved places,
-/// and a search for a new one. A new place is saved, then chosen.
-Future<void> choosePlace(BuildContext context) async {
-  // The menu and the search close before their answer: the app stays.
-  final container = ProviderScope.containerOf(context, listen: false);
-  final navigator = Navigator.of(context);
-  final choice = await showModalBottomSheet<_Choice>(
-    builder: (context) => const _PlaceMenu(),
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-  );
-  if (choice == null) return;
-  final chosen = container.read(chosenPlaceProvider.notifier);
-  if (!choice.add) {
-    chosen.choose(choice.place);
-    return;
-  }
-  final town = await navigator.push(PlaceSearchScreen.route());
-  if (town == null) return;
-  await container.read(savedPlacesStoreProvider).add(SavedPlace.of(town));
-  chosen.choose(town.place);
+  bool get add => _value.add;
+
+  Place? get place => _value.place;
 }
 
 class _PlaceMenu extends ConsumerWidget {
@@ -51,7 +34,7 @@ class _PlaceMenu extends ConsumerWidget {
           children: [
             _PlaceTile(
               icon: Icons.my_location,
-              onTap: () => navigator.pop<_Choice>((add: false, place: null)),
+              onTap: () => navigator.pop(_Choice(add: false, place: null)),
               selected: shown == null,
               subtitle: 'Where the phone is',
               title: 'Here',
@@ -60,14 +43,14 @@ class _PlaceMenu extends ConsumerWidget {
               _PlaceTile(
                 icon: Icons.place_outlined,
                 onTap: () =>
-                    navigator.pop<_Choice>((add: false, place: saved.place)),
+                    navigator.pop(_Choice(add: false, place: saved.place)),
                 selected: shown == saved,
                 subtitle: saved.name == saved.town ? null : saved.town,
                 title: saved.name,
               ),
             ListTile(
               leading: const Icon(Icons.add),
-              onTap: () => navigator.pop<_Choice>((add: true, place: null)),
+              onTap: () => navigator.pop(_Choice(add: true, place: null)),
               title: const Text('Add a place'),
             ),
           ],
@@ -108,4 +91,28 @@ class _PlaceTile extends StatelessWidget {
     title: Text(title),
     trailing: selected ? const Icon(Icons.check) : null,
   );
+}
+
+/// Shows the menu of the places: the place of the phone, the saved places,
+/// and a search for a new one. A new place is saved, then chosen.
+Future<void> choosePlace(BuildContext context) async {
+  // The menu and the search close before their answer: the app stays.
+  final container = ProviderScope.containerOf(context, listen: false);
+  final navigator = Navigator.of(context);
+  final choice = await showModalBottomSheet<_Choice>(
+    builder: (context) => const _PlaceMenu(),
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+  );
+  if (choice == null) return;
+  final chosen = container.read(chosenPlaceProvider.notifier);
+  if (!choice.add) {
+    chosen.choose(choice.place);
+    return;
+  }
+  final town = await navigator.push(PlaceSearchScreen.route());
+  if (town == null) return;
+  await container.read(savedPlacesStoreProvider).add(SavedPlace.of(town));
+  chosen.choose(town.place);
 }

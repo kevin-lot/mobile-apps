@@ -2,10 +2,9 @@
 /// `episodes` and `podcasts` rows.
 library;
 
-import 'dart:convert';
-
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_result/result.dart';
 
 import '../../models/episode.dart';
 import '../../models/podcast.dart';
@@ -23,10 +22,6 @@ class JsonCopiesImporter {
   final GeneratedDatabase _db;
   final Schema7 _schema;
 
-  /// Unreadable: its row stays without an episode, skipped on load.
-  static void _skip(Object error) =>
-      debugPrint('Migration 7: skipping a copy: $error');
-
   Future<void> run() async {
     final copies = await _db
         .customSelect(
@@ -36,19 +31,17 @@ class JsonCopiesImporter {
         )
         .get();
     for (final row in copies) {
-      try {
-        final podcast = Podcast.fromJson(
-          jsonDecode(row.read<String>('podcast_json')) as Map<String, Object?>,
-        );
-        final episode = Episode.fromJson(
-          jsonDecode(row.read<String>('episode_json')) as Map<String, Object?>,
-        );
-        await _keep(podcast, episode);
-      } on FormatException catch (e) {
-        _skip(e);
-      } on TypeError catch (e) {
-        // Valid JSON, not an episode's or a podcast's shape.
-        _skip(e);
+      final copy = Podcast.decode(row.read<String>('podcast_json')).andThen(
+        (podcast) =>
+            Episode.decode(row.read<String>('episode_json'))
+                .map((episode) => PodcastEpisode(podcast, episode)),
+      );
+      switch (copy) {
+        case Err(:final failure):
+          // Its row stays without an episode, skipped on load.
+          debugPrint('Migration 7: skipping a copy: $failure');
+        case Ok(value: PodcastEpisode(:final podcast, :final episode)):
+          await _keep(podcast, episode);
       }
     }
   }

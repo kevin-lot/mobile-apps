@@ -2,7 +2,32 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/data/itunes_search_client.dart';
 import 'package:podkast/src/data/merged_directory.dart';
 import 'package:podkast/src/data/podcast_index_client.dart';
+import 'package:podkast/src/data/source_failure.dart';
 import 'package:podkast/src/models/podcast.dart';
+import 'package:shared_result/result.dart';
+import 'package:shared_result/testing.dart';
+
+import '../support/fixtures.dart';
+
+class _Search implements PodcastDirectory, PodcastSearch {
+  _Search(this.results, {this.failure});
+
+  final SourceFailure? failure;
+  final List<Podcast> results;
+
+  @override
+  Future<Result<List<Podcast>, SourceFailure>> search(
+    String term, {
+    int max = 30,
+  }) async {
+    if (failure case final failure?) return Err(failure);
+    return Ok(results);
+  }
+
+  @override
+  Future<Result<List<Podcast>, SourceFailure>> trending({int max = 30}) async =>
+      Ok(results);
+}
 
 void main() {
   final popular = _podcast('Popular', 'https://a.com/feed', itunesId: 1);
@@ -50,33 +75,30 @@ void main() {
 
   test('one source failing leaves the other', () async {
     final appleDown = MergedDirectory(
-      apple: _Search(const [], error: Exception('403')),
+      apple: _Search(const [], failure: const BadStatus(403)),
       index: _Search([onlyIndexed]),
     );
     expect(
-      await appleDown.search('x'),
+      valueOf(await appleDown.search('x')),
       isA<PartialResults>().having((r) => r.toList(), 'list', [onlyIndexed]),
     );
 
     final indexDown = MergedDirectory(
       apple: _Search([popular]),
-      index: _Search(const [], error: const PodcastIndexException('keys')),
+      index: _Search(const [], failure: const BadStatus(401)),
     );
     expect(
-      await indexDown.search('x'),
+      valueOf(await indexDown.search('x')),
       isA<PartialResults>().having((r) => r.toList(), 'list', [popular]),
     );
   });
 
-  test("both failing gives Podcast Index's error", () async {
+  test("both failing gives Podcast Index's failure", () async {
     final directory = MergedDirectory(
-      apple: _Search(const [], error: Exception('403')),
-      index: _Search(const [], error: const PodcastIndexException('keys')),
+      apple: _Search(const [], failure: const BadStatus(403)),
+      index: _Search(const [], failure: const BadStatus(401)),
     );
-    await expectLater(
-      directory.search('x'),
-      throwsA(isA<PodcastIndexException>()),
-    );
+    expect(failureOf(await directory.search('x')), isStatus(401));
   });
 
   test('trending comes from Podcast Index', () async {
@@ -84,7 +106,7 @@ void main() {
       apple: _Search([popular, both]),
       index: _Search([onlyIndexed]),
     );
-    expect(await directory.trending(), [onlyIndexed]);
+    expect(valueOf(await directory.trending()), [onlyIndexed]);
   });
 
   test('titles with what was typed first, and a show only Podcast Index '
@@ -102,7 +124,7 @@ void main() {
       index: _Search([nova]),
     );
 
-    final found = await directory.search(' La Dernière', max: 30);
+    final found = valueOf(await directory.search(' La Dernière', max: 30));
 
     expect(found.take(3).map((p) => p.feedUrl.toString()), [
       'https://a.fr/1',
@@ -124,19 +146,3 @@ Podcast _podcast(String title, String feed, {int? id, int? itunesId}) =>
       itunesId: itunesId,
       title: title,
     );
-
-class _Search implements PodcastDirectory, PodcastSearch {
-  _Search(this.results, {this.error});
-
-  final Object? error;
-  final List<Podcast> results;
-
-  @override
-  Future<List<Podcast>> search(String term, {int max = 30}) async {
-    if (error case final error?) throw error;
-    return results;
-  }
-
-  @override
-  Future<List<Podcast>> trending({int max = 30}) async => results;
-}

@@ -2,11 +2,15 @@
 /// on another one: see [Backups] and [applyPendingRestore].
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:drift/isolate.dart' show DriftRemoteException;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_result/result.dart';
 import 'package:shared_storage/settings.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -18,8 +22,6 @@ import 'export_name.dart';
 /// increases it.
 const backupFormat = 1;
 
-const _damaged = BackupException('This backup is damaged.');
-
 /// The file of [AppDatabase.open], in the app's support folder.
 const _databaseName = 'podkast.sqlite';
 
@@ -27,7 +29,6 @@ const _databaseName = 'podkast.sqlite';
 const _firstSchema = 10;
 
 const _metaTable = 'podkast_backup';
-const _notBackup = BackupException('Not a Podkast backup.');
 const _partName = 'backup.part.sqlite';
 const _pendingName = 'restore-pending.sqlite';
 
@@ -35,184 +36,56 @@ const _pendingName = 'restore-pending.sqlite';
 /// see or replace.
 const _refusedName = {1, 13, 17};
 
-/// Puts a staged backup in place of the database and the choices. Call it
-/// before the database opens. Returns whether it restored a backup.
-Future<bool> applyPendingRestore(
-  String supportFolder,
-  Settings settings,
-) async {
-  final pending = File('$supportFolder/$_pendingName');
-  if (!await pending.exists()) return false;
-  final Map<String, Object?> preferences;
-  try {
-    final copy = sqlite3.open(pending.path);
-    try {
-      preferences = _readPreferences(copy);
-      copy.execute('DROP TABLE $_metaTable');
-    } finally {
-      copy.close();
-    }
-    for (final suffix in const ['-journal', '-shm', '-wal']) {
-      final side = File('$supportFolder/$_databaseName$suffix');
-      if (await side.exists()) await side.delete();
-    }
-    await pending.rename('$supportFolder/$_databaseName');
-  } on Object catch (e) {
-    // A bad file must not stop every start: the data stays as it was.
-    debugPrint('Restore failed: $e');
-    if (await pending.exists()) await pending.delete();
-    return false;
-  }
-  try {
-    final current = await settings.getAll();
-    await settings.replaceAll(_withLocalFolder(preferences, current));
-  } on Object catch (e) {
-    // The data is back: only some small choices are lost.
-    debugPrint('Restore: the data is back, but not the choices: $e');
-  }
-  return true;
-}
-
-void _addMeta(String path, Map<String, Object?> preferences) {
-  // A missing file must fail, not become an empty backup.
-  final copy = sqlite3.open(path, mode: OpenMode.readWrite);
-  try {
-    copy.execute(
-      'CREATE TABLE $_metaTable (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
-    );
-    copy.prepare('INSERT INTO $_metaTable (key, value) VALUES (?, ?)')
-      ..execute(['format', '$backupFormat'])
-      ..execute(['preferences', jsonEncode(preferences)])
-      ..close();
-  } finally {
-    copy.close();
-  }
-}
-
-void _check(String path, int schemaVersion) {
-  final Database copy;
-  try {
-    copy = sqlite3.open(path, mode: OpenMode.readOnly);
-  } on SqliteException {
-    throw _notBackup;
-  }
-  try {
-    final format = int.tryParse(_readMeta(copy, 'format') ?? '');
-    if (format == null || copy.userVersion < _firstSchema) throw _notBackup;
-    if (format > backupFormat || copy.userVersion > schemaVersion) {
-      throw const BackupException(
-        'This backup comes from a newer Podkast. Update the app first.',
-      );
-    }
-    if (copy.select('PRAGMA quick_check').first.values.first != 'ok') {
-      throw _damaged;
-    }
-    // Podkast has none: they would run inside the app after the restore.
-    final foreign = copy.select(
-      "SELECT 1 FROM sqlite_master WHERE type IN ('trigger', 'view')",
-    );
-    if (foreign.isNotEmpty) throw _notBackup;
-    _readPreferences(copy);
-  } on SqliteException {
-    throw _damaged;
-  } finally {
-    copy.close();
-  }
-}
-
-/// Scoped storage hides the files of a previous install, and refuses to
-/// replace them. So a name that fails gives way to the next one.
-Future<File> _copyToFreeName(File part, String folder, DateTime at) async {
-  final name = exportName('backup', 'sqlite', at);
-  FileSystemException? last;
-  for (var n = 1; n <= 20; n++) {
-    final suffix = n == 1 ? '' : '-$n';
-    final target = File(
-      '$folder/${name.replaceFirst('.sqlite', '$suffix.sqlite')}',
-    );
-    if (await target.exists()) continue;
-    try {
-      return await part.copy(target.path);
-    } on FileSystemException catch (e) {
-      // A copy that stops on a full disk leaves part of the file.
-      await _deleteQuietly(target);
-      if (!_refusedName.contains(e.osError?.errorCode)) rethrow;
-      last = e;
-    }
-  }
-  throw last ?? FileSystemException('No free name for the backup', folder);
-}
-
-/// The file may belong to another install: then the delete fails, and that
-/// is right.
-Future<void> _deleteQuietly(File file) async {
-  try {
-    if (await file.exists()) await file.delete();
-  } on FileSystemException catch (e) {
-    debugPrint('Backup: cannot delete ${file.path}: $e');
-  }
-}
-
-bool _isPreference(Object? value) => switch (value) {
-  bool() || num() || String() => true,
-  List<Object?>() => value.every((item) => item is String),
-  _ => false,
-};
-
-/// The value of [key] in the table of a backup. Null when the file is not
-/// a backup.
-String? _readMeta(Database copy, String key) {
-  try {
-    final rows = copy.select('SELECT value FROM $_metaTable WHERE key = ?', [
-      key,
-    ]);
-    if (rows.isEmpty) return null;
-    final value = rows.first['value'];
-    return value is String ? value : null;
-  } on SqliteException {
-    return null;
-  }
-}
-
-/// Throws a [BackupException] when the choices are not the types that
-/// `shared_preferences` keeps.
-Map<String, Object?> _readPreferences(Database copy) {
-  final text = _readMeta(copy, 'preferences');
-  if (text == null) return const {};
-  final Object? decoded;
-  try {
-    decoded = jsonDecode(text);
-  } on FormatException {
-    throw _damaged;
-  }
-  if (decoded is! Map<String, Object?>) throw _damaged;
-  if (!decoded.values.every(_isPreference)) throw _damaged;
-  return decoded;
-}
-
-/// A missing folder of another device gives way to this one.
-Map<String, Object?> _withLocalFolder(
-  Map<String, Object?> restored,
-  Map<String, Object?> current,
-) {
-  final folder = restored[localFolderKey];
-  if (folder is! String || Directory(folder).existsSync()) return restored;
-  return {
-    for (final MapEntry(:key, :value) in restored.entries)
-      if (key != localFolderKey) key: value,
-    localFolderKey: ?current[localFolderKey],
-  };
-}
-
-/// A file that this version of Podkast cannot restore. [message] is for the
-/// user.
-class BackupException implements Exception {
-  const BackupException(this.message);
-
-  final String message;
+/// Why a backup is not written, or not restored.
+sealed class BackupFailure implements Failure {
+  const BackupFailure();
 
   @override
   String toString() => message;
+}
+
+/// The backup is damaged.
+final class BackupDamaged extends BackupFailure {
+  const BackupDamaged();
+
+  @override
+  String get message => 'Damaged';
+}
+
+/// The backup is not in the folder of the export.
+final class BackupNotWritten extends BackupFailure {
+  const BackupNotWritten(this.cause);
+
+  final String cause;
+
+  @override
+  String get message => cause;
+}
+
+/// The backup comes from a newer Podkast.
+final class BackupTooNew extends BackupFailure {
+  const BackupTooNew();
+
+  @override
+  String get message => 'From a newer version';
+}
+
+/// The data of the backup is not in place of the one of the app.
+final class DataNotRestored extends BackupFailure {
+  const DataNotRestored(this.cause);
+
+  final String cause;
+
+  @override
+  String get message => cause;
+}
+
+/// The file is no backup of Podkast.
+final class NotBackup extends BackupFailure {
+  const NotBackup();
+
+  @override
+  String get message => 'Not a backup';
 }
 
 /// Writes backups, and gets a backup ready for the next start.
@@ -236,34 +109,50 @@ class Backups {
   /// Whether an export runs or waits.
   bool get exporting => _running > 0;
 
-  /// Throws a [BackupException] when this version cannot restore the backup
-  /// at [path]. In an isolate: the check reads the whole file.
-  Future<void> check(String path) {
+  /// Whether this version can restore the backup at [path]. In an isolate: the
+  /// check reads the whole file.
+  Future<Result<void, BackupFailure>> check(String path) {
     final schemaVersion = _db.schemaVersion;
     return Isolate.run(() => _check(path, schemaVersion));
   }
 
   /// Writes `podkast-backup-<yyyy-mm-dd>.sqlite` in [folder]: the database
   /// and the small choices. The Podcast Index key stays out: it is a secret.
-  Future<File> export(String folder, {DateTime? now}) {
+  Future<Result<File, BackupFailure>> export(
+    String folder, {
+    DateTime? now,
+  }) async {
     _running++;
-    final done = _last
-        .then((_) => _export(folder, now ?? DateTime.now()))
-        .whenComplete(() => _running--);
-    _last = done.then<void>((_) {}, onError: (_) {});
-    return done;
+    final before = _last;
+    final end = Completer<void>();
+    _last = end.future;
+    try {
+      await before;
+      return await _export(folder, now ?? DateTime.now());
+    } finally {
+      _running--;
+      end.complete();
+    }
   }
 
   /// Checks the backup at [path], then copies it for [applyPendingRestore].
-  Future<void> stageRestore(String path) async {
-    await check(path);
+  Future<Result<void, BackupFailure>> stageRestore(String path) async {
+    if (await check(path) case Err(:final failure)) return Err(failure);
     final pending = '$_supportFolder/$_pendingName';
-    // A copy cut short must not look like a backup at the next start.
-    final part = await File(path).copy('$pending.part');
-    await part.rename(pending);
+    try {
+      // A copy cut short must not look like a backup at the next start.
+      final part = await File(path).copy('$pending.part');
+      await part.rename(pending);
+      return const Ok(null);
+    } on FileSystemException catch (e) {
+      return Err(DataNotRestored('$e'));
+    }
   }
 
-  Future<File> _export(String folder, DateTime now) async {
+  Future<Result<File, BackupFailure>> _export(
+    String folder,
+    DateTime now,
+  ) async {
     // Built in the app's folder: Download never gets a half-written file.
     final part = File('$_supportFolder/$_partName');
     try {
@@ -273,8 +162,217 @@ class Backups {
       _addMeta(part.path, await _settings.getAll());
       await Directory(folder).create(recursive: true);
       return await _copyToFreeName(part, folder, now);
+    } on DriftRemoteException catch (e) {
+      // The database is in another isolate, except in the tests.
+      return Err(BackupNotWritten('${e.remoteCause}'));
+    } on FileSystemException catch (e) {
+      return Err(BackupNotWritten('$e'));
+    } on PlatformException catch (e) {
+      return Err(BackupNotWritten('$e'));
+    } on SqliteException catch (e) {
+      return Err(BackupNotWritten('$e'));
     } finally {
       if (await part.exists()) await part.delete();
     }
   }
+}
+
+/// Puts a staged backup in place of the database and the choices. Call it
+/// before the database opens. Returns whether it restored a backup.
+Future<bool> applyPendingRestore(
+  String supportFolder,
+  Settings settings,
+) async {
+  final pending = File('$supportFolder/$_pendingName');
+  if (!await pending.exists()) return false;
+  switch (await _putBack(pending, supportFolder)) {
+    case Err(:final failure):
+      debugPrint('Restore failed: $failure');
+      return false;
+    case Ok(value: final preferences):
+      try {
+        final current = await settings.getAll();
+        await settings.replaceAll(_withLocalFolder(preferences, current));
+      } on PlatformException catch (e) {
+        // The data is back: only some small choices are lost.
+        debugPrint('Restore: the data is back, but not the choices: $e');
+      }
+      return true;
+  }
+}
+
+void _addMeta(String path, Map<String, Object?> preferences) {
+  // A missing file must fail, not become an empty backup.
+  final copy = sqlite3.open(path, mode: OpenMode.readWrite);
+  try {
+    copy.execute(
+      'CREATE TABLE $_metaTable (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+    );
+    copy.prepare('INSERT INTO $_metaTable (key, value) VALUES (?, ?)')
+      ..execute(['format', '$backupFormat'])
+      ..execute(['preferences', jsonEncode(preferences)])
+      ..close();
+  } finally {
+    copy.close();
+  }
+}
+
+Result<void, BackupFailure> _check(String path, int schemaVersion) {
+  final Database copy;
+  try {
+    copy = sqlite3.open(path, mode: OpenMode.readOnly);
+  } on SqliteException {
+    return const Err(NotBackup());
+  }
+  try {
+    final format = int.tryParse(_readMeta(copy, 'format') ?? '');
+    if (format == null || copy.userVersion < _firstSchema) {
+      return const Err(NotBackup());
+    }
+    if (format > backupFormat || copy.userVersion > schemaVersion) {
+      return const Err(BackupTooNew());
+    }
+    if (copy.select('PRAGMA quick_check').first.values.first != 'ok') {
+      return const Err(BackupDamaged());
+    }
+    // Podkast has none: they would run inside the app after the restore.
+    final foreign = copy.select(
+      "SELECT 1 FROM sqlite_master WHERE type IN ('trigger', 'view')",
+    );
+    if (foreign.isNotEmpty) return const Err(NotBackup());
+    return _readPreferences(copy);
+  } on FormatException {
+    // A text that is not UTF-8: SQLite does not check it.
+    return const Err(BackupDamaged());
+  } on SqliteException {
+    return const Err(BackupDamaged());
+  } finally {
+    copy.close();
+  }
+}
+
+/// Scoped storage hides the files of a previous install, and refuses to
+/// replace them. So a name that fails gives way to the next one.
+Future<Result<File, BackupFailure>> _copyToFreeName(
+  File part,
+  String folder,
+  DateTime at,
+) async {
+  final name = exportName('backup', 'sqlite', at);
+  FileSystemException? last;
+  for (var n = 1; n <= 20; n++) {
+    final suffix = n == 1 ? '' : '-$n';
+    final target = File(
+      '$folder/${name.replaceFirst('.sqlite', '$suffix.sqlite')}',
+    );
+    if (await target.exists()) continue;
+    try {
+      return Ok(await part.copy(target.path));
+    } on FileSystemException catch (e) {
+      // A copy that stops on a full disk leaves part of the file.
+      await _deleteQuietly(target);
+      if (!_refusedName.contains(e.osError?.errorCode)) {
+        return Err(BackupNotWritten('$e'));
+      }
+      last = e;
+    }
+  }
+  return Err(BackupNotWritten('${last ?? 'No free name in $folder'}'));
+}
+
+/// The file may belong to another install: then the delete fails, and that
+/// is right.
+Future<void> _deleteQuietly(File file) async {
+  try {
+    if (await file.exists()) await file.delete();
+  } on FileSystemException catch (e) {
+    debugPrint('Backup: cannot delete ${file.path}: $e');
+  }
+}
+
+bool _isPreference(Object? value) => switch (value) {
+  bool() || num() || String() => true,
+  List<Object?>() => value.every((item) => item is String),
+  _ => false,
+};
+
+/// Puts the database of the backup [pending] in place of the one of the app.
+/// Gives the choices of the backup.
+Future<Result<Map<String, Object?>, BackupFailure>> _putBack(
+  File pending,
+  String supportFolder,
+) async {
+  try {
+    final copy = sqlite3.open(pending.path);
+    final Result<Map<String, Object?>, BackupFailure> preferences;
+    try {
+      preferences = _readPreferences(copy);
+      copy.execute('DROP TABLE $_metaTable');
+    } finally {
+      copy.close();
+    }
+    if (preferences case Err()) return preferences;
+    for (final suffix in const ['-journal', '-shm', '-wal']) {
+      final side = File('$supportFolder/$_databaseName$suffix');
+      if (await side.exists()) await side.delete();
+    }
+    await pending.rename('$supportFolder/$_databaseName');
+    return preferences;
+  } on FileSystemException catch (e) {
+    return Err(DataNotRestored('$e'));
+  } on FormatException catch (e) {
+    return Err(DataNotRestored(e.message));
+  } on SqliteException catch (e) {
+    return Err(DataNotRestored('$e'));
+  } finally {
+    // A bad file must not stop every start: the data stays as it was.
+    if (await pending.exists()) await pending.delete();
+  }
+}
+
+/// The value of [key] in the table of a backup. Null when the file is not
+/// a backup.
+String? _readMeta(Database copy, String key) {
+  try {
+    final rows = copy.select('SELECT value FROM $_metaTable WHERE key = ?', [
+      key,
+    ]);
+    if (rows.isEmpty) return null;
+    final value = rows.first['value'];
+    return value is String ? value : null;
+  } on SqliteException {
+    return null;
+  }
+}
+
+/// The choices, when they have the types that `shared_preferences` keeps.
+Result<Map<String, Object?>, BackupFailure> _readPreferences(Database copy) {
+  final text = _readMeta(copy, 'preferences');
+  if (text == null) return const Ok({});
+  final Object? decoded;
+  try {
+    decoded = jsonDecode(text);
+  } on FormatException {
+    return const Err(BackupDamaged());
+  }
+  return switch (decoded) {
+    final Map<String, Object?> choices
+        when choices.values.every(_isPreference) =>
+      Ok(choices),
+    _ => const Err(BackupDamaged()),
+  };
+}
+
+/// A missing folder of another device gives way to this one.
+Map<String, Object?> _withLocalFolder(
+  Map<String, Object?> restored,
+  Map<String, Object?> current,
+) {
+  final folder = restored[localFolderKey];
+  if (folder is! String || Directory(folder).existsSync()) return restored;
+  return {
+    for (final MapEntry(:key, :value) in restored.entries)
+      if (key != localFolderKey) key: value,
+    localFolderKey: ?current[localFolderKey],
+  };
 }

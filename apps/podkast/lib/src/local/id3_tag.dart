@@ -5,10 +5,27 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+extension type const Id3Frame._(({Uint8List data, String id}) _value) {
+  const Id3Frame({required Uint8List data, required String id})
+    : this._((data: data, id: id));
+
+  Uint8List get data => _value.data;
+
+  String get id => _value.id;
+}
+
+/// The [frames] of an ID3v2 tag, and its [version]: 3 or 4.
+extension type const Id3Tag._(({List<Id3Frame> frames, int version}) _value) {
+  const Id3Tag({required List<Id3Frame> frames, required int version})
+    : this._((frames: frames, version: version));
+
+  List<Id3Frame> get frames => _value.frames;
+
+  int get version => _value.version;
+}
+
 /// The largest tag read: a cover takes some MB, chapters with images more.
 const _maxTagBytes = 64 * 1024 * 1024;
-
-typedef Id3Frame = ({Uint8List data, String id});
 
 /// The frames from [start], with their data unsynchronised and without
 /// their extra bytes. Compressed and encrypted frames are left out.
@@ -30,7 +47,7 @@ List<Id3Frame> id3Frames(Uint8List body, int start, int version) {
     if (extra > size) continue;
     var data = Uint8List.sublistView(body, dataStart + extra, at);
     if (version == 4 && flags & 0x02 != 0) data = _resync(data);
-    frames.add((data: data, id: id));
+    frames.add(Id3Frame(data: data, id: id));
   }
   return frames;
 }
@@ -49,9 +66,8 @@ String? id3Text(Uint8List data) {
   return text?.split('\u0000').first;
 }
 
-/// The frames of an ID3v2 tag, header included, and its version: 3 or 4. Null
-/// when it is not such a tag.
-({List<Id3Frame> frames, int version})? parseId3Tag(Uint8List tag) {
+/// Reads an ID3v2 tag, header included. Null when it is not such a tag.
+Id3Tag? parseId3Tag(Uint8List tag) {
   final size = _tagSize(tag);
   if (size == null || tag.length < 10 + size) return null;
   final version = tag[3];
@@ -61,7 +77,7 @@ String? id3Text(Uint8List data) {
   if (version == 3 && flags & 0x80 != 0) body = _resync(body);
   final start = flags & 0x40 == 0 ? 0 : _extendedHeaderSize(body, version);
   if (start == null) return null;
-  return (frames: id3Frames(body, start, version), version: version);
+  return Id3Tag(frames: id3Frames(body, start, version), version: version);
 }
 
 /// The ID3v2 tag at the start of [file], header included, in one buffer.

@@ -11,6 +11,21 @@ import '../providers/state.dart';
 
 const _title = 'Podcast Index key';
 
+/// Whether a Podcast Index key is set; a tap opens the form to enter,
+/// change or remove it. The key is the user's own: it is not in the app.
+class PodcastIndexKeyTile extends ConsumerWidget {
+  const PodcastIndexKeyTile({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => KeyTile(
+    form: () => podcastIndexKeyForm(ref.read(podcastIndexKeyProvider)),
+    status: ref.watch(podcastIndexCredentialsProvider) == null
+        ? 'Not set: search uses Apple only, no Trending'
+        : 'Set: search uses Podcast Index and Apple',
+    title: _title,
+  );
+}
+
 /// The form: the key and the secret (hidden), saved encrypted on the device.
 KeyDialog podcastIndexKeyForm(PodcastIndexKeyStore store) {
   final credentials = store.credentials;
@@ -24,21 +39,6 @@ KeyDialog podcastIndexKeyForm(PodcastIndexKeyStore store) {
         'They stay on this phone, encrypted.',
     onRemove: credentials == null ? null : store.clear,
     onSave: (values) => store.save(apiKey: values[0], apiSecret: values[1]),
-    title: _title,
-  );
-}
-
-/// Whether a Podcast Index key is set; a tap opens the form to enter,
-/// change or remove it. The key is the user's own: it is not in the app.
-class PodcastIndexKeyTile extends ConsumerWidget {
-  const PodcastIndexKeyTile({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => KeyTile(
-    form: () => podcastIndexKeyForm(ref.read(podcastIndexKeyProvider)),
-    status: ref.watch(podcastIndexCredentialsProvider) == null
-        ? 'Not set: search uses Apple only, no Trending'
-        : 'Set: search uses Podcast Index and Apple',
     title: _title,
   );
 }

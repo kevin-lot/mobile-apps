@@ -10,47 +10,6 @@ import '../rain/hourly_forecast.dart';
 import '../rain/rain_forecast.dart';
 import 'rain_icons.dart';
 
-/// The sign of a period of 24 hours: a forecast, so never the rain of now.
-HeadlineSign daySign(DayForecast day, {required bool sunIsUp}) {
-  if (day.level.isWet) return HeadlineSign.rainLater;
-  // An hour that is not known is not a dry hour.
-  if (!day.complete) return HeadlineSign.unknown;
-  return _drySign(sunIsUp: sunIsUp);
-}
-
-/// The number of drops under the cloud: more for a stronger rain.
-int dropsOf(RainLevel level) => switch (level) {
-  RainLevel.dry || RainLevel.light => 2,
-  RainLevel.heavy => 5,
-  RainLevel.moderate => 3,
-};
-
-/// The time of one loop of [sign]: shorter for a stronger rain, so its drops
-/// fall faster. Null when the sign does not move.
-Duration? loopOf(HeadlineSign sign, RainLevel level) => switch (sign) {
-  HeadlineSign.dryDay => const Duration(seconds: 4),
-  HeadlineSign.dryNight => const Duration(seconds: 6),
-  HeadlineSign.rainLater => const Duration(milliseconds: 3600),
-  HeadlineSign.rainNow => switch (level) {
-    RainLevel.dry || RainLevel.light => const Duration(milliseconds: 1800),
-    RainLevel.heavy => const Duration(milliseconds: 700),
-    RainLevel.moderate => const Duration(milliseconds: 1200),
-  },
-  HeadlineSign.unknown => null,
-};
-
-/// The sign of the next hour.
-HeadlineSign summarySign(RainSummary summary, {required bool sunIsUp}) =>
-    switch (summary) {
-      ForecastEnded() => HeadlineSign.unknown,
-      NoRain() => _drySign(sunIsUp: sunIsUp),
-      RainNow() => HeadlineSign.rainNow,
-      RainSoon() => HeadlineSign.rainLater,
-    };
-
-HeadlineSign _drySign({required bool sunIsUp}) =>
-    sunIsUp ? HeadlineSign.dryDay : HeadlineSign.dryNight;
-
 /// What the icon tells.
 enum HeadlineSign {
   /// A sun: its rays come and go.
@@ -420,3 +379,44 @@ class _UmbrellaPainter extends CustomPainter {
   @override
   bool shouldRepaint(_UmbrellaPainter old) => old.color != color;
 }
+
+/// The sign of a period of 24 hours: a forecast, so never the rain of now.
+HeadlineSign daySign(DayForecast day, {required bool sunIsUp}) {
+  if (day.level.isWet) return HeadlineSign.rainLater;
+  // An hour that is not known is not a dry hour.
+  if (!day.complete) return HeadlineSign.unknown;
+  return _drySign(sunIsUp: sunIsUp);
+}
+
+/// The number of drops under the cloud: more for a stronger rain.
+int dropsOf(RainLevel level) => switch (level) {
+  RainLevel.dry || RainLevel.light => 2,
+  RainLevel.heavy => 5,
+  RainLevel.moderate => 3,
+};
+
+/// The time of one loop of [sign]: shorter for a stronger rain, so its drops
+/// fall faster. Null when the sign does not move.
+Duration? loopOf(HeadlineSign sign, RainLevel level) => switch (sign) {
+  HeadlineSign.dryDay => const Duration(seconds: 4),
+  HeadlineSign.dryNight => const Duration(seconds: 6),
+  HeadlineSign.rainLater => const Duration(milliseconds: 3600),
+  HeadlineSign.rainNow => switch (level) {
+    RainLevel.dry || RainLevel.light => const Duration(milliseconds: 1800),
+    RainLevel.heavy => const Duration(milliseconds: 700),
+    RainLevel.moderate => const Duration(milliseconds: 1200),
+  },
+  HeadlineSign.unknown => null,
+};
+
+/// The sign of the next hour.
+HeadlineSign summarySign(RainSummary summary, {required bool sunIsUp}) =>
+    switch (summary) {
+      ForecastEnded() => HeadlineSign.unknown,
+      NoRain() => _drySign(sunIsUp: sunIsUp),
+      RainNow() => HeadlineSign.rainNow,
+      RainSoon() => HeadlineSign.rainLater,
+    };
+
+HeadlineSign _drySign({required bool sunIsUp}) =>
+    sunIsUp ? HeadlineSign.dryDay : HeadlineSign.dryNight;

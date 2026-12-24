@@ -3,7 +3,7 @@ library;
 
 import 'package:http/http.dart' as http;
 
-import 'source_error.dart';
+import 'source_failure.dart';
 
 /// For a closed [http.ClientException], flutter_map shows a transparent tile,
 /// as dry weather, and no error. So this client gives another error.
@@ -18,11 +18,15 @@ class RainTileClient extends http.BaseClient {
     try {
       response = await _client.send(request);
     } on http.ClientException catch (error) {
+      // flutter_map knows a lost tile only as an exception.
+      // ignore: hardening/throw_only_error
       throw _visible(error);
     }
     return http.StreamedResponse(
       // The connection can also close in the middle of the image.
       response.stream.handleError(
+        // As above: the stream of a tile has no other way.
+        // ignore: hardening/throw_only_error
         (Object error) => throw _visible(error),
         test: (error) => error is http.ClientException,
       ),
@@ -37,6 +41,7 @@ class RainTileClient extends http.BaseClient {
   }
 
   /// A tile that left the map is not a problem: flutter_map stops it.
-  Object _visible(Object error) =>
-      error is http.RequestAbortedException ? error : const SourceUnreachable();
+  Object _visible(Object error) => error is http.RequestAbortedException
+      ? error
+      : SourceUnreachable('$error');
 }

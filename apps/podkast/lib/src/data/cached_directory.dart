@@ -1,7 +1,25 @@
 import 'dart:async';
 
+import 'package:shared_result/result.dart';
+
 import '../models/podcast.dart';
 import 'podcast_index_client.dart';
+import 'source_failure.dart';
+
+/// The [podcasts] that the directory gives, and when the app asked.
+extension type const _Answer._(
+  ({DateTime askedAt, Future<Result<List<Podcast>, SourceFailure>> podcasts})
+  _value,
+) {
+  const _Answer({
+    required DateTime askedAt,
+    required Future<Result<List<Podcast>, SourceFailure>> podcasts,
+  }) : this._((askedAt: askedAt, podcasts: podcasts));
+
+  DateTime get askedAt => _value.askedAt;
+
+  Future<Result<List<Podcast>, SourceFailure>> get podcasts => _value.podcasts;
+}
 
 /// Keeps directory answers a while, so going back or typing again does not
 /// ask again. Failures and [PartialResults] are not kept.
@@ -12,41 +30,46 @@ class CachedPodcastDirectory implements PodcastDirectory {
     this.ttl = const Duration(minutes: 10),
   }) : _clock = clock ?? DateTime.now;
 
-  final Map<String, (DateTime, Future<List<Podcast>>)> _entries = {};
+  final Map<String, _Answer> _entries = {};
 
   final Duration ttl;
   final DateTime Function() _clock;
   final PodcastDirectory _inner;
 
   @override
-  Future<List<Podcast>> search(String term, {int max = searchSize}) => _cached(
+  Future<Result<List<Podcast>, SourceFailure>> search(
+    String term, {
+    int max = searchSize,
+  }) => _cached(
     'search:${term.trim().toLowerCase()}:$max',
     () => _inner.search(term, max: max),
   );
 
   @override
-  Future<List<Podcast>> trending({int max = 30}) =>
+  Future<Result<List<Podcast>, SourceFailure>> trending({int max = 30}) =>
       _cached('trending:$max', () => _inner.trending(max: max));
 
-  Future<List<Podcast>> _cached(
+  Future<Result<List<Podcast>, SourceFailure>> _cached(
     String key,
-    Future<List<Podcast>> Function() load,
+    Future<Result<List<Podcast>, SourceFailure>> Function() load,
   ) {
     final now = _clock();
     final entry = _entries[key];
-    if (entry != null && now.difference(entry.$1) < ttl) return entry.$2;
+    if (entry != null && now.difference(entry.askedAt) < ttl) {
+      return entry.podcasts;
+    }
 
     final future = load();
-    _entries[key] = (now, future);
+    _entries[key] = _Answer(askedAt: now, podcasts: future);
     // Don't keep failures or partial results: the next call asks again.
     void forget() {
-      if (identical(_entries[key]?.$2, future)) _entries.remove(key);
+      if (identical(_entries[key]?.podcasts, future)) _entries.remove(key);
     }
 
     unawaited(
-      future.then((podcasts) {
-        if (podcasts is PartialResults) forget();
-      }, onError: (Object _) => forget()),
+      future.then((result) {
+        if (result case Err() || Ok(value: PartialResults())) forget();
+      }),
     );
     return future;
   }

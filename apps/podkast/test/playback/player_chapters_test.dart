@@ -6,10 +6,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/stored_feeds.dart';
+import 'package:podkast/src/local/folder_failure.dart';
 import 'package:podkast/src/models/chapter.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/player_chapters.dart';
+import 'package:shared_result/result.dart';
+import 'package:shared_result/testing.dart';
 
 import '../support/fakes.dart';
 
@@ -40,7 +43,7 @@ void main() {
     fetcher: network,
     readFile: (audio) async {
       filesRead.add(audio.toFilePath());
-      return inFile;
+      return Ok(inFile);
     },
   );
 
@@ -149,7 +152,7 @@ void main() {
   });
 
   test('a slow load that ends last does not replace a newer one', () async {
-    final slow = Completer<List<Chapter>>();
+    final slow = Completer<Result<List<Chapter>, FolderFailure>>();
     final nowPlaying = ValueNotifier<PodcastEpisode?>(item);
     var reads = 0;
     downloaded = Uri.file('/data/downloads/1.mp3');
@@ -157,7 +160,8 @@ void main() {
       audioUriFor: (_) => downloaded!,
       db: db,
       fetcher: network,
-      readFile: (_) => ++reads == 1 ? slow.future : Future.value(_inFile),
+      readFile: (_) =>
+          ++reads == 1 ? slow.future : Future.value(const Ok(_inFile)),
     )..follow(nowPlaying);
     await pumpEventQueue();
 
@@ -168,7 +172,7 @@ void main() {
     await pumpEventQueue();
     expect(store.chapters.value, _inFile);
 
-    slow.complete(const [Chapter(start: Duration.zero, title: 'Old')]);
+    slow.complete(const Ok([Chapter(start: Duration.zero, title: 'Old')]));
     await pumpEventQueue();
     expect(store.chapters.value, _inFile);
   });
@@ -182,7 +186,7 @@ void main() {
     await pumpEventQueue();
     expect(store.chapters.value, _inFile);
 
-    await caster.cast(caster.speakers.single, item, Duration.zero);
+    valueOf(await caster.cast(caster.speakers.single, item, Duration.zero));
     await pumpEventQueue();
     expect(store.chapters.value, _inJson);
 
@@ -192,15 +196,15 @@ void main() {
     expect(network.asked, hasLength(1));
   });
 
-  test('a failure leaves no chapters, and no uncaught error', () async {
+  test('a file that does not open: the chapters file next', () async {
     final nowPlaying = ValueNotifier<PodcastEpisode?>(item);
     final store = PlayerChapters(
       audioUriFor: (_) => Uri.file('/data/downloads/1.mp3'),
       db: db,
       fetcher: network,
-      readFile: (_) async => throw StateError('broken parser'),
+      readFile: (_) async => const Err(FolderMissing('1.mp3')),
     )..follow(nowPlaying);
     await pumpEventQueue();
-    expect(store.chapters.value, isEmpty);
+    expect(store.chapters.value, _inJson);
   });
 }

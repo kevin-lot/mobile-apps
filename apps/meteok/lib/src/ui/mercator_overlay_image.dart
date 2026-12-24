@@ -10,7 +10,16 @@ import 'package:flutter_map/flutter_map.dart';
 import 'rain_colors.dart';
 
 /// An image with its place: an old image keeps its own one.
-typedef _Placed = ({LatLngBounds bounds, ImageInfo image});
+extension type const _Placed._(
+  ({LatLngBounds bounds, ImageInfo image}) _value,
+) {
+  const _Placed({required LatLngBounds bounds, required ImageInfo image})
+    : this._((bounds: bounds, image: image));
+
+  LatLngBounds get bounds => _value.bounds;
+
+  ImageInfo get image => _value.image;
+}
 
 /// An image of AROME for an [OverlayImageLayer], in the colors of the app, each
 /// row at its place. [OverlayImage] stretches the pixels between the corners.
@@ -65,7 +74,7 @@ class _PlacedImageState extends State<_PlacedImage> {
   Widget build(BuildContext context) {
     final placed = _placed;
     if (placed == null) return const SizedBox.shrink();
-    final (:bounds, :image) = placed;
+    final _Placed(:bounds, :image) = placed;
     final camera = MapCamera.of(context);
     return CustomPaint(
       painter: RainPainter(
@@ -123,7 +132,7 @@ class _PlacedImageState extends State<_PlacedImage> {
 
   void _show(ImageInfo image, bool synchronousCall) {
     _placed?.image.dispose();
-    _placed = (bounds: widget.overlay.bounds, image: image);
+    _placed = _Placed(bounds: widget.overlay.bounds, image: image);
     // The image can be there already: then a build follows.
     if (!synchronousCall) setState(() {});
     _tell(widget.overlay.onLoaded);

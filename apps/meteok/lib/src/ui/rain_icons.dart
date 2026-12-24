@@ -5,29 +5,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../rain/rain_forecast.dart';
 
-/// The color of [level]: stronger rain is darker.
-Color levelColor(RainLevel level, ColorScheme colors) =>
-    switch ((level, colors.brightness)) {
-      (RainLevel.dry, _) => colors.outlineVariant,
-      (RainLevel.heavy, Brightness.dark) => const Color(0xFF2070C8),
-      (RainLevel.heavy, Brightness.light) => const Color(0xFF0C447C),
-      (RainLevel.light, Brightness.dark) => const Color(0xFFB5D4F4),
-      (RainLevel.light, Brightness.light) => const Color(0xFF85B7EB),
-      (RainLevel.moderate, Brightness.dark) => const Color(0xFF5B9FE3),
-      (RainLevel.moderate, Brightness.light) => const Color(0xFF378ADD),
-    };
-
-/// The height of one line of [style], with the text size of the phone.
-double lineHeight(BuildContext context, TextStyle style) =>
-    (MediaQuery.textScalerOf(context).scale(style.fontSize!) * style.height!)
-        .ceilToDouble();
-
-/// The level of [summary]: the rain to come or the rain now.
-RainLevel summaryLevel(RainSummary summary) => switch (summary) {
-  ForecastEnded() || NoRain() => RainLevel.dry,
-  RainNow(:final level) || RainSoon(:final level) => level,
-};
-
 /// A fact beside the headline, for example its time. A screen reader says
 /// [words].
 class InfoChip extends StatelessWidget {
@@ -82,3 +59,26 @@ class InfoChip extends StatelessWidget {
     );
   }
 }
+
+/// The color of [level]: stronger rain is darker.
+Color levelColor(RainLevel level, ColorScheme colors) =>
+    switch ((level, colors.brightness)) {
+      (RainLevel.dry, _) => colors.outlineVariant,
+      (RainLevel.heavy, Brightness.dark) => const Color(0xFF2070C8),
+      (RainLevel.heavy, Brightness.light) => const Color(0xFF0C447C),
+      (RainLevel.light, Brightness.dark) => const Color(0xFFB5D4F4),
+      (RainLevel.light, Brightness.light) => const Color(0xFF85B7EB),
+      (RainLevel.moderate, Brightness.dark) => const Color(0xFF5B9FE3),
+      (RainLevel.moderate, Brightness.light) => const Color(0xFF378ADD),
+    };
+
+/// The height of one line of [style], with the text size of the phone.
+double lineHeight(BuildContext context, TextStyle style) =>
+    (MediaQuery.textScalerOf(context).scale(style.fontSize!) * style.height!)
+        .ceilToDouble();
+
+/// The level of [summary]: the rain to come or the rain now.
+RainLevel summaryLevel(RainSummary summary) => switch (summary) {
+  ForecastEnded() || NoRain() => RainLevel.dry,
+  RainNow(:final level) || RainSoon(:final level) => level,
+};

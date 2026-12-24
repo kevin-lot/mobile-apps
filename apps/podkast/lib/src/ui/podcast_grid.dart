@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/layout.dart';
 
+import '../library/podcast_stats.dart';
 import '../models/podcast.dart';
 import '../providers/feeds.dart';
 import '../providers/state.dart';
@@ -352,7 +353,11 @@ class _PodcastTile extends ConsumerWidget {
         podcast.title,
         if (local) 'on this phone',
         if (current) 'now playing',
-        if (counts case (:final started, :final unplayed, :final fresh)) ...[
+        if (counts case ListeningCounts(
+          :final fresh,
+          :final started,
+          :final unplayed,
+        )) ...[
           if (fresh > 0) '$fresh new',
           if (started > 0) '$started in progress',
           '$unplayed unplayed',

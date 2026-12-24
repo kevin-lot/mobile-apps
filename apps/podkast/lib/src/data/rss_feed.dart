@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:isolate';
-import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:shared_http/http_client.dart';
+import 'package:shared_result/result.dart';
 import 'package:xml/xml.dart';
 
 import '../models/chapter.dart';
@@ -12,6 +12,7 @@ import '../models/podcast.dart';
 import 'episode_identity.dart';
 import 'podcast_index_client.dart' show PodcastIndexClient;
 import 'size_limits.dart';
+import 'source_failure.dart';
 
 const _contentNs = 'http://purl.org/rss/1.0/modules/content/';
 const _itunesNs = 'http://www.itunes.com/dtds/podcast-1.0.dtd';
@@ -43,6 +44,105 @@ final _rfc822 = RegExp(
   r'^(?:[A-Za-z]{3},?\s+)?(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{2,4})\s+'
   r'(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([+-]\d{4}|[A-Za-z]+)?$',
 );
+
+/// The outcome of a conditional feed download.
+sealed class FeedFetch {
+  const FeedFetch();
+}
+
+/// Downloads a feed, conditionally: with the `ETag` and `Last-Modified` of
+/// the previous response, an unchanged feed costs a body-less 304.
+abstract interface class FeedFetcher {
+  Future<Result<FeedFetch, SourceFailure>> fetchFeed(
+    Uri feedUrl, {
+    String? etag,
+    String? lastModified,
+  });
+}
+
+/// The feed changed (or no validators were sent): its content, and the
+/// validators to send next time.
+class FeedFetched extends FeedFetch {
+  const FeedFetched(this.feed, {this.etag, this.lastModified});
+
+  final String? etag;
+  final PodcastFeed feed;
+  final String? lastModified;
+}
+
+/// HTTP 304: unchanged since the validators sent.
+class FeedNotModified extends FeedFetch {
+  const FeedNotModified();
+}
+
+/// A parsed RSS feed: the show metadata and its episodes, newest first.
+class PodcastFeed {
+  const PodcastFeed({
+    required this.episodes,
+    required this.podcast,
+    this.cachedAt,
+  });
+
+  /// For a stored feed: when it was last read from the network.
+  final DateTime? cachedAt;
+
+  final List<Episode> episodes;
+  final Podcast podcast;
+}
+
+/// Downloads and parses podcast RSS feeds.
+class RssFeedClient implements FeedFetcher {
+  RssFeedClient({http.Client? httpClient})
+    : _http = httpClient ?? newHttpClient();
+
+  final http.Client _http;
+
+  void close() => _http.close();
+
+  @override
+  Future<Result<FeedFetch, SourceFailure>> fetchFeed(
+    Uri feedUrl, {
+    String? etag,
+    String? lastModified,
+  }) async {
+    final request = http.Request('GET', feedUrl)
+      ..headers.addAll({
+        'User-Agent': PodcastIndexClient.userAgent,
+        'If-None-Match': ?etag,
+        'If-Modified-Since': ?lastModified,
+      });
+    switch (await openedOf(_http.send(request))) {
+      case Err(failure: BadStatus(statusCode: 304)):
+        return const Ok(FeedNotModified());
+      case Err(:final failure):
+        return Err(failure);
+      case Ok(value: final response):
+        final feed = await _read(response, feedUrl);
+        return feed.map(
+          (feed) => FeedFetched(
+            feed,
+            etag: response.headers['etag'],
+            lastModified: response.headers['last-modified'],
+          ),
+        );
+    }
+  }
+
+  Future<Result<PodcastFeed, SourceFailure>> _read(
+    http.StreamedResponse response,
+    Uri feedUrl,
+  ) async => switch (await answerOf(response.bytesUpTo(maxFeedBytes))) {
+    Err(:final failure) => Err(AnswerNotRead(failure)),
+    // Off the UI's isolate: a long-running show's feed is megabytes of XML.
+    // Feeds are almost always UTF-8, but servers often omit the charset.
+    Ok(value: final bytes) => await Isolate.run(
+      () => parseRssFeed(
+        utf8.decode(bytes, allowMalformed: true),
+        feedUrl: feedUrl,
+      ),
+    ),
+  };
+}
 
 /// Parses `<itunes:duration>`: `HH:MM:SS`, `MM:SS` or plain seconds. Null
 /// for garbage, `NaN`, `Infinity` or more than [_maxDuration].
@@ -106,16 +206,21 @@ DateTime? parseRfc822Date(String? value) {
 }
 
 /// Parses an RSS 2.0 podcast feed (with iTunes extensions).
-PodcastFeed parseRssFeed(String xml, {required Uri feedUrl}) {
+Result<PodcastFeed, SourceFailure> parseRssFeed(
+  String xml, {
+  required Uri feedUrl,
+}) {
   final XmlDocument document;
   try {
     document = XmlDocument.parse(xml);
   } on XmlException catch (e) {
-    throw FeedException('Invalid XML: ${e.message}');
+    return Err(UnreadableAnswer('Invalid XML: ${e.message}'));
   }
 
   final channel = document.findAllElements('channel').firstOrNull;
-  if (channel == null) throw const FeedException('Not an RSS feed');
+  if (channel == null) {
+    return const Err(UnreadableAnswer('Not an RSS feed'));
+  }
 
   final channelImage =
       _uri(_itunes(channel, 'image')?.getAttribute('href')) ??
@@ -137,7 +242,7 @@ PodcastFeed parseRssFeed(String xml, {required Uri feedUrl}) {
       ?_parseEpisode(item, fallbackImage: channelImage),
   ])..sort(_newestFirst);
 
-  return PodcastFeed(episodes: episodes, podcast: podcast);
+  return Ok(PodcastFeed(episodes: episodes, podcast: podcast));
 }
 
 /// The Podcasting 2.0 chapters file of [item], when it is JSON.
@@ -206,7 +311,7 @@ List<Chapter> _podloveChapters(XmlElement item) {
       namespaceUri: _podloveNs,
     ))
       if (parseNormalPlayTime(chapter.getAttribute('start')) case final start?)
-        (start: start, title: chapter.getAttribute('title') ?? ''),
+        Chapter(start: start, title: chapter.getAttribute('title') ?? ''),
   ]);
 }
 
@@ -241,110 +346,4 @@ Duration _zoneOffset(String? zone) {
     );
   }
   return Duration(hours: _zones[zone.toUpperCase()] ?? 0);
-}
-
-/// The outcome of a conditional feed download.
-sealed class FeedFetch {
-  const FeedFetch();
-}
-
-/// Downloads a feed, conditionally: with the `ETag` and `Last-Modified` of
-/// the previous response, an unchanged feed costs a body-less 304.
-abstract interface class FeedFetcher {
-  Future<FeedFetch> fetchFeed(
-    Uri feedUrl, {
-    String? etag,
-    String? lastModified,
-  });
-}
-
-class FeedException implements Exception {
-  const FeedException(this.message, {this.statusCode});
-
-  final String message;
-  final int? statusCode;
-
-  @override
-  String toString() => 'FeedException: $message';
-}
-
-/// The feed changed (or no validators were sent): its content, and the
-/// validators to send next time.
-class FeedFetched extends FeedFetch {
-  const FeedFetched(this.feed, {this.etag, this.lastModified});
-
-  final String? etag;
-  final PodcastFeed feed;
-  final String? lastModified;
-}
-
-/// HTTP 304: unchanged since the validators sent.
-class FeedNotModified extends FeedFetch {
-  const FeedNotModified();
-}
-
-/// A parsed RSS feed: the show metadata and its episodes, newest first.
-class PodcastFeed {
-  const PodcastFeed({
-    required this.episodes,
-    required this.podcast,
-    this.cachedAt,
-  });
-
-  /// For a stored feed: when it was last read from the network.
-  final DateTime? cachedAt;
-
-  final List<Episode> episodes;
-  final Podcast podcast;
-}
-
-/// Downloads and parses podcast RSS feeds.
-class RssFeedClient implements FeedFetcher {
-  RssFeedClient({http.Client? httpClient})
-    : _http = httpClient ?? newHttpClient();
-
-  final http.Client _http;
-
-  void close() => _http.close();
-
-  @override
-  Future<FeedFetch> fetchFeed(
-    Uri feedUrl, {
-    String? etag,
-    String? lastModified,
-  }) async {
-    final request = http.Request('GET', feedUrl)
-      ..headers.addAll({
-        'User-Agent': PodcastIndexClient.userAgent,
-        'If-None-Match': ?etag,
-        'If-Modified-Since': ?lastModified,
-      });
-    final response = await _http.send(request);
-    final status = response.statusCode;
-    if (status != 200) {
-      // The body is not read: drop it, and the connection.
-      await response.stream.listen(null).cancel();
-      if (status == 304) return const FeedNotModified();
-      throw FeedException('Could not load feed ($status)', statusCode: status);
-    }
-    // Off the UI's isolate: a long-running show's feed is megabytes of XML.
-    // Feeds are almost always UTF-8, but servers often omit the charset.
-    final Uint8List bytes;
-    try {
-      bytes = await response.bytesUpTo(maxFeedBytes);
-    } on BodyTooLarge {
-      throw const FeedException('Feed too large');
-    }
-    final feed = await Isolate.run(
-      () => parseRssFeed(
-        utf8.decode(bytes, allowMalformed: true),
-        feedUrl: feedUrl,
-      ),
-    );
-    return FeedFetched(
-      feed,
-      etag: response.headers['etag'],
-      lastModified: response.headers['last-modified'],
-    );
-  }
 }

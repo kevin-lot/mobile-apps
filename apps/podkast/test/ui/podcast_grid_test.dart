@@ -3,6 +3,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:podkast/src/library/podcast_stats.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/providers/feeds.dart';
@@ -17,6 +18,16 @@ import 'package:podkast/src/ui/podcast_tile_marks.dart';
 import '../support/fake_artworks.dart';
 import '../support/fakes.dart';
 
+/// A tile that goes to another place.
+extension type const _Move._(({int from, int to}) _value) {
+  const _Move({required int from, required int to})
+    : this._((from: from, to: to));
+
+  int get from => _value.from;
+
+  int get to => _value.to;
+}
+
 void main() {
   final shows = [
     for (var i = 0; i < 6; i++)
@@ -27,11 +38,11 @@ void main() {
   ];
 
   /// A grid of [shows] on a phone (4 a row), that records the moves.
-  Future<List<(int, int)>> pumpMovable(WidgetTester tester) async {
+  Future<List<_Move>> pumpMovable(WidgetTester tester) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final moves = <(int, int)>[];
+    final moves = <_Move>[];
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -41,7 +52,7 @@ void main() {
         child: MaterialApp(
           home: Scaffold(
             body: PodcastGrid(
-              onMove: (from, to) => moves.add((from, to)),
+              onMove: (from, to) => moves.add(_Move(from: from, to: to)),
               tiles: [
                 for (final podcast in shows)
                   PodcastTileData(onTap: () {}, podcast: podcast),
@@ -85,7 +96,7 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
 
-    expect(moves, [(0, 2)]);
+    expect(moves, [const _Move(from: 0, to: 2)]);
   });
 
   testWidgets('new tiles during a drag (a refresh): no move, no error', (
@@ -94,7 +105,7 @@ void main() {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final moves = <(int, int)>[];
+    final moves = <_Move>[];
     final shown = ValueNotifier(shows);
     await tester.pumpWidget(
       ProviderScope(
@@ -106,7 +117,7 @@ void main() {
           home: Scaffold(
             body: ValueListenableBuilder(
               builder: (context, podcasts, _) => PodcastGrid(
-                onMove: (from, to) => moves.add((from, to)),
+                onMove: (from, to) => moves.add(_Move(from: from, to: to)),
                 tiles: [
                   for (final podcast in podcasts)
                     PodcastTileData(onTap: () {}, podcast: podcast),
@@ -231,7 +242,7 @@ void main() {
 
     act(1, 'Move left');
     act(1, 'Move right');
-    expect(moves, [(1, 0), (1, 2)]);
+    expect(moves, const [_Move(from: 1, to: 0), _Move(from: 1, to: 2)]);
     // The first has no left, the last no right.
     String labels(int i) => [
       for (final id
@@ -373,8 +384,12 @@ void main() {
           playbackProvider.overrideWithValue(FakePlayback()),
           listeningCountsProvider.overrideWith(
             (_) => Stream.value({
-              dartPodcast.feedUrl: (started: 2, unplayed: 37, fresh: 3),
-              other.feedUrl: (started: 0, unplayed: 0, fresh: 0),
+              dartPodcast.feedUrl: ListeningCounts(
+                fresh: 3,
+                started: 2,
+                unplayed: 37,
+              ),
+              other.feedUrl: ListeningCounts(fresh: 0, started: 0, unplayed: 0),
             }),
           ),
         ],
@@ -482,6 +497,7 @@ void main() {
       dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
       seedColor: Colors.orange,
     );
+    final first = CoverRevision(artworkUrl: cover, revision: 0);
     final playback = FakePlayback()
       ..nowPlaying.value = PodcastEpisode(podcast, nullSafetyEpisode);
     await tester.pumpWidget(
@@ -491,10 +507,14 @@ void main() {
           playbackProvider.overrideWithValue(playback),
           listeningCountsProvider.overrideWith(
             (_) => Stream.value({
-              podcast.feedUrl: (started: 1, unplayed: 3, fresh: 0),
+              podcast.feedUrl: ListeningCounts(
+                fresh: 0,
+                started: 1,
+                unplayed: 3,
+              ),
             }),
           ),
-          coverSeedProvider((artworkUrl: cover, revision: 0))
+          coverSeedProvider(first)
               .overrideWith((_) async => Colors.orange.toARGB32()),
         ],
         child: MaterialApp(
@@ -555,7 +575,7 @@ void main() {
           tester,
           TileCounts(
             colors: colors,
-            counts: (started: count, unplayed: count, fresh: 0),
+            counts: ListeningCounts(fresh: 0, started: count, unplayed: count),
           ),
         );
         expect(find.text(shown), findsNWidgets(2));

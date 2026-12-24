@@ -5,127 +5,11 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:shared_result/result.dart';
+
+import '../rain/source_failure.dart';
+
 const _kelvin = 273.15;
-
-/// Reads the first grid of [bytes]. It throws a [FormatException] for a
-/// format that the app does not read.
-TemperatureGrid parseGrib(Uint8List bytes) {
-  final data = ByteData.sublistView(bytes);
-  if (bytes.length < 16 || String.fromCharCodes(bytes, 0, 4) != 'GRIB') {
-    throw const FormatException('Not GRIB');
-  }
-  if (bytes[7] != 2) throw const FormatException('Not GRIB2');
-  final sections = <int, ByteData>{};
-  var at = 16;
-  while (at + 5 <= bytes.length &&
-      String.fromCharCodes(bytes, at, at + 4) != '7777') {
-    final length = data.getUint32(at);
-    if (length < 5 || at + length > bytes.length) {
-      throw const FormatException('Cut GRIB');
-    }
-    sections.putIfAbsent(
-      bytes[at + 4],
-      () => ByteData.sublistView(bytes, at, at + length),
-    );
-    at += length;
-  }
-  final grid = sections[3];
-  final packing = sections[5];
-  final bitmap = sections[6];
-  final values = sections[7];
-  if (grid == null || packing == null || bitmap == null || values == null) {
-    throw const FormatException('Missing GRIB section');
-  }
-  return _grid(bitmap: bitmap, grid: grid, packing: packing, values: values);
-}
-
-/// The degrees of the 4 bytes at [offset]: millionths, with a bit of sign.
-double _degrees(ByteData section, int offset) {
-  final raw = section.getUint32(offset);
-  final value = (raw & 0x7FFFFFFF) / 1e6;
-  return raw & 0x80000000 == 0 ? value : -value;
-}
-
-TemperatureGrid _grid({
-  required ByteData bitmap,
-  required ByteData grid,
-  required ByteData packing,
-  required ByteData values,
-}) {
-  // The offsets are the octets of the WMO tables, from 1.
-  if (grid.getUint16(12) != 0) {
-    throw const FormatException('Not a latitude and longitude grid');
-  }
-  if (packing.getUint16(9) != 0) {
-    throw const FormatException('Not simple packing');
-  }
-  // 0: a bit for each cell, 1 when it has a value. 255: all have one.
-  final hasBitmap = switch (bitmap.getUint8(5)) {
-    0 => true,
-    255 => false,
-    _ => throw const FormatException('Another bitmap'),
-  };
-  // From the north, to the east, row by row.
-  if (grid.getUint8(71) != 0) throw const FormatException('Other scan');
-  final columns = grid.getUint32(30);
-  final rows = grid.getUint32(34);
-  final step = _degrees(grid, 63);
-  if (step <= 0 || (step - _degrees(grid, 67)).abs() > 1e-9) {
-    throw const FormatException('Not square cells');
-  }
-  final west = _degrees(grid, 50);
-  final reference = packing.getFloat32(11);
-  final binary = _signed(packing.getUint16(15));
-  final decimal = _signed(packing.getUint16(17));
-  final bits = packing.getUint8(19);
-  final count = columns * rows;
-  if (hasBitmap && bitmap.lengthInBytes - 6 < (count + 7) ~/ 8) {
-    throw const FormatException('Cut bitmap');
-  }
-  bool known(int cell) =>
-      !hasBitmap ||
-      bitmap.getUint8(6 + (cell >> 3)) >> (7 - (cell & 7)) & 1 == 1;
-  var packedCount = 0;
-  for (var cell = 0; cell < count; cell++) {
-    if (known(cell)) packedCount++;
-  }
-  if (bits > 32 || values.lengthInBytes - 5 < (packedCount * bits + 7) ~/ 8) {
-    throw const FormatException('Cut values');
-  }
-  final scale = math.pow(2, binary).toDouble();
-  final divisor = math.pow(10, decimal).toDouble();
-  final celsius = Float32List(count);
-  var next = 0;
-  for (var cell = 0; cell < count; cell++) {
-    celsius[cell] = known(cell)
-        ? (reference + _packed(values, next++, bits) * scale) / divisor -
-              _kelvin
-        : double.nan;
-  }
-
-  return TemperatureGrid(
-    celsius: celsius,
-    columns: columns,
-    north: _degrees(grid, 46),
-    step: step,
-    // 355 is -5.
-    west: west > 180 ? west - 360 : west,
-  );
-}
-
-/// The [index]th number of [bits] bits after the 5 bytes of the header of
-/// [values]. AROME gives 16 bits: they are read at once.
-int _packed(ByteData values, int index, int bits) {
-  if (bits == 16) return values.getUint16(5 + index * 2);
-  var packed = 0;
-  for (var bit = 40 + index * bits, end = bit + bits; bit < end; bit++) {
-    packed = packed << 1 | values.getUint8(bit >> 3) >> (7 - (bit & 7)) & 1;
-  }
-  return packed;
-}
-
-/// A number of 16 bits with a bit of sign, not in two's complement.
-int _signed(int raw) => raw & 0x8000 == 0 ? raw : -(raw & 0x7FFF);
 
 /// The temperatures of a zone, in °C, row by row from the north, each row from
 /// the west. NaN where the model has no value.
@@ -167,3 +51,128 @@ class TemperatureGrid {
     return value.isNaN ? null : value;
   }
 }
+
+/// Reads the first grid of [bytes].
+Result<TemperatureGrid, SourceFailure> parseGrib(Uint8List bytes) {
+  final data = ByteData.sublistView(bytes);
+  if (bytes.length < 16 || String.fromCharCodes(bytes, 0, 4) != 'GRIB') {
+    return const Err(UnreadableAnswer('Not GRIB'));
+  }
+  if (bytes[7] != 2) {
+    return const Err(UnreadableAnswer('Not GRIB2'));
+  }
+  final sections = <int, ByteData>{};
+  var at = 16;
+  while (at + 5 <= bytes.length &&
+      String.fromCharCodes(bytes, at, at + 4) != '7777') {
+    final length = data.getUint32(at);
+    if (length < 5 || at + length > bytes.length) {
+      return const Err(UnreadableAnswer('Cut GRIB'));
+    }
+    sections.putIfAbsent(
+      bytes[at + 4],
+      () => ByteData.sublistView(bytes, at, at + length),
+    );
+    at += length;
+  }
+  final grid = sections[3];
+  final packing = sections[5];
+  final bitmap = sections[6];
+  final values = sections[7];
+  if (grid == null || packing == null || bitmap == null || values == null) {
+    return const Err(UnreadableAnswer('Missing GRIB section'));
+  }
+  return _grid(bitmap: bitmap, grid: grid, packing: packing, values: values);
+}
+
+/// The degrees of the 4 bytes at [offset]: millionths, with a bit of sign.
+double _degrees(ByteData section, int offset) {
+  final raw = section.getUint32(offset);
+  final value = (raw & 0x7FFFFFFF) / 1e6;
+  return raw & 0x80000000 == 0 ? value : -value;
+}
+
+Result<TemperatureGrid, SourceFailure> _grid({
+  required ByteData bitmap,
+  required ByteData grid,
+  required ByteData packing,
+  required ByteData values,
+}) {
+  // The offsets are the octets of the WMO tables, from 1.
+  if (grid.getUint16(12) != 0) {
+    return const Err(UnreadableAnswer('Not a latitude and longitude grid'));
+  }
+  if (packing.getUint16(9) != 0) {
+    return const Err(UnreadableAnswer('Not simple packing'));
+  }
+  // 0: a bit for each cell, 1 when it has a value. 255: all have one.
+  final bitmapKind = bitmap.getUint8(5);
+  if (bitmapKind != 0 && bitmapKind != 255) {
+    return const Err(UnreadableAnswer('Another bitmap'));
+  }
+  final hasBitmap = bitmapKind == 0;
+  // From the north, to the east, row by row.
+  if (grid.getUint8(71) != 0) {
+    return const Err(UnreadableAnswer('Other scan'));
+  }
+  final columns = grid.getUint32(30);
+  final rows = grid.getUint32(34);
+  final step = _degrees(grid, 63);
+  if (step <= 0 || (step - _degrees(grid, 67)).abs() > 1e-9) {
+    return const Err(UnreadableAnswer('Not square cells'));
+  }
+  final west = _degrees(grid, 50);
+  final reference = packing.getFloat32(11);
+  final binary = _signed(packing.getUint16(15));
+  final decimal = _signed(packing.getUint16(17));
+  final bits = packing.getUint8(19);
+  final count = columns * rows;
+  if (hasBitmap && bitmap.lengthInBytes - 6 < (count + 7) ~/ 8) {
+    return const Err(UnreadableAnswer('Cut bitmap'));
+  }
+  bool known(int cell) =>
+      !hasBitmap ||
+      bitmap.getUint8(6 + (cell >> 3)) >> (7 - (cell & 7)) & 1 == 1;
+  var packedCount = 0;
+  for (var cell = 0; cell < count; cell++) {
+    if (known(cell)) packedCount++;
+  }
+  if (bits > 32 || values.lengthInBytes - 5 < (packedCount * bits + 7) ~/ 8) {
+    return const Err(UnreadableAnswer('Cut values'));
+  }
+  final scale = math.pow(2, binary).toDouble();
+  final divisor = math.pow(10, decimal).toDouble();
+  final celsius = Float32List(count);
+  var next = 0;
+  for (var cell = 0; cell < count; cell++) {
+    celsius[cell] = known(cell)
+        ? (reference + _packed(values, next++, bits) * scale) / divisor -
+              _kelvin
+        : double.nan;
+  }
+
+  return Ok(
+    TemperatureGrid(
+      celsius: celsius,
+      columns: columns,
+      north: _degrees(grid, 46),
+      step: step,
+      // 355 is -5.
+      west: west > 180 ? west - 360 : west,
+    ),
+  );
+}
+
+/// The [index]th number of [bits] bits after the 5 bytes of the header of
+/// [values]. AROME gives 16 bits: they are read at once.
+int _packed(ByteData values, int index, int bits) {
+  if (bits == 16) return values.getUint16(5 + index * 2);
+  var packed = 0;
+  for (var bit = 40 + index * bits, end = bit + bits; bit < end; bit++) {
+    packed = packed << 1 | values.getUint8(bit >> 3) >> (7 - (bit & 7)) & 1;
+  }
+  return packed;
+}
+
+/// A number of 16 bits with a bit of sign, not in two's complement.
+int _signed(int raw) => raw & 0x8000 == 0 ? raw : -(raw & 0x7FFF);

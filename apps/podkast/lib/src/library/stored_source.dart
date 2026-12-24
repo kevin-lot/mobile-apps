@@ -5,6 +5,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:shared_result/result.dart';
 
 import '../data/episode_source.dart';
 import '../data/rss_feed.dart';
@@ -32,12 +33,20 @@ mixin StoredSource implements EpisodeSource {
 
   /// Reads the podcast from its source and stores it, with the date.
   @protected
-  Future<void> readSource(Podcast podcast, {required bool force});
+  Future<Result<void, RefreshFailure>> readSource(
+    Podcast podcast, {
+    required bool force,
+  });
 
   @override
-  Future<void> refresh(Podcast podcast, {bool force = false}) async {
-    if (!force && !await isFeedStale(podcast.feedUrl, openMaxAge)) return;
-    await readSource(podcast, force: force);
+  Future<Result<void, RefreshFailure>> refresh(
+    Podcast podcast, {
+    bool force = false,
+  }) async {
+    if (!force && !await isFeedStale(podcast.feedUrl, openMaxAge)) {
+      return const Ok(null);
+    }
+    return readSource(podcast, force: force);
   }
 
   @override

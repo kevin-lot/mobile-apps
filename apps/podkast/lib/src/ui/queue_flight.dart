@@ -9,40 +9,6 @@ import 'package:material_ui/material_ui.dart';
 import 'artwork.dart';
 import 'motion.dart';
 
-/// Flies [artworkUrl] from [from] to the compact player. Nothing without
-/// animations or without a compact player on screen.
-void flyToPlayer(BuildContext from, Uri? artworkUrl) {
-  if (animationsOff(from)) return;
-  final target = _FlightTargetState.current;
-  final start = _rectOf(from);
-  final end = target?.rect;
-  if (target == null || start == null || end == null) return;
-  final overlay = Overlay.maybeOf(from, rootOverlay: true);
-  if (overlay == null) return;
-  late final OverlayEntry entry;
-  entry = OverlayEntry(
-    builder: (_) => _Flight(
-      artworkUrl: artworkUrl,
-      from: start,
-      onLanded: () {
-        entry
-          ..remove()
-          ..dispose();
-        if (target.mounted) target.bump();
-      },
-      to: end,
-    ),
-  );
-  overlay.insert(entry);
-}
-
-/// The place of [context]'s box on the screen; null when it has none.
-Rect? _rectOf(BuildContext context) {
-  final box = context.findRenderObject();
-  if (box is! RenderBox || !box.hasSize || !box.attached) return null;
-  return box.localToGlobal(Offset.zero) & box.size;
-}
-
 /// Where a queued episode lands: the artwork of a compact player (mini or
 /// side). The one of the screen on top receives it.
 class FlightTarget extends StatefulWidget {
@@ -181,4 +147,38 @@ class _FlightTargetState extends State<FlightTarget>
     super.initState();
     _all.add(this);
   }
+}
+
+/// Flies [artworkUrl] from [from] to the compact player. Nothing without
+/// animations or without a compact player on screen.
+void flyToPlayer(BuildContext from, Uri? artworkUrl) {
+  if (animationsOff(from)) return;
+  final target = _FlightTargetState.current;
+  final start = _rectOf(from);
+  final end = target?.rect;
+  if (target == null || start == null || end == null) return;
+  final overlay = Overlay.maybeOf(from, rootOverlay: true);
+  if (overlay == null) return;
+  late final OverlayEntry entry;
+  entry = OverlayEntry(
+    builder: (_) => _Flight(
+      artworkUrl: artworkUrl,
+      from: start,
+      onLanded: () {
+        entry
+          ..remove()
+          ..dispose();
+        if (target.mounted) target.bump();
+      },
+      to: end,
+    ),
+  );
+  overlay.insert(entry);
+}
+
+/// The place of [context]'s box on the screen; null when it has none.
+Rect? _rectOf(BuildContext context) {
+  final box = context.findRenderObject();
+  if (box is! RenderBox || !box.hasSize || !box.attached) return null;
+  return box.localToGlobal(Offset.zero) & box.size;
 }

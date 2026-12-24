@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_app/providers.dart';
 import 'package:shared_http/http_client.dart';
+import 'package:shared_result/result.dart';
 
 import 'api_key.dart';
 import 'place.dart';
@@ -18,11 +19,42 @@ import 'rain/hourly_forecast.dart';
 import 'rain/rain_forecast.dart';
 import 'rain/rain_tile_client.dart';
 import 'rain/rainbow_client.dart';
-import 'rain/source_error.dart';
+import 'rain/source_failure.dart';
 import 'saved_places.dart';
 import 'slow_loading.dart';
 import 'temperature/grib.dart';
 import 'temperature/temperature_client.dart';
+
+/// The grid of [model] that a map asks for.
+extension type const TemperatureGridRequest._(
+  ({TemperatureModel model, DateTime time, GridZone zone}) _value,
+) {
+  const TemperatureGridRequest({
+    required TemperatureModel model,
+    required DateTime time,
+    required GridZone zone,
+  }) : this._((model: model, time: time, zone: zone));
+
+  TemperatureModel get model => _value.model;
+
+  DateTime get time => _value.time;
+
+  GridZone get zone => _value.zone;
+}
+
+/// The temperatures of the next hour, and the time of their reading.
+extension type const TemperatureReading._(
+  ({List<Temperature> steps, DateTime updated}) _value,
+) implements Object {
+  const TemperatureReading({
+    required List<Temperature> steps,
+    required DateTime updated,
+  }) : this._((steps: steps, updated: updated));
+
+  List<Temperature> get steps => _value.steps;
+
+  DateTime get updated => _value.updated;
+}
 
 /// The client of the rain maps. Null while no key is entered.
 final aromeProvider = Provider<AromeClient?>(
@@ -41,7 +73,9 @@ final chosenPlaceProvider = NotifierProvider<ChosenPlace, Place?>(
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
 /// The place of the phone.
-final devicePlaceProvider = FutureProvider<Place>((ref) => currentPlace());
+final devicePlaceProvider = FutureProvider<Place>(
+  (ref) async => valueOrThrow(await currentPlace()),
+);
 
 /// The forecast of the next 48 hours, with the minutes in its first hours.
 final hourlyProvider = FutureProvider<HourlyForecast>((ref) async {
@@ -51,7 +85,7 @@ final hourlyProvider = FutureProvider<HourlyForecast>((ref) async {
   try {
     final rain = await minutes;
     return hours.withMinutes(rain.minutes);
-  } on Exception {
+  } on SourceFailure {
     // Without the minutes, the hours are still a forecast.
     return hours;
   }
@@ -59,8 +93,9 @@ final hourlyProvider = FutureProvider<HourlyForecast>((ref) async {
 
 /// The next 48 hours, as Rainbow gives them.
 final hoursProvider = FutureProvider<HourlyForecast>((ref) async {
-  final client = ref.watch(rainbowProvider) ?? (throw const NoRainbowKey());
-  return client.hours(roundedPlace(await ref.watch(placeProvider.future)));
+  final client = _rainbow(ref);
+  final place = roundedPlace(await ref.watch(placeProvider.future));
+  return valueOrThrow(await client.hours(place));
 });
 
 final httpClientProvider = Provider<http.Client>((ref) {
@@ -69,27 +104,25 @@ final httpClientProvider = Provider<http.Client>((ref) {
   return client;
 });
 
-/// The temperatures of the next hour, each 15 minutes, from AROME-PI, and the
-/// time of their reading.
-final nextHourTemperaturesProvider =
-    FutureProvider<({List<Temperature> steps, DateTime updated})>((ref) async {
-      final client =
-          ref.watch(temperatureProvider) ?? (throw const NoPortalKey());
-      final place = roundedPlace(await ref.watch(placeProvider.future));
-      final now = ref.watch(clockProvider)();
-      return (
-        steps: await client.at(
-          TemperatureModel.aromePi,
-          place,
-          nextHourSteps(now),
-        ),
-        updated: now,
-      );
-    });
+/// The temperatures of the next hour, each 15 minutes, from AROME-PI.
+final nextHourTemperaturesProvider = FutureProvider<TemperatureReading>((
+  ref,
+) async {
+  final client = _temperatures(ref);
+  final place = roundedPlace(await ref.watch(placeProvider.future));
+  final now = ref.watch(clockProvider)();
+  final steps = await client.at(
+    TemperatureModel.aromePi,
+    place,
+    nextHourSteps(now),
+  );
+  return TemperatureReading(steps: valueOrThrow(steps), updated: now);
+});
 
 /// The name of a place. Null outside France.
 final placeNameProvider = FutureProvider.family<String?, Place>(
-  (ref, place) => townOf(place, ref.watch(httpClientProvider)),
+  (ref, place) async =>
+      valueOrThrow(await townOf(place, ref.watch(httpClientProvider))),
 );
 
 /// The place of the forecasts: the saved place that the user chose, or the
@@ -111,7 +144,7 @@ final portalKeyProvider = Provider<ApiKey?>(
 final portalKeyRefusedProvider = FutureProvider<bool>((ref) async {
   final client = ref.watch(aromeProvider);
   if (client == null) return false;
-  return client.refusesKey(ref.watch(clockProvider)());
+  return valueOrThrow(await client.refusesKey(ref.watch(clockProvider)()));
 });
 
 /// The stored key of the portal, read from the device before the start.
@@ -144,10 +177,12 @@ final rainProgramProvider = Provider<ui.FragmentProgram>(
 
 /// The rain of the next hour.
 final rainProvider = FutureProvider<RainForecast>((ref) async {
-  final client = ref.watch(rainbowProvider) ?? (throw const NoRainbowKey());
+  final client = _rainbow(ref);
   final place = await ref.watch(placeProvider.future);
   final snapshot = await ref.watch(snapshotProvider.future);
-  return client.minutes(roundedPlace(place), snapshot: snapshot);
+  return valueOrThrow(
+    await client.minutes(roundedPlace(place), snapshot: snapshot),
+  );
 });
 
 /// The client of the tiles of the rain.
@@ -182,21 +217,19 @@ final slowLoadingProvider = NotifierProvider<SlowLoading, bool>(
 );
 
 /// The time of the last data of Rainbow.
-final snapshotProvider = FutureProvider<DateTime>((ref) {
-  final client = ref.watch(rainbowProvider) ?? (throw const NoRainbowKey());
-  return client.snapshot();
+final snapshotProvider = FutureProvider<DateTime>((ref) async {
+  final client = _rainbow(ref);
+  return valueOrThrow(await client.snapshot());
 });
 
 /// The temperatures of a map: the grid of a model in a zone at a time. A grid
 /// goes with its last map: a new step has a new grid.
 final temperatureGridProvider = FutureProvider.autoDispose
-    .family<
-      TemperatureGrid,
-      ({TemperatureModel model, DateTime time, GridZone zone})
-    >((ref, request) {
-      final client =
-          ref.watch(temperatureProvider) ?? (throw const NoPortalKey());
-      return client.grid(request.model, request.zone, request.time);
+    .family<TemperatureGrid, TemperatureGridRequest>((ref, request) async {
+      final client = _temperatures(ref);
+      return valueOrThrow(
+        await client.grid(request.model, request.zone, request.time),
+      );
     });
 
 /// The client of the temperatures. Null while no key of the portal is entered.
@@ -253,3 +286,15 @@ T _listened<S extends ChangeNotifier, T>(
   follow(ref, store);
   return value(store);
 }
+
+RainbowClient _rainbow(Ref ref) =>
+    valueOrThrow(switch (ref.watch(rainbowProvider)) {
+      final client? => Ok<RainbowClient, SourceFailure>(client),
+      null => const Err(NoRainbowKey()),
+    });
+
+TemperatureClient _temperatures(Ref ref) =>
+    valueOrThrow(switch (ref.watch(temperatureProvider)) {
+      final client? => Ok<TemperatureClient, SourceFailure>(client),
+      null => const Err(NoPortalKey()),
+    });

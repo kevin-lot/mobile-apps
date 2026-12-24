@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_result/result.dart';
 import 'package:shared_storage/settings.dart';
 
 import '../cast/caster.dart';
@@ -17,16 +18,34 @@ import '../library/cover_seeds.dart';
 import '../library/downloads.dart';
 import '../library/feed_repository.dart';
 import '../library/library_order.dart';
+import '../library/picked_file.dart';
 import '../library/podcast_index_key.dart';
 import '../library/storage_space.dart';
 import '../library/subscriptions.dart';
 import '../library/trending_store.dart';
 import '../local/folder_access.dart';
+import '../local/folder_failure.dart';
 import '../local/local_library.dart';
 import '../playback/listening_history.dart';
 import '../playback/playback.dart';
 import '../playback/player_chapters.dart';
 import '../ratings/apple_ratings.dart';
+
+typedef AppExit = Future<void> Function();
+
+/// Where exports go: the Download folder, which any app may write to.
+typedef ExportFolder = Future<String> Function();
+
+typedef FilePathPicker = Future<String?> Function();
+
+/// Picks a folder; `null` when cancelled. The system picker, but tests.
+typedef FolderPicker = Future<Result<String?, FolderFailure>> Function({
+  String? initialDirectory,
+});
+
+/// Picks a file and reads it as text; `null` when cancelled. The system
+/// picker, but tests.
+typedef TextFilePicker = Future<Result<String?, PickedFileNotRead>> Function();
 
 /// Ends the app: a restore applies at the next start.
 final appExitProvider = Provider<AppExit>(
@@ -138,28 +157,11 @@ final subscriptionsProvider = Provider<SubscriptionStore>(
   (ref) => _notOverridden('subscriptions'),
 );
 
-final textFilePickerProvider = Provider<TextFilePicker>(
-  (ref) =>
-      () async => (await openFile())?.readAsString(),
-);
+final textFilePickerProvider = Provider<TextFilePicker>((ref) => pickText);
 
 final trendingProvider = Provider<TrendingStore>(
   (ref) => _notOverridden('trending'),
 );
-
-typedef AppExit = Future<void> Function();
-
-/// Where exports go: the Download folder, which any app may write to.
-typedef ExportFolder = Future<String> Function();
-
-typedef FilePathPicker = Future<String?> Function();
-
-/// Picks a folder; `null` when cancelled. The system picker, but tests.
-typedef FolderPicker = Future<String?> Function({String? initialDirectory});
-
-/// Picks a file and reads it as text; `null` when cancelled. The system
-/// picker, but tests.
-typedef TextFilePicker = Future<String?> Function();
 
 Never _notOverridden(String name) =>
     throw UnimplementedError('$name: override it in the ProviderScope');

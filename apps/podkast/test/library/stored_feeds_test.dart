@@ -12,6 +12,7 @@ import 'package:podkast/src/library/podcast_stats.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/listening_history.dart';
+import 'package:shared_result/testing.dart';
 
 import '../support/fakes.dart';
 
@@ -56,7 +57,7 @@ void main() {
         ..etag = null
         ..feed = PodcastFeed(episodes: episodes, podcast: dartPodcast);
       final repo = repository();
-      await repo.refresh(dartPodcast);
+      valueOf(await repo.refresh(dartPodcast));
       return repo;
     }
 
@@ -104,7 +105,7 @@ void main() {
           ..etag = null
           ..feed = PodcastFeed(episodes: episodes, podcast: dartPodcast);
         final repo = repository();
-        await repo.refresh(dartPodcast, force: true);
+        valueOf(await repo.refresh(dartPodcast, force: true));
         return (await repo.watchStats(dartPodcast).first).cadence;
       }
 
@@ -126,7 +127,11 @@ void main() {
       addTearDown(subscription.cancel);
       await pumpEventQueue();
       expect(counts.last, {
-        dartPodcast.feedUrl: (started: 0, unplayed: 15, fresh: 0),
+        dartPodcast.feedUrl: ListeningCounts(
+          fresh: 0,
+          started: 0,
+          unplayed: 15,
+        ),
       });
 
       await history.record(
@@ -147,7 +152,11 @@ void main() {
 
       // Barely started counts as unplayed, not as started.
       expect(counts.last, {
-        dartPodcast.feedUrl: (started: 2, unplayed: 14, fresh: 0),
+        dartPodcast.feedUrl: ListeningCounts(
+          fresh: 0,
+          started: 2,
+          unplayed: 14,
+        ),
       });
     });
 
@@ -173,7 +182,7 @@ void main() {
           podcast: dartPodcast,
         );
       final repo = repository();
-      await repo.refresh(dartPodcast);
+      valueOf(await repo.refresh(dartPodcast));
       expect((await repo.watchStats(dartPodcast).first).cadence, isNull);
     });
   });

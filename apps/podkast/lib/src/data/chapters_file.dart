@@ -5,12 +5,44 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:shared_http/http_client.dart';
+import 'package:shared_result/result.dart';
 
 import '../models/chapter.dart';
 import 'podcast_index_client.dart' show PodcastIndexClient;
+import 'source_failure.dart';
 
 /// The largest chapters file: a long show with images has about 100 KB.
 const maxChaptersFileBytes = 1024 * 1024;
+
+/// Downloads the chapters file of an episode.
+abstract interface class ChaptersFileFetcher {
+  Future<Result<List<Chapter>, SourceFailure>> fetchChapters(Uri url);
+}
+
+class ChaptersFileClient implements ChaptersFileFetcher {
+  ChaptersFileClient({http.Client? httpClient})
+    : _http = httpClient ?? newHttpClient();
+
+  final http.Client _http;
+
+  @override
+  Future<Result<List<Chapter>, SourceFailure>> fetchChapters(Uri url) async {
+    final request = http.Request('GET', url)
+      ..headers['User-Agent'] = PodcastIndexClient.userAgent;
+    switch (await openedOf(_http.send(request))) {
+      case Err(:final failure):
+        return Err(failure);
+      case Ok(value: final response):
+        final body = await answerOf(response.bytesUpTo(maxChaptersFileBytes));
+        return body
+            .mapFailure<SourceFailure>(AnswerNotRead.new)
+            .map(
+              (bytes) =>
+                  parseChaptersFile(utf8.decode(bytes, allowMalformed: true)),
+            );
+    }
+  }
+}
 
 /// The chapters of a chapters file. A chapter with `"toc": false` only
 /// changes the image: it is not a chapter to show. Empty for garbage.
@@ -27,42 +59,16 @@ List<Chapter> parseChaptersFile(String json) {
   return const [];
 }
 
-({Duration start, String title})? _chapterOf(Object? item) => switch (item) {
+Chapter? _chapterOf(Object? item) => switch (item) {
   {'toc': false} => null,
   {'startTime': final num seconds, 'title': final String title}
       when _isStart(seconds) =>
-    (start: Duration(milliseconds: (seconds * 1000).round()), title: title),
+    Chapter(
+      start: Duration(milliseconds: (seconds * 1000).round()),
+      title: title,
+    ),
   _ => null,
 };
 
 /// Up to 1000 hours, as for the duration of an episode.
 bool _isStart(num seconds) => seconds >= 0 && seconds <= 3600 * 1000;
-
-/// Downloads the chapters file of an episode.
-abstract interface class ChaptersFileFetcher {
-  /// Throws on a network error, an HTTP error or a body too large.
-  Future<List<Chapter>> fetchChapters(Uri url);
-}
-
-class ChaptersFileClient implements ChaptersFileFetcher {
-  ChaptersFileClient({http.Client? httpClient})
-    : _http = httpClient ?? newHttpClient();
-
-  final http.Client _http;
-
-  @override
-  Future<List<Chapter>> fetchChapters(Uri url) async {
-    final request = http.Request('GET', url)
-      ..headers['User-Agent'] = PodcastIndexClient.userAgent;
-    final response = await _http.send(request);
-    if (response.statusCode != 200) {
-      await response.stream.listen(null).cancel();
-      throw http.ClientException(
-        'Could not load chapters (${response.statusCode})',
-        url,
-      );
-    }
-    final bytes = await response.bytesUpTo(maxChaptersFileBytes);
-    return parseChaptersFile(utf8.decode(bytes, allowMalformed: true));
-  }
-}

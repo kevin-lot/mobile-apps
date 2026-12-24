@@ -12,16 +12,6 @@ import 'rain_parts.dart';
 import 'rain_words.dart';
 import 'temperature_colors.dart';
 
-/// The words of [temperatures] for a screen reader.
-String temperatureWords(List<Temperature> temperatures) {
-  final values = [for (final (time: _, :value) in temperatures) value];
-  final lowest = values.reduce(math.min).round();
-  final highest = values.reduce(math.max).round();
-  return lowest == highest
-      ? '$lowest degrees'
-      : 'from $lowest to $highest degrees';
-}
-
 /// The temperatures of [steps] as a line, with [times] under it. It has the
 /// height of the graph of the rain.
 class TemperatureGraph extends StatelessWidget {
@@ -129,7 +119,7 @@ class _LinePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (steps.isEmpty) return;
-    final values = [for (final (time: _, :value) in steps) value];
+    final values = [for (final Temperature(:value) in steps) value];
     final lowest = values.reduce(math.min);
     final highest = values.reduce(math.max);
     // Room for the labels above the highest and under the lowest.
@@ -205,4 +195,14 @@ class _LinePainter extends CustomPainter {
   @override
   bool shouldRepaint(_LinePainter old) =>
       old.steps != steps || old.label != label;
+}
+
+/// The words of [temperatures] for a screen reader.
+String temperatureWords(List<Temperature> temperatures) {
+  final values = [for (final Temperature(:value) in temperatures) value];
+  final lowest = values.reduce(math.min).round();
+  final highest = values.reduce(math.max).round();
+  return lowest == highest
+      ? '$lowest degrees'
+      : 'from $lowest to $highest degrees';
 }

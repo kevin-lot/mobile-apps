@@ -11,15 +11,6 @@ import '../../providers/services.dart';
 import '../queue_flight.dart';
 import 'download_episodes.dart';
 
-PopupMenuItem<_EpisodeAction> _item(
-  _EpisodeAction action,
-  IconData icon,
-  String label,
-) => PopupMenuItem(
-  value: action,
-  child: ListTile(leading: Icon(icon), title: Text(label)),
-);
-
 /// Queue, download and delete actions for one episode.
 class EpisodeMenu extends ConsumerWidget {
   const EpisodeMenu({
@@ -132,3 +123,12 @@ enum _EpisodeAction {
   cancelDownload,
   delete,
 }
+
+PopupMenuItem<_EpisodeAction> _item(
+  _EpisodeAction action,
+  IconData icon,
+  String label,
+) => PopupMenuItem(
+  value: action,
+  child: ListTile(leading: Icon(icon), title: Text(label)),
+);

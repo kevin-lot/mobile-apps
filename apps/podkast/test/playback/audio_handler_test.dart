@@ -12,6 +12,7 @@ import 'package:podkast/src/playback/audio_player.dart';
 import 'package:podkast/src/playback/playback.dart';
 import 'package:podkast/src/playback/queue_store.dart';
 
+import 'fake_audio_platform.dart';
 import 'handler_fixture.dart';
 
 void main() {
@@ -21,7 +22,9 @@ void main() {
     final episode = anEpisode('a');
     await f.handler.playEpisode(PodcastEpisode(podcast, episode));
 
-    expect(f.platform.player.loads, [('https://example.com/a.mp3', null)]);
+    expect(f.platform.player.loads, [
+      const AudioLoad(position: null, url: 'https://example.com/a.mp3'),
+    ]);
     expect(f.handler.nowPlaying.value?.episode, episode);
     expect(f.handler.status.value.playing, isTrue);
     expect(f.handler.status.value.duration, const Duration(minutes: 30));
@@ -82,7 +85,7 @@ void main() {
     await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
 
     // A proxied load would point at http://127.0.0.1:<port>/ instead.
-    expect(f.platform.player.loads.single.$1, 'https://example.com/a.mp3');
+    expect(f.platform.player.loads.single.url, 'https://example.com/a.mp3');
     expect(f.platform.player.loadHeaders.single, {
       'User-Agent': PodcastIndexClient.userAgent,
     });
@@ -213,7 +216,10 @@ void main() {
 
     await f.handler.playEpisode(PodcastEpisode(podcast, episode));
 
-    expect(f.platform.player.loads.single.$2, const Duration(minutes: 20));
+    expect(
+      f.platform.player.loads.single.position,
+      const Duration(minutes: 20),
+    );
     expect(f.handler.position.value, around(const Duration(minutes: 20)));
   });
 
@@ -230,7 +236,10 @@ void main() {
     final saved = f.store.entries[f.key(episode)]!;
     expect(saved.isFinished, isFalse);
     expect(saved.position, Duration.zero);
-    expect(f.platform.players.last.loads.last.$2, isNull); // From the start.
+    expect(
+      f.platform.players.last.loads.last.position,
+      isNull,
+    ); // From the start.
   });
 
   test(
@@ -287,7 +296,7 @@ void main() {
 
     // Played again from a list: from the start.
     await f.handler.playEpisode(PodcastEpisode(podcast, episode));
-    expect(f.platform.players.last.loads.last.$2, isNull);
+    expect(f.platform.players.last.loads.last.position, isNull);
   });
 
   group('paused for long', () {
@@ -315,13 +324,13 @@ void main() {
       expect(quick.nowPlaying.value?.episode.guid, 'a');
       expect(quick.status.value.phase, PlayerPhase.idle);
       // A stopped player loads again on a new native player.
-      List<(String, Duration?)> loads() => [
+      List<AudioLoad> loads() => [
         for (final player in f.platform.players) ...player.loads,
       ];
       final before = loads().length;
       await quick.play();
       expect(loads(), hasLength(before + 1));
-      expect(loads().last.$2, around(const Duration(minutes: 7)));
+      expect(loads().last.position, around(const Duration(minutes: 7)));
     });
 
     test('playing again before: nothing stops', () async {
@@ -339,7 +348,7 @@ void main() {
 
   group('an error while playing (a connection lost)', () {
     // After an error, just_audio loads again on a new native player.
-    List<(String, Duration?)> loads() => [
+    List<AudioLoad> loads() => [
       for (final player in f.platform.players) ...player.loads,
     ];
 
@@ -358,7 +367,7 @@ void main() {
 
       await f.handler.play();
       expect(loads(), hasLength(before + 1));
-      expect(loads().last.$2, around(const Duration(minutes: 12)));
+      expect(loads().last.position, around(const Duration(minutes: 12)));
       expect(f.handler.status.value.error, isNull);
     });
   });
@@ -401,11 +410,11 @@ void main() {
 
       await restored.play();
       expect(
-        f.platform.players.last.loads.last.$1,
+        f.platform.players.last.loads.last.url,
         'https://example.com/a.mp3',
       );
       expect(
-        f.platform.players.last.loads.last.$2,
+        f.platform.players.last.loads.last.position,
         around(const Duration(minutes: 12)),
       );
       expect(restored.status.value.playing, isTrue);
@@ -450,7 +459,7 @@ void main() {
 
       await restored.play();
       expect(
-        f.platform.players.last.loads.last.$2,
+        f.platform.players.last.loads.last.position,
         around(const Duration(minutes: 20)),
       );
     });
@@ -492,7 +501,7 @@ void main() {
       );
 
       await restored.play();
-      expect(f.platform.players.last.loads.last.$2, around(nearEnd));
+      expect(f.platform.players.last.loads.last.position, around(nearEnd));
     });
 
     test(
@@ -546,7 +555,7 @@ void main() {
       // Playing loads it again, from there.
       // (The first load was from the start: this one is the reload.)
       await first.play();
-      expect(f.platform.players.last.loads.last.$2?.inSeconds, 180);
+      expect(f.platform.players.last.loads.last.position?.inSeconds, 180);
     });
   });
 }

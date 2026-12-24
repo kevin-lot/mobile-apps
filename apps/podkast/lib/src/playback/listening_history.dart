@@ -6,6 +6,16 @@ import '../models/episode.dart';
 import '../models/podcast.dart';
 import '../models/podcast_episode.dart';
 
+/// The progress that the user sets by hand.
+extension type const _Mark._(({bool completed, Duration position}) _value) {
+  const _Mark({required bool completed, required Duration position})
+    : this._((completed: completed, position: position));
+
+  bool get completed => _value.completed;
+
+  Duration get position => _value.position;
+}
+
 /// Within this much of the end, an episode counts as finished.
 const finishedThreshold = Duration(seconds: 10);
 
@@ -222,7 +232,7 @@ class ListeningHistory extends ChangeNotifier {
       _recordAll(
         podcast,
         episodes,
-        (item) => (position: _endOf(item), completed: true),
+        (item) => _Mark(position: _endOf(item), completed: true),
       );
 
   /// [episodes] of [podcast] back to unplayed, at once (see
@@ -231,7 +241,7 @@ class ListeningHistory extends ChangeNotifier {
       _recordAll(
         podcast,
         episodes,
-        (_) => (position: Duration.zero, completed: false),
+        (_) => _Mark(completed: false, position: Duration.zero),
       );
 
   /// Marks [item] as listened to the end ("Played"), by hand.
@@ -313,12 +323,12 @@ class ListeningHistory extends ChangeNotifier {
   Future<void> _recordAll(
     Podcast podcast,
     Iterable<Episode> episodes,
-    ({Duration position, bool completed}) Function(PodcastEpisode) target,
+    _Mark Function(PodcastEpisode) target,
   ) async {
     final changed = <EpisodeKey, EpisodeProgress>{};
     for (final episode in episodes) {
       final item = PodcastEpisode(podcast, episode);
-      final (:position, :completed) = target(item);
+      final _Mark(:completed, :position) = target(item);
       final progress = _progress(
         item,
         completed: completed,

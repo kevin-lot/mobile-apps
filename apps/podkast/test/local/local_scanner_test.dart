@@ -1,7 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:podkast/src/local/folder_failure.dart';
 import 'package:podkast/src/local/local_scanner.dart';
+import 'package:shared_result/testing.dart';
 
 import '../support/fake_folder.dart';
 import '../support/id3.dart';
@@ -30,8 +32,11 @@ void main() {
         savedCoversPath: savedCoversPath,
       );
 
-  Future<ScannedShow> scanShow(String name, {KnownFiles known = const {}}) =>
-      scanner().scanShow(root, '$root/$name', known: known);
+  Future<ScannedShow> scanShow(
+    String name, {
+    KnownFiles known = const KnownFiles.none(),
+  }) async =>
+      valueOf(await scanner().scanShow(root, '$root/$name', known: known));
 
   setUp(() {
     folder = FakeFolderAccess();
@@ -52,7 +57,7 @@ void main() {
       Directory('$root/Empty').createSync();
       File('$root/Empty/notes.txt').writeAsStringSync('not audio');
 
-      final shows = await scanner().scanAll(root);
+      final shows = valueOf(await scanner().scanAll(root));
 
       expect(shows.map((s) => s.podcast.title), [
         'alpha cast',
@@ -101,7 +106,7 @@ void main() {
       "don't", () async {
     put(_untagged, 'Saved/2026-11-25 - The last one.mp3');
 
-    final [show] = await scanner().scanAll(root);
+    final [show] = valueOf(await scanner().scanAll(root));
     final episode = show.files.single.episode;
 
     expect(episode.title, 'The last one');
@@ -180,7 +185,7 @@ void main() {
     folder.images['$root/cover.jpg'] = [5];
     final cover = FakeFolderAccess.addressOf('$root/Show/Cover.JPG');
 
-    final shows = await scanner().scanAll(root);
+    final shows = valueOf(await scanner().scanAll(root));
     expect(shows.map((s) => s.podcast.artworkUrl), [
       FakeFolderAccess.addressOf('$root/cover.jpg'),
       cover,
@@ -193,21 +198,22 @@ void main() {
       put(_untagged, 'Show/ep$i.mp3');
     }
     final old = await scanShow('Show');
-    final known = {
-      for (final file in old.files.where((f) => f.episode.title != 'ep5'))
-        file.path: file,
-    };
+    final known = KnownFiles(
+      old.files.where((file) => file.episode.title != 'ep5'),
+    );
     for (var i = 1; i <= 4; i++) {
       File('$root/Show/ep$i.mp3').setLastModifiedSync(DateTime(2030));
     }
     folder.opened.clear();
 
     final parts = <List<String>>[];
-    final [show] = await scanner(batch: 2).scanAll(
-      root,
-      known: known,
-      onPart: (part) async =>
-          parts.add([for (final episode in part.episodes) episode.title]),
+    final [show] = valueOf(
+      await scanner(batch: 2).scanAll(
+        root,
+        known: known,
+        onPart: (part) async =>
+            parts.add([for (final episode in part.episodes) episode.title]),
+      ),
     );
 
     expect(folder.opened.map((urls) => urls.length), [2, 2, 1]);
@@ -231,10 +237,12 @@ void main() {
       for (final episode in show.episodes) episode.title,
     ];
     final parts = <List<String>>[];
-    final [show] = await scanner(batch: 2).scanAll(
-      root,
-      known: {for (final file in old.files) file.path: file},
-      onPart: (part) async => parts.add(titles(part)),
+    final [show] = valueOf(
+      await scanner(batch: 2).scanAll(
+        root,
+        known: KnownFiles(old.files),
+        onPart: (part) async => parts.add(titles(part)),
+      ),
     );
     expect(parts.single, contains('gone'));
     expect(titles(show), isNot(contains('gone')));
@@ -247,7 +255,7 @@ void main() {
     expect(closed.episodes.single.title, 'ep');
 
     folder.refuses = (_) => false;
-    final known = {for (final file in closed.files) file.path: file};
+    final known = KnownFiles(closed.files);
     final read = await scanShow('Show', known: known);
     expect(read.filesRead, 1);
     expect(read.episodes.single.title, 'Tagged episode');
@@ -255,10 +263,7 @@ void main() {
     // Known before, it keeps its tags.
     folder.refuses = (_) => true;
     File('$root/Show/ep.mp3').setLastModifiedSync(DateTime(2030));
-    final kept = await scanShow(
-      'Show',
-      known: {for (final file in read.files) file.path: file},
-    );
+    final kept = await scanShow('Show', known: KnownFiles(read.files));
     expect(kept.episodes.single.title, 'Tagged episode');
   });
 
@@ -285,19 +290,19 @@ void main() {
 
   test('reports a missing folder', () async {
     expect(
-      () => scanner().scanAll('$root/nope'),
-      throwsA(isA<LocalFolderMissing>()),
+      failureOf(await scanner().scanAll('$root/nope')),
+      isA<FolderMissing>(),
     );
   });
 
   test('scans in a background isolate', () async {
     put(_untagged, 'Show/ep1.mp3');
-    final shows = await scanner().scanAll('$root/');
+    final shows = valueOf(await scanner().scanAll('$root/'));
     expect(shows.single.podcast.title, 'Show');
 
-    final show = await scanner().scanShow(root, '$root/Show');
+    final show = valueOf(await scanner().scanShow(root, '$root/Show'));
     expect(show.episodes.single.title, 'ep1');
-    final looseOnly = await scanner().scanShow(root, root);
+    final looseOnly = valueOf(await scanner().scanShow(root, root));
     expect(looseOnly.episodes, isEmpty);
   });
 
@@ -307,7 +312,7 @@ void main() {
       put(_untagged, 'Show/plain.mp3');
       final first = await scanShow('Show');
       expect(first.filesRead, 2);
-      final known = {for (final file in first.files) file.path: file};
+      final known = KnownFiles(first.files);
 
       final again = await scanShow('Show', known: known);
       expect(again.filesRead, 0);
@@ -328,10 +333,7 @@ void main() {
       final first = await scanShow('Show');
       File('$root/Show/b.mp3').deleteSync();
 
-      final again = await scanShow(
-        'Show',
-        known: {for (final file in first.files) file.path: file},
-      );
+      final again = await scanShow('Show', known: KnownFiles(first.files));
 
       expect(again.episodes.map((e) => e.title), ['a']);
       expect(again.filesRead, 0);
@@ -340,7 +342,7 @@ void main() {
 
   test('a full scan deletes the covers no file uses', () async {
     put(_tagged, 'Show/tagged.mp3');
-    final first = await scanner().scanAll(root);
+    final first = valueOf(await scanner().scanAll(root));
     final oldCover = File.fromUri(first.single.episodes.single.imageUrl!);
     final old = DateTime.now().subtract(const Duration(hours: 1));
     oldCover.setLastModifiedSync(old);
@@ -352,7 +354,7 @@ void main() {
 
     // The file changed: it gets a new cover.
     File('$root/Show/tagged.mp3').setLastModifiedSync(DateTime(2030));
-    final again = await scanner().scanAll(root);
+    final again = valueOf(await scanner().scanAll(root));
 
     final newCover = File.fromUri(again.single.episodes.single.imageUrl!);
     final left = Directory(cache).listSync().map((f) => f.path).toSet();

@@ -1,11 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meteok/src/place.dart';
 import 'package:meteok/src/sun.dart';
 
 import 'places.dart';
 
 void main() {
-  const brest = (latitude: 48.39, longitude: -4.49);
-  const strasbourg = (latitude: 48.58, longitude: 7.75);
+  const brest = Place(latitude: 48.39, longitude: -4.49);
+  const strasbourg = Place(latitude: 48.58, longitude: 7.75);
 
   test('Bordeaux: the sunrise and the sunset, to 5 minutes', () {
     // The times of the almanac, in UTC.

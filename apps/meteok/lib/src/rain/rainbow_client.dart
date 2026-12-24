@@ -2,15 +2,14 @@
 /// addresses and their format: doc.rainbow.ai.
 library;
 
-import 'dart:convert';
-
 import 'package:http/http.dart' as http;
+import 'package:shared_result/result.dart';
 
 import '../api_key.dart';
 import '../place.dart';
 import 'hourly_forecast.dart';
 import 'rain_forecast.dart';
-import 'source_error.dart';
+import 'source_failure.dart';
 
 /// The header of the key. Never in the address: an error shows the address.
 const rainbowKeyHeader = 'Ocp-Apim-Subscription-Key';
@@ -35,41 +34,108 @@ const _minutes = 60;
 /// The raw values of the rain: the app gives them its own colors.
 const _palette = 'dbz_u8';
 
+/// The API of Rainbow, with the key of the user.
+class RainbowClient {
+  RainbowClient(http.Client client, {required this._key})
+    : _http = sourceClient(client);
+
+  final http.Client _http;
+  final ApiKey _key;
+
+  /// The rain and the temperatures of the next hours at [place].
+  Future<Result<HourlyForecast, SourceFailure>> hours(Place place) async {
+    final json = await _json(
+      _address('/weather/v1/forecast/${place.longitude}/${place.latitude}', {
+        'forecast_hours': '$_hours',
+      }),
+    );
+    return json.andThen(parseHours);
+  }
+
+  /// The rain of each minute of the next hour at [place], from [snapshot].
+  Future<Result<RainForecast, SourceFailure>> minutes(
+    Place place, {
+    required DateTime snapshot,
+  }) async {
+    final json = await _json(
+      _address(
+        '/nowcast/v1/precip-global/${place.longitude}/${place.latitude}',
+      ),
+    );
+    return json.andThen((json) => parseMinutes(json, updated: snapshot));
+  }
+
+  /// The time of the last data. This request is free.
+  Future<Result<DateTime, SourceFailure>> snapshot() async {
+    final json = await _json(
+      _address('/tiles/v1/snapshot', {'layer': 'precip-global'}),
+    );
+    return json.andThen(
+      (json) => switch (json) {
+        {'snapshot': final int time} => Ok(_time(time)),
+        _ => const Err(UnreadableAnswer('Not a snapshot')),
+      },
+    );
+  }
+
+  Future<Result<Object?, SourceFailure>> _json(Uri address) async {
+    final body = await bodyOf(
+      _http.get(address, headers: {rainbowKeyHeader: _key.value}),
+    );
+    return switch (body) {
+      Err(failure: BadStatus(statusCode: 404)) => const Err(
+        NoRainForecastHere(),
+      ),
+      _ => body.andThen(jsonOf),
+    };
+  }
+}
+
 /// Reads the JSON answer of the forecast of the next hours.
-HourlyForecast parseHours(Object? json) {
+Result<HourlyForecast, SourceFailure> parseHours(Object? json) {
   if (json case {
     'generatedAtTimestamp': final int updated,
     'timelines': {'hourly': final List<Object?> items},
   }) {
-    if (items.isEmpty) throw const FormatException('No hour');
-    return HourlyForecast(
-      steps: [for (final item in items) ?_hour(item)],
-      temperatures: [
-        for (final item in items)
-          if (item case {
-            'startTimestamp': final int start,
-            'temperature': final num value,
-          })
-            (time: _time(start), value: value.toDouble()),
-      ],
-      updated: _time(updated),
+    if (items.isEmpty) return const Err(UnreadableAnswer('No hour'));
+    return Ok(
+      HourlyForecast(
+        steps: [for (final item in items) ?_hour(item)],
+        temperatures: [
+          for (final item in items)
+            if (item case {
+              'startTimestamp': final int start,
+              'temperature': final num value,
+            })
+              Temperature(time: _time(start), value: value.toDouble()),
+        ],
+        updated: _time(updated),
+      ),
     );
   }
-  throw const FormatException('Not a forecast of the next hours');
+  return const Err(UnreadableAnswer('Not a forecast of the next hours'));
 }
 
 /// Reads the JSON answer of the forecast of each minute, made at [updated].
-RainForecast parseMinutes(Object? json, {required DateTime updated}) {
+Result<RainForecast, SourceFailure> parseMinutes(
+  Object? json, {
+  required DateTime updated,
+}) {
   if (json case {'forecast': final List<Object?> items}) {
-    if (items.isEmpty) throw const FormatException('No minute');
-    final minutes = [for (final item in items) _minute(item)];
-    return RainForecast(
-      minutes: minutes,
-      steps: minutes.take(_minutes).toList(),
-      updated: updated,
+    if (items.isEmpty) return const Err(UnreadableAnswer('No minute'));
+    final minutes = [for (final item in items) ?_minute(item)];
+    if (minutes.length < items.length) {
+      return const Err(UnreadableAnswer('A minute without its rain'));
+    }
+    return Ok(
+      RainForecast(
+        minutes: minutes,
+        steps: minutes.take(_minutes).toList(),
+        updated: updated,
+      ),
     );
   }
-  throw const FormatException('Not a forecast of each minute');
+  return const Err(UnreadableAnswer('Not a forecast of each minute'));
 }
 
 /// The step of [now] in the middle, with the 3 steps before it and the 3 after
@@ -112,10 +178,8 @@ RainStep? _hour(Object? item) {
   return null;
 }
 
-Object? _json(http.Response response) =>
-    jsonDecode(utf8.decode(response.bodyBytes));
-
-RainStep _minute(Object? item) => switch (item) {
+/// Null without its rain or its times.
+RainStep? _minute(Object? item) => switch (item) {
   {
     'precipRate': final num rain,
     'timestampBegin': final int start,
@@ -126,70 +190,9 @@ RainStep _minute(Object? item) => switch (item) {
       level: rainLevelOf(rain.toDouble()),
       start: _time(start),
     ),
-  _ => throw const FormatException('A minute without its rain'),
+  _ => null,
 };
 
 /// The time of a [timestamp] of the API, in seconds.
 DateTime _time(int timestamp) =>
     DateTime.fromMillisecondsSinceEpoch(timestamp * 1000, isUtc: true);
-
-/// The API of Rainbow, with the key of the user.
-class RainbowClient {
-  RainbowClient(http.Client client, {required this._key})
-    : _http = sourceClient(client);
-
-  final http.Client _http;
-  final ApiKey _key;
-
-  /// The rain and the temperatures of the next hours at [place].
-  Future<HourlyForecast> hours(Place place) async => parseHours(
-    _json(
-      await _get(
-        _address('/weather/v1/forecast/${place.longitude}/${place.latitude}', {
-          'forecast_hours': '$_hours',
-        }),
-      ),
-    ),
-  );
-
-  /// The rain of each minute of the next hour at [place], from [snapshot].
-  Future<RainForecast> minutes(
-    Place place, {
-    required DateTime snapshot,
-  }) async => parseMinutes(
-    _json(
-      await _get(
-        _address(
-          '/nowcast/v1/precip-global/${place.longitude}/${place.latitude}',
-        ),
-      ),
-    ),
-    updated: snapshot,
-  );
-
-  /// The time of the last data. This request is free.
-  Future<DateTime> snapshot() async {
-    final response = await _get(
-      _address('/tiles/v1/snapshot', {'layer': 'precip-global'}),
-    );
-    return switch (_json(response)) {
-      {'snapshot': final int time} => _time(time),
-      _ => throw const FormatException('Not a snapshot'),
-    };
-  }
-
-  Future<http.Response> _get(Uri address) async {
-    final http.Response response;
-    try {
-      response = await _http.get(
-        address,
-        headers: {rainbowKeyHeader: _key.value},
-      );
-    } on http.ClientException {
-      throw const SourceUnreachable();
-    }
-    if (response.statusCode == 404) throw const NoRainForecastHere();
-    if (response.statusCode != 200) throw SourceError(response.statusCode);
-    return response;
-  }
-}

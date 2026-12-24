@@ -8,14 +8,17 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_result/result.dart';
 
 import '../data/podcast_index_client.dart' show PodcastIndexClient;
+import '../data/source_failure.dart';
 import '../models/podcast.dart';
 import '../models/podcast_episode.dart';
 import 'folder_access.dart';
+import 'folder_failure.dart';
 import 'folder_names.dart';
 import 'local_library.dart';
-import 'local_scanner.dart' show LocalFolderMissing, savedCoverFile;
+import 'local_scanner.dart' show savedCoverFile;
 
 /// The most `<title> (n)` folders tried before a download fails.
 const _maxFolders = 100;
@@ -38,7 +41,7 @@ class PodcastFolders {
   final _covers = <String>{};
 
   /// The folder of each podcast being found: two downloads make one folder.
-  final _finding = <Uri, Future<String>>{};
+  final _finding = <Uri, Future<Result<String, FolderFailure>>>{};
 
   /// Where a cover goes when the folder refuses images: see `savedCoverFile`.
   final String _coversDirectory;
@@ -55,35 +58,29 @@ class PodcastFolders {
 
   /// The folder of [podcast] in [root]: the one linked to its feed, or a new
   /// one, `<title>`, then `<title> (2)` when another folder has this name.
-  Future<String> folderFor(String root, Podcast podcast) {
+  Future<Result<String, FolderFailure>> folderFor(
+    String root,
+    Podcast podcast,
+  ) {
     final feed = podcast.feedUrl;
-    // A block: remove() gives this future, that whenComplete would wait for.
     return _finding[feed] ??= _find(root, podcast).whenComplete(() {
+      // A block: `whenComplete` would wait for this very future, that `remove`
+      // gives. Its callers read it.
+      // ignore: hardening/no_ignored_result
       _finding.remove(feed);
     });
   }
 
   /// Copies the downloaded [source] of [item] into the folder [root], in place
   /// of a file of the same name. Returns the path of the file.
-  Future<String> save(String root, PodcastEpisode item, File source) async {
-    final folder = await folderFor(root, item.podcast);
-    final path = '$folder/${episodeFileName(item.episode)}';
-    final files = await _folder.files(root, folder, recursive: false);
-    await _deleteParts(root, files);
-    for (final file in files) {
-      if (_nameKey(file.path) == _nameKey(path)) {
-        await _folder.delete(root, file.path);
-      }
-    }
-    await _folder.save(
-      source,
-      path,
-      part: partName(source.path, path),
-      root: root,
-    );
-    await _saveCover(root, folder, item.podcast, files);
-    return path;
-  }
+  Future<Result<String, FolderFailure>> save(
+    String root,
+    PodcastEpisode item,
+    File source,
+  ) async => switch (await folderFor(root, item.podcast)) {
+    Err(:final failure) => Err(failure),
+    Ok(value: final folder) => await _saveIn(folder, root, item, source),
+  };
 
   /// Deletes the hidden copies among [files] that a killed download left. A
   /// file that it cannot delete stays.
@@ -92,50 +89,46 @@ class PodcastFolders {
     for (final file in files) {
       if (!isPartName(file.path.split('/').last)) continue;
       if (file.modified.isAfter(staleBefore)) continue;
-      try {
-        await _folder.delete(root, file.path);
-      } on Exception catch (e) {
-        debugPrint('Part file not deleted: $e');
+      if (await _folder.delete(root, file.path) case Err(:final failure)) {
+        debugPrint('Part file not deleted: $failure');
       }
     }
   }
 
-  Future<String> _find(String root, Podcast podcast) async {
+  Future<Result<String, FolderFailure>> _find(
+    String root,
+    Podcast podcast,
+  ) async {
     final feed = podcast.feedUrl;
     if (_library.folderOf(feed) case final linked?) {
       final path = _withoutSlash(linked.toFilePath());
-      if (await _linkOf(root, path) == feed) return path;
+      if (await _linkOf(root, path) == feed) return Ok(path);
     }
     for (var n = 1; n <= _maxFolders; n++) {
       final path = '$root/${podcastFolderName(podcast.title, n)}';
-      final List<FolderFile> files;
-      try {
-        files = await _folder.files(root, path, recursive: false);
-      } on LocalFolderMissing {
-        await _writeLink(root, path, podcast);
-        return path;
-      }
-      final hasLink = files.any((f) => _nameKey(f.path) == linkFileName);
-      if (hasLink && await _linkOf(root, path) == feed) {
-        await _library.addLink(path, feed);
-        return path;
+      switch (await _folder.files(root, path, recursive: false)) {
+        case Err(failure: FolderMissing()):
+          final link = await _writeLink(root, path, podcast);
+          return link.map((_) => path);
+        case Err(:final failure):
+          return Err(failure);
+        case Ok(value: final files):
+          final hasLink = files.any((f) => _nameKey(f.path) == linkFileName);
+          if (hasLink && await _linkOf(root, path) == feed) {
+            await _library.addLink(path, feed);
+            return Ok(path);
+          }
       }
     }
-    throw FileSystemException('No free folder', podcast.title);
+    return Err(NoFreeFolder(podcast.title));
   }
 
   /// The feed that `.podkast.json` names in the folder at [path], if any.
-  Future<Uri?> _linkOf(String root, String path) async {
-    try {
-      final bytes = await _folder.read(root, '$path/$linkFileName');
-      return switch (jsonDecode(utf8.decode(bytes))) {
-        {'feedUrl': final String url} => Uri.tryParse(url),
-        _ => null,
+  Future<Uri?> _linkOf(String root, String path) async =>
+      switch (await _folder.read(root, '$path/$linkFileName')) {
+        Err() => null,
+        Ok(value: final link) => linkedFeed(link),
       };
-    } on Exception {
-      return null;
-    }
-  }
 
   /// `cover.jpg` (or `.png`, `.webp`), unless the folder has one; in the app
   /// when the folder refuses it. A failure is fine: file covers show.
@@ -156,31 +149,77 @@ class PodcastFolders {
       _ => '.jpg',
     };
     final temp = File('$_tempDirectory/cover-${_hash(folder)}.tmp');
-    try {
-      final response = await _httpClient.get(
+    final image = await bodyOf(
+      _httpClient.get(
         artwork,
         headers: {'User-Agent': PodcastIndexClient.userAgent},
-      );
-      if (response.statusCode != 200) {
-        throw HttpException('HTTP ${response.statusCode}', uri: artwork);
+      ),
+    );
+    switch (image) {
+      case Err(:final failure):
+        debugPrint('Cover of ${podcast.title} not read: $failure');
+      case Ok(value: final bytes):
+        await _storeCover(bytes, temp, root, '$folder/cover$extension', inApp);
+    }
+  }
+
+  /// Copies [source] of [item] into its [folder].
+  Future<Result<String, FolderFailure>> _saveIn(
+    String folder,
+    String root,
+    PodcastEpisode item,
+    File source,
+  ) async {
+    final path = '$folder/${episodeFileName(item.episode)}';
+    final List<FolderFile> files;
+    switch (await _folder.files(root, folder, recursive: false)) {
+      case Err(:final failure):
+        return Err(failure);
+      case Ok(:final value):
+        files = value;
+    }
+    await _deleteParts(root, files);
+    for (final file in files) {
+      if (_nameKey(file.path) != _nameKey(path)) continue;
+      if (await _folder.delete(root, file.path) case Err(:final failure)) {
+        return Err(failure);
       }
+    }
+    final saved = await _folder.save(
+      source,
+      path,
+      part: partName(source.path, path),
+      root: root,
+    );
+    if (saved case Err(:final failure)) return Err(failure);
+    await _saveCover(root, folder, item.podcast, files);
+    return Ok(path);
+  }
+
+  /// Copies the image [bytes] to [path], through [temp], or to [inApp].
+  Future<void> _storeCover(
+    Uint8List bytes,
+    File temp,
+    String root,
+    String path,
+    File inApp,
+  ) async {
+    try {
       await temp.parent.create(recursive: true);
-      await temp.writeAsBytes(response.bodyBytes, flush: true);
-      final path = '$folder/cover$extension';
-      try {
-        await _folder.save(
-          temp,
-          path,
-          part: partName(temp.path, path),
-          root: root,
-        );
-      } on Exception catch (e) {
-        debugPrint('The folder refused the cover: $e');
+      await temp.writeAsBytes(bytes, flush: true);
+      final saved = await _folder.save(
+        temp,
+        path,
+        part: partName(temp.path, path),
+        root: root,
+      );
+      if (saved case Err(:final failure)) {
+        debugPrint('The folder refused the cover: $failure');
         await inApp.parent.create(recursive: true);
         await temp.copy(inApp.path);
       }
-    } on Exception catch (e) {
-      debugPrint('Cover of ${podcast.title} not saved: $e');
+    } on FileSystemException catch (e) {
+      debugPrint('Cover not saved: $path: $e');
     } finally {
       if (temp.existsSync()) await temp.delete();
     }
@@ -190,7 +229,11 @@ class PodcastFolders {
       path.endsWith('/') ? path.substring(0, path.length - 1) : path;
 
   /// Writes `.podkast.json` into the new folder at [path], which it makes.
-  Future<void> _writeLink(String root, String path, Podcast podcast) async {
+  Future<Result<void, FolderFailure>> _writeLink(
+    String root,
+    String path,
+    Podcast podcast,
+  ) async {
     final temp = File('$_tempDirectory/link-${_hash(path)}.json');
     try {
       await temp.parent.create(recursive: true);
@@ -199,15 +242,19 @@ class PodcastFolders {
         flush: true,
       );
       final link = '$path/$linkFileName';
-      await _folder.save(
+      final saved = await _folder.save(
         temp,
         link,
         part: partName(temp.path, link),
         root: root,
       );
+      if (saved case Err()) return saved;
+    } on FileSystemException catch (e) {
+      return Err(LinkNotWritten('$e'));
     } finally {
       if (temp.existsSync()) await temp.delete();
     }
     await _library.addLink(path, podcast.feedUrl);
+    return const Ok(null);
   }
 }

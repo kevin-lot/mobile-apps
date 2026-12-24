@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:podkast/src/cast/caster.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
+import 'package:shared_result/result.dart';
 
 /// A Cast SDK stand-in that records calls, with one speaker on the network.
 class FakeCaster extends Caster {
@@ -58,7 +59,7 @@ class FakeCaster extends Caster {
   }
 
   @override
-  Future<void> cast(
+  Future<Result<void, EpisodeNotCast>> cast(
     CastTarget target,
     PodcastEpisode item,
     Duration from,
@@ -66,13 +67,14 @@ class FakeCaster extends Caster {
     calls.add('cast ${target.name} ${from.inSeconds}');
     if (failNextCast) {
       failNextCast = false;
-      throw TimeoutException('speaker unreachable');
+      return const Err(EpisodeNotCast('speaker unreachable'));
     }
     _castingTo = target;
     _item = item;
     _playing = true;
     _position = from;
     notifyListeners();
+    return const Ok(null);
   }
 
   /// The episode on the speaker plays to its end.

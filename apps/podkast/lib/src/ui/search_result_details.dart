@@ -5,17 +5,6 @@ import 'formatting.dart';
 
 final _www = RegExp(r'^www\.');
 
-/// The feed's host, without `www.`.
-String feedHost(Uri feedUrl) => feedUrl.host.replaceFirst(_www, '');
-
-/// What tells apart a show listed under many feeds. For example:
-/// "91 episodes · 25 Nov 2026 · host" (count, last episode, feed host).
-String resultDetails(Podcast podcast) => [
-  if (podcast.episodeCount case final count?) formatEpisodeCount(count),
-  if (podcast.lastEpisodeAt case final date?) formatDate(date),
-  feedHost(podcast.feedUrl),
-].join(' · ');
-
 /// The directories that found a result, one per line, small, at the end of
 /// its row.
 class FoundBy extends StatelessWidget {
@@ -39,3 +28,14 @@ class FoundBy extends StatelessWidget {
     );
   }
 }
+
+/// The feed's host, without `www.`.
+String feedHost(Uri feedUrl) => feedUrl.host.replaceFirst(_www, '');
+
+/// What tells apart a show listed under many feeds. For example:
+/// "91 episodes · 25 Nov 2026 · host" (count, last episode, feed host).
+String resultDetails(Podcast podcast) => [
+  if (podcast.episodeCount case final count?) formatEpisodeCount(count),
+  if (podcast.lastEpisodeAt case final date?) formatDate(date),
+  feedHost(podcast.feedUrl),
+].join(' · ');

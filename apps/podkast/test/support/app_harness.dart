@@ -36,6 +36,36 @@ import 'fake_artworks.dart';
 import 'fake_folder.dart';
 import 'fakes.dart';
 
+/// The app under test: its player (a fake) and the stores tests inspect.
+class TestApp {
+  const TestApp({
+    required this.db,
+    required this.downloads,
+    required this.library,
+    required this.libraryOrder,
+    required this.playback,
+    required this.root,
+    required this.settings,
+    required this.subscriptions,
+    required this.supportFolder,
+  });
+
+  final AppDatabase db;
+  final DownloadManager downloads;
+  final LocalLibrary library;
+  final LibraryOrderStore libraryOrder;
+  final FakePlayback playback;
+
+  /// The podcasts folder of `realFolder`.
+  final String root;
+
+  final MemorySettings settings;
+  final SubscriptionStore subscriptions;
+
+  /// Where a restore waits for the next start.
+  final String supportFolder;
+}
+
 /// Searches "dart" and opens Dart Weekly. With [subscribe], subscribes and
 /// opens it from the podcast list, where episodes play.
 Future<void> openDartWeekly(
@@ -258,34 +288,4 @@ Future<void> settle(WidgetTester tester) async {
 Future<void> waitForSearch(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 800));
   await tester.pumpAndSettle();
-}
-
-/// The app under test: its player (a fake) and the stores tests inspect.
-class TestApp {
-  const TestApp({
-    required this.db,
-    required this.downloads,
-    required this.library,
-    required this.libraryOrder,
-    required this.playback,
-    required this.root,
-    required this.settings,
-    required this.subscriptions,
-    required this.supportFolder,
-  });
-
-  final AppDatabase db;
-  final DownloadManager downloads;
-  final LocalLibrary library;
-  final LibraryOrderStore libraryOrder;
-  final FakePlayback playback;
-
-  /// The podcasts folder of `realFolder`.
-  final String root;
-
-  final MemorySettings settings;
-  final SubscriptionStore subscriptions;
-
-  /// Where a restore waits for the next start.
-  final String supportFolder;
 }

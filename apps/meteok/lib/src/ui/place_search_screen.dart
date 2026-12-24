@@ -5,9 +5,11 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_result/result.dart';
 
 import '../place_name.dart';
 import '../providers.dart';
+import '../rain/source_failure.dart';
 import 'long_wait.dart';
 
 /// A field for the name of a town, and the towns that have it. A tap on a town
@@ -54,7 +56,8 @@ class _PlaceSearchScreenState extends ConsumerState<PlaceSearchScreen> {
   /// How many searches started: each has its loading animation.
   var _searches = 0;
 
-  AsyncValue<List<Town>> _towns = const AsyncData([]);
+  /// Null during a search.
+  Result<List<Town>, SourceFailure>? _towns = const Ok([]);
 
   Timer? _pause;
 
@@ -68,7 +71,7 @@ class _PlaceSearchScreenState extends ConsumerState<PlaceSearchScreen> {
               ? const LinearProgressIndicator()
               : const SizedBox(height: 4),
           run: _asked.isEmpty ? null : _searches,
-          waiting: _towns.isLoading,
+          waiting: _towns == null,
         ),
       ),
       title: TextField(
@@ -82,18 +85,18 @@ class _PlaceSearchScreenState extends ConsumerState<PlaceSearchScreen> {
       ),
     ),
     body: switch (_towns) {
-      AsyncError() => _Message(
+      Err() => _Message(
         action: FilledButton.tonal(
           onPressed: () => unawaited(_search(_asked)),
           child: const Text('Try again'),
         ),
         text: "Can't search the towns. Check the connection, then try again.",
       ),
-      AsyncValue(:final value?) when value.isEmpty && _asked.isNotEmpty =>
+      Ok(:final value) when value.isEmpty && _asked.isNotEmpty =>
         const _Message(text: 'No town in France with this name.'),
-      AsyncValue(:final value) => ListView(
+      Ok(:final value) => ListView(
         children: [
-          for (final town in value ?? const <Town>[])
+          for (final town in value)
             ListTile(
               leading: const Icon(Icons.place_outlined),
               onTap: () => Navigator.of(context).pop(town),
@@ -105,6 +108,7 @@ class _PlaceSearchScreenState extends ConsumerState<PlaceSearchScreen> {
             ),
         ],
       ),
+      null => const SizedBox.shrink(),
     },
   );
 
@@ -121,7 +125,7 @@ class _PlaceSearchScreenState extends ConsumerState<PlaceSearchScreen> {
     if (name.length < 2) {
       setState(() {
         _asked = '';
-        _towns = const AsyncData([]);
+        _towns = const Ok([]);
       });
       return;
     }
@@ -132,11 +136,9 @@ class _PlaceSearchScreenState extends ConsumerState<PlaceSearchScreen> {
     setState(() {
       _asked = name;
       _searches++;
-      _towns = const AsyncLoading();
+      _towns = null;
     });
-    final towns = await AsyncValue.guard(
-      () => searchTowns(name, ref.read(httpClientProvider)),
-    );
+    final towns = await searchTowns(name, ref.read(httpClientProvider));
     if (!mounted || _asked != name) return;
     setState(() => _towns = towns);
   }

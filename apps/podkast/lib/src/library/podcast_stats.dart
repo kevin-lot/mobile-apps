@@ -5,7 +5,21 @@ import 'package:flutter/foundation.dart';
 
 /// What a tile tells: episodes started, episodes not finished, and new ones.
 /// A new one arrived since the page was last open, and is not started.
-typedef ListeningCounts = ({int started, int unplayed, int fresh});
+extension type const ListeningCounts._(
+  ({int fresh, int started, int unplayed}) _value,
+) {
+  const ListeningCounts({
+    required int fresh,
+    required int started,
+    required int unplayed,
+  }) : this._((fresh: fresh, started: started, unplayed: unplayed));
+
+  int get fresh => _value.fresh;
+
+  int get started => _value.started;
+
+  int get unplayed => _value.unplayed;
+}
 
 /// Counts over a podcast's episodes and its history. The database computes
 /// them (`StoredFeeds.watchStats`).

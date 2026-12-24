@@ -6,13 +6,44 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_result/result.dart';
 
 import '../api_key.dart';
 import '../place.dart';
 import '../rain/arome.dart' show portalKeyHeader, portalTime;
 import '../rain/hourly_forecast.dart';
-import '../rain/source_error.dart';
+import '../rain/source_failure.dart';
 import 'grib.dart';
+
+/// A zone of the grid: its edges, in degrees.
+extension type const GridZone._(
+  ({double east, double north, double south, double west}) _value,
+) {
+  const GridZone({
+    required double east,
+    required double north,
+    required double south,
+    required double west,
+  }) : this._((east: east, north: north, south: south, west: west));
+
+  double get east => _value.east;
+
+  double get north => _value.north;
+
+  double get south => _value.south;
+
+  double get west => _value.west;
+}
+
+/// The last [run] that answered, and when.
+extension type const _KeptRun._(({DateTime found, DateTime run}) _value) {
+  const _KeptRun({required DateTime found, required DateTime run})
+    : this._((found: found, run: run));
+
+  DateTime get found => _value.found;
+
+  DateTime get run => _value.run;
+}
 
 /// The name of the data: the air, 2 m above the ground.
 const _coverage = 'TEMPERATURE__SPECIFIC_HEIGHT_LEVEL_ABOVE_GROUND';
@@ -26,45 +57,6 @@ const _runKept = Duration(minutes: 15);
 /// The runs tried before the data is missing: a run comes some hours after
 /// its time.
 const _runsTried = 5;
-
-/// A zone of the grid: its edges, in degrees.
-typedef GridZone = ({double east, double north, double south, double west});
-
-/// The steps of the graph of the next hour at [now]: the step of now, then
-/// each 15 minutes to one hour after it.
-List<DateTime> nextHourSteps(DateTime now) {
-  final first = TemperatureModel.aromePi.stepOf(now);
-  return [
-    for (var i = 0; i <= 4; i++) first.add(const Duration(minutes: 15) * i),
-  ];
-}
-
-/// The address of the temperatures of [model] in [zone] at [time], from the
-/// run of [run].
-Uri temperatureCoverage(
-  TemperatureModel model, {
-  required DateTime run,
-  required DateTime time,
-  required GridZone zone,
-}) => Uri.https(
-  'public-api.meteofrance.fr',
-  '/public/${model.service}/GetCoverage',
-  {
-    'coverageid': '${_coverage}___${_runName(run)}',
-    'format': 'application/wmo-grib',
-    'service': 'WCS',
-    'subset': [
-      'time(${portalTime(time)})',
-      'lat(${zone.south},${zone.north})',
-      'long(${zone.west},${zone.east})',
-      'height(2)',
-    ],
-    'version': '2.0.1',
-  },
-);
-
-/// "2026-12-16T23.00.00Z": the run in the name of the data.
-String _runName(DateTime run) => portalTime(run).replaceAll(':', '.');
 
 /// A model of the portal: its address, its runs and its steps.
 enum TemperatureModel {
@@ -127,8 +119,8 @@ class TemperatureClient {
   }) : _clock = clock ?? DateTime.now,
        _http = sourceClient(client);
 
-  /// The last run that answered, for each model, and when.
-  final _runs = <TemperatureModel, ({DateTime found, DateTime run})>{};
+  /// The last run that answered, for each model.
+  final _runs = <TemperatureModel, _KeptRun>{};
 
   final DateTime Function() _clock;
 
@@ -137,14 +129,14 @@ class TemperatureClient {
   final ApiKey _key;
 
   /// The temperatures of [model] at [place], at each of [times].
-  Future<List<Temperature>> at(
+  Future<Result<List<Temperature>, SourceFailure>> at(
     TemperatureModel model,
     Place place,
     List<DateTime> times,
   ) async {
     // The WCS gives no point: a zone of a few cells around it.
     final margin = model.cell * 2;
-    final zone = (
+    final zone = GridZone(
       east: place.longitude + margin,
       north: place.latitude + margin,
       south: place.latitude - margin,
@@ -152,18 +144,26 @@ class TemperatureClient {
     );
     // The first finds the run: the others use it.
     final first = await grid(model, zone, times.first);
+    if (first case Err(:final failure)) return Err(failure);
     final others = await Future.wait([
       for (final time in times.skip(1)) grid(model, zone, time),
     ]);
-    return [
-      for (final (index, grid) in [first, ...others].indexed)
-        if (grid.at(place.latitude, place.longitude) case final value?)
-          (time: times[index], value: value),
-    ];
+    final temperatures = <Temperature>[];
+    for (final (index, grid) in [first, ...others].indexed) {
+      switch (grid) {
+        case Err(:final failure):
+          return Err(failure);
+        case Ok(:final value):
+          if (value.at(place.latitude, place.longitude) case final degrees?) {
+            temperatures.add(Temperature(time: times[index], value: degrees));
+          }
+      }
+    }
+    return Ok(temperatures);
   }
 
   /// The grid of [model] in [zone] at [time], from its last run.
-  Future<TemperatureGrid> grid(
+  Future<Result<TemperatureGrid, SourceFailure>> grid(
     TemperatureModel model,
     GridZone zone,
     DateTime time,
@@ -174,29 +174,63 @@ class TemperatureClient {
     final first = fresh ? kept.run : model.runOf(now);
     for (var i = 0; i < _runsTried; i++) {
       final run = first.subtract(model.runEach * i);
-      final bytes = await _get(
-        temperatureCoverage(model, run: run, time: time, zone: zone),
+      final body = await bodyOf(
+        _http.get(
+          temperatureCoverage(model, run: run, time: time, zone: zone),
+          headers: {portalKeyHeader: _key.value},
+        ),
       );
-      // This run does not exist yet, or does not have this time.
-      if (bytes == null) continue;
-      // A use of the kept run does not make it newer.
-      _runs[model] = (found: fresh ? kept.found : now, run: run);
-      // A large grid takes time to read: not in the isolate of the screen.
-      return bytes.length < _readHere
-          ? parseGrib(bytes)
-          : compute(parseGrib, bytes);
+      switch (body) {
+        // This run does not exist yet, or does not have this time.
+        case Err(failure: BadStatus(statusCode: 404)):
+          continue;
+        case Err(:final failure):
+          return Err(failure);
+        case Ok(value: final bytes):
+          // A use of the kept run does not make it newer.
+          _runs[model] = _KeptRun(found: fresh ? kept.found : now, run: run);
+          // A large grid takes time to read: not in the isolate of the screen.
+          return bytes.length < _readHere
+              ? parseGrib(bytes)
+              : compute(parseGrib, bytes);
+      }
     }
-    throw const SourceError(404);
-  }
-
-  /// The data at [address]. Null when the model does not have it.
-  Future<Uint8List?> _get(Uri address) async {
-    final response = await _http.get(
-      address,
-      headers: {portalKeyHeader: _key.value},
-    );
-    if (response.statusCode == 404) return null;
-    if (response.statusCode != 200) throw SourceError(response.statusCode);
-    return response.bodyBytes;
+    return const Err(BadStatus(404));
   }
 }
+
+/// The steps of the graph of the next hour at [now]: the step of now, then
+/// each 15 minutes to one hour after it.
+List<DateTime> nextHourSteps(DateTime now) {
+  final first = TemperatureModel.aromePi.stepOf(now);
+  return [
+    for (var i = 0; i <= 4; i++) first.add(const Duration(minutes: 15) * i),
+  ];
+}
+
+/// The address of the temperatures of [model] in [zone] at [time], from the
+/// run of [run].
+Uri temperatureCoverage(
+  TemperatureModel model, {
+  required DateTime run,
+  required DateTime time,
+  required GridZone zone,
+}) => Uri.https(
+  'public-api.meteofrance.fr',
+  '/public/${model.service}/GetCoverage',
+  {
+    'coverageid': '${_coverage}___${_runName(run)}',
+    'format': 'application/wmo-grib',
+    'service': 'WCS',
+    'subset': [
+      'time(${portalTime(time)})',
+      'lat(${zone.south},${zone.north})',
+      'long(${zone.west},${zone.east})',
+      'height(2)',
+    ],
+    'version': '2.0.1',
+  },
+);
+
+/// "2026-12-16T23.00.00Z": the run in the name of the data.
+String _runName(DateTime run) => portalTime(run).replaceAll(':', '.');

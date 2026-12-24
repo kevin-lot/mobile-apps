@@ -4,17 +4,12 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_app/providers.dart';
 
 import '../library/artworks.dart';
 import '../providers/services.dart';
 import '../providers/state.dart';
 import 'motion.dart';
-
-/// The image at [url]. The widget builds again when the image changes.
-ImageProvider artworkImage(WidgetRef ref, Uri url) {
-  ref.watch(artworkRevisionProvider(url));
-  return ArtworkImage(ref.watch(artworksProvider), url);
-}
 
 /// Square podcast artwork with rounded corners. Without an image, shows
 /// [fallbackTitle] on a colour, or a podcast icon.
@@ -68,7 +63,7 @@ class ArtworkImage extends ImageProvider<ArtworkImage> {
       other is ArtworkImage && other.url == url && other._revision == _revision;
 
   Future<ui.Codec> _load(ArtworkImage key, ImageDecoderCallback decode) async {
-    final bytes = await _artworks.load(url);
+    final bytes = valueOrThrow(await _artworks.load(url));
     return decode(await ui.ImmutableBuffer.fromUint8List(bytes));
   }
 }
@@ -183,4 +178,10 @@ class _ArtworkState extends ConsumerState<Artwork> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.url != widget.url) _shown = false;
   }
+}
+
+/// The image at [url]. The widget builds again when the image changes.
+ImageProvider artworkImage(WidgetRef ref, Uri url) {
+  ref.watch(artworkRevisionProvider(url));
+  return ArtworkImage(ref.watch(artworksProvider), url);
 }

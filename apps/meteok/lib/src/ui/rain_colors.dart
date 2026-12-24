@@ -10,50 +10,35 @@ import 'package:flutter/widgets.dart';
 import '../rain/rain_forecast.dart';
 import 'color_scale.dart';
 
+/// The [color] of a rain of [dbz].
+extension type const RainColor._(({Color color, double dbz}) _value) {
+  const RainColor({required Color color, required double dbz})
+    : this._((color: color, dbz: dbz));
+
+  Color get color => _value.color;
+
+  double get dbz => _value.dbz;
+}
+
 /// The palette of a radar, the weakest rain first. A rain has the color of its
 /// intensity in dBZ, between two of them. `shaders/rain.frag` has their number.
-const rainPalette = <({Color color, double dbz})>[
-  (color: Color(0xFF35C3F0), dbz: 8),
-  (color: Color(0xFF1490F5), dbz: 16),
-  (color: Color(0xFF0A55E0), dbz: 20),
-  (color: Color(0xFF12A150), dbz: 24),
-  (color: Color(0xFF35CC35), dbz: 28),
-  (color: Color(0xFFFFDD00), dbz: 32),
-  (color: Color(0xFFFF9500), dbz: 36),
-  (color: Color(0xFFF02A1A), dbz: 40),
-  (color: Color(0xFFB0006A), dbz: 44),
+const rainPalette = <RainColor>[
+  RainColor(color: Color(0xFF35C3F0), dbz: 8),
+  RainColor(color: Color(0xFF1490F5), dbz: 16),
+  RainColor(color: Color(0xFF0A55E0), dbz: 20),
+  RainColor(color: Color(0xFF12A150), dbz: 24),
+  RainColor(color: Color(0xFF35CC35), dbz: 28),
+  RainColor(color: Color(0xFFFFDD00), dbz: 32),
+  RainColor(color: Color(0xFFFF9500), dbz: 36),
+  RainColor(color: Color(0xFFF02A1A), dbz: 40),
+  RainColor(color: Color(0xFFB0006A), dbz: 44),
 ];
 
 /// The colors of [rainPalette] at their dBZ, for [colorAt].
-final rainStops = [for (final (:color, :dbz) in rainPalette) (dbz, color)];
-
-/// The shader of the rain, for [RainPainter].
-Future<ui.FragmentProgram> loadRainProgram() =>
-    ui.FragmentProgram.fromAsset('shaders/rain.frag');
-
-/// The color of [dbz] on the maps, between the colors of [rainPalette].
-Color rainColor(double dbz) => colorAt(rainStops, dbz);
-
-/// The dBZ of a rain of [rate] mm/h, by the law of Marshall and Palmer.
-double rainDbz(double rate) =>
-    10 * math.log(200 * math.pow(rate, 1.6)) / math.ln10;
-
-/// The color of the bars of [level]: the one of the map for a rain in the
-/// middle of the level, in mm/h.
-Color rainLevelColor(RainLevel level) => rainColor(
-  rainDbz(switch (level) {
-    RainLevel.dry => 0.1,
-    RainLevel.light => 0.5,
-    RainLevel.moderate => 4.4,
-    RainLevel.heavy => 15,
-  }),
-);
-
-/// The rain in mm/h of [dbz], by the law of Marshall and Palmer: Z = 200 R^1.6.
-double rainRate(double dbz) =>
-    math.pow(math.pow(10, dbz / 10) / 200, 1 / 1.6).toDouble();
-
-double _radians(double degrees) => degrees * math.pi / 180;
+final rainStops = [
+  for (final RainColor(:color, :dbz) in rainPalette)
+    ColorStop(color: color, value: dbz),
+];
 
 /// How an image gives its rain, and the place of its rows.
 sealed class RainImageFormat {
@@ -130,7 +115,7 @@ class RainPainter extends CustomPainter {
       ...[north, south],
       opacity,
       pixelRatio,
-      for (final (:color, :dbz) in rainPalette) ...[
+      for (final RainColor(:color, :dbz) in rainPalette) ...[
         color.r,
         color.g,
         color.b,
@@ -154,3 +139,31 @@ class RainPainter extends CustomPainter {
       program != old.program ||
       zone != old.zone;
 }
+
+/// The shader of the rain, for [RainPainter].
+Future<ui.FragmentProgram> loadRainProgram() =>
+    ui.FragmentProgram.fromAsset('shaders/rain.frag');
+
+/// The color of [dbz] on the maps, between the colors of [rainPalette].
+Color rainColor(double dbz) => colorAt(rainStops, dbz);
+
+/// The dBZ of a rain of [rate] mm/h, by the law of Marshall and Palmer.
+double rainDbz(double rate) =>
+    10 * math.log(200 * math.pow(rate, 1.6)) / math.ln10;
+
+/// The color of the bars of [level]: the one of the map for a rain in the
+/// middle of the level, in mm/h.
+Color rainLevelColor(RainLevel level) => rainColor(
+  rainDbz(switch (level) {
+    RainLevel.dry => 0.1,
+    RainLevel.light => 0.5,
+    RainLevel.moderate => 4.4,
+    RainLevel.heavy => 15,
+  }),
+);
+
+/// The rain in mm/h of [dbz], by the law of Marshall and Palmer: Z = 200 R^1.6.
+double rainRate(double dbz) =>
+    math.pow(math.pow(10, dbz / 10) / 200, 1 / 1.6).toDouble();
+
+double _radians(double degrees) => degrees * math.pi / 180;

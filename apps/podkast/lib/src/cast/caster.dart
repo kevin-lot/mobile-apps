@@ -1,12 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:shared_result/result.dart';
 
 import '../models/podcast_episode.dart';
 import '../playback/playback.dart';
-
-/// Whether [item] can be cast: online episodes only.
-bool canCast(PodcastEpisode item) => !item.episode.audioUrl.isScheme('file');
 
 /// Sends the current episode to a Cast speaker and controls it there. The
 /// speaker fetches the audio, so files on the phone cannot be cast.
@@ -40,9 +38,12 @@ abstract class Caster extends ChangeNotifier implements RemoteVolume {
 
   bool get isCasting => castingTo != null;
 
-  /// Plays [item] on [target] from [from]; throws if the speaker can't be
-  /// reached or doesn't take the episode.
-  Future<void> cast(CastTarget target, PodcastEpisode item, Duration from);
+  /// Plays [item] on [target] from [from].
+  Future<Result<void, EpisodeNotCast>> cast(
+    CastTarget target,
+    PodcastEpisode item,
+    Duration from,
+  );
 
   Future<void> pause();
 
@@ -77,6 +78,19 @@ abstract class Caster extends ChangeNotifier implements RemoteVolume {
   /// For implementations: [item] ended on the speaker.
   @protected
   void reportFinished(PodcastEpisode item) => _finished.add(item);
+}
+
+/// The app does not reach the speaker, or the speaker does not take the episode.
+final class EpisodeNotCast implements Failure {
+  const EpisodeNotCast(this.cause);
+
+  final String cause;
+
+  @override
+  String get message => 'Not cast: $cause';
+
+  @override
+  String toString() => message;
 }
 
 /// A speaker (or TV) that can play an episode: Google Cast devices.
@@ -122,11 +136,11 @@ class NoCaster extends Caster {
   double? get volume => null;
 
   @override
-  Future<void> cast(
+  Future<Result<void, EpisodeNotCast>> cast(
     CastTarget target,
     PodcastEpisode item,
     Duration from,
-  ) async {}
+  ) async => const Ok(null);
 
   @override
   Future<void> pause() async {}
@@ -149,3 +163,6 @@ class NoCaster extends Caster {
   @override
   Future<void> stopDiscovery() async {}
 }
+
+/// Whether [item] can be cast: online episodes only.
+bool canCast(PodcastEpisode item) => !item.episode.audioUrl.isScheme('file');

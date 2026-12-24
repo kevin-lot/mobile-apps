@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_app/providers.dart';
 import 'package:shared_http/http_client.dart';
 
 import '../local/folder_access.dart';
@@ -15,16 +16,6 @@ import 'freshness.dart';
 /// The same for each copy: the cache library deletes the old file before the
 /// download when the extension changes.
 const _extension = '.image';
-
-/// The copies on the disk: the covers show at once, and offline.
-BaseCacheManager artworkCopies() => CacheManager(
-  Config(
-    'podkastArtwork',
-    fileService: ArtworkSource(),
-    maxNrOfCacheObjects: 300,
-    stalePeriod: const Duration(days: 30),
-  ),
-);
 
 /// Reads an image for its copy. A file answers as a server does: with a
 /// version, and 304 when the copy has this version.
@@ -51,7 +42,8 @@ class ArtworkSource extends FileService {
       return _ofDevice(await _readFile(File(uri.toFilePath()), known));
     }
     if (uri.isScheme('content')) {
-      return _ofDevice(await _folder.readImage(uri, known: known));
+      final image = await _folder.readImage(uri, known: known);
+      return _ofDevice(valueOrThrow(image));
     }
     final request = http.Request('GET', uri)..headers.addAll(headers ?? {});
     return _OnlineImage(
@@ -72,7 +64,7 @@ class ArtworkSource extends FileService {
   Future<FolderImageRead> _readFile(File file, String? known) async {
     final stat = await file.stat();
     final version = '${stat.size}-${stat.modified.millisecondsSinceEpoch}';
-    return (
+    return FolderImageRead(
       bytes: known == version ? null : await file.readAsBytes(),
       version: version,
     );
@@ -130,3 +122,13 @@ class _OnlineImage extends HttpGetResponse {
     return super.statusCode;
   }
 }
+
+/// The copies on the disk: the covers show at once, and offline.
+BaseCacheManager artworkCopies() => CacheManager(
+  Config(
+    'podkastArtwork',
+    fileService: ArtworkSource(),
+    maxNrOfCacheObjects: 300,
+    stalePeriod: const Duration(days: 30),
+  ),
+);

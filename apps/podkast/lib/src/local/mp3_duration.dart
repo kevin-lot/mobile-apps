@@ -1,6 +1,16 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+/// A frame [header], and where it starts.
+extension type const _FoundFrame._(({_FrameHeader header, int offset}) _value) {
+  const _FoundFrame({required _FrameHeader header, required int offset})
+    : this._((header: header, offset: offset));
+
+  _FrameHeader get header => _value.header;
+
+  int get offset => _value.offset;
+}
+
 /// Bitrates in kbit/s, indexed by the 4-bit header field (0 = free, 15 = bad).
 const _bitratesV1 = {
   1: [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448],
@@ -22,143 +32,6 @@ const _sampleRates = {
 
 /// How far past the tags to look for the first frame.
 const _syncSearchWindow = 64 * 1024;
-
-/// The duration of an MP3 file, from its frame headers. The estimate of
-/// `audio_metadata_reader` is wrong for some LAME files (design/podkast/feature/mp3-duration.md).
-Duration? mp3Duration(File file) {
-  final RandomAccessFile raf;
-  try {
-    raf = file.openSync();
-  } on FileSystemException {
-    return null;
-  }
-  try {
-    return _duration(raf);
-  } on FileSystemException {
-    return null;
-  } finally {
-    raf.closeSync();
-  }
-}
-
-Duration? _duration(RandomAccessFile raf) {
-  final length = raf.lengthSync();
-  final audioStart = _id3v2Size(raf);
-  final audioEnd = length - (_hasId3v1(raf, length) ? 128 : 0);
-
-  raf.setPositionSync(audioStart);
-  final window = raf.readSync(_syncSearchWindow);
-  final first = _findFrame(window, 0);
-  if (first == null) return null;
-  final (offset, header) = first;
-
-  // Xing/Info sits right after the side information; VBRI at a fixed 32.
-  final tagOffset = offset + 4 + header.sideInfoSize;
-  final vbriOffset = offset + 36;
-  final frames =
-      _xingFrameCount(window, tagOffset) ?? _vbriFrameCount(window, vbriOffset);
-  if (frames != null && frames > 0) {
-    // LAME stores the silence it added at both ends; drop it to match the
-    // decoded length (what ffprobe and the players report).
-    final samples =
-        frames * header.samplesPerFrame - _lameGapSamples(window, tagOffset);
-    return _microseconds(samples / header.sampleRate);
-  }
-
-  // No frame count: assume CBR. A tag frame without a count can have
-  // another bitrate: measure from the next frame.
-  var dataStart = audioStart + offset;
-  var bitrate = header.bitrate;
-  if (_hasTag(window, tagOffset) || _hasVbri(window, vbriOffset)) {
-    final next = _findFrame(window, offset + header.frameLength);
-    if (next == null) return null;
-    dataStart = audioStart + next.$1;
-    bitrate = next.$2.bitrate;
-  }
-  final audioBytes = audioEnd - dataStart;
-  if (audioBytes <= 0) return null;
-  return _microseconds(audioBytes * 8 / bitrate);
-}
-
-/// The first frame header at or after [start]. A second header must follow it:
-/// random bytes often look like a sync word.
-(int, _FrameHeader)? _findFrame(Uint8List bytes, int start) {
-  for (var i = start; i + 4 <= bytes.length; i++) {
-    if (bytes[i] != 0xFF) continue;
-    final header = _FrameHeader.parse(bytes, i);
-    if (header == null) continue;
-    final next = i + header.frameLength;
-    if (next + 4 <= bytes.length && _FrameHeader.parse(bytes, next) == null) {
-      continue;
-    }
-    return (i, header);
-  }
-  return null;
-}
-
-bool _hasId3v1(RandomAccessFile raf, int length) {
-  if (length < 128) return false;
-  raf.setPositionSync(length - 128);
-  return _matches(raf.readSync(3), 0, 'TAG');
-}
-
-bool _hasTag(Uint8List b, int at) =>
-    _matches(b, at, 'Xing') || _matches(b, at, 'Info');
-
-bool _hasVbri(Uint8List b, int at) => _matches(b, at, 'VBRI');
-
-int _id3v2Size(RandomAccessFile raf) {
-  raf.setPositionSync(0);
-  final h = raf.readSync(10);
-  if (h.length < 10 || !_matches(h, 0, 'ID3')) return 0;
-  final size = (h[6] << 21) | (h[7] << 14) | (h[8] << 7) | h[9];
-  final hasFooter = h[5] & 0x10 != 0;
-  return 10 + size + (hasFooter ? 10 : 0);
-}
-
-/// Encoder delay and padding from the LAME extension of a Xing/Info header,
-/// or 0. LAME and ffmpeg write it.
-int _lameGapSamples(Uint8List b, int at) {
-  final flags = _uint32(b, at + 4);
-  // The extension follows the optional frames, bytes, TOC and quality fields.
-  var lame = at + 8;
-  if (flags & 0x1 != 0) lame += 4;
-  if (flags & 0x2 != 0) lame += 4;
-  if (flags & 0x4 != 0) lame += 100;
-  if (flags & 0x8 != 0) lame += 4;
-  if (lame + 24 > b.length) return 0;
-  if (!['LAME', 'Lavc', 'Lavf'].any((tag) => _matches(b, lame, tag))) return 0;
-  // 12-bit delay and 12-bit padding, 21 bytes into the extension.
-  final d = lame + 21;
-  final delay = (b[d] << 4) | (b[d + 1] >> 4);
-  final padding = ((b[d + 1] & 0x0F) << 8) | b[d + 2];
-  return delay + padding;
-}
-
-bool _matches(Uint8List b, int at, String tag) {
-  if (at < 0 || at + tag.length > b.length) return false;
-  for (var i = 0; i < tag.length; i++) {
-    if (b[at + i] != tag.codeUnitAt(i)) return false;
-  }
-  return true;
-}
-
-Duration _microseconds(double seconds) =>
-    Duration(microseconds: (seconds * Duration.microsecondsPerSecond).round());
-
-int _uint32(Uint8List b, int at) =>
-    (b[at] << 24) | (b[at + 1] << 16) | (b[at + 2] << 8) | b[at + 3];
-
-int? _vbriFrameCount(Uint8List b, int at) {
-  if (!_hasVbri(b, at) || at + 18 > b.length) return null;
-  return _uint32(b, at + 14);
-}
-
-int? _xingFrameCount(Uint8List b, int at) {
-  if (!_hasTag(b, at) || at + 12 > b.length) return null;
-  final flags = _uint32(b, at + 4);
-  return flags & 0x1 != 0 ? _uint32(b, at + 8) : null;
-}
 
 enum _Version { mpeg1, mpeg2, mpeg25 }
 
@@ -237,4 +110,141 @@ class _FrameHeader {
       version: version,
     );
   }
+}
+
+/// The duration of an MP3 file, from its frame headers. The estimate of
+/// `audio_metadata_reader` is wrong for some LAME files (design/podkast/feature/mp3-duration.md).
+Duration? mp3Duration(File file) {
+  final RandomAccessFile raf;
+  try {
+    raf = file.openSync();
+  } on FileSystemException {
+    return null;
+  }
+  try {
+    return _duration(raf);
+  } on FileSystemException {
+    return null;
+  } finally {
+    raf.closeSync();
+  }
+}
+
+Duration? _duration(RandomAccessFile raf) {
+  final length = raf.lengthSync();
+  final audioStart = _id3v2Size(raf);
+  final audioEnd = length - (_hasId3v1(raf, length) ? 128 : 0);
+
+  raf.setPositionSync(audioStart);
+  final window = raf.readSync(_syncSearchWindow);
+  final first = _findFrame(window, 0);
+  if (first == null) return null;
+  final _FoundFrame(:header, :offset) = first;
+
+  // Xing/Info sits right after the side information; VBRI at a fixed 32.
+  final tagOffset = offset + 4 + header.sideInfoSize;
+  final vbriOffset = offset + 36;
+  final frames =
+      _xingFrameCount(window, tagOffset) ?? _vbriFrameCount(window, vbriOffset);
+  if (frames != null && frames > 0) {
+    // LAME stores the silence it added at both ends; drop it to match the
+    // decoded length (what ffprobe and the players report).
+    final samples =
+        frames * header.samplesPerFrame - _lameGapSamples(window, tagOffset);
+    return _microseconds(samples / header.sampleRate);
+  }
+
+  // No frame count: assume CBR. A tag frame without a count can have
+  // another bitrate: measure from the next frame.
+  var dataStart = audioStart + offset;
+  var bitrate = header.bitrate;
+  if (_hasTag(window, tagOffset) || _hasVbri(window, vbriOffset)) {
+    final next = _findFrame(window, offset + header.frameLength);
+    if (next == null) return null;
+    dataStart = audioStart + next.offset;
+    bitrate = next.header.bitrate;
+  }
+  final audioBytes = audioEnd - dataStart;
+  if (audioBytes <= 0) return null;
+  return _microseconds(audioBytes * 8 / bitrate);
+}
+
+/// The first frame header at or after [start]. A second header must follow it:
+/// random bytes often look like a sync word.
+_FoundFrame? _findFrame(Uint8List bytes, int start) {
+  for (var i = start; i + 4 <= bytes.length; i++) {
+    if (bytes[i] != 0xFF) continue;
+    final header = _FrameHeader.parse(bytes, i);
+    if (header == null) continue;
+    final next = i + header.frameLength;
+    if (next + 4 <= bytes.length && _FrameHeader.parse(bytes, next) == null) {
+      continue;
+    }
+    return _FoundFrame(header: header, offset: i);
+  }
+  return null;
+}
+
+bool _hasId3v1(RandomAccessFile raf, int length) {
+  if (length < 128) return false;
+  raf.setPositionSync(length - 128);
+  return _matches(raf.readSync(3), 0, 'TAG');
+}
+
+bool _hasTag(Uint8List b, int at) =>
+    _matches(b, at, 'Xing') || _matches(b, at, 'Info');
+
+bool _hasVbri(Uint8List b, int at) => _matches(b, at, 'VBRI');
+
+int _id3v2Size(RandomAccessFile raf) {
+  raf.setPositionSync(0);
+  final h = raf.readSync(10);
+  if (h.length < 10 || !_matches(h, 0, 'ID3')) return 0;
+  final size = (h[6] << 21) | (h[7] << 14) | (h[8] << 7) | h[9];
+  final hasFooter = h[5] & 0x10 != 0;
+  return 10 + size + (hasFooter ? 10 : 0);
+}
+
+/// Encoder delay and padding from the LAME extension of a Xing/Info header,
+/// or 0. LAME and ffmpeg write it.
+int _lameGapSamples(Uint8List b, int at) {
+  final flags = _uint32(b, at + 4);
+  // The extension follows the optional frames, bytes, TOC and quality fields.
+  var lame = at + 8;
+  if (flags & 0x1 != 0) lame += 4;
+  if (flags & 0x2 != 0) lame += 4;
+  if (flags & 0x4 != 0) lame += 100;
+  if (flags & 0x8 != 0) lame += 4;
+  if (lame + 24 > b.length) return 0;
+  if (!['LAME', 'Lavc', 'Lavf'].any((tag) => _matches(b, lame, tag))) return 0;
+  // 12-bit delay and 12-bit padding, 21 bytes into the extension.
+  final d = lame + 21;
+  final delay = (b[d] << 4) | (b[d + 1] >> 4);
+  final padding = ((b[d + 1] & 0x0F) << 8) | b[d + 2];
+  return delay + padding;
+}
+
+bool _matches(Uint8List b, int at, String tag) {
+  if (at < 0 || at + tag.length > b.length) return false;
+  for (var i = 0; i < tag.length; i++) {
+    if (b[at + i] != tag.codeUnitAt(i)) return false;
+  }
+  return true;
+}
+
+Duration _microseconds(double seconds) =>
+    Duration(microseconds: (seconds * Duration.microsecondsPerSecond).round());
+
+int _uint32(Uint8List b, int at) =>
+    (b[at] << 24) | (b[at + 1] << 16) | (b[at + 2] << 8) | b[at + 3];
+
+int? _vbriFrameCount(Uint8List b, int at) {
+  if (!_hasVbri(b, at) || at + 18 > b.length) return null;
+  return _uint32(b, at + 14);
+}
+
+int? _xingFrameCount(Uint8List b, int at) {
+  if (!_hasTag(b, at) || at + 12 > b.length) return null;
+  final flags = _uint32(b, at + 4);
+  return flags & 0x1 != 0 ? _uint32(b, at + 8) : null;
 }

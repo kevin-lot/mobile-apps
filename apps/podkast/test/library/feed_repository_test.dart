@@ -1,10 +1,11 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:podkast/src/data/episode_source.dart';
 import 'package:podkast/src/data/rss_feed.dart';
+import 'package:podkast/src/data/source_failure.dart';
 import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/feed_repository.dart';
 import 'package:podkast/src/library/subscriptions.dart';
@@ -12,9 +13,64 @@ import 'package:podkast/src/models/chapter.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
+import 'package:shared_result/result.dart';
+import 'package:shared_result/testing.dart';
 
 import '../support/fake_artworks.dart';
 import '../support/fakes.dart';
+
+class _FailingFetcher implements FeedFetcher {
+  _FailingFetcher(this.failure);
+
+  final SourceFailure failure;
+
+  @override
+  Future<Result<FeedFetch, SourceFailure>> fetchFeed(
+    Uri feedUrl, {
+    String? etag,
+    String? lastModified,
+  }) async => Err(failure);
+}
+
+/// Holds every download until [gate] opens, counting them.
+class _GatedFetcher implements FeedFetcher {
+  _GatedFetcher(
+    this._inner,
+    this._gate, {
+    required this.onEnd,
+    required this.onStart,
+  });
+
+  var started = 0;
+
+  final void Function() onEnd;
+  final void Function() onStart;
+  final Future<void> _gate;
+  final FeedFetcher _inner;
+
+  @override
+  Future<Result<FeedFetch, SourceFailure>> fetchFeed(
+    Uri feedUrl, {
+    String? etag,
+    String? lastModified,
+  }) async {
+    started++;
+    onStart();
+    await _gate;
+    onEnd();
+    return _inner.fetchFeed(feedUrl, etag: etag, lastModified: lastModified);
+  }
+}
+
+extension on Episode {
+  Episode withTitle(String title) => Episode(
+    audioUrl: audioUrl,
+    duration: duration,
+    guid: guid,
+    publishedAt: publishedAt,
+    title: title,
+  );
+}
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -41,7 +97,7 @@ void main() {
     final repo = repository();
     expect(await repo.read(dartPodcast.feedUrl), isNull);
 
-    await repo.refresh(dartPodcast);
+    valueOf(await repo.refresh(dartPodcast));
     final feed = (await repo.read(dartPodcast.feedUrl))!;
     expect(feed.podcast.title, 'Dart Weekly');
     expect(feed.episodes.map((e) => e.title), [
@@ -70,18 +126,18 @@ void main() {
       db: db,
       fetcher: network,
     );
-    await repo.refresh(dartPodcast);
-    expect(artworks.checks, [(cover, force: false)]);
+    valueOf(await repo.refresh(dartPodcast));
+    expect(artworks.checks, [ArtworkCheck(force: false, url: cover)]);
 
     // Fresh: not read, so not checked.
-    await repo.refresh(dartPodcast);
+    valueOf(await repo.refresh(dartPodcast));
     expect(artworks.checks, hasLength(1));
 
-    await repo.refresh(dartPodcast, force: true);
+    valueOf(await repo.refresh(dartPodcast, force: true));
     await repo.refreshAll([dartPodcast]);
     expect(artworks.checks.skip(1), [
-      (cover, force: true),
-      (cover, force: true),
+      ArtworkCheck(force: true, url: cover),
+      ArtworkCheck(force: true, url: cover),
     ]);
     expect(network.requests, hasLength(3));
   });
@@ -101,7 +157,7 @@ void main() {
       podcast: dartPodcast,
     );
     final repo = repository();
-    await repo.refresh(dartPodcast);
+    valueOf(await repo.refresh(dartPodcast));
     final stored = (await repo.read(dartPodcast.feedUrl))!.episodes.single;
     expect(stored.chapters, chapters);
     expect(stored.chaptersUrl, Uri.parse('https://example.com/1.json'));
@@ -110,7 +166,7 @@ void main() {
         .update(db.episodes)
         .write(const EpisodesCompanion(fetchedChapters: Value('[]')));
     network.etag = '"v2"';
-    await repo.refresh(dartPodcast, force: true);
+    valueOf(await repo.refresh(dartPodcast, force: true));
     expect((await rows()).single.fetchedChapters, '[]');
 
     network
@@ -119,7 +175,7 @@ void main() {
         episodes: [withChapters('https://example.com/2.json')],
         podcast: dartPodcast,
       );
-    await repo.refresh(dartPodcast, force: true);
+    valueOf(await repo.refresh(dartPodcast, force: true));
     expect((await rows()).single.fetchedChapters, isNull);
   });
 
@@ -133,29 +189,31 @@ void main() {
     await pumpEventQueue();
     expect(seen, [null]);
 
-    await repo.refresh(dartPodcast);
+    valueOf(await repo.refresh(dartPodcast));
     await pumpEventQueue();
     expect(seen.last, 2);
   });
 
   test('watch stays quiet when another feed is refreshed', () async {
     final repo = repository();
-    await repo.refresh(dartPodcast);
+    valueOf(await repo.refresh(dartPodcast));
     var seen = 0;
     final subscription = repo.watch(dartPodcast).listen((_) => seen++);
     addTearDown(subscription.cancel);
     await pumpEventQueue();
     expect(seen, 1);
 
-    await repo.refresh(
-      Podcast(feedUrl: Uri.parse('https://x/other.xml'), title: 'Other'),
+    valueOf(
+      await repo.refresh(
+        Podcast(feedUrl: Uri.parse('https://x/other.xml'), title: 'Other'),
+      ),
     );
     await pumpEventQueue();
     expect(seen, 1);
 
     // Its own refresh, even unchanged (a 304), shows: "saved at" moves.
     now = now.add(const Duration(hours: 2));
-    await repo.refresh(dartPodcast);
+    valueOf(await repo.refresh(dartPodcast));
     await pumpEventQueue();
     expect(seen, 2);
   });
@@ -163,20 +221,20 @@ void main() {
   group('when to download', () {
     test('on open, only when older than an hour', () async {
       final repo = repository();
-      await repo.refresh(dartPodcast);
+      valueOf(await repo.refresh(dartPodcast));
       now = now.add(const Duration(minutes: 59));
-      await repo.refresh(dartPodcast);
+      valueOf(await repo.refresh(dartPodcast));
       expect(network.requests, hasLength(1));
 
       now = now.add(const Duration(minutes: 2));
-      await repo.refresh(dartPodcast);
+      valueOf(await repo.refresh(dartPodcast));
       expect(network.requests, hasLength(2));
     });
 
     test('a pull always downloads', () async {
       final repo = repository();
-      await repo.refresh(dartPodcast);
-      await repo.refresh(dartPodcast, force: true);
+      valueOf(await repo.refresh(dartPodcast));
+      valueOf(await repo.refresh(dartPodcast, force: true));
       expect(network.requests, hasLength(2));
     });
 
@@ -199,8 +257,8 @@ void main() {
 
       // Two are fresh (read 5 hours ago): skipped.
       final early = FeedRepository(clock: () => now, db: db, fetcher: network);
-      await early.refresh(podcasts[0]);
-      await early.refresh(podcasts[1]);
+      valueOf(await early.refresh(podcasts[0]));
+      valueOf(await early.refresh(podcasts[1]));
       now = now.add(const Duration(hours: 5));
 
       final done = repo.refreshStale(podcasts);
@@ -213,21 +271,21 @@ void main() {
 
     test('concurrent refreshes of one feed share one download', () async {
       final repo = repository();
-      await Future.wait([
+      (await Future.wait([
         repo.refresh(dartPodcast, force: true),
         repo.refresh(dartPodcast, force: true),
-      ]);
+      ])).forEach(valueOf);
       expect(network.requests, hasLength(1));
     });
 
     test('sends the ETag back; 304 only touches the read time', () async {
       final repo = repository();
-      await repo.refresh(dartPodcast);
+      valueOf(await repo.refresh(dartPodcast));
       final before = await rows();
 
       now = now.add(const Duration(hours: 2));
-      await repo.refresh(dartPodcast);
-      expect(network.requests.last.$2, '"v1"');
+      valueOf(await repo.refresh(dartPodcast));
+      expect(network.requests.last.etag, '"v1"');
       expect(await rows(), before);
       final podcast = await db.select(db.podcasts).getSingle();
       expect(podcast.fetchedAt!.toUtc(), now);
@@ -236,11 +294,11 @@ void main() {
 
     test('offline: throws, what is stored stays', () async {
       final repo = repository();
-      await repo.refresh(dartPodcast);
+      valueOf(await repo.refresh(dartPodcast));
       network.offline = true;
-      await expectLater(
-        repo.refresh(dartPodcast, force: true),
-        throwsA(isA<SocketException>()),
+      expect(
+        failureOf(await repo.refresh(dartPodcast, force: true)),
+        isA<FeedNotRead>(),
       );
       expect(await rows(), hasLength(2));
     });
@@ -264,12 +322,12 @@ void main() {
       'new episodes are added, first seen now; others keep theirs',
       () async {
         final repo = repository();
-        await repo.refresh(dartPodcast);
+        valueOf(await repo.refresh(dartPodcast));
         final firstRead = now;
 
         now = now.add(const Duration(days: 1));
         serve([newEpisode, nullSafetyEpisode, olderEpisode]);
-        await repo.refresh(dartPodcast, force: true);
+        valueOf(await repo.refresh(dartPodcast, force: true));
 
         final all = await rows();
         expect(rowOf(all, newEpisode).firstSeenAt.toUtc(), now);
@@ -281,11 +339,11 @@ void main() {
 
     test('changed episodes are updated in place', () async {
       final repo = repository();
-      await repo.refresh(dartPodcast);
+      valueOf(await repo.refresh(dartPodcast));
       final firstRead = now;
       now = now.add(const Duration(days: 1));
       serve([nullSafetyEpisode.withTitle('Null safety, fixed'), olderEpisode]);
-      await repo.refresh(dartPodcast, force: true);
+      valueOf(await repo.refresh(dartPodcast, force: true));
 
       final row = rowOf(await rows(), nullSafetyEpisode);
       expect(row.title, 'Null safety, fixed');
@@ -295,7 +353,7 @@ void main() {
     test('gone from the feed: deleted unless in use, then marked', () async {
       final repo = repository();
       serve([newEpisode, nullSafetyEpisode, olderEpisode]);
-      await repo.refresh(dartPodcast);
+      valueOf(await repo.refresh(dartPodcast));
       // Only the older one is in use (listening progress).
       await db
           .into(db.episodeProgressEntries)
@@ -309,7 +367,7 @@ void main() {
 
       now = now.add(const Duration(days: 1));
       serve([newEpisode]);
-      await repo.refresh(dartPodcast, force: true);
+      valueOf(await repo.refresh(dartPodcast, force: true));
 
       final all = await rows();
       expect(all.map((r) => r.guid), unorderedEquals(['new', '0']));
@@ -321,7 +379,7 @@ void main() {
 
       // Back in the feed: no longer marked.
       serve([newEpisode, olderEpisode]);
-      await repo.refresh(dartPodcast, force: true);
+      valueOf(await repo.refresh(dartPodcast, force: true));
       expect(rowOf(await rows(), olderEpisode).removedAt, isNull);
     });
 
@@ -331,7 +389,7 @@ void main() {
       final b = nullSafetyEpisode;
       final c = olderEpisode;
       serve([a, b, c]);
-      await repo.refresh(dartPodcast);
+      valueOf(await repo.refresh(dartPodcast));
       await db
           .into(db.downloads)
           .insert(
@@ -360,37 +418,39 @@ void main() {
           );
 
       serve(const []);
-      await repo.refresh(dartPodcast, force: true);
+      valueOf(await repo.refresh(dartPodcast, force: true));
       expect(await rows(), hasLength(3));
       expect((await rows()).every((r) => r.removedAt != null), isTrue);
     });
 
     test('a broken document changes nothing', () async {
       final repo = repository();
-      await repo.refresh(dartPodcast);
+      valueOf(await repo.refresh(dartPodcast));
       final broken = FeedRepository(
         clock: () => now,
         db: db,
-        fetcher: _ThrowingFetcher(const FeedException('Invalid XML')),
+        fetcher: _FailingFetcher(const UnreadableAnswer('Invalid XML')),
       );
-      await expectLater(
-        broken.refresh(dartPodcast, force: true),
-        throwsA(isA<FeedException>()),
+      expect(
+        failureOf(await broken.refresh(dartPodcast, force: true)),
+        isA<FeedNotRead>(),
       );
       expect(await rows(), hasLength(2));
     });
 
     test('keeps the ids the directory knew', () async {
       final repo = repository();
-      await repo.refresh(
-        Podcast(
-          feedUrl: dartPodcast.feedUrl,
-          id: 7,
-          itunesId: 42,
-          title: 'Dart Weekly',
+      valueOf(
+        await repo.refresh(
+          Podcast(
+            feedUrl: dartPodcast.feedUrl,
+            id: 7,
+            itunesId: 42,
+            title: 'Dart Weekly',
+          ),
         ),
       );
-      await repo.refresh(dartPodcast, force: true);
+      valueOf(await repo.refresh(dartPodcast, force: true));
       final feed = (await repo.read(dartPodcast.feedUrl))!;
       expect(feed.podcast.id, 7);
       expect(feed.podcast.itunesId, 42);
@@ -409,7 +469,7 @@ void main() {
       title: 'Macros',
     );
     // First read (subscribing): nothing is new.
-    await repo.refresh(dartPodcast);
+    valueOf(await repo.refresh(dartPodcast));
     expect(await fresh(), 0);
 
     now = now.add(const Duration(days: 1));
@@ -419,7 +479,7 @@ void main() {
         episodes: [macros, nullSafetyEpisode, olderEpisode],
         podcast: dartPodcast,
       );
-    await repo.refresh(dartPodcast, force: true);
+    valueOf(await repo.refresh(dartPodcast, force: true));
     expect(await fresh(), 1);
 
     // Its page opened: seen.
@@ -436,8 +496,8 @@ void main() {
       feedUrl: Uri.parse('https://example.com/other.xml'),
       title: 'Browsed',
     );
-    await repo.refresh(dartPodcast);
-    await repo.refresh(browsed);
+    valueOf(await repo.refresh(dartPodcast));
+    valueOf(await repo.refresh(browsed));
 
     final latest = await repo.watchLatest().first;
     expect(latest.map((i) => i.podcast.feedUrl).toSet(), {dartPodcast.feedUrl});
@@ -453,8 +513,8 @@ void main() {
       feedUrl: Uri.parse('https://example.com/other.xml'),
       title: 'Browsed',
     );
-    await repo.refresh(dartPodcast);
-    await repo.refresh(browsed);
+    valueOf(await repo.refresh(dartPodcast));
+    valueOf(await repo.refresh(browsed));
     expect(await repo.storedFeeds(), hasLength(2));
 
     await SubscriptionStore(db).load();
@@ -474,7 +534,7 @@ void main() {
     final browsed = Uri.parse('https://example.com/browsed.xml');
     final kept = Uri.parse('https://example.com/kept.xml');
     for (final url in [dartPodcast.feedUrl, browsed, kept]) {
-      await repo.refresh(Podcast(feedUrl: url, title: 'Show'));
+      valueOf(await repo.refresh(Podcast(feedUrl: url, title: 'Show')));
     }
     final queued = EpisodeKey(dartPodcast.feedUrl, olderEpisode.guid);
     await db
@@ -499,57 +559,4 @@ void main() {
       ]),
     );
   });
-}
-
-/// Holds every download until [gate] opens, counting them.
-class _GatedFetcher implements FeedFetcher {
-  _GatedFetcher(
-    this._inner,
-    this._gate, {
-    required this.onEnd,
-    required this.onStart,
-  });
-
-  var started = 0;
-
-  final void Function() onEnd;
-  final void Function() onStart;
-  final Future<void> _gate;
-  final FeedFetcher _inner;
-
-  @override
-  Future<FeedFetch> fetchFeed(
-    Uri feedUrl, {
-    String? etag,
-    String? lastModified,
-  }) async {
-    started++;
-    onStart();
-    await _gate;
-    onEnd();
-    return _inner.fetchFeed(feedUrl, etag: etag, lastModified: lastModified);
-  }
-}
-
-class _ThrowingFetcher implements FeedFetcher {
-  _ThrowingFetcher(this.error);
-
-  final Exception error;
-
-  @override
-  Future<FeedFetch> fetchFeed(
-    Uri feedUrl, {
-    String? etag,
-    String? lastModified,
-  }) => throw error;
-}
-
-extension on Episode {
-  Episode withTitle(String title) => Episode(
-    audioUrl: audioUrl,
-    duration: duration,
-    guid: guid,
-    publishedAt: publishedAt,
-    title: title,
-  );
 }

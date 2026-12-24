@@ -17,16 +17,26 @@ import '../podcast_colors.dart';
 import '../progress_play_button.dart';
 import 'episode_menu.dart';
 
-/// How faded the rows of played episodes are.
-const playedOpacity = 0.45;
-
 /// While selecting, a tap selects or unselects a row instead of playing it.
 /// A long press selects every episode from the last one touched.
-typedef EpisodeSelection = ({
-  bool selected,
-  VoidCallback onToggle,
-  VoidCallback onRange,
-});
+extension type const EpisodeSelection._(
+  ({VoidCallback onRange, VoidCallback onToggle, bool selected}) _value,
+) {
+  const EpisodeSelection({
+    required VoidCallback onRange,
+    required VoidCallback onToggle,
+    required bool selected,
+  }) : this._((onRange: onRange, onToggle: onToggle, selected: selected));
+
+  VoidCallback get onRange => _value.onRange;
+
+  VoidCallback get onToggle => _value.onToggle;
+
+  bool get selected => _value.selected;
+}
+
+/// How faded the rows of played episodes are.
+const playedOpacity = 0.45;
 
 /// The state of an episode's download. When it ends, the ring closes, then
 /// gives way to the check, which pops in with a bounce.

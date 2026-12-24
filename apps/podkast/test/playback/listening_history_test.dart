@@ -196,9 +196,9 @@ void main() {
         position: const Duration(minutes: 1),
       );
 
-      final seen = <(String, String)>[];
+      final seen = <String>[];
       final forgotten = await history.forgetWhere((feed, guid) {
-        seen.add((feed, guid));
+        seen.add('$feed $guid');
         return feed.startsWith('file:');
       });
 
@@ -206,7 +206,7 @@ void main() {
       // A "#" in a local path doesn't break the feed/guid split.
       expect(
         seen,
-        contains(('file:///music/Show%20%231/', '/music/Show #1/a#b.mp3')),
+        contains('file:///music/Show%20%231/ /music/Show #1/a#b.mp3'),
       );
       expect(history.progressOf(PodcastEpisode(local, file)), isNull);
       expect(history.progressOf(PodcastEpisode(_podcast, _episode)), isNotNull);

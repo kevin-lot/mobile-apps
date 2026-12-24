@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:file/file.dart' as disk;
 import 'package:file/local.dart' as disk;
+import 'package:file/memory.dart' as disk;
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -15,17 +16,46 @@ import 'package:podkast/src/library/artwork_files.dart';
 import 'package:podkast/src/library/artworks.dart';
 import 'package:podkast/src/library/cover_seeds.dart';
 import 'package:podkast/src/library/freshness.dart';
+import 'package:shared_result/testing.dart';
 
 import '../support/fake_folder.dart';
 import '../support/fake_storage.dart';
 
 /// An image that can change or go away: on a server, or in the folder.
-typedef _Source = ({
-  Uri url,
-  Duration maxAge,
-  void Function(List<int> bytes) put,
-  void Function() remove,
-});
+extension type const _Source._(
+  ({
+    Duration maxAge,
+    void Function(List<int> bytes) put,
+    void Function() remove,
+    Uri url,
+  })
+  _value,
+) {
+  const _Source({
+    required Duration maxAge,
+    required void Function(List<int> bytes) put,
+    required void Function() remove,
+    required Uri url,
+  }) : this._((maxAge: maxAge, put: put, remove: remove, url: url));
+
+  Duration get maxAge => _value.maxAge;
+
+  void Function(List<int> bytes) get put => _value.put;
+
+  void Function() get remove => _value.remove;
+
+  Uri get url => _value.url;
+}
+
+class _Folder implements FileSystem {
+  _Folder(this.path, this.files);
+
+  final disk.FileSystem files;
+  final String path;
+
+  @override
+  Future<disk.File> createFile(String name) async => files.file('$path/$name');
+}
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -34,6 +64,9 @@ void main() {
   late AppDatabase db;
   late CoverSeeds seeds;
   late FakeFolderAccess podcasts;
+
+  /// Where the copies are.
+  late disk.FileSystem files;
 
   /// The requests to the server, with their `If-None-Match`.
   late List<String?> requests;
@@ -78,7 +111,7 @@ void main() {
             );
           }),
         ),
-        fileSystem: _Folder('${temp.path}/copies'),
+        fileSystem: _Folder('${temp.path}/copies', files),
         repo: NonStoringObjectProvider(),
       ),
     ),
@@ -92,6 +125,7 @@ void main() {
     db = memoryDatabase();
     seeds = await CoverSeeds.load(db);
     podcasts = FakeFolderAccess();
+    files = const disk.LocalFileSystem();
     requests = [];
     online = null;
     sendsVersions = true;
@@ -103,7 +137,7 @@ void main() {
     temp.deleteSync(recursive: true);
   });
 
-  _Source server() => (
+  _Source server() => _Source(
     url: Uri.parse('https://example.com/cover.jpg'),
     maxAge: MaxAge.onlineArtwork,
     put: (bytes) => online = bytes,
@@ -112,17 +146,17 @@ void main() {
 
   _Source device() {
     final file = File('${temp.path}/cover.jpg');
-    return (
-      url: file.uri,
+    return _Source(
       maxAge: MaxAge.device,
       put: file.writeAsBytesSync,
       remove: file.deleteSync,
+      url: file.uri,
     );
   }
 
   _Source folder() {
     const path = '/music/Show/cover.jpg';
-    return (
+    return _Source(
       url: FakeFolderAccess.addressOf(path),
       maxAge: MaxAge.device,
       put: (bytes) => podcasts.images[path] = bytes,
@@ -137,38 +171,38 @@ void main() {
   ]) {
     group(name, () {
       test('the copy shows while it is fresh, then a new image', () async {
-        final (:url, :maxAge, :put, remove: _) = source();
+        final _Source(:maxAge, :put, :url) = source();
         final images = artworks();
         put([1]);
-        expect(await images.load(url), [1]);
+        expect(valueOf(await images.load(url)), [1]);
 
         put([1, 2]);
         now = now.add(maxAge - const Duration(seconds: 1));
         await images.refresh(url);
-        expect(await images.load(url), [1]);
+        expect(valueOf(await images.load(url)), [1]);
         expect(images.revisionOf(url), 0);
 
         var told = 0;
         images.addListener(() => told++);
         now = now.add(const Duration(seconds: 1));
         await images.refresh(url);
-        expect(await images.load(url), [1, 2]);
+        expect(valueOf(await images.load(url)), [1, 2]);
         expect((images.revisionOf(url), told), (1, 1));
       });
 
       test('a pull checks a fresh copy', () async {
-        final (:url, maxAge: _, :put, remove: _) = source();
+        final _Source(:put, :url) = source();
         final images = artworks();
         put([1]);
-        await images.load(url);
+        valueOf(await images.load(url));
 
         put([1, 2]);
         await images.refresh(url, force: true);
-        expect(await images.load(url), [1, 2]);
+        expect(valueOf(await images.load(url)), [1, 2]);
       });
 
       test('the file of the copy: made, then checked when old', () async {
-        final (:url, :maxAge, :put, remove: _) = source();
+        final _Source(:maxAge, :put, :url) = source();
         final images = artworks();
         expect(await images.fileOf(url), isNull);
 
@@ -185,10 +219,10 @@ void main() {
       });
 
       test('the same image: nothing changes', () async {
-        final (:url, :maxAge, :put, remove: _) = source();
+        final _Source(:maxAge, :put, :url) = source();
         final images = artworks();
         put([1]);
-        await images.load(url);
+        valueOf(await images.load(url));
 
         now = now.add(maxAge);
         await images.refresh(url);
@@ -196,18 +230,18 @@ void main() {
       });
 
       test('the source is gone: the copy stays', () async {
-        final (:url, maxAge: _, :put, :remove) = source();
+        final _Source(:put, :remove, :url) = source();
         final images = artworks();
         put([1]);
-        await images.load(url);
+        valueOf(await images.load(url));
 
         remove();
         await images.refresh(url, force: true);
-        expect(await images.load(url), [1]);
+        expect(valueOf(await images.load(url)), [1]);
       });
 
       test('a new image: its stored colour is forgotten', () async {
-        final (:url, maxAge: _, :put, remove: _) = source();
+        final _Source(:put, :url) = source();
         await db
             .into(db.podcasts)
             .insert(
@@ -219,7 +253,7 @@ void main() {
             );
         final images = artworks();
         put([1]);
-        await images.load(url);
+        valueOf(await images.load(url));
         await seeds.save(url, 0xFF336699);
 
         await images.refresh(url, force: true);
@@ -235,10 +269,10 @@ void main() {
   }
 
   test('an old copy shows at once, then it is checked', () async {
-    final (:url, :maxAge, :put, remove: _) = server();
+    final _Source(:maxAge, :put, :url) = server();
     final images = artworks();
     put([1]);
-    await images.load(url);
+    valueOf(await images.load(url));
 
     put([2]);
     now = now.add(maxAge);
@@ -247,17 +281,17 @@ void main() {
           .map((_) => images.revisionOf(url)),
       emitsThrough(1),
     );
-    expect(await images.load(url), [1]);
+    expect(valueOf(await images.load(url)), [1]);
     await changed;
-    expect(await images.load(url), [2]);
+    expect(valueOf(await images.load(url)), [2]);
   });
 
   test('a server with no version: the same bytes are the same image', () async {
-    final (:url, maxAge: _, :put, remove: _) = server();
+    final _Source(:put, :url) = server();
     sendsVersions = false;
     final images = artworks();
     put([1]);
-    await images.load(url);
+    valueOf(await images.load(url));
 
     await images.refresh(url, force: true);
     expect(requests, hasLength(2));
@@ -265,19 +299,19 @@ void main() {
   });
 
   test('an unchanged image online costs a 304', () async {
-    final (:url, maxAge: _, :put, remove: _) = server();
+    final _Source(:put, :url) = server();
     final images = artworks();
     put([1]);
-    await images.load(url);
+    valueOf(await images.load(url));
     await images.refresh(url, force: true);
     expect(requests, [null, '"[1]"']);
   });
 
   test('two checks at the same time: one change', () async {
-    final (:url, maxAge: _, :put, remove: _) = server();
+    final _Source(:put, :url) = server();
     final images = artworks();
     put([1]);
-    await images.load(url);
+    valueOf(await images.load(url));
 
     put([2]);
     await Future.wait([
@@ -288,96 +322,106 @@ void main() {
   });
 
   test('two widgets ask for a new image: one copy', () async {
-    final (:url, maxAge: _, :put, remove: _) = server();
+    final _Source(:put, :url) = server();
     final images = artworks();
     put([1]);
-    await Future.wait([images.load(url), images.load(url)]);
+    (await Future.wait([images.load(url), images.load(url)])).forEach(valueOf);
     expect(requests, hasLength(1));
   });
 
   test('a copy of an old version, valid for one year: checked', () async {
-    final (:url, maxAge: _, :put, remove: _) = server();
+    final _Source(:put, :url) = server();
     final images = artworks();
     put([1]);
     final today = now;
     now = today.add(const Duration(days: 365));
-    await images.load(url);
+    valueOf(await images.load(url));
 
     now = today;
     put([2]);
     await images.refresh(url);
-    expect(await images.load(url), [2]);
+    expect(valueOf(await images.load(url)), [2]);
   });
 
   test('a page in place of the image: the copy stays', () async {
-    final (:url, maxAge: _, :put, remove: _) = server();
+    final _Source(:put, :url) = server();
     final images = artworks();
     put([1]);
-    await images.load(url);
+    valueOf(await images.load(url));
 
     put([2]);
     contentType = 'text/html; charset=utf-8';
     await images.refresh(url, force: true);
-    expect(await images.load(url), [1]);
+    expect(valueOf(await images.load(url)), [1]);
   });
 
   test('an image sent as text: shown', () async {
-    final (:url, maxAge: _, :put, remove: _) = server();
+    final _Source(:put, :url) = server();
     put([1]);
     contentType = 'text/plain';
-    expect(await artworks().load(url), [1]);
+    expect(valueOf(await artworks().load(url)), [1]);
   });
 
   test('a download that stops, with another type: the copy stays', () async {
-    final (:url, maxAge: _, :put, remove: _) = server();
+    final _Source(:put, :url) = server();
     final images = artworks();
     put([1]);
-    await images.load(url);
+    valueOf(await images.load(url));
 
     put([2]);
     contentType = 'image/png';
     cut = true;
     await images.refresh(url, force: true);
-    expect(await images.load(url), [1]);
+    expect(valueOf(await images.load(url)), [1]);
   });
 
   test('the system deleted the copy: the colour is read again', () async {
-    final (:url, maxAge: _, :put, remove: _) = server();
+    final _Source(:put, :url) = server();
     put([1]);
     await seeds.save(url, 0xFF336699);
     final images = artworks();
-    await images.load(url);
+    valueOf(await images.load(url));
     expect(images.revisionOf(url), 1);
     expect((await CoverSeeds.load(db))[url], isNull);
   });
 
   test('a file that does not open leaves nothing in the cache', () async {
     final folder = Directory('${temp.path}/cover.jpg')..createSync();
-    await expectLater(artworks().load(folder.uri), throwsException);
+    expect(failureOf(await artworks().load(folder.uri)), isA<ArtworkNotRead>());
     expect(Directory('${temp.path}/copies').listSync(), isEmpty);
   });
 
+  test('the system deletes the copy during its read: no error', () async {
+    var gone = false;
+    files = disk.MemoryFileSystem(
+      opHandle: (path, operation) {
+        if (!gone || operation != disk.FileSystemOp.read) return;
+        throw FileSystemException('gone', path);
+      },
+    )..directory('${temp.path}/copies').createSync(recursive: true);
+    final _Source(:put, :url) = server();
+    final images = artworks();
+    put([1]);
+    valueOf(await images.load(url));
+
+    gone = true;
+    put([1, 2]);
+    await images.refresh(url, force: true);
+    expect(failureOf(await images.load(url)), isA<ArtworkNotRead>());
+    expect(await images.fileOf(url), isNotNull);
+  });
+
   test('an image never shown is not checked', () async {
-    final (:url, maxAge: _, put: _, remove: _) = server();
+    final _Source(:url) = server();
     await artworks().refresh(url, force: true);
     expect(requests, isEmpty);
   });
 
-  test('no image: an error, and the next load tries again', () async {
-    final (:url, maxAge: _, :put, remove: _) = device();
+  test('no image: a failure, and the next load tries again', () async {
+    final _Source(:put, :url) = device();
     final images = artworks();
-    await expectLater(images.load(url), throwsException);
+    expect(failureOf(await images.load(url)), isA<ArtworkNotRead>());
     put([1]);
-    expect(await images.load(url), [1]);
+    expect(valueOf(await images.load(url)), [1]);
   });
-}
-
-class _Folder implements FileSystem {
-  _Folder(this.path);
-
-  final String path;
-
-  @override
-  Future<disk.File> createFile(String name) async =>
-      const disk.LocalFileSystem().file('$path/$name');
 }

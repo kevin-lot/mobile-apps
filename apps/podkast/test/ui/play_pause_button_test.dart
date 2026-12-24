@@ -13,7 +13,7 @@ void main() {
     CastTarget? castingTo,
     bool isConnecting = false,
     bool isPlaying = false,
-  }) => (
+  }) => CastState(
     castingTo: castingTo,
     duration: null,
     isConnecting: isConnecting,

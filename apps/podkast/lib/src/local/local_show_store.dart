@@ -12,9 +12,6 @@ import '../library/stored_feeds.dart';
 import '../models/podcast_episode.dart';
 import 'local_scanner.dart';
 
-/// The prefix shared by the feed URLs of every show under [folder].
-String folderUrl(String folder) => Uri.directory(folder).toString();
-
 /// Writes and reads the rows found by scans of the podcasts folder. The
 /// callers group the writes in transactions.
 class LocalShowStore {
@@ -77,17 +74,17 @@ class LocalShowStore {
         _db.episodes.episodeKey.equalsExp(_db.localFiles.episodeKey),
       ),
     ]).get();
-    return {
+    return KnownFiles([
       for (final row in rows)
         if (row.readTable(_db.localFiles) case final file
             when inFeed(file.feedUrl))
-          row.readTable(_db.episodes).guid: ScannedFile(
+          ScannedFile(
             artist: file.artist,
             episode: StoredFeeds.episodeOf(row.readTable(_db.episodes)),
             modified: DateTime.fromMillisecondsSinceEpoch(file.modifiedMs),
             sizeInBytes: file.sizeInBytes,
           ),
-    };
+    ]);
   }
 
   /// The feed that each folder of [folder] names, by folder URL.
@@ -208,3 +205,6 @@ class LocalShowStore {
       row.read(_db.podcasts.feedUrl)!,
   ];
 }
+
+/// The prefix shared by the feed URLs of every show under [folder].
+String folderUrl(String folder) => Uri.directory(folder).toString();

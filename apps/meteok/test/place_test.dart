@@ -6,91 +6,8 @@ import 'package:geolocator_platform_interface/geolocator_platform_interface.dart
 import 'package:meteok/src/place.dart';
 import 'package:meteok/src/providers.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
-
-void main() {
-  test('the sources get the place to about 100 m', () {
-    expect(roundedPlace((latitude: 44.83784, longitude: -0.57916)), (
-      latitude: 44.838,
-      longitude: -0.579,
-    ));
-  });
-
-  test(
-    'a reading during the permission dialog waits for the same dialog',
-    () async {
-      final geolocator = _FakeGeolocator();
-      GeolocatorPlatform.instance = geolocator;
-      final first = currentPlace();
-      final second = currentPlace();
-      await pumpEventQueue();
-      expect(geolocator.requests, 1);
-      geolocator.answer.complete(LocationPermission.whileInUse);
-      expect(await first, (latitude: 48.86, longitude: 2.35));
-      expect(await second, (latitude: 48.86, longitude: 2.35));
-    },
-  );
-
-  test(
-    'a position that does not come: no position, not a network error',
-    () async {
-      GeolocatorPlatform.instance = _FakeGeolocator(
-        permission: LocationPermission.whileInUse,
-        position: () => throw TimeoutException('No fix'),
-      );
-      await expectLater(currentPlace(), throwsA(isA<NoPosition>()));
-    },
-  );
-
-  test('the place of the phone comes from the location service', () async {
-    GeolocatorPlatform.instance = _FakeGeolocator(
-      permission: LocationPermission.whileInUse,
-    );
-    final container = ProviderContainer.test();
-    expect(await container.read(devicePlaceProvider.future), (
-      latitude: 48.86,
-      longitude: 2.35,
-    ));
-  });
-
-  test('Android stops its request at the time limit', () async {
-    final geolocator = _FakeGeolocator(
-      permission: LocationPermission.whileInUse,
-    );
-    GeolocatorPlatform.instance = geolocator;
-    await currentPlace();
-    expect(geolocator.settings?.timeLimit, placeTimeout);
-  });
-
-  // With 5 seconds, a phone that does not move may give no position.
-  test('Android can give a position of the last 2 minutes', () async {
-    final geolocator = _FakeGeolocator(
-      permission: LocationPermission.whileInUse,
-    );
-    GeolocatorPlatform.instance = geolocator;
-    await currentPlace();
-    expect(
-      geolocator.settings?.toJson(),
-      containsPair('maxUpdateAge', placeMaxAge.inMilliseconds),
-    );
-  });
-
-  testWidgets('a plugin that ignores the time limit: no position after it', (
-    tester,
-  ) async {
-    GeolocatorPlatform.instance = _FakeGeolocator(
-      permission: LocationPermission.unableToDetermine,
-      position: () => Completer<Position>().future,
-    );
-    Object? error;
-    unawaited(
-      currentPlace().then<void>((_) {}, onError: (Object e) => error = e),
-    );
-    await tester.pump(placeTimeout - const Duration(seconds: 1));
-    expect(error, isNull);
-    await tester.pump(const Duration(seconds: 1));
-    expect(error, isA<NoPosition>());
-  });
-}
+import 'package:shared_result/result.dart';
+import 'package:shared_result/testing.dart';
 
 class _FakeGeolocator extends GeolocatorPlatform
     with MockPlatformInterfaceMixin {
@@ -141,4 +58,93 @@ class _FakeGeolocator extends GeolocatorPlatform
     requests++;
     return answer.future;
   }
+}
+
+void main() {
+  test('the sources get the place to about 100 m', () {
+    expect(
+      roundedPlace(Place(latitude: 44.83784, longitude: -0.57916)),
+      Place(latitude: 44.838, longitude: -0.579),
+    );
+  });
+
+  test(
+    'a reading during the permission dialog waits for the same dialog',
+    () async {
+      final geolocator = _FakeGeolocator();
+      GeolocatorPlatform.instance = geolocator;
+      final first = currentPlace();
+      final second = currentPlace();
+      await pumpEventQueue();
+      expect(geolocator.requests, 1);
+      geolocator.answer.complete(LocationPermission.whileInUse);
+      expect(valueOf(await first), Place(latitude: 48.86, longitude: 2.35));
+      expect(valueOf(await second), Place(latitude: 48.86, longitude: 2.35));
+    },
+  );
+
+  for (final exception in [
+    TimeoutException('No fix'),
+    const PositionUpdateException('No provider'),
+  ]) {
+    test('$exception: no position, not a network error', () async {
+      GeolocatorPlatform.instance = _FakeGeolocator(
+        permission: LocationPermission.whileInUse,
+        position: () => throw exception,
+      );
+      expect(failureOf(await currentPlace()), isA<NoPosition>());
+    });
+  }
+
+  test('the place of the phone comes from the location service', () async {
+    GeolocatorPlatform.instance = _FakeGeolocator(
+      permission: LocationPermission.whileInUse,
+    );
+    final container = ProviderContainer.test();
+    expect(
+      await container.read(devicePlaceProvider.future),
+      Place(latitude: 48.86, longitude: 2.35),
+    );
+  });
+
+  test('Android stops its request at the time limit', () async {
+    final geolocator = _FakeGeolocator(
+      permission: LocationPermission.whileInUse,
+    );
+    GeolocatorPlatform.instance = geolocator;
+    valueOf(await currentPlace());
+    expect(geolocator.settings?.timeLimit, placeTimeout);
+  });
+
+  // With 5 seconds, a phone that does not move may give no position.
+  test('Android can give a position of the last 2 minutes', () async {
+    final geolocator = _FakeGeolocator(
+      permission: LocationPermission.whileInUse,
+    );
+    GeolocatorPlatform.instance = geolocator;
+    valueOf(await currentPlace());
+    expect(
+      geolocator.settings?.toJson(),
+      containsPair('maxUpdateAge', placeMaxAge.inMilliseconds),
+    );
+  });
+
+  testWidgets('a plugin that ignores the time limit: no position after it', (
+    tester,
+  ) async {
+    GeolocatorPlatform.instance = _FakeGeolocator(
+      permission: LocationPermission.unableToDetermine,
+      position: () => Completer<Position>().future,
+    );
+    Result<Place, LocationFailure>? place;
+    unawaited(
+      currentPlace().then<void>((found) {
+        place = found;
+      }),
+    );
+    await tester.pump(placeTimeout - const Duration(seconds: 1));
+    expect(place, isNull);
+    await tester.pump(const Duration(seconds: 1));
+    expect(failureOf(place!), isA<NoPosition>());
+  });
 }

@@ -5,6 +5,7 @@ import 'package:http/testing.dart';
 import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/ratings/apple_ratings.dart';
+import 'package:shared_result/testing.dart';
 
 import '../support/fakes.dart';
 
@@ -50,7 +51,7 @@ void main() {
       }),
     );
     expect(
-      await source.ratingFor(1200361736),
+      valueOf(await source.ratingFor(1200361736)),
       const AppleRating(average: 4.6, count: 534),
     );
     expect(
@@ -58,6 +59,17 @@ void main() {
       'https://podcasts.apple.com/fr/podcast/id1200361736',
     );
   });
+
+  test(
+    'ApplePodcastsPage: no page is no rating, a refusal is a failure',
+    () async {
+      ApplePodcastsPage answering(int status) => ApplePodcastsPage(
+        httpClient: MockClient((_) async => http.Response('', status)),
+      );
+      expect(valueOf(await answering(404).ratingFor(1)), isNull);
+      expect(failureOf(await answering(403).ratingFor(1)), isStatus(403));
+    },
+  );
 
   group('AppleRatings', () {
     late AppDatabase db;

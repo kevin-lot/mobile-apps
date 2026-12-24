@@ -9,9 +9,11 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_http/http_client.dart';
+import 'package:shared_result/result.dart';
 
 import '../data/podcast_index_client.dart' show PodcastIndexClient;
 import '../data/size_limits.dart';
+import '../data/source_failure.dart';
 import '../models/podcast_episode.dart';
 
 /// Fetches the next queued episode before its turn, so the queue goes on
@@ -86,49 +88,38 @@ class NextPreloader {
     }
   }
 
+  Future<Result<void, SourceFailure>> _fetched(
+    PodcastEpisode next,
+    File part,
+    String path, {
+    required Set<String> keepPaths,
+  }) async {
+    if (await answerOf(_makeRoom(part, keepPaths)) case Err(:final failure)) {
+      return Err(AnswerNotRead(failure));
+    }
+    final request = http.Request('GET', next.episode.audioUrl)
+      ..headers['User-Agent'] = PodcastIndexClient.userAgent;
+    switch (await openedOf(_http.send(request))) {
+      case Err(:final failure):
+        return Err(failure);
+      case Ok(value: final response):
+        final written = await answerOf(_write(response, next, part, path));
+        return written.mapFailure(AnswerNotRead.new);
+    }
+  }
+
   Future<void> _fetchFile(PodcastEpisode next, {PodcastEpisode? keep}) async {
     final path = _pathOf(next);
     final part = File('$path.part');
     try {
-      await _deleteOthers(keepPaths: {path, if (keep != null) _pathOf(keep)});
-      await part.parent.create(recursive: true);
-      final request = http.Request('GET', next.episode.audioUrl)
-        ..headers['User-Agent'] = PodcastIndexClient.userAgent;
-      final response = await _http.send(request);
-      if (response.statusCode != 200) {
-        throw HttpException('HTTP ${response.statusCode}');
+      final keepPaths = {path, if (keep != null) _pathOf(keep)};
+      if (await _fetched(next, part, path, keepPaths: keepPaths) case Err(
+        :final failure,
+      )) {
+        // Streamed then, as without the preloader.
+        debugPrint('Next episode not fetched: $failure');
+        if (_fetching == next) _failed.add(next);
       }
-      final sink = part.openWrite();
-      final done = Completer<void>();
-      final body = response
-          .limitedTo(maxAudioBytes)
-          .listen(
-            sink.add,
-            cancelOnError: true,
-            onDone: done.complete,
-            onError: done.completeError,
-          );
-      // Cancelled while connecting.
-      if (_fetching != next) {
-        await body.cancel();
-        return await sink.close();
-      }
-      _stop = () {
-        unawaited(body.cancel());
-        if (!done.isCompleted) done.complete();
-      };
-      try {
-        await done.future;
-      } finally {
-        await sink.close();
-      }
-      // Cancelled, or another episode asked for: this one is not needed.
-      if (_fetching != next) return;
-      await part.rename(path);
-    } on Exception catch (e) {
-      // Streamed then, as without the preloader.
-      debugPrint('Next episode not fetched: $e');
-      if (_fetching == next) _failed.add(next);
     } finally {
       await _deleteIfThere(part);
       if (_fetching == next) {
@@ -138,6 +129,11 @@ class NextPreloader {
     }
   }
 
+  Future<void> _makeRoom(File part, Set<String> keepPaths) async {
+    await _deleteOthers(keepPaths: keepPaths);
+    await part.parent.create(recursive: true);
+  }
+
   /// One name per episode; the audio extension is kept for the players.
   String _pathOf(PodcastEpisode item) {
     final key = item.key;
@@ -145,5 +141,41 @@ class NextPreloader {
     final segment = item.episode.audioUrl.pathSegments.lastOrNull ?? '';
     final match = RegExp(r'\.([A-Za-z0-9]{2,4})$').firstMatch(segment);
     return '$directory/$hash.${match?.group(1)?.toLowerCase() ?? 'mp3'}';
+  }
+
+  /// Writes the body of [response] into [part], then names it [path], unless
+  /// [cancel] stops it.
+  Future<void> _write(
+    http.StreamedResponse response,
+    PodcastEpisode next,
+    File part,
+    String path,
+  ) async {
+    final sink = part.openWrite();
+    final done = Completer<void>();
+    final body = response
+        .limitedTo(maxAudioBytes)
+        .listen(
+          sink.add,
+          cancelOnError: true,
+          onDone: done.complete,
+          onError: done.completeError,
+        );
+    // Cancelled while connecting.
+    if (_fetching != next) {
+      await body.cancel();
+      return await sink.close();
+    }
+    _stop = () {
+      unawaited(body.cancel());
+      if (!done.isCompleted) done.complete();
+    };
+    try {
+      await done.future;
+    } finally {
+      await sink.close();
+    }
+    // Cancelled, or another episode asked for: this one is not needed.
+    if (_fetching == next) await part.rename(path);
   }
 }

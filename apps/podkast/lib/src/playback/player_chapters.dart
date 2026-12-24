@@ -6,17 +6,41 @@ import 'dart:async';
 
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_result/result.dart';
 
 import '../cast/caster.dart';
 import '../data/chapters_file.dart';
 import '../db/database.dart';
+import '../local/folder_failure.dart';
 import '../models/chapter.dart';
 import '../models/on_device.dart';
 import '../models/podcast_episode.dart';
 import 'audio_handler.dart' show AudioUriResolver;
 
 /// Reads the chapters of an audio file of the phone.
-typedef FileChapterReader = Future<List<Chapter>> Function(Uri audio);
+typedef FileChapterReader =
+    Future<Result<List<Chapter>, FolderFailure>> Function(Uri audio);
+
+/// The chapters in an episode's row, from its feed.
+extension type const _FeedChapters._(({String? chapters, String? url}) _value) {
+  const _FeedChapters({required String? chapters, required String? url})
+    : this._((chapters: chapters, url: url));
+
+  String? get chapters => _value.chapters;
+
+  /// The address of the chapters file.
+  String? get url => _value.url;
+}
+
+/// The chapters file at [url], for the episode of [key].
+extension type const _FileRequest._(({EpisodeKey key, Uri url}) _value) {
+  const _FileRequest({required EpisodeKey key, required Uri url})
+    : this._((key: key, url: url));
+
+  EpisodeKey get key => _value.key;
+
+  Uri get url => _value.url;
+}
 
 /// Loads the chapters of each episode that the player loads. The database
 /// keeps the chapters of a chapters file: it is downloaded once.
@@ -30,9 +54,9 @@ class PlayerChapters {
 
   final _chapters = ValueNotifier<List<Chapter>>(const []);
 
-  /// Downloads of chapters files in flight, by episode key and URL: a load
-  /// that starts meanwhile shares them.
-  final _inFlight = <(EpisodeKey, Uri), Future<List<Chapter>>>{};
+  /// Downloads of chapters files in flight: a load that starts meanwhile
+  /// shares them.
+  final _inFlight = <_FileRequest, Future<List<Chapter>>>{};
 
   /// The number of the last load: only its result shows.
   var _lastLoad = 0;
@@ -51,7 +75,7 @@ class PlayerChapters {
   final AppDatabase _db;
 
   /// Changes of the feed chapters of [_current].
-  StreamSubscription<(String?, String?)>? _feedChanges;
+  StreamSubscription<_FeedChapters>? _feedChanges;
 
   final ChaptersFileFetcher _fetcher;
   final FileChapterReader _readFile;
@@ -78,8 +102,12 @@ class PlayerChapters {
     final source = _audioUriFor(item);
     // A speaker streams from the server: the file can have other ads.
     if (isOnDevice(source) && !_onSpeaker) {
-      final inFile = await _readFile(source);
-      if (inFile.isNotEmpty) return inFile;
+      switch (await _readFile(source)) {
+        case Err(:final failure):
+          debugPrint('Chapters of the file of ${item.episode.title}: $failure');
+        case Ok(value: final inFile):
+          if (inFile.isNotEmpty) return inFile;
+      }
     }
     // The row has the last read of the feed; [item] can be older.
     final row = await _row(item);
@@ -104,27 +132,28 @@ class PlayerChapters {
         when row?.chaptersUrl == '$url') {
       return decodeChapters(stored);
     }
-    final key = item.key;
+    final request = _FileRequest(key: item.key, url: url);
     // A block body: `remove` returns this very future, and `whenComplete`
     // would wait for it, forever.
-    return _inFlight[(key, url)] ??= _download(item, key, url).whenComplete(() {
-      _inFlight.remove((key, url));
+    return _inFlight[request] ??= _download(item, request).whenComplete(() {
+      _inFlight.remove(request);
     });
   }
 
-  /// Downloads the chapters file at [url], and stores its chapters in the
-  /// row of [key].
+  /// Downloads the chapters file of [request], and stores its chapters in the
+  /// row of the episode.
   Future<List<Chapter>> _download(
     PodcastEpisode item,
-    EpisodeKey key,
-    Uri url,
+    _FileRequest request,
   ) async {
+    final _FileRequest(:key, :url) = request;
     final List<Chapter> chapters;
-    try {
-      chapters = await _fetcher.fetchChapters(url);
-    } on Exception catch (e) {
-      debugPrint('Chapters of ${item.episode.title}: $e');
-      return const [];
+    switch (await _fetcher.fetchChapters(url)) {
+      case Err(:final failure):
+        debugPrint('Chapters of ${item.episode.title}: $failure');
+        return const [];
+      case Ok(:final value):
+        chapters = value;
     }
     if (chapters.isEmpty) return chapters;
     // Only while the feed still gives this file.
@@ -138,7 +167,7 @@ class PlayerChapters {
   }
 
   /// The feed chapters of [item]'s row, on each change.
-  Stream<(String?, String?)> _feedChapters(PodcastEpisode item) {
+  Stream<_FeedChapters> _feedChapters(PodcastEpisode item) {
     final episodes = _db.episodes;
     final key = item.key;
     return (_db.selectOnly(episodes)
@@ -146,10 +175,18 @@ class PlayerChapters {
           ..where(episodes.episodeKey.equals(key)))
         .watchSingleOrNull()
         .map(
-          (row) =>
-              (row?.read(episodes.chapters), row?.read(episodes.chaptersUrl)),
+          (row) => _FeedChapters(
+            chapters: row?.read(episodes.chapters),
+            url: row?.read(episodes.chaptersUrl),
+          ),
         )
         .distinct();
+  }
+
+  /// Shows the chapters of [item], unless a later load started meanwhile.
+  Future<void> _loadAs(int number, PodcastEpisode item) async {
+    final chapters = await load(item);
+    if (number == _lastLoad) _chapters.value = chapters;
   }
 
   void _onCaster() {
@@ -161,16 +198,7 @@ class PlayerChapters {
   void _reload(PodcastEpisode item) {
     final number = ++_lastLoad;
     _loadedForSpeaker = _onSpeaker;
-    unawaited(
-      load(item).then(
-        (chapters) {
-          // A later load, or another episode, may have started meanwhile.
-          if (number == _lastLoad) _chapters.value = chapters;
-        },
-        onError: (Object e) =>
-            debugPrint('Chapters of ${item.episode.title}: $e'),
-      ),
-    );
+    unawaited(_loadAs(number, item));
   }
 
   Future<EpisodeRow?> _row(PodcastEpisode item) {

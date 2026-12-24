@@ -29,11 +29,11 @@ void main() {
   test('sortedChapters: by start, without untitled ones or duplicates', () {
     expect(
       sortedChapters([
-        (start: const Duration(seconds: 60), title: ' Two '),
-        (start: const Duration(seconds: 10), title: 'One'),
-        (start: const Duration(seconds: 10), title: 'Same start'),
-        (start: const Duration(seconds: 20), title: ''),
-        (start: const Duration(seconds: -1), title: 'Before'),
+        Chapter(start: const Duration(seconds: 60), title: ' Two '),
+        Chapter(start: const Duration(seconds: 10), title: 'One'),
+        Chapter(start: const Duration(seconds: 10), title: 'Same start'),
+        Chapter(start: const Duration(seconds: 20), title: ''),
+        Chapter(start: const Duration(seconds: -1), title: 'Before'),
       ]),
       _chapters,
     );

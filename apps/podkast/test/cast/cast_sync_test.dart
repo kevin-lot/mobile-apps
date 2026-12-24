@@ -3,6 +3,7 @@ import 'package:podkast/src/cast/cast_sync.dart';
 import 'package:podkast/src/cast/caster.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
+import 'package:shared_result/testing.dart';
 
 import '../support/fakes.dart';
 
@@ -27,10 +28,12 @@ void main() {
 
   test('saves progress as the speaker plays, and on pause', () async {
     playback.nowPlaying.value = item(nullSafetyEpisode);
-    await caster.cast(
-      kitchen,
-      item(nullSafetyEpisode),
-      const Duration(minutes: 1),
+    valueOf(
+      await caster.cast(
+        kitchen,
+        item(nullSafetyEpisode),
+        const Duration(minutes: 1),
+      ),
     );
     await pumpEventQueue();
     expect(savedAt(nullSafetyEpisode), const Duration(minutes: 1));
@@ -51,7 +54,7 @@ void main() {
 
   test('while casting, the volume keys go to the speaker', () async {
     expect(playback.remoteVolume, isNull);
-    await caster.cast(kitchen, item(nullSafetyEpisode), Duration.zero);
+    valueOf(await caster.cast(kitchen, item(nullSafetyEpisode), Duration.zero));
     expect(playback.remoteVolume, same(caster));
     await caster.stopCasting();
     expect(playback.remoteVolume, isNull);
@@ -66,7 +69,7 @@ void main() {
     playback
       ..nowPlaying.value = item(nullSafetyEpisode)
       ..upNext.value = [item(olderEpisode)];
-    await caster.cast(kitchen, item(nullSafetyEpisode), Duration.zero);
+    valueOf(await caster.cast(kitchen, item(nullSafetyEpisode), Duration.zero));
 
     caster.finish();
     await pumpEventQueue();
@@ -84,7 +87,7 @@ void main() {
 
   test('nothing queued: casting ends', () async {
     playback.nowPlaying.value = item(nullSafetyEpisode);
-    await caster.cast(kitchen, item(nullSafetyEpisode), Duration.zero);
+    valueOf(await caster.cast(kitchen, item(nullSafetyEpisode), Duration.zero));
 
     caster.finish();
     await pumpEventQueue();
@@ -104,7 +107,9 @@ void main() {
       playback
         ..nowPlaying.value = item(nullSafetyEpisode)
         ..upNext.value = [local];
-      await caster.cast(kitchen, item(nullSafetyEpisode), Duration.zero);
+      valueOf(
+        await caster.cast(kitchen, item(nullSafetyEpisode), Duration.zero),
+      );
 
       caster.finish();
       await pumpEventQueue();

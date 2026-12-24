@@ -22,7 +22,33 @@ import 'rain_words.dart';
 
 /// The [layer] of the rain at one time. It is [ready] with all its images: a
 /// part without its image would look like dry weather.
-typedef RainFrame = ({Widget layer, bool ready, DateTime time});
+extension type const RainFrame._(
+  ({Widget layer, bool ready, DateTime time}) _value,
+) {
+  const RainFrame({
+    required Widget layer,
+    required bool ready,
+    required DateTime time,
+  }) : this._((layer: layer, ready: ready, time: time));
+
+  Widget get layer => _value.layer;
+
+  bool get ready => _value.ready;
+
+  DateTime get time => _value.time;
+}
+
+/// The [frames] of a source. It [failed] when no image came.
+extension type const _MapFrames._(
+  ({bool failed, List<RainFrame> frames}) _value,
+) {
+  const _MapFrames({required bool failed, required List<RainFrame> frames})
+    : this._((failed: failed, frames: frames));
+
+  bool get failed => _value.failed;
+
+  List<RainFrame> get frames => _value.frames;
+}
 
 /// The time of the step on a map, at its top left.
 class MapTime extends StatelessWidget {
@@ -161,11 +187,11 @@ class RainScale extends StatelessWidget {
   Widget build(BuildContext context) {
     // The first color, the last one, and one in two between.
     final rates = [
-      for (final (i, (color: _, :dbz)) in rainPalette.indexed)
+      for (final (i, RainColor(:dbz)) in rainPalette.indexed)
         if (i.isEven) rateText(rainRate(dbz)),
     ];
     return ColorScale(
-      colors: [for (final (:color, dbz: _) in rainPalette) color],
+      colors: [for (final RainColor(:color) in rainPalette) color],
       labels: [...rates.take(rates.length - 1), '${rates.last} mm/h'],
     );
   }
@@ -206,7 +232,7 @@ class _RainFramesState extends State<RainFrames> {
           index: _isReady ? shown : null,
           sizing: .expand,
           children: [
-            for (final (:layer, ready: _, :time) in frames)
+            for (final RainFrame(:layer, ready: _, :time) in frames)
               // A new time does not keep the images of the old one.
               KeyedSubtree(key: ValueKey(time), child: layer),
           ],
@@ -294,10 +320,10 @@ class _RainMapState extends ConsumerState<RainMap> {
     // The layers of AROME are gone: the next ones start again.
     if (!isNow && (arome == null || refused)) _images.clear();
     final steps = view.steps(ref.watch(clockProvider)());
-    final (:failed, :frames) = switch (isNow) {
+    final _MapFrames(:failed, :frames) = switch (isNow) {
       true => _rainbow(steps),
       false when arome != null && !refused => _arome(arome, steps),
-      false => (failed: false, frames: const <RainFrame>[]),
+      false => _MapFrames(failed: false, frames: const <RainFrame>[]),
     };
     // Rainbow has no frame while the first data load.
     final snapshot = isNow ? ref.watch(snapshotProvider) : null;
@@ -327,18 +353,15 @@ class _RainMapState extends ConsumerState<RainMap> {
   }
 
   /// The images of AROME, a layer for each of [steps].
-  ({bool failed, List<RainFrame> frames}) _arome(
-    AromeClient client,
-    List<DateTime> steps,
-  ) {
+  _MapFrames _arome(AromeClient client, List<DateTime> steps) {
     // The key is read again with the forecast.
     listenPortalKey(ref, () => setState(() => _readings++));
     _images.removeWhere((time, _) => !steps.contains(time));
-    return (
+    return _MapFrames(
       failed: steps.every((time) => _images[time] == false),
       frames: [
         for (final time in steps)
-          (
+          RainFrame(
             layer: AromeLayer(
               cache: ref.watch(tileCacheProvider),
               client: client,
@@ -357,7 +380,7 @@ class _RainMapState extends ConsumerState<RainMap> {
   }
 
   /// The tiles of Rainbow, a layer for each of [steps].
-  ({bool failed, List<RainFrame> frames}) _rainbow(List<DateTime> next) {
+  _MapFrames _rainbow(List<DateTime> next) {
     ref.listen(snapshotProvider, (_, next) {
       if (next.hasValue && !next.isLoading) setState(() => _readings++);
     });
@@ -366,9 +389,9 @@ class _RainMapState extends ConsumerState<RainMap> {
     final snapshot = reading.value;
     // New steps wait for the new data: the old data would cost more requests.
     final steps = reading.isLoading ? _tiles.keys.toList() : next;
-    if (steps.isEmpty) return (failed: false, frames: const []);
+    if (steps.isEmpty) return _MapFrames(failed: false, frames: const []);
     if (key == null || snapshot == null) {
-      return (failed: false, frames: const []);
+      return _MapFrames(failed: false, frames: const []);
     }
     _tiles.removeWhere((time, _) => !steps.contains(time));
     for (final time in steps) {
@@ -381,11 +404,11 @@ class _RainMapState extends ConsumerState<RainMap> {
       );
       tiles.headers[rainbowKeyHeader] = key.value;
     }
-    return (
+    return _MapFrames(
       failed: steps.every((time) => _tiles[time]!.isFailed),
       frames: [
         for (final time in steps)
-          (
+          RainFrame(
             layer: TileLayer(
               // Another value loads the tiles again, and keeps the old ones.
               additionalOptions: {'reading': '$_readings'},

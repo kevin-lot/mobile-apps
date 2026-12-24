@@ -13,16 +13,6 @@ import '../../providers/feeds.dart';
 import '../../providers/state.dart';
 import '../formatting.dart';
 
-/// "Daily", "Weekly", "Every 2 weeks", "Monthly" or "Every ~10 days".
-String formatCadence(Duration cadence) {
-  final days = cadence.inHours / 24;
-  if (days < 1.5) return 'Daily';
-  if (days >= 6 && days <= 8) return 'Weekly';
-  if (days >= 13 && days <= 16) return 'Every 2 weeks';
-  if (days >= 27 && days <= 32) return 'Monthly';
-  return 'Every ~${days.round()} days';
-}
-
 /// The summary under a podcast's header, live: updated as episodes are
 /// played or downloaded.
 class PodcastStatsCard extends ConsumerWidget {
@@ -203,4 +193,14 @@ class _StatsView extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "Daily", "Weekly", "Every 2 weeks", "Monthly" or "Every ~10 days".
+String formatCadence(Duration cadence) {
+  final days = cadence.inHours / 24;
+  if (days < 1.5) return 'Daily';
+  if (days >= 6 && days <= 8) return 'Weekly';
+  if (days >= 13 && days <= 16) return 'Every 2 weeks';
+  if (days >= 27 && days <= 32) return 'Monthly';
+  return 'Every ~${days.round()} days';
 }

@@ -28,14 +28,6 @@ const _artworkPadding = 8.0;
 /// Thicker than in the mini player: the artwork is larger.
 const _outlineStroke = 4.0;
 
-/// The height of one line of [style] at the user's font size. From the font
-/// size: Android 14 scales a small font more than a large one.
-@visibleForTesting
-double scaledLineHeight(TextScaler scaler, TextStyle style) {
-  final fontSize = style.fontSize ?? 14;
-  return scaler.scale(fontSize) * (style.height ?? 1);
-}
-
 /// Full-screen player that never scrolls: the artwork takes the room left by
 /// the controls. Play/pause and skips sit on it, to give it more room.
 class PlayerScreen extends ConsumerStatefulWidget {
@@ -437,4 +429,12 @@ class _Titles extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The height of one line of [style] at the user's font size. From the font
+/// size: Android 14 scales a small font more than a large one.
+@visibleForTesting
+double scaledLineHeight(TextScaler scaler, TextStyle style) {
+  final fontSize = style.fontSize ?? 14;
+  return scaler.scale(fontSize) * (style.height ?? 1);
 }

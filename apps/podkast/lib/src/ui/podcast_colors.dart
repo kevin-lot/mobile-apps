@@ -9,6 +9,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_color_utilities/material_color_utilities.dart'
     show QuantizerCelebi, Score;
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_app/providers.dart';
+import 'package:shared_result/result.dart';
 
 import '../models/podcast.dart';
 import '../providers/services.dart';
@@ -16,16 +18,36 @@ import '../providers/state.dart';
 import 'artwork.dart';
 import 'motion.dart';
 
+/// The image of a cover, and how many times it changed.
+extension type const CoverRevision._(({Uri artworkUrl, int revision}) _value) {
+  const CoverRevision({required Uri artworkUrl, required int revision})
+    : this._((artworkUrl: artworkUrl, revision: revision));
+
+  Uri get artworkUrl => _value.artworkUrl;
+
+  int get revision => _value.revision;
+}
+
+extension type const SeedColors._(({Brightness brightness, int seed}) _value) {
+  const SeedColors({required Brightness brightness, required int seed})
+    : this._((brightness: brightness, seed: seed));
+
+  Brightness get brightness => _value.brightness;
+
+  int get seed => _value.seed;
+}
+
 /// The dominant colour of a cover at its revision, read at 48 px.
 /// [CoverSeeds] keeps it, so later starts do not read the cover again.
 final coverSeedProvider = FutureProvider.family<int, CoverRevision>((
   ref,
   cover,
 ) async {
-  final (:artworkUrl, :revision) = cover;
+  final CoverRevision(:artworkUrl, :revision) = cover;
   final artworks = ref.watch(artworksProvider);
   final source = ArtworkImage(artworks, artworkUrl);
-  final image = await _decode(ResizeImage(source, height: 48, width: 48));
+  final small = ResizeImage(source, height: 48, width: 48);
+  final image = valueOrThrow(await _decode(small));
   try {
     final bytes = await image.toByteData();
     if (bytes == null) throw StateError('No pixels in $artworkUrl');
@@ -57,73 +79,17 @@ final seedColorsProvider = Provider.family<ColorScheme, SeedColors>(
   ),
 );
 
-/// The image of a cover, and how many times it changed.
-typedef CoverRevision = ({Uri artworkUrl, int revision});
+/// The image of a cover does not show, so it gives no colour.
+final class CoverNotDecoded implements Failure {
+  const CoverNotDecoded(this.cause);
 
-typedef SeedColors = ({Brightness brightness, int seed});
+  final String cause;
 
-/// [podcast]'s colours, from its cover's dominant colour. Without a readable
-/// cover, from the colour of its title tile ([TitleArtwork.colorOf]).
-ColorScheme podcastColors(
-  BuildContext context,
-  WidgetRef ref,
-  Podcast podcast,
-) {
-  final theme = Theme.of(context);
-  final seed = _seedOf(ref, podcast);
-  if (seed == null) return theme.colorScheme;
-  return ref.watch(
-    seedColorsProvider((brightness: theme.brightness, seed: seed)),
-  );
-}
+  @override
+  String get message => 'Cover not decoded: $cause';
 
-/// The pixels come as AABBGGRR: AARRGGBB.
-int _argbFromAbgr(int abgr) =>
-    (abgr & 0xFF00FF00) | ((abgr & 0xFF) << 16) | ((abgr >> 16) & 0xFF);
-
-/// The image of [provider], decoded; at most 5 s.
-Future<ui.Image> _decode(ImageProvider provider) {
-  const timeout = Duration(seconds: 5);
-  final decoded = Completer<ui.Image>();
-  final stream = provider.resolve(ImageConfiguration.empty);
-  late final ImageStreamListener listener;
-  listener = ImageStreamListener(
-    (info, _) {
-      stream.removeListener(listener);
-      decoded.complete(info.image);
-    },
-    onError: (error, stackTrace) {
-      stream.removeListener(listener);
-      decoded.completeError(error, stackTrace);
-    },
-  );
-  stream.addListener(listener);
-  return decoded.future.timeout(
-    timeout,
-    onTimeout: () {
-      stream.removeListener(listener);
-      throw TimeoutException('Cover not decoded', timeout);
-    },
-  );
-}
-
-/// [podcast]'s seed colour; null while its cover is read.
-int? _seedOf(WidgetRef ref, Podcast podcast) {
-  final fromTitle = TitleArtwork.colorOf(podcast.title).toARGB32();
-  final url = podcast.artworkUrl;
-  if (url == null) return fromTitle;
-  final revision = ref.watch(artworkRevisionProvider(url));
-  // Read, not watched: a new colour comes through coverSeedProvider.
-  final stored = ref.read(coverSeedsProvider)[url];
-  if (stored != null && revision == 0) return stored;
-  // The old colour stays while the new one is read.
-  return switch (ref.watch(
-    coverSeedProvider((artworkUrl: url, revision: revision)),
-  )) {
-    AsyncData(:final value) => value,
-    AsyncError() => stored ?? fromTitle,
-    _ => stored,
-  };
+  @override
+  String toString() => message;
 }
 
 /// Gives [child] the colours of the podcast in the player. The same widgets
@@ -173,4 +139,66 @@ extension ListeningColors on ColorScheme {
   /// Episodes not finished at all: the same hue, softer (towards the
   /// scheme's grey).
   Color get unplayed => Color.lerp(primary, onSurfaceVariant, 0.35)!;
+}
+
+/// [podcast]'s colours, from its cover's dominant colour. Without a readable
+/// cover, from the colour of its title tile ([TitleArtwork.colorOf]).
+ColorScheme podcastColors(
+  BuildContext context,
+  WidgetRef ref,
+  Podcast podcast,
+) {
+  final theme = Theme.of(context);
+  final seed = _seedOf(ref, podcast);
+  if (seed == null) return theme.colorScheme;
+  final colors = SeedColors(brightness: theme.brightness, seed: seed);
+  return ref.watch(seedColorsProvider(colors));
+}
+
+/// The pixels come as AABBGGRR: AARRGGBB.
+int _argbFromAbgr(int abgr) =>
+    (abgr & 0xFF00FF00) | ((abgr & 0xFF) << 16) | ((abgr >> 16) & 0xFF);
+
+/// The image of [provider], decoded; at most 5 s.
+Future<Result<ui.Image, CoverNotDecoded>> _decode(ImageProvider provider) {
+  const timeout = Duration(seconds: 5);
+  final decoded = Completer<Result<ui.Image, CoverNotDecoded>>();
+  final stream = provider.resolve(ImageConfiguration.empty);
+  late final ImageStreamListener listener;
+  listener = ImageStreamListener(
+    (info, _) {
+      stream.removeListener(listener);
+      decoded.complete(Ok(info.image));
+    },
+    onError: (error, _) {
+      stream.removeListener(listener);
+      decoded.complete(Err(CoverNotDecoded('$error')));
+    },
+  );
+  stream.addListener(listener);
+  return decoded.future.timeout(
+    timeout,
+    onTimeout: () {
+      stream.removeListener(listener);
+      return const Err(CoverNotDecoded('Too slow'));
+    },
+  );
+}
+
+/// [podcast]'s seed colour; null while its cover is read.
+int? _seedOf(WidgetRef ref, Podcast podcast) {
+  final fromTitle = TitleArtwork.colorOf(podcast.title).toARGB32();
+  final url = podcast.artworkUrl;
+  if (url == null) return fromTitle;
+  final revision = ref.watch(artworkRevisionProvider(url));
+  // Read, not watched: a new colour comes through coverSeedProvider.
+  final stored = ref.read(coverSeedsProvider)[url];
+  if (stored != null && revision == 0) return stored;
+  final cover = CoverRevision(artworkUrl: url, revision: revision);
+  // The old colour stays while the new one is read.
+  return switch (ref.watch(coverSeedProvider(cover))) {
+    AsyncData(:final value) => value,
+    AsyncError() => stored ?? fromTitle,
+    _ => stored,
+  };
 }

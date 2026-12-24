@@ -3,7 +3,12 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:podkast/src/data/episode_identity.dart';
 import 'package:podkast/src/data/rss_feed.dart';
+import 'package:podkast/src/data/source_failure.dart';
 import 'package:podkast/src/models/chapter.dart';
+import 'package:shared_http/http_client.dart';
+import 'package:shared_result/testing.dart';
+
+import '../support/fixtures.dart';
 
 const _chapteredFeed = '''
 <?xml version="1.0" encoding="UTF-8"?>
@@ -83,9 +88,8 @@ final _feedUrl = Uri.parse('https://example.com/feed.xml');
 void main() {
   group('chapters in a feed', () {
     final episodes = {
-      for (final episode in parseRssFeed(
-        _chapteredFeed,
-        feedUrl: _feedUrl,
+      for (final episode in valueOf(
+        parseRssFeed(_chapteredFeed, feedUrl: _feedUrl),
       ).episodes)
         episode.guid: episode,
     };
@@ -116,7 +120,7 @@ void main() {
   });
 
   group('parseRssFeed', () {
-    final feed = parseRssFeed(_feed, feedUrl: _feedUrl);
+    final feed = valueOf(parseRssFeed(_feed, feedUrl: _feedUrl));
 
     test('reads channel metadata', () {
       final podcast = feed.podcast;
@@ -156,18 +160,19 @@ void main() {
 
     test('rejects invalid documents', () {
       expect(
-        () => parseRssFeed('<html><body/></html>', feedUrl: _feedUrl),
-        throwsA(isA<FeedException>()),
+        failureOf(parseRssFeed('<html><body/></html>', feedUrl: _feedUrl)),
+        isA<UnreadableAnswer>(),
       );
       expect(
-        () => parseRssFeed('not xml <', feedUrl: _feedUrl),
-        throwsA(isA<FeedException>()),
+        failureOf(parseRssFeed('not xml <', feedUrl: _feedUrl)),
+        isA<UnreadableAnswer>(),
       );
     });
   });
 
   test('keeps only http and https URLs from a feed', () {
-    final feed = parseRssFeed('''
+    final feed = valueOf(
+      parseRssFeed('''
 <rss xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>
   <title>Show</title>
   <itunes:image href="file:///home/user/secret.png"/>
@@ -175,7 +180,8 @@ void main() {
   <item><title>Data</title><enclosure url="data:audio/mpeg;base64,AA"/></item>
   <item><title>Player protocol</title><enclosure url="ytdl://x"/></item>
   <item><title>Plain</title><enclosure url="http://example.com/a.mp3"/></item>
-</channel></rss>''', feedUrl: _feedUrl);
+</channel></rss>''', feedUrl: _feedUrl),
+    );
 
     expect(feed.podcast.artworkUrl, isNull);
     expect(feed.episodes.map((e) => e.title), ['Plain']);
@@ -275,7 +281,7 @@ void main() {
           );
         }),
       );
-      final result = await client.fetchFeed(_feedUrl);
+      final result = valueOf(await client.fetchFeed(_feedUrl));
       expect(asked.headers.containsKey('If-None-Match'), isFalse);
       final fetched = result as FeedFetched;
       expect(fetched.feed.episodes, hasLength(2));
@@ -293,14 +299,12 @@ void main() {
           ),
         ),
       );
-      await expectLater(
-        client.fetchFeed(_feedUrl),
-        throwsA(
-          isA<FeedException>().having(
-            (e) => e.message,
-            'message',
-            'Feed too large',
-          ),
+      expect(
+        failureOf(await client.fetchFeed(_feedUrl)),
+        isA<AnswerNotRead>().having(
+          (failure) => failure.cause.message,
+          'cause',
+          const AnswerTooLarge(100).message,
         ),
       );
     });
@@ -318,7 +322,7 @@ void main() {
         etag: '"v1"',
         lastModified: 'Thu, 26 Nov 2026',
       );
-      expect(result, isA<FeedNotModified>());
+      expect(valueOf(result), isA<FeedNotModified>());
       expect(asked.headers['If-None-Match'], '"v1"');
       expect(asked.headers['If-Modified-Since'], 'Thu, 26 Nov 2026');
     });
@@ -327,23 +331,16 @@ void main() {
       final client = RssFeedClient(
         httpClient: MockClient((_) async => http.Response('', 404)),
       );
-      await expectLater(
-        client.fetchFeed(_feedUrl),
-        throwsA(isA<FeedException>()),
-      );
+      expect(failureOf(await client.fetchFeed(_feedUrl)), isStatus(404));
     });
 
     test('an HTTP error keeps its status code, and is not a 304', () async {
       final client = RssFeedClient(
         httpClient: MockClient((_) async => http.Response('<rss/>', 500)),
       );
-      await expectLater(
-        client.fetchFeed(_feedUrl, etag: '"v1"'),
-        throwsA(
-          isA<FeedException>()
-              .having((e) => e.statusCode, 'statusCode', 500)
-              .having((e) => e.message, 'message', contains('500')),
-        ),
+      expect(
+        failureOf(await client.fetchFeed(_feedUrl, etag: '"v1"')),
+        isStatus(500),
       );
     });
   });

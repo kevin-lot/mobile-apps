@@ -4,10 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:meteok/src/api_key.dart';
-import 'package:meteok/src/rain/source_error.dart';
+import 'package:meteok/src/place.dart';
+import 'package:meteok/src/rain/source_failure.dart';
 import 'package:meteok/src/temperature/temperature_client.dart';
+import 'package:shared_result/testing.dart';
 
-const _place = (latitude: 44.84, longitude: -0.58);
+const _place = Place(latitude: 44.84, longitude: -0.58);
 
 final _grib = File('test/temperature/small.grib').readAsBytesSync();
 final _now = DateTime.utc(2026, 12, 17, 14, 5);
@@ -18,7 +20,7 @@ void main() {
       TemperatureModel.arome,
       run: DateTime.utc(2026, 12, 17, 6),
       time: DateTime.utc(2026, 12, 18, 2),
-      zone: (east: 1, north: 46, south: 44, west: -2),
+      zone: GridZone(east: 1, north: 46, south: 44, west: -2),
     );
     expect(
       address.queryParameters['coverageid'],
@@ -69,7 +71,7 @@ void main() {
       '2026-12-17T12.00.00Z',
     ]);
     expect(runs.skip(3), everyElement('2026-12-17T12.00.00Z'));
-    expect(temperatures, hasLength(5));
+    expect(valueOf(temperatures), hasLength(5));
   });
 
   test('a kept run that is used does not stay longer: after 15 minutes, the '
@@ -84,7 +86,8 @@ void main() {
       clock: () => now,
       key: ApiKey.of('a-key')!,
     );
-    Future<void> read() => client.at(TemperatureModel.aromePi, _place, [now]);
+    Future<void> read() async =>
+        valueOf(await client.at(TemperatureModel.aromePi, _place, [now]));
 
     await read();
     now = _now.add(const Duration(minutes: 10));
@@ -111,10 +114,8 @@ void main() {
       clock: () => _now,
       key: ApiKey.of('a-key')!,
     );
-    await expectLater(
-      client.at(TemperatureModel.arome, _place, [_now]),
-      throwsA(isA<SourceError>()),
-    );
+    final read = await client.at(TemperatureModel.arome, _place, [_now]);
+    expect(failureOf(read), isA<BadStatus>());
     expect(requests, 1);
   });
 
@@ -124,9 +125,7 @@ void main() {
       clock: () => _now,
       key: ApiKey.of('a-key')!,
     );
-    await expectLater(
-      client.at(TemperatureModel.arome, _place, [_now]),
-      throwsA(isA<SourceError>()),
-    );
+    final read = await client.at(TemperatureModel.arome, _place, [_now]);
+    expect(failureOf(read), isA<BadStatus>());
   });
 }

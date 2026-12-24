@@ -6,8 +6,31 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 import 'package:shared_app/app_version.dart';
 import 'package:shared_http/http_client.dart';
+import 'package:shared_result/result.dart';
 
 import '../models/podcast.dart';
+import 'source_failure.dart';
+
+/// What the feeds of one show have in common.
+extension type const _ShowKey._(
+  ({int episodeCount, DateTime lastEpisodeAt, String title}) _value,
+) {
+  const _ShowKey({
+    required int episodeCount,
+    required DateTime lastEpisodeAt,
+    required String title,
+  }) : this._((
+         episodeCount: episodeCount,
+         lastEpisodeAt: lastEpisodeAt,
+         title: title,
+       ));
+
+  int get episodeCount => _value.episodeCount;
+
+  DateTime get lastEpisodeAt => _value.lastEpisodeAt;
+
+  String get title => _value.title;
+}
 
 /// The results asked to each directory for a search. Podcast Index gives 60 at
 /// most, measured: see design/podkast/feature/search.md.
@@ -15,13 +38,13 @@ const searchSize = 60;
 
 /// Finds a podcast's Apple Podcasts id.
 abstract interface class ItunesIdLookup {
-  Future<int?> itunesIdFor(Podcast podcast);
+  Future<Result<int?, SourceFailure>> itunesIdFor(Podcast podcast);
 }
 
 /// Searches and browses a podcast directory.
 abstract interface class PodcastDirectory {
-  Future<List<Podcast>> search(String term, {int max});
-  Future<List<Podcast>> trending({int max});
+  Future<Result<List<Podcast>, SourceFailure>> search(String term, {int max});
+  Future<Result<List<Podcast>, SourceFailure>> trending({int max});
 }
 
 /// Results with a missing source: one directory failed. Shown but not cached,
@@ -55,7 +78,7 @@ class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
   /// count and last episode make one show; other copies stay, for the user.
   @visibleForTesting
   static List<Podcast> withoutCopies(List<Podcast> podcasts) {
-    final kept = <(String, int, DateTime), int>{};
+    final kept = <_ShowKey, int>{};
     final result = <Podcast>[];
     for (final podcast in podcasts) {
       final (count, last) = (podcast.episodeCount, podcast.lastEpisodeAt);
@@ -63,7 +86,11 @@ class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
         result.add(podcast);
         continue;
       }
-      final key = (podcast.title.trim().toLowerCase(), count, last);
+      final key = _ShowKey(
+        episodeCount: count,
+        lastEpisodeAt: last,
+        title: podcast.title.trim().toLowerCase(),
+      );
       final at = kept[key];
       if (at == null) {
         kept[key] = result.length;
@@ -97,72 +124,70 @@ class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
   /// The Apple id that Podcast Index has for [podcast]. The podcasts saved
   /// before the app kept the ids need it.
   @override
-  Future<int?> itunesIdFor(Podcast podcast) async {
+  Future<Result<int?, SourceFailure>> itunesIdFor(Podcast podcast) async {
     final body = await switch (podcast.id) {
       final id? => _get('podcasts/byfeedid', {'id': '$id'}),
       null => _get('podcasts/byfeedurl', {'url': podcast.feedUrl.toString()}),
     };
-    return switch (body['feed']) {
-      {'itunesId': final int id} when id > 0 => id,
-      _ => null,
-    };
+    return body.map(
+      (body) => switch (body['feed']) {
+        {'itunesId': final int id} when id > 0 => id,
+        _ => null,
+      },
+    );
   }
 
   /// Searches podcasts by title, author or owner.
   @override
-  Future<List<Podcast>> search(String term, {int max = searchSize}) async {
+  Future<Result<List<Podcast>, SourceFailure>> search(
+    String term, {
+    int max = searchSize,
+  }) async {
     final query = term.trim();
-    if (query.isEmpty) return const [];
+    if (query.isEmpty) return const Ok([]);
     final body = await _get('search/byterm', {'q': query, 'max': '$max'});
-    return _feeds(body);
+    return body.map(_feeds);
   }
 
   /// Podcasts currently trending in the index.
   @override
-  Future<List<Podcast>> trending({int max = 30}) async {
+  Future<Result<List<Podcast>, SourceFailure>> trending({int max = 30}) async {
     final body = await _get('podcasts/trending', {'max': '$max'});
-    return _feeds(body);
+    return body.map(_feeds);
   }
 
-  List<Podcast> _feeds(Map<String, dynamic> body) {
-    final feeds = body['feeds'] as List<dynamic>? ?? const [];
-    return withoutCopies([
-      for (final feed in feeds.cast<Map<String, dynamic>>())
-        if (feed['url'] is String) Podcast.fromPodcastIndex(feed),
-    ]);
-  }
+  List<Podcast> _feeds(Map<String, dynamic> body) => withoutCopies([
+    if (body['feeds'] case final List<Object?> feeds)
+      for (final feed in feeds)
+        if (feed is Map<String, dynamic>) ?Podcast.fromPodcastIndex(feed),
+  ]);
 
-  Future<Map<String, dynamic>> _get(
+  Future<Result<Map<String, dynamic>, SourceFailure>> _get(
     String path,
     Map<String, String> queryParameters,
   ) async {
     final credentials = _credentials();
     if (credentials == null || !credentials.isConfigured) {
-      throw const PodcastIndexKeyMissing();
+      return const Err(NoPodcastIndexKey());
     }
 
     final uri = _baseUrl
         .resolve(path)
         .replace(queryParameters: queryParameters);
-    final response = await _http.get(uri, headers: authHeaders(credentials));
-
-    if (response.statusCode != 200) {
-      throw PodcastIndexException(
-        response.reasonPhrase ?? 'Request failed',
-        statusCode: response.statusCode,
-      );
-    }
-
-    final decoded = jsonDecode(utf8.decode(response.bodyBytes));
-    if (decoded is! Map<String, dynamic>) {
-      throw const PodcastIndexException('Unexpected response format');
-    }
-    if (decoded['status'] == 'false' || decoded['status'] == false) {
-      throw PodcastIndexException(
-        decoded['description'] as String? ?? 'Request rejected',
-      );
-    }
-    return decoded;
+    final body = await bodyOf(
+      _http.get(uri, headers: authHeaders(credentials)),
+    );
+    return body
+        .andThen(jsonOf)
+        .andThen(
+          (json) => switch (json) {
+            {'status': false || 'false', 'description': final String reason} =>
+              Err(RequestRejected(reason)),
+            {'status': false || 'false'} => const Err(RequestRejected(null)),
+            final Map<String, dynamic> answer => Ok(answer),
+            _ => const Err(UnreadableAnswer('Not an object')),
+          },
+        );
   }
 }
 
@@ -178,22 +203,4 @@ class PodcastIndexCredentials {
   final String apiSecret;
 
   bool get isConfigured => apiKey.isNotEmpty && apiSecret.isNotEmpty;
-}
-
-class PodcastIndexException implements Exception {
-  const PodcastIndexException(this.message, {this.statusCode});
-
-  final String message;
-  final int? statusCode;
-
-  @override
-  String toString() => statusCode == null
-      ? 'PodcastIndexException: $message'
-      : 'PodcastIndexException($statusCode): $message';
-}
-
-/// The user has not entered the key: no request is sent.
-class PodcastIndexKeyMissing extends PodcastIndexException {
-  const PodcastIndexKeyMissing()
-    : super('Add your Podcast Index key in the settings.');
 }

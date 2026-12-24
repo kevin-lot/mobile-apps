@@ -6,15 +6,34 @@ import 'dart:async';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:podkast/src/data/podcast_index_client.dart';
+import 'package:podkast/src/data/source_failure.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/ui/app_logo.dart';
 import 'package:podkast/src/ui/artwork.dart';
+import 'package:shared_result/result.dart';
 import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/spinning_refresh.dart';
 
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
+
+/// Each search fails with [error], while it is set.
+class _FailingSearch extends FakeDirectory {
+  _FailingSearch(this.failure);
+
+  SourceFailure? failure;
+
+  @override
+  Future<Result<List<Podcast>, SourceFailure>> search(
+    String term, {
+    int max = 30,
+  }) async {
+    final failure = this.failure;
+    if (failure == null) return super.search(term, max: max);
+    searches.add(term);
+    return Err(failure);
+  }
+}
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -180,22 +199,20 @@ void main() {
     testWidgets('a failed search tells why, and Retry searches again', (
       tester,
     ) async {
-      final directory = _FailingSearch(
-        const PodcastIndexException('No key.', statusCode: 401),
-      );
+      final directory = _FailingSearch(const BadStatus(401));
       await pumpApp(tester, directory: directory);
       await openFindPodcasts(tester);
       await tester.enterText(find.byType(SearchBar), 'dart');
       await waitForSearch(tester);
       expect(find.text('Podcast Index refused your key.'), findsOneWidget);
 
-      directory.error = const PodcastIndexException('No key.');
+      directory.failure = const RequestRejected('No key.');
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
       expect(find.text('No key.'), findsOneWidget);
       expect(directory.searches, ['dart', 'dart']);
 
-      directory.error = null;
+      directory.failure = null;
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
       expect(find.text('Dart Weekly'), findsOneWidget);
@@ -228,19 +245,4 @@ void main() {
       expect(find.text('Trending'), findsOneWidget);
     });
   });
-}
-
-/// Each search fails with [error], while it is set.
-class _FailingSearch extends FakeDirectory {
-  _FailingSearch(this.error);
-
-  Object? error;
-
-  @override
-  Future<List<Podcast>> search(String term, {int max = 30}) async {
-    final error = this.error;
-    if (error == null) return super.search(term, max: max);
-    searches.add(term);
-    throw error;
-  }
 }

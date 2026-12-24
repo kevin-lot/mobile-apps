@@ -48,6 +48,8 @@ dependencies:
   shared_http:
     path: ../../packages/shared_http
   shared_preferences: ^2.5.6
+  shared_result:
+    path: ../../packages/shared_result
   shared_storage:
     path: ../../packages/shared_storage
   shared_ui:

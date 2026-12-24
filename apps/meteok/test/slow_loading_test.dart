@@ -5,6 +5,12 @@ import 'package:meteok/src/providers.dart';
 import 'package:meteok/src/slow_loading.dart';
 import 'package:shared_storage/settings.dart';
 
+class _FullSettings extends MemorySettings {
+  @override
+  Future<void> setBool(String key, bool value) =>
+      throw PlatformException(code: 'full');
+}
+
 void main() {
   ProviderContainer containerWith(Settings settings) => ProviderContainer.test(
     overrides: [slowLoadingProvider.overrideWith(() => SlowLoading(settings))],
@@ -27,10 +33,4 @@ void main() {
     expect(container.read(slowLoadingProvider), isTrue);
     expect(await SlowLoading.stored(settings), isFalse);
   });
-}
-
-class _FullSettings extends MemorySettings {
-  @override
-  Future<void> setBool(String key, bool value) =>
-      throw PlatformException(code: 'full');
 }

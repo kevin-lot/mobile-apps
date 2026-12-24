@@ -20,12 +20,14 @@ This decision replaces the rule of decision 0001 about the shared packages.
 |---|---|
 | `shared_app` | What the app is (`app_flavor.dart`, `app_version.dart`), and how its Riverpod providers work (`providers.dart`) |
 | `shared_http` | The HTTP client: how long it waits, if it tries again, the size limit of a body |
+| `shared_result` | What a function that can fail returns: `Result`, `Failure`, and their reading in a test (`testing.dart`) |
 | `shared_storage` | What the app keeps on the phone: the settings, and the encrypted secrets |
 | `shared_ui` | The design: the theme, the sizes, the widgets |
 
 - A package has one subject, and its name tells it. No package `shared` or
   `shared_core`: all the code would go there.
-- `shared_ui` can use `shared_app`. The other packages use no shared package.
+- `shared_app` and `shared_http` can use `shared_result`, and `shared_ui` can
+  use `shared_app`. The other packages use no shared package.
 
 ### What goes in a package
 - Code that the two apps need.
@@ -42,7 +44,19 @@ Each app chooses its values, and they stay different:
 | Longest wait for a whole answer | None: a download is long | 20 seconds for the data and the images of AROME, none for the tiles |
 | New try after a closed connection | No | Yes. Not for the names of the towns, nor for the base map: its library tries its tiles again |
 
+### The failures
+A function that can fail returns a `Result`: its value, or a `Failure` with a
+type of its module.
+
+- `answerOf` of `shared_http` is the one place that knows the exceptions of the
+  HTTP libraries. It makes a `RequestFailure` of them.
+- Riverpod knows a failure only as an exception: `AsyncError`. A provider calls
+  `valueOrThrow` (`providers.dart`), the one function that throws a `Failure`.
+  The screen reads it in a `switch`, and chooses the text for the user.
+
 ## Other options
+- A provider gives an `AsyncValue` of a `Result`: each screen would read two
+  failures, the one of Riverpod and the one of the `Result`.
 - The version and the flavor stay in `shared_ui`: code with no widget needs the
   design for them.
 - The same waits for the two apps: a download of Podkast is long, and an answer

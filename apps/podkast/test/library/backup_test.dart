@@ -2,16 +2,26 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/backup.dart';
 import 'package:podkast/src/library/subscriptions.dart';
 import 'package:podkast/src/models/podcast.dart';
+import 'package:shared_result/result.dart';
+import 'package:shared_result/testing.dart';
 import 'package:shared_storage/settings.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../support/fake_storage.dart';
 import '../support/fixtures.dart';
+
+/// Writing the choices fails: a full disk, for example.
+class _FailingSettings extends MemorySettings {
+  @override
+  Future<void> replaceAll(Map<String, Object?> values) =>
+      Future.error(PlatformException(code: 'full'));
+}
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -39,9 +49,11 @@ void main() {
   Backups backupsOf(AppDatabase db) =>
       Backups(db: db, settings: settings, supportFolder: support);
 
-  Future<File> export() =>
+  Future<Result<File, BackupFailure>> tryExport() =>
       backupsOf(db)
           .export('${folder.path}/Download', now: DateTime(2026, 12, 6));
+
+  Future<File> export() async => valueOf(await tryExport());
 
   test('export writes the database with the choices', () async {
     final file = await export();
@@ -72,7 +84,7 @@ void main() {
       backups.export('${folder.path}/Download'),
     ]);
     for (final file in files) {
-      final copy = sqlite3.open(file.path);
+      final copy = sqlite3.open(valueOf(file).path);
       addTearDown(copy.close);
       expect(copy.select('SELECT * FROM subscriptions'), hasLength(1));
     }
@@ -82,16 +94,16 @@ void main() {
     // A folder in place of the file: the copy fails, but not on the name.
     Directory('${folder.path}/Download/podkast-backup-2026-12-06.sqlite')
         .createSync(recursive: true);
-    await expectLater(export(), throwsA(isA<FileSystemException>()));
+    expect(failureOf(await tryExport()), isA<BackupNotWritten>());
     expect(Directory('${folder.path}/Download').listSync(), hasLength(1));
   });
 
-  test('every name refused: an error, and no file stays', () async {
+  test('every name refused: a failure, and no file stays', () async {
     final download = Directory('${folder.path}/Download')..createSync();
     // Read only: each name is refused, and no file stays.
     Process.runSync('chmod', ['a-w', download.path]);
     addTearDown(() => Process.runSync('chmod', ['u+w', download.path]));
-    await expectLater(export(), throwsA(isA<FileSystemException>()));
+    expect(failureOf(await tryExport()), isA<BackupNotWritten>());
     expect(download.listSync(), isEmpty);
   });
 
@@ -102,7 +114,7 @@ void main() {
 
   test('a restore at the next start brings back the data', () async {
     final file = await export();
-    await backupsOf(db).stageRestore(file.path);
+    valueOf(await backupsOf(db).stageRestore(file.path));
     final restored = MemorySettings();
     await restored.setString('other', 'gone');
 
@@ -127,7 +139,7 @@ void main() {
 
   test('the data comes back even when the choices fail', () async {
     final file = await export();
-    await backupsOf(db).stageRestore(file.path);
+    valueOf(await backupsOf(db).stageRestore(file.path));
 
     expect(await applyPendingRestore(support, _FailingSettings()), isTrue);
 
@@ -138,7 +150,7 @@ void main() {
     Future<Map<String, Object?>> restoreWith(String backupFolder) async {
       await settings.setString('local.folder', backupFolder);
       final file = await export();
-      await backupsOf(db).stageRestore(file.path);
+      valueOf(await backupsOf(db).stageRestore(file.path));
       final here = MemorySettings();
       await here.setString('local.folder', '/here');
       await applyPendingRestore(support, here);
@@ -185,30 +197,34 @@ void main() {
     expect(await settings.getAll(), {'episodes.hidePlayed': true});
   });
 
+  test('a staged text that is not UTF-8 is dropped at the start', () async {
+    final file = await export();
+    _breakPreferences(file.path);
+    await File(file.path).copy('$support/restore-pending.sqlite');
+
+    expect(await applyPendingRestore(support, settings), isFalse);
+
+    expect(File('$support/restore-pending.sqlite').existsSync(), isFalse);
+  });
+
   group('check', () {
     test('accepts a backup of an older schema', () async {
       final file = await export();
       final copy = sqlite3.open(file.path)..userVersion = 10;
       copy.close();
-      await backupsOf(db).check(file.path);
+      valueOf(await backupsOf(db).check(file.path));
     });
 
     test('refuses a schema older than the first backup', () async {
       final file = await export();
       final copy = sqlite3.open(file.path)..userVersion = 9;
       copy.close();
-      await expectLater(
-        backupsOf(db).check(file.path),
-        throwsA(_message('Not a Podkast backup.')),
-      );
+      expect(failureOf(await backupsOf(db).check(file.path)), isA<NotBackup>());
     });
 
     test('refuses a file that is not a database', () async {
       final file = File('${folder.path}/notes.txt')..writeAsStringSync('hi');
-      await expectLater(
-        backupsOf(db).check(file.path),
-        throwsA(_message('Not a Podkast backup.')),
-      );
+      expect(failureOf(await backupsOf(db).check(file.path)), isA<NotBackup>());
     });
 
     test('refuses a database that is not a backup', () async {
@@ -216,19 +232,16 @@ void main() {
       sqlite3.open(path)
         ..execute('CREATE TABLE t (x)')
         ..close();
-      await expectLater(
-        backupsOf(db).check(path),
-        throwsA(_message('Not a Podkast backup.')),
-      );
+      expect(failureOf(await backupsOf(db).check(path)), isA<NotBackup>());
     });
 
     test('refuses a backup of a newer schema', () async {
       final file = await export();
       final copy = sqlite3.open(file.path)..userVersion = db.schemaVersion + 1;
       copy.close();
-      await expectLater(
-        backupsOf(db).check(file.path),
-        throwsA(_message(contains('newer Podkast'))),
+      expect(
+        failureOf(await backupsOf(db).check(file.path)),
+        isA<BackupTooNew>(),
       );
     });
 
@@ -240,10 +253,7 @@ void main() {
           'BEGIN DELETE FROM subscriptions; END',
         )
         ..close();
-      await expectLater(
-        backupsOf(db).check(file.path),
-        throwsA(_message('Not a Podkast backup.')),
-      );
+      expect(failureOf(await backupsOf(db).check(file.path)), isA<NotBackup>());
     });
 
     test('refuses a backup of a newer format', () async {
@@ -254,9 +264,9 @@ void main() {
           "WHERE key = 'format'",
         )
         ..close();
-      await expectLater(
-        backupsOf(db).check(file.path),
-        throwsA(_message(contains('newer Podkast'))),
+      expect(
+        failureOf(await backupsOf(db).check(file.path)),
+        isA<BackupTooNew>(),
       );
     });
 
@@ -269,12 +279,21 @@ void main() {
       test('refuses choices that are $name', () async {
         final file = await export();
         _setPreferences(file.path, preferences);
-        await expectLater(
-          backupsOf(db).check(file.path),
-          throwsA(_message('This backup is damaged.')),
+        expect(
+          failureOf(await backupsOf(db).check(file.path)),
+          isA<BackupDamaged>(),
         );
       });
     }
+
+    test('refuses a text that is not UTF-8', () async {
+      final file = await export();
+      _breakPreferences(file.path);
+      expect(
+        failureOf(await backupsOf(db).check(file.path)),
+        isA<BackupDamaged>(),
+      );
+    });
 
     test('refuses a damaged database', () async {
       for (var i = 0; i < 200; i++) {
@@ -288,35 +307,32 @@ void main() {
       final pageSize = bytes[16] << 8 | bytes[17];
       bytes.fillRange(pageSize, pageSize * 2, 0x55);
       file.writeAsBytesSync(bytes);
-      await expectLater(
-        backupsOf(db).check(file.path),
-        throwsA(_message('This backup is damaged.')),
+      expect(
+        failureOf(await backupsOf(db).check(file.path)),
+        isA<BackupDamaged>(),
       );
     });
 
     test('a refused file is not staged', () async {
       final file = File('${folder.path}/notes.txt')..writeAsStringSync('hi');
-      await expectLater(
-        backupsOf(db).stageRestore(file.path),
-        throwsA(isA<BackupException>()),
+      expect(
+        failureOf(await backupsOf(db).stageRestore(file.path)),
+        isA<NotBackup>(),
       );
       expect(File('$support/restore-pending.sqlite').existsSync(), isFalse);
     });
   });
 }
 
-Matcher _message(Object matcher) =>
-    isA<BackupException>().having((e) => e.message, 'message', matcher);
+void _breakPreferences(String path) => sqlite3.open(path)
+  ..execute(
+    "UPDATE podkast_backup SET value = CAST(x'FF' AS TEXT) "
+    "WHERE key = 'preferences'",
+  )
+  ..close();
 
 void _setPreferences(String path, String json) => sqlite3.open(path)
   ..execute("UPDATE podkast_backup SET value = ? WHERE key = 'preferences'", [
     json,
   ])
   ..close();
-
-/// Writing the choices fails: a full disk, for example.
-class _FailingSettings extends MemorySettings {
-  @override
-  Future<void> replaceAll(Map<String, Object?> values) =>
-      Future.error(const FileSystemException('full'));
-}
