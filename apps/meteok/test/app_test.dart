@@ -2694,7 +2694,7 @@ void main() {
 
     testWidgets('no location: a saved place shows its weather', (tester) async {
       // Each problem of the location: refused, off, or no position in time.
-      for (final problem in const <LocationProblem>[
+      for (final problem in const <LocationFailure>[
         LocationRefused(forever: true),
         LocationOff(),
         NoPosition(),

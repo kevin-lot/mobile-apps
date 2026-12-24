@@ -7,8 +7,11 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_app/providers.dart';
+import 'package:shared_result/result.dart';
 
 import '../rain/arome.dart';
+import '../rain/source_failure.dart';
 import 'mercator_overlay_image.dart';
 
 /// An image of AROME, from the disk cache of flutter_map or from its server.
@@ -52,22 +55,26 @@ class AromeImage extends ImageProvider<AromeImage> {
       client == other.client &&
       reading == other.reading;
 
-  Future<Uint8List> _bytes() async {
+  Future<Result<Uint8List, SourceFailure>> _bytes() async {
     if (!cache.isSupported) return client.image(address);
     final url = '$address';
     final kept = await _kept(url);
     // The app can stop while the disk writes: a part of an image is no image.
     if (kept != null && !kept.metadata.isStale && isPng(kept.bytes)) {
-      return kept.bytes;
+      return Ok(kept.bytes);
     }
-    final bytes = await client.image(address);
+    final image = await client.image(address);
+    if (image case Ok(value: final bytes)) _keep(bytes, url);
+    return image;
+  }
+
+  void _keep(Uint8List bytes, String url) {
     final metadata = CachedMapTileMetadata(
       etag: null,
       lastModified: null,
       staleAt: DateTime.timestamp().add(freshness),
     );
     unawaited(cache.putTile(bytes: bytes, metadata: metadata, url: url));
-    return bytes;
   }
 
   Future<CachedMapTile?> _kept(String url) async {
@@ -80,13 +87,20 @@ class AromeImage extends ImageProvider<AromeImage> {
   }
 
   Future<ui.Codec> _load(ImageDecoderCallback decode) async {
+    var loaded = false;
     try {
-      final buffer = await ui.ImmutableBuffer.fromUint8List(await _bytes());
-      return await decode(buffer);
-    } on Object {
-      // If not, the next layer gets this error, and not a new try.
-      scheduleMicrotask(() => PaintingBinding.instance.imageCache.evict(this));
-      rethrow;
+      final bytes = valueOrThrow(await _bytes());
+      final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+      final codec = await decode(buffer);
+      loaded = true;
+      return codec;
+    } finally {
+      // If not, the next layer gets this failure, and not a new try.
+      if (!loaded) {
+        scheduleMicrotask(
+          () => PaintingBinding.instance.imageCache.evict(this),
+        );
+      }
     }
   }
 }

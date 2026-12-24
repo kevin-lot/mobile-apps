@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_result/result.dart';
 
 /// Recomputes the provider of [ref] whenever [source] notifies, and stops
 /// following it when the provider is disposed.
@@ -16,3 +17,13 @@ void follow(Ref ref, Listenable source) {
 /// The `retry` of a `ProviderScope`. The user starts a new try: the retry of
 /// Riverpod shows the location question again, and its timers break the tests.
 Duration? noRetry(int retryCount, Object error) => null;
+
+/// The value of [result], for a provider of Riverpod or an image of Flutter:
+/// they know a failure only as an exception.
+T valueOrThrow<T>(Result<T, Failure> result) => switch (result) {
+  Err(:final failure) =>
+    // Riverpod makes an AsyncError only of an exception.
+    // ignore: hardening/throw_only_error
+    throw failure,
+  Ok(:final value) => value,
+};

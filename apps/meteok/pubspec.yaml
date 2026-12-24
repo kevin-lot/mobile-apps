@@ -26,6 +26,8 @@ dependencies:
     path: ../../packages/shared_app
   shared_http:
     path: ../../packages/shared_http
+  shared_result:
+    path: ../../packages/shared_result
   shared_storage:
     path: ../../packages/shared_storage
   shared_ui:

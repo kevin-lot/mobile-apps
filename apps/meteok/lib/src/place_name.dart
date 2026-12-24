@@ -1,12 +1,11 @@
 /// The names of the places, from the public API of the towns of France.
 library;
 
-import 'dart:convert';
-
 import 'package:http/http.dart' as http;
+import 'package:shared_result/result.dart';
 
 import 'place.dart';
-import 'rain/source_error.dart';
+import 'rain/source_failure.dart';
 
 /// A town of France.
 extension type const Town._(
@@ -28,52 +27,73 @@ extension type const Town._(
 
 /// The towns whose name is like [text], the largest first. Two towns can have
 /// the same name: [Town.department] tells them apart.
-Future<List<Town>> searchTowns(String text, http.Client client) async {
-  final response = await wholeAnswers(client).get(
-    Uri.https('geo.api.gouv.fr', '/communes', {
-      'boost': 'population',
-      'fields': 'centre,codeDepartement,nom',
-      'limit': '10',
-      'nom': text,
-    }),
-  );
-  if (response.statusCode != 200) throw SourceError(response.statusCode);
-  return switch (jsonDecode(utf8.decode(response.bodyBytes))) {
-    final List<Object?> items => [
-      for (final item in items)
-        if (item case {
-          'centre': {'coordinates': [final num longitude, final num latitude]},
-          'nom': final String name,
-        })
-          Town(
-            department: switch (item['codeDepartement']) {
-              final String code => code,
-              _ => null,
-            },
-            name: name,
-            place: Place(
-              latitude: latitude.toDouble(),
-              longitude: longitude.toDouble(),
-            ),
-          ),
-    ],
-    _ => throw const FormatException('Not a list of towns'),
-  };
+Future<Result<List<Town>, SourceFailure>> searchTowns(
+  String text,
+  http.Client client,
+) async {
+  final answer = await _communes(client, {
+    'boost': 'population',
+    'fields': 'centre,codeDepartement,nom',
+    'limit': '10',
+    'nom': text,
+  });
+  return answer.map((items) => [for (final item in items) ?_town(item)]);
 }
 
 /// The town of [place]. Null outside France.
-Future<String?> townOf(Place place, http.Client client) async {
-  final response = await wholeAnswers(client).get(
-    Uri.https('geo.api.gouv.fr', '/communes', {
-      'fields': 'nom',
-      'lat': '${place.latitude}',
-      'lon': '${place.longitude}',
-    }),
+Future<Result<String?, SourceFailure>> townOf(
+  Place place,
+  http.Client client,
+) async {
+  final answer = await _communes(client, {
+    'fields': 'nom',
+    'lat': '${place.latitude}',
+    'lon': '${place.longitude}',
+  });
+  return answer.andThen(
+    (items) => switch (items) {
+      [{'nom': final String name}, ...] => Ok(name),
+      [] => const Ok(null),
+      _ => const Err(UnreadableAnswer('A town without a name')),
+    },
   );
-  if (response.statusCode != 200) throw SourceError(response.statusCode);
-  return switch (jsonDecode(utf8.decode(response.bodyBytes))) {
-    [{'nom': final String name}, ...] => name,
-    [] => null,
-    _ => throw const FormatException('Not a list of towns'),
-  };
+}
+
+/// The towns that the API of the government gives for [query].
+Future<Result<List<Object?>, SourceFailure>> _communes(
+  http.Client client,
+  Map<String, String> query,
+) async {
+  final body = await bodyOf(
+    wholeAnswers(client).get(Uri.https('geo.api.gouv.fr', '/communes', query)),
+  );
+  return body
+      .andThen(jsonOf)
+      .andThen(
+        (json) => switch (json) {
+          final List<Object?> items => Ok(items),
+          _ => const Err(UnreadableAnswer('Not a list of towns')),
+        },
+      );
+}
+
+/// Null without its name or its middle.
+Town? _town(Object? item) {
+  if (item case {
+    'centre': {'coordinates': [final num longitude, final num latitude]},
+    'nom': final String name,
+  }) {
+    return Town(
+      department: switch (item['codeDepartement']) {
+        final String code => code,
+        _ => null,
+      },
+      name: name,
+      place: Place(
+        latitude: latitude.toDouble(),
+        longitude: longitude.toDouble(),
+      ),
+    );
+  }
+  return null;
 }

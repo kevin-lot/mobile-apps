@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:meteok/src/rain/rain_tile_client.dart';
-import 'package:meteok/src/rain/source_error.dart';
+import 'package:meteok/src/rain/source_failure.dart';
 
 void main() {
   final address = Uri.parse('https://example.com/tile');

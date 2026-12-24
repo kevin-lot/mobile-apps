@@ -4,7 +4,10 @@ library;
 import '../place.dart';
 import '../rain/hourly_forecast.dart';
 import '../rain/rain_forecast.dart';
-import '../rain/source_error.dart';
+import '../rain/source_failure.dart';
+
+const _noForecast =
+    "Can't get the forecast. Check the connection, then try again.";
 
 /// The local time of [time], as "14:05".
 String clock(DateTime time) {
@@ -80,22 +83,15 @@ bool needsUser(Object error) => switch (error) {
   LocationOff() ||
   LocationRefused() ||
   NoRainbowKey() ||
-  SourceError(statusCode: 401 || 403) => true,
+  BadStatus(statusCode: 401 || 403) => true,
   _ => false,
 };
 
 /// The problem of [error] for the user: what happened, then what to do.
 String problem(Object error) => switch (error) {
-  LocationOff() => 'The location of the phone is off. Turn it on.',
-  LocationRefused() =>
-    'Meteok needs your location to show the weather where you are.',
-  NoPosition() => "Can't find where you are. Go near a window, then try again.",
-  NoRainForecastHere() => 'Rainbow has no rain forecast here.',
-  NoRainbowKey() => 'Enter the Rainbow API key to see the forecast.',
-  SourceError(statusCode: 401 || 403) => 'Rainbow refused the API key.',
-  SourceError(statusCode: 429) =>
-    'The free requests are used for now. Try again later.',
-  _ => "Can't get the forecast. Check the connection, then try again.",
+  final LocationFailure failure => _locationProblem(failure),
+  final SourceFailure failure => _sourceProblem(failure),
+  _ => _noForecast,
 };
 
 /// The temperatures of a period for a screen reader.
@@ -132,3 +128,22 @@ String _minutes(Duration duration) {
 }
 
 String _twoDigits(int value) => value.toString().padLeft(2, '0');
+
+String _locationProblem(LocationFailure failure) => switch (failure) {
+  LocationOff() => 'The location of the phone is off. Turn it on.',
+  LocationRefused() =>
+    'Meteok needs your location to show the weather where you are.',
+  NoPosition() => "Can't find where you are. Go near a window, then try again.",
+};
+
+String _sourceProblem(SourceFailure failure) => switch (failure) {
+  BadStatus(statusCode: 401 || 403) => 'Rainbow refused the API key.',
+  BadStatus(statusCode: 429) =>
+    'The free requests are used for now. Try again later.',
+  NoRainbowKey() => 'Enter the Rainbow API key to see the forecast.',
+  NoRainForecastHere() => 'Rainbow has no rain forecast here.',
+  BadStatus() ||
+  NoPortalKey() ||
+  SourceUnreachable() ||
+  UnreadableAnswer() => _noForecast,
+};

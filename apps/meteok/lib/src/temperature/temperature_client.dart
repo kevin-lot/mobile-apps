@@ -6,12 +6,13 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_result/result.dart';
 
 import '../api_key.dart';
 import '../place.dart';
 import '../rain/arome.dart' show portalKeyHeader, portalTime;
 import '../rain/hourly_forecast.dart';
-import '../rain/source_error.dart';
+import '../rain/source_failure.dart';
 import 'grib.dart';
 
 /// A zone of the grid: its edges, in degrees.
@@ -128,7 +129,7 @@ class TemperatureClient {
   final ApiKey _key;
 
   /// The temperatures of [model] at [place], at each of [times].
-  Future<List<Temperature>> at(
+  Future<Result<List<Temperature>, SourceFailure>> at(
     TemperatureModel model,
     Place place,
     List<DateTime> times,
@@ -143,18 +144,26 @@ class TemperatureClient {
     );
     // The first finds the run: the others use it.
     final first = await grid(model, zone, times.first);
+    if (first case Err(:final failure)) return Err(failure);
     final others = await Future.wait([
       for (final time in times.skip(1)) grid(model, zone, time),
     ]);
-    return [
-      for (final (index, grid) in [first, ...others].indexed)
-        if (grid.at(place.latitude, place.longitude) case final value?)
-          Temperature(time: times[index], value: value),
-    ];
+    final temperatures = <Temperature>[];
+    for (final (index, grid) in [first, ...others].indexed) {
+      switch (grid) {
+        case Err(:final failure):
+          return Err(failure);
+        case Ok(:final value):
+          if (value.at(place.latitude, place.longitude) case final degrees?) {
+            temperatures.add(Temperature(time: times[index], value: degrees));
+          }
+      }
+    }
+    return Ok(temperatures);
   }
 
   /// The grid of [model] in [zone] at [time], from its last run.
-  Future<TemperatureGrid> grid(
+  Future<Result<TemperatureGrid, SourceFailure>> grid(
     TemperatureModel model,
     GridZone zone,
     DateTime time,
@@ -165,30 +174,28 @@ class TemperatureClient {
     final first = fresh ? kept.run : model.runOf(now);
     for (var i = 0; i < _runsTried; i++) {
       final run = first.subtract(model.runEach * i);
-      final bytes = await _get(
-        temperatureCoverage(model, run: run, time: time, zone: zone),
+      final body = await bodyOf(
+        _http.get(
+          temperatureCoverage(model, run: run, time: time, zone: zone),
+          headers: {portalKeyHeader: _key.value},
+        ),
       );
-      // This run does not exist yet, or does not have this time.
-      if (bytes == null) continue;
-      // A use of the kept run does not make it newer.
-      _runs[model] = _KeptRun(found: fresh ? kept.found : now, run: run);
-      // A large grid takes time to read: not in the isolate of the screen.
-      return bytes.length < _readHere
-          ? parseGrib(bytes)
-          : compute(parseGrib, bytes);
+      switch (body) {
+        // This run does not exist yet, or does not have this time.
+        case Err(failure: BadStatus(statusCode: 404)):
+          continue;
+        case Err(:final failure):
+          return Err(failure);
+        case Ok(value: final bytes):
+          // A use of the kept run does not make it newer.
+          _runs[model] = _KeptRun(found: fresh ? kept.found : now, run: run);
+          // A large grid takes time to read: not in the isolate of the screen.
+          return bytes.length < _readHere
+              ? parseGrib(bytes)
+              : compute(parseGrib, bytes);
+      }
     }
-    throw const SourceError(404);
-  }
-
-  /// The data at [address]. Null when the model does not have it.
-  Future<Uint8List?> _get(Uri address) async {
-    final response = await _http.get(
-      address,
-      headers: {portalKeyHeader: _key.value},
-    );
-    if (response.statusCode == 404) return null;
-    if (response.statusCode != 200) throw SourceError(response.statusCode);
-    return response.bodyBytes;
+    return const Err(BadStatus(404));
   }
 }
 

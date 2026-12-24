@@ -8,9 +8,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
+import 'package:shared_result/result.dart';
 
 import '../api_key.dart';
-import 'source_error.dart';
+import 'source_failure.dart';
 
 /// The header of the key of the API portal. Never in the address: an error
 /// shows the address.
@@ -41,32 +42,36 @@ class AromeClient {
   final ApiKey _key;
 
   /// The image at [address], from [aromeImage].
-  Future<Uint8List> image(Uri address) async {
-    final response = await _get(address);
-    if (response.statusCode != 200) {
-      throw SourceError(response.statusCode);
-    }
-    final image = response.bodyBytes;
+  Future<Result<Uint8List, SourceFailure>> image(Uri address) async {
+    final body = await _body(address);
     // A WMS can also give its errors as a text, with the status 200.
-    if (!isPng(image)) throw const FormatException('Not an image');
-    return image;
+    return body.andThen(
+      (image) => isPng(image)
+          ? Ok(image)
+          : const Err(UnreadableAnswer('Not an image')),
+    );
   }
 
   /// Météo-France refuses the key, at [now]: a key opens only the APIs that
   /// its user had when they made it.
-  Future<bool> refusesKey(DateTime now) async {
+  Future<Result<bool, SourceFailure>> refusesKey(DateTime now) async {
     // The smallest image: only the answer of Météo-France is necessary.
-    final response = await _get(
+    final body = await _body(
       aromeImage(
         LatLngBounds(const LatLng(46, 2), const LatLng(46.01, 2.01)),
         time: aromeStep(now),
       ),
     );
-    return response.statusCode == 401 || response.statusCode == 403;
+    return switch (body) {
+      Err(failure: BadStatus(:final statusCode)) => Ok(
+        statusCode == 401 || statusCode == 403,
+      ),
+      _ => body.map((_) => false),
+    };
   }
 
-  Future<http.Response> _get(Uri address) =>
-      _http.get(address, headers: {portalKeyHeader: _key.value});
+  Future<Result<Uint8List, SourceFailure>> _body(Uri address) =>
+      bodyOf(_http.get(address, headers: {portalKeyHeader: _key.value}));
 }
 
 /// The rain at [time] in [zone]. No run in the address: the WMS gives the last

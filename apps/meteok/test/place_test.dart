@@ -6,6 +6,8 @@ import 'package:geolocator_platform_interface/geolocator_platform_interface.dart
 import 'package:meteok/src/place.dart';
 import 'package:meteok/src/providers.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+import 'package:shared_result/result.dart';
+import 'package:shared_result/testing.dart';
 
 class _FakeGeolocator extends GeolocatorPlatform
     with MockPlatformInterfaceMixin {
@@ -76,21 +78,23 @@ void main() {
       await pumpEventQueue();
       expect(geolocator.requests, 1);
       geolocator.answer.complete(LocationPermission.whileInUse);
-      expect(await first, Place(latitude: 48.86, longitude: 2.35));
-      expect(await second, Place(latitude: 48.86, longitude: 2.35));
+      expect(valueOf(await first), Place(latitude: 48.86, longitude: 2.35));
+      expect(valueOf(await second), Place(latitude: 48.86, longitude: 2.35));
     },
   );
 
-  test(
-    'a position that does not come: no position, not a network error',
-    () async {
+  for (final exception in [
+    TimeoutException('No fix'),
+    const PositionUpdateException('No provider'),
+  ]) {
+    test('$exception: no position, not a network error', () async {
       GeolocatorPlatform.instance = _FakeGeolocator(
         permission: LocationPermission.whileInUse,
-        position: () => throw TimeoutException('No fix'),
+        position: () => throw exception,
       );
-      await expectLater(currentPlace(), throwsA(isA<NoPosition>()));
-    },
-  );
+      expect(failureOf(await currentPlace()), isA<NoPosition>());
+    });
+  }
 
   test('the place of the phone comes from the location service', () async {
     GeolocatorPlatform.instance = _FakeGeolocator(
@@ -108,7 +112,7 @@ void main() {
       permission: LocationPermission.whileInUse,
     );
     GeolocatorPlatform.instance = geolocator;
-    await currentPlace();
+    valueOf(await currentPlace());
     expect(geolocator.settings?.timeLimit, placeTimeout);
   });
 
@@ -118,7 +122,7 @@ void main() {
       permission: LocationPermission.whileInUse,
     );
     GeolocatorPlatform.instance = geolocator;
-    await currentPlace();
+    valueOf(await currentPlace());
     expect(
       geolocator.settings?.toJson(),
       containsPair('maxUpdateAge', placeMaxAge.inMilliseconds),
@@ -132,13 +136,11 @@ void main() {
       permission: LocationPermission.unableToDetermine,
       position: () => Completer<Position>().future,
     );
-    Object? error;
-    unawaited(
-      currentPlace().then<void>((_) {}, onError: (Object e) => error = e),
-    );
+    Result<Place, LocationFailure>? place;
+    unawaited(currentPlace().then<void>((found) => place = found));
     await tester.pump(placeTimeout - const Duration(seconds: 1));
-    expect(error, isNull);
+    expect(place, isNull);
     await tester.pump(const Duration(seconds: 1));
-    expect(error, isA<NoPosition>());
+    expect(failureOf(place!), isA<NoPosition>());
   });
 }

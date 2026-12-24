@@ -4,6 +4,7 @@ library;
 import 'dart:async';
 
 import 'package:geolocator/geolocator.dart';
+import 'package:shared_result/result.dart';
 
 /// A place on the map, in degrees.
 extension type const Place._(({double latitude, double longitude}) _value) {
@@ -27,32 +28,46 @@ const placeTimeout = Duration(seconds: 20);
 Future<LocationPermission>? _asking;
 
 /// Why the app has no place.
-sealed class LocationProblem implements Exception {
-  const LocationProblem();
+sealed class LocationFailure implements Failure {
+  const LocationFailure();
+
+  @override
+  String toString() => message;
 }
 
 /// The location service of the phone is off.
-final class LocationOff extends LocationProblem {
+final class LocationOff extends LocationFailure {
   const LocationOff();
+
+  @override
+  String get message => 'The location is off';
 }
 
 /// The user refused the permission. If [forever], Android shows no more
 /// question: only the settings of the app can change it.
-final class LocationRefused extends LocationProblem {
+final class LocationRefused extends LocationFailure {
   const LocationRefused({required this.forever});
 
   final bool forever;
+
+  @override
+  String get message => forever ? 'No permission, forever' : 'No permission';
 }
 
 /// The phone found no position in time, for example indoors.
-final class NoPosition extends LocationProblem {
+final class NoPosition extends LocationFailure {
   const NoPosition();
+
+  @override
+  String get message => 'No position';
 }
 
 /// The place of the phone now. It asks for the permission when Android
 /// can still show the question.
-Future<Place> currentPlace() async {
-  if (!await Geolocator.isLocationServiceEnabled()) throw const LocationOff();
+Future<Result<Place, LocationFailure>> currentPlace() async {
+  if (!await Geolocator.isLocationServiceEnabled()) {
+    return const Err(LocationOff());
+  }
   var permission = await Geolocator.checkPermission();
   if (permission == LocationPermission.denied) {
     permission = await (_asking ??= Geolocator.requestPermission().whenComplete(
@@ -60,10 +75,10 @@ Future<Place> currentPlace() async {
     ));
   }
   if (permission == LocationPermission.deniedForever) {
-    throw const LocationRefused(forever: true);
+    return const Err(LocationRefused(forever: true));
   }
   if (permission == LocationPermission.denied) {
-    throw const LocationRefused(forever: false);
+    return const Err(LocationRefused(forever: false));
   }
   try {
     // A shower is 1 to 3 km wide: a position to about 100 m is enough. At
@@ -75,14 +90,18 @@ Future<Place> currentPlace() async {
         timeLimit: placeTimeout,
       ),
     ).timeout(placeTimeout);
-    return Place(latitude: position.latitude, longitude: position.longitude);
+    return Ok(
+      Place(latitude: position.latitude, longitude: position.longitude),
+    );
   } on TimeoutException {
-    throw const NoPosition();
+    return const Err(NoPosition());
+  } on PositionUpdateException {
+    return const Err(NoPosition());
   } on LocationServiceDisabledException {
     // The user turned the location off after the check.
-    throw const LocationOff();
+    return const Err(LocationOff());
   } on PermissionDeniedException {
-    throw const LocationRefused(forever: false);
+    return const Err(LocationRefused(forever: false));
   }
 }
 

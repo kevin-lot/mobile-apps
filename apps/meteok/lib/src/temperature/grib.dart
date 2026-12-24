@@ -5,6 +5,10 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:shared_result/result.dart';
+
+import '../rain/source_failure.dart';
+
 const _kelvin = 273.15;
 
 /// The temperatures of a zone, in °C, row by row from the north, each row from
@@ -48,21 +52,22 @@ class TemperatureGrid {
   }
 }
 
-/// Reads the first grid of [bytes]. It throws a [FormatException] for a
-/// format that the app does not read.
-TemperatureGrid parseGrib(Uint8List bytes) {
+/// Reads the first grid of [bytes].
+Result<TemperatureGrid, SourceFailure> parseGrib(Uint8List bytes) {
   final data = ByteData.sublistView(bytes);
   if (bytes.length < 16 || String.fromCharCodes(bytes, 0, 4) != 'GRIB') {
-    throw const FormatException('Not GRIB');
+    return const Err(UnreadableAnswer('Not GRIB'));
   }
-  if (bytes[7] != 2) throw const FormatException('Not GRIB2');
+  if (bytes[7] != 2) {
+    return const Err(UnreadableAnswer('Not GRIB2'));
+  }
   final sections = <int, ByteData>{};
   var at = 16;
   while (at + 5 <= bytes.length &&
       String.fromCharCodes(bytes, at, at + 4) != '7777') {
     final length = data.getUint32(at);
     if (length < 5 || at + length > bytes.length) {
-      throw const FormatException('Cut GRIB');
+      return const Err(UnreadableAnswer('Cut GRIB'));
     }
     sections.putIfAbsent(
       bytes[at + 4],
@@ -75,7 +80,7 @@ TemperatureGrid parseGrib(Uint8List bytes) {
   final bitmap = sections[6];
   final values = sections[7];
   if (grid == null || packing == null || bitmap == null || values == null) {
-    throw const FormatException('Missing GRIB section');
+    return const Err(UnreadableAnswer('Missing GRIB section'));
   }
   return _grid(bitmap: bitmap, grid: grid, packing: packing, values: values);
 }
@@ -87,7 +92,7 @@ double _degrees(ByteData section, int offset) {
   return raw & 0x80000000 == 0 ? value : -value;
 }
 
-TemperatureGrid _grid({
+Result<TemperatureGrid, SourceFailure> _grid({
   required ByteData bitmap,
   required ByteData grid,
   required ByteData packing,
@@ -95,24 +100,26 @@ TemperatureGrid _grid({
 }) {
   // The offsets are the octets of the WMO tables, from 1.
   if (grid.getUint16(12) != 0) {
-    throw const FormatException('Not a latitude and longitude grid');
+    return const Err(UnreadableAnswer('Not a latitude and longitude grid'));
   }
   if (packing.getUint16(9) != 0) {
-    throw const FormatException('Not simple packing');
+    return const Err(UnreadableAnswer('Not simple packing'));
   }
   // 0: a bit for each cell, 1 when it has a value. 255: all have one.
-  final hasBitmap = switch (bitmap.getUint8(5)) {
-    0 => true,
-    255 => false,
-    _ => throw const FormatException('Another bitmap'),
-  };
+  final bitmapKind = bitmap.getUint8(5);
+  if (bitmapKind != 0 && bitmapKind != 255) {
+    return const Err(UnreadableAnswer('Another bitmap'));
+  }
+  final hasBitmap = bitmapKind == 0;
   // From the north, to the east, row by row.
-  if (grid.getUint8(71) != 0) throw const FormatException('Other scan');
+  if (grid.getUint8(71) != 0) {
+    return const Err(UnreadableAnswer('Other scan'));
+  }
   final columns = grid.getUint32(30);
   final rows = grid.getUint32(34);
   final step = _degrees(grid, 63);
   if (step <= 0 || (step - _degrees(grid, 67)).abs() > 1e-9) {
-    throw const FormatException('Not square cells');
+    return const Err(UnreadableAnswer('Not square cells'));
   }
   final west = _degrees(grid, 50);
   final reference = packing.getFloat32(11);
@@ -121,7 +128,7 @@ TemperatureGrid _grid({
   final bits = packing.getUint8(19);
   final count = columns * rows;
   if (hasBitmap && bitmap.lengthInBytes - 6 < (count + 7) ~/ 8) {
-    throw const FormatException('Cut bitmap');
+    return const Err(UnreadableAnswer('Cut bitmap'));
   }
   bool known(int cell) =>
       !hasBitmap ||
@@ -131,7 +138,7 @@ TemperatureGrid _grid({
     if (known(cell)) packedCount++;
   }
   if (bits > 32 || values.lengthInBytes - 5 < (packedCount * bits + 7) ~/ 8) {
-    throw const FormatException('Cut values');
+    return const Err(UnreadableAnswer('Cut values'));
   }
   final scale = math.pow(2, binary).toDouble();
   final divisor = math.pow(10, decimal).toDouble();
@@ -144,13 +151,15 @@ TemperatureGrid _grid({
         : double.nan;
   }
 
-  return TemperatureGrid(
-    celsius: celsius,
-    columns: columns,
-    north: _degrees(grid, 46),
-    step: step,
-    // 355 is -5.
-    west: west > 180 ? west - 360 : west,
+  return Ok(
+    TemperatureGrid(
+      celsius: celsius,
+      columns: columns,
+      north: _degrees(grid, 46),
+      step: step,
+      // 355 is -5.
+      west: west > 180 ? west - 360 : west,
+    ),
   );
 }
 

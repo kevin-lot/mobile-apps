@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -7,7 +9,8 @@ import 'package:meteok/src/api_key.dart';
 import 'package:meteok/src/place.dart';
 import 'package:meteok/src/rain/rain_forecast.dart';
 import 'package:meteok/src/rain/rainbow_client.dart';
-import 'package:meteok/src/rain/source_error.dart';
+import 'package:meteok/src/rain/source_failure.dart';
+import 'package:shared_result/testing.dart';
 
 import '../forecasts.dart';
 
@@ -23,9 +26,11 @@ void main() {
       );
 
   test('the next hour only: a step for each minute, with its level', () {
-    final forecast = parseMinutes(
-      minutesJson([0, 1, 5, 10, 0, 0, 0, 0, 0], later: 50),
-      updated: snapshot,
+    final forecast = valueOf(
+      parseMinutes(
+        minutesJson([0, 1, 5, 10, 0, 0, 0, 0, 0], later: 50),
+        updated: snapshot,
+      ),
     );
     expect(forecast.updated, snapshot);
     expect(forecast.steps, hasLength(60));
@@ -58,8 +63,8 @@ void main() {
       },
     ]) {
       expect(
-        () => parseMinutes(json, updated: snapshot),
-        throwsFormatException,
+        failureOf(parseMinutes(json, updated: snapshot)),
+        isA<UnreadableAnswer>(),
       );
     }
   });
@@ -77,9 +82,9 @@ void main() {
         200,
       );
     });
-    expect(await rainbow.snapshot(), snapshot);
-    await rainbow.minutes(_place, snapshot: snapshot);
-    await rainbow.hours(_place);
+    expect(valueOf(await rainbow.snapshot()), snapshot);
+    valueOf(await rainbow.minutes(_place, snapshot: snapshot));
+    valueOf(await rainbow.hours(_place));
     expect(asked.map((request) => '${request.url}'), [
       'https://api.rainbow.ai/tiles/v1/snapshot?layer=precip-global',
       'https://api.rainbow.ai/nowcast/v1/precip-global/2.35/48.86',
@@ -113,21 +118,32 @@ void main() {
   });
 
   test('the errors: no forecast here, a status, no network', () async {
-    await expectLater(
-      client((_) => http.Response('', 404)).hours(_place),
-      throwsA(isA<NoRainForecastHere>()),
+    Future<SourceFailure> failure(
+      http.Response Function(http.Request) answer,
+    ) async => failureOf(await client(answer).hours(_place));
+    expect(
+      await failure((_) => http.Response('', 404)),
+      isA<NoRainForecastHere>(),
     );
-    await expectLater(
-      client((_) => http.Response('', 429)).hours(_place),
-      throwsA(
-        isA<SourceError>().having((e) => e.statusCode, 'statusCode', 429),
-      ),
+    expect(
+      await failure((_) => http.Response('', 429)),
+      isA<BadStatus>().having((e) => e.statusCode, 'statusCode', 429),
     );
-    await expectLater(
-      client((request) => throw http.ClientException('', request.url))
-          .hours(_place),
-      throwsA(isA<SourceUnreachable>()),
+    expect(
+      await failure((_) => http.Response('<html/>', 200)),
+      isA<UnreadableAnswer>(),
     );
+    for (final exception in [
+      http.ClientException('Closed'),
+      const SocketException('No network'),
+      TimeoutException('No answer'),
+    ]) {
+      expect(
+        await failure((_) => throw exception),
+        isA<SourceUnreachable>(),
+        reason: '$exception',
+      );
+    }
   });
 
   test('the steps of the map: 3 before now, now, and 3 after it', () {

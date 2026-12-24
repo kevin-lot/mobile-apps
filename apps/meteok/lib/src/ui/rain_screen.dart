@@ -16,7 +16,7 @@ import '../place.dart';
 import '../providers.dart';
 import '../rain/hourly_forecast.dart';
 import '../rain/rain_forecast.dart';
-import '../rain/source_error.dart';
+import '../rain/source_failure.dart';
 import '../sun.dart';
 import '../temperature/temperature_client.dart';
 import 'app_logo.dart';
@@ -286,7 +286,7 @@ class _Notices extends ConsumerWidget {
     // forecasts are from Rainbow.
     final fromPortal = temperature && view.period == null;
     final keyRefused = switch (error) {
-      SourceError(statusCode: 401 || 403) => true,
+      BadStatus(statusCode: 401 || 403) => true,
       _ => false,
     };
     // A key can open AROME and not AROME-PI: only this forecast tells it.
@@ -309,7 +309,7 @@ class _Notices extends ConsumerWidget {
           text: problem(place!),
         ),
       // A saved place needs no location.
-      if (place is LocationProblem)
+      if (place is LocationFailure)
         SetupCard(
           action: 'Choose a place',
           icon: Icons.place_outlined,
@@ -707,10 +707,17 @@ class _ViewPageState extends ConsumerState<_ViewPage>
     widget.onReload();
     // If not, a map of the same hour keeps its grid.
     ref.invalidate(temperatureGridProvider);
-    // The screen shows the error: the loaders only wait.
-    await ref.read(_data.future).then<void>((_) {}, onError: (_) {});
-    if (!mounted || _refresh.count != count) return;
-    setState(() => _refresh = HandRefresh(count: count, runs: false));
+    try {
+      await ref.read(_data.future);
+    } on LocationFailure {
+      // The screen shows it: the loaders only wait.
+    } on SourceFailure {
+      // The same.
+    } finally {
+      if (mounted && _refresh.count == count) {
+        setState(() => _refresh = HandRefresh(count: count, runs: false));
+      }
+    }
   }
 
   Widget? _temperature({required DateTime now, required String? place}) {

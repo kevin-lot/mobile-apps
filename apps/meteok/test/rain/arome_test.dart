@@ -5,6 +5,8 @@ import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:meteok/src/api_key.dart';
 import 'package:meteok/src/rain/arome.dart';
+import 'package:meteok/src/rain/source_failure.dart';
+import 'package:shared_result/testing.dart';
 
 import '../blank_tiles.dart';
 
@@ -72,7 +74,8 @@ void main() {
       }),
       key: key,
     );
-    expect(await client.image(Uri.parse('https://example.com')), isNotEmpty);
+    final image = await client.image(Uri.parse('https://example.com'));
+    expect(valueOf(image), isNotEmpty);
     expect(tries, 2);
   });
 
@@ -89,10 +92,8 @@ void main() {
         ),
         key: key,
       );
-      await expectLater(
-        client.image(Uri.parse('https://example.com')),
-        throwsFormatException,
-      );
+      final image = await client.image(Uri.parse('https://example.com'));
+      expect(failureOf(image), isA<UnreadableAnswer>());
     }
   });
 
@@ -107,10 +108,8 @@ void main() {
       ),
       key: key,
     );
-    await expectLater(
-      client.image(Uri.parse('https://example.com')),
-      throwsFormatException,
-    );
+    final image = await client.image(Uri.parse('https://example.com'));
+    expect(failureOf(image), isA<UnreadableAnswer>());
   });
 
   test('a refused key: 401 or 403 only', () async {
@@ -124,7 +123,7 @@ void main() {
         MockClient((_) async => http.Response('', status)),
         key: key,
       );
-      expect(await client.refusesKey(DateTime(2026)), refused);
+      expect(valueOf(await client.refusesKey(DateTime(2026))), refused);
     }
   });
 
