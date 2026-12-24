@@ -59,6 +59,12 @@ extension type const RootFolder._(String value) implements Object {
 
   FileName get name => _nameOf(value)!;
 
+  /// A `/` at the end of [value] goes.
+  static RootFolder? tryParse(String? value) => switch (_folder(value)) {
+    final path? => RootFolder._(path),
+    null => null,
+  };
+
   ShowFolder show(FileName name) => ShowFolder._('$value/${name.value}');
 
   /// The show that has [file]: the root only holds loose files, its subfolders
@@ -69,12 +75,6 @@ extension type const RootFolder._(String value) implements Object {
     if (inside.length == 1) return looseFiles;
     return ShowFolder.tryParse('$value/${inside.first}');
   }
-
-  /// A `/` at the end of [value] goes.
-  static RootFolder? tryParse(String? value) => switch (_folder(value)) {
-    final path? => RootFolder._(path),
-    null => null,
-  };
 }
 
 /// The folder of a show, in the [RootFolder] or the root itself. No `/` at the
@@ -90,16 +90,16 @@ extension type const ShowFolder._(String value) implements Object {
 
   FileName get name => _nameOf(value)!;
 
-  FilePath file(FileName name) => FilePath._('$value/${name.value}');
-
-  /// Whether [file] is in this folder, and not in a folder of it.
-  bool hasDirectly(FilePath file) => file == this.file(file.name);
-
   /// A `/` at the end of [value] goes.
   static ShowFolder? tryParse(String? value) => switch (_folder(value)) {
     final path? => ShowFolder._(path),
     null => null,
   };
+
+  FilePath file(FileName name) => FilePath._('$value/${name.value}');
+
+  /// Whether [file] is in this folder, and not in a folder of it.
+  bool hasDirectly(FilePath file) => file == this.file(file.name);
 }
 
 /// The extension of [path] in lower case, with its dot; empty without.

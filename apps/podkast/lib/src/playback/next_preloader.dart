@@ -133,11 +133,6 @@ class NextPreloader {
     }
   }
 
-  Future<void> _makeRoom(File part, Set<FilePath> keepPaths) async {
-    await _deleteOthers(keepPaths: keepPaths);
-    await part.parent.create(recursive: true);
-  }
-
   /// One name per episode; the audio extension is kept for the players.
   File _fileOf(PodcastEpisode item) {
     final key = item.key;
@@ -146,6 +141,11 @@ class NextPreloader {
     final match = RegExp(r'\.([A-Za-z0-9]{2,4})$').firstMatch(segment);
     final extension = match?.group(1)?.toLowerCase() ?? 'mp3';
     return File('${directory.path}/$hash.$extension');
+  }
+
+  Future<void> _makeRoom(File part, Set<FilePath> keepPaths) async {
+    await _deleteOthers(keepPaths: keepPaths);
+    await part.parent.create(recursive: true);
   }
 
   /// Writes the body of [response] into [part], then names it [file], unless

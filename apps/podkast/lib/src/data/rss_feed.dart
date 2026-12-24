@@ -282,6 +282,13 @@ int _newestFirst(Episode a, Episode b) {
   return db.compareTo(da);
 }
 
+/// [value] as a [type] of address, when it is an `http` or `https` URL. A feed
+/// must not point the player at a local file or another protocol.
+T? _online<T>(String? value, T Function(Uri) type) => switch (_uri(value)) {
+  final url? => type(url),
+  null => null,
+};
+
 Episode? _parseEpisode(XmlElement item, {ArtworkUrl? fallbackImage}) {
   final enclosure = item.getElement('enclosure');
   final audioUrl = _online(enclosure?.getAttribute('url'), AudioUrl.new);
@@ -329,13 +336,6 @@ List<Chapter> _podloveChapters(XmlElement item) {
         Chapter(start: start, title: chapter.getAttribute('title') ?? ''),
   ]);
 }
-
-/// [value] as a [type] of address, when it is an `http` or `https` URL. A feed
-/// must not point the player at a local file or another protocol.
-T? _online<T>(String? value, T Function(Uri) type) => switch (_uri(value)) {
-  final url? => type(url),
-  null => null,
-};
 
 String? _text(XmlElement parent, String name, {String? namespace}) {
   final element = namespace == null

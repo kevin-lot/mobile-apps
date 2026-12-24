@@ -3,13 +3,6 @@ library;
 
 import 'paths.dart';
 
-const _app = {'file'};
-
-/// A file of the folder that the user picked: only the app can open it.
-const _picked = {'content'};
-
-const _web = {'http', 'https'};
-
 /// The address of an image.
 extension type const ArtworkUrl._(Uri value) implements Object {
   ArtworkUrl(Uri value) : this._(_checked(value, _allowed));
@@ -94,13 +87,13 @@ extension type const FolderUrl._(Uri value) implements Object {
 
   ShowFolder get show => ShowFolder(value.toFilePath());
 
-  /// Whether [url] is this folder, or is in it.
-  bool holds(Uri url) => '$url'.startsWith('$value');
-
   static FolderUrl? tryParse(String? text) => switch (_parsed(text, _app)) {
     final value? when _isFolder(value) => FolderUrl._(value),
     _ => null,
   };
+
+  /// Whether [url] is this folder, or is in it.
+  bool holds(Uri url) => '$url'.startsWith('$value');
 }
 
 /// The name of a server, in lower case and without `www.`.
@@ -117,6 +110,13 @@ extension type const HostName._(String value) implements Object {
         final name => HostName._(name),
       };
 }
+
+const _app = {'file'};
+
+/// A file of the folder that the user picked: only the app can open it.
+const _picked = {'content'};
+
+const _web = {'http', 'https'};
 
 Uri _checked(Uri value, Set<String> schemes) {
   if (_isOf(value, schemes)) return value;

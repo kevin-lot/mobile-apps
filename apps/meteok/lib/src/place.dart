@@ -12,12 +12,12 @@ extension type const Latitude._(double value) {
       tryParse(value) ??
       (throw ArgumentError.value(value, 'value', 'must be from -90 to 90'));
 
+  static Latitude? tryParse(double value) =>
+      value >= -90 && value <= 90 ? Latitude._(value) : null;
+
   /// The latitude [degrees] to the north of this one, or the pole.
   Latitude moved(double degrees) =>
       Latitude._((value + degrees).clamp(-90, 90));
-
-  static Latitude? tryParse(double value) =>
-      value >= -90 && value <= 90 ? Latitude._(value) : null;
 }
 
 /// The degrees to the east of Greenwich, from -180 to 180.
@@ -26,12 +26,12 @@ extension type const Longitude._(double value) {
       tryParse(value) ??
       (throw ArgumentError.value(value, 'value', 'must be from -180 to 180'));
 
+  static Longitude? tryParse(double value) =>
+      value >= -180 && value <= 180 ? Longitude._(value) : null;
+
   /// The longitude [degrees] to the east of this one, or the last one.
   Longitude moved(double degrees) =>
       Longitude._((value + degrees).clamp(-180, 180));
-
-  static Longitude? tryParse(double value) =>
-      value >= -180 && value <= 180 ? Longitude._(value) : null;
 }
 
 /// A place on the map.

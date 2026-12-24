@@ -31,6 +31,10 @@ abstract interface class Playback {
   Future<void> addToQueue(PodcastEpisode item);
 
   void cancelSleepTimer();
+
+  /// The speed, kept for the podcast playing.
+  Future<void> changeSpeed(PlaybackSpeed speed);
+
   Future<void> clearQueue();
 
   /// Marks [item] as played. In the player, it leaves as at its end: the
@@ -75,9 +79,6 @@ abstract interface class Playback {
 
   /// Pauses when the current episode ends (and doesn't start the next).
   void setSleepTimerToEndOfEpisode();
-
-  /// The speed, kept for the podcast playing.
-  Future<void> changeSpeed(PlaybackSpeed speed);
 
   /// Plays the first queued episode now.
   Future<void> skipToNext();

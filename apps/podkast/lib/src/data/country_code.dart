@@ -1,5 +1,3 @@
-final _twoLetters = RegExp(r'^[a-z]{2}$');
-
 /// The country of an Apple store: 2 lower-case letters.
 extension type const CountryCode._(String value) implements Object {
   factory CountryCode(String value) =>
@@ -11,3 +9,5 @@ extension type const CountryCode._(String value) implements Object {
   static CountryCode? tryParse(String value) =>
       _twoLetters.hasMatch(value) ? CountryCode._(value) : null;
 }
+
+final _twoLetters = RegExp(r'^[a-z]{2}$');

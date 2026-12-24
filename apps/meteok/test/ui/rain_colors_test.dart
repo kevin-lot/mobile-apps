@@ -25,9 +25,9 @@ const _arome = [
   RainColor(color: Color(0xFFF3C313), dbz: Reflectivity(54)),
 ];
 
-final _aromeFormat = AromeFormat(north: Latitude(50), south: Latitude(40));
-
 const _side = 16;
+
+final _aromeFormat = AromeFormat(north: Latitude(50), south: Latitude(40));
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

@@ -2,17 +2,6 @@
 /// (`PodcastIndexKeyStore`): no secret is in the app.
 library;
 
-/// The key and the secret of the user.
-class PodcastIndexCredentials {
-  const PodcastIndexCredentials({
-    required this.apiKey,
-    required this.apiSecret,
-  });
-
-  final PodcastIndexKey apiKey;
-  final PodcastIndexSecret apiSecret;
-}
-
 /// The key that goes in a header of each request.
 final class PodcastIndexKey {
   const PodcastIndexKey._(this.value);
@@ -45,4 +34,15 @@ final class PodcastIndexSecret {
   /// Never the value: a log or an error can show this text.
   @override
   String toString() => 'PodcastIndexSecret(hidden)';
+}
+
+/// The key and the secret of the user.
+class PodcastIndexCredentials {
+  const PodcastIndexCredentials({
+    required this.apiKey,
+    required this.apiSecret,
+  });
+
+  final PodcastIndexKey apiKey;
+  final PodcastIndexSecret apiSecret;
 }

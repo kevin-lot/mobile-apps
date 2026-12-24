@@ -59,6 +59,15 @@ class FakePlayback implements Playback {
   }
 
   @override
+  Future<void> changeSpeed(PlaybackSpeed speed) async {
+    calls.add('changeSpeed $speed');
+    if (nowPlaying.value case final current?) {
+      await sounds.setSpeed(current.podcast.feedUrl, speed);
+    }
+    status.value = status.value.copyWith(speed: speed);
+  }
+
+  @override
   Future<void> clearQueue() async {
     calls.add('clearQueue');
     upNext.value = const [];
@@ -175,15 +184,6 @@ class FakePlayback implements Playback {
       endOfEpisode: true,
       remaining: Duration(minutes: 30),
     );
-  }
-
-  @override
-  Future<void> changeSpeed(PlaybackSpeed speed) async {
-    calls.add('changeSpeed $speed');
-    if (nowPlaying.value case final current?) {
-      await sounds.setSpeed(current.podcast.feedUrl, speed);
-    }
-    status.value = status.value.copyWith(speed: speed);
   }
 
   @override

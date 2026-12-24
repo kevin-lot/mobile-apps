@@ -11,10 +11,9 @@ import 'package:shared_result/testing.dart';
 
 import '../places.dart';
 
-final _place = placeAt(44.84, -0.58);
-
 final _grib = File('test/temperature/small.grib').readAsBytesSync();
 final _now = DateTime.utc(2026, 12, 17, 14, 5);
+final _place = placeAt(44.84, -0.58);
 
 void main() {
   test('the address names the run and the time, with no key', () {

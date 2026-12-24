@@ -140,6 +140,14 @@ class PodkastAudioHandler extends BaseAudioHandler
   @override
   void broadcastState() => _broadcast();
 
+  @override
+  Future<void> changeSpeed(PlaybackSpeed speed) async {
+    if (_nowPlaying.value case final current?) {
+      await sounds.setSpeed(current.podcast.feedUrl, speed);
+    }
+    await _player.setSpeed(speed.value);
+  }
+
   Future<void> dispose() async {
     _pauseTimer?.cancel();
     await saveProgress();
@@ -199,14 +207,6 @@ class PodkastAudioHandler extends BaseAudioHandler
     // undo "played".
     await _leavePlayer();
     await history.markPlayed(item);
-  }
-
-  @override
-  Future<void> changeSpeed(PlaybackSpeed speed) async {
-    if (_nowPlaying.value case final current?) {
-      await sounds.setSpeed(current.podcast.feedUrl, speed);
-    }
-    await _player.setSpeed(speed.value);
   }
 
   @override
