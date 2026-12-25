@@ -2778,6 +2778,32 @@ void main() {
       expect(find.byType(ViewTop), findsOneWidget);
     });
 
+    testWidgets('a new place on +24 h: its forecast is read one time', (
+      tester,
+    ) async {
+      final store = await tester.runAsync(() => saved([home]));
+      var readings = 0;
+      await tester.pumpWidget(
+        app(
+          hours: () {
+            readings++;
+            return dryDays();
+          },
+          places: store,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('+24 h'));
+      await tester.pumpAndSettle();
+      expect(readings, 1);
+      await tester.tap(find.text('Paris'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ViewTop), findsOneWidget);
+      expect(readings, 2);
+    });
+
     testWidgets('back to Here with no location: no sign of the saved place', (
       tester,
     ) async {

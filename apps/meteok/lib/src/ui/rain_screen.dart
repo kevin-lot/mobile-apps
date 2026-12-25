@@ -672,7 +672,11 @@ class _ViewPageState extends ConsumerState<_ViewPage>
       _,
       _,
     ) {
-      if (_shown && !widget.passes) unawaited(_refreshByHand());
+      if (!_shown || widget.passes) return;
+      // After the providers: they cannot start again in their own update.
+      scheduleMicrotask(() {
+        if (mounted) unawaited(_refreshByHand());
+      });
     });
   }
 
