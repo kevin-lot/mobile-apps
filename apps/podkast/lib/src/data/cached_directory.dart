@@ -21,8 +21,8 @@ extension type const _Answer._(
   Future<Result<List<Podcast>, SourceFailure>> get podcasts => _value.podcasts;
 }
 
-/// Keeps directory answers a while, so going back or typing again does not
-/// ask again. Failures and [PartialResults] are not kept.
+/// Keeps the answers of a search a while, so going back or typing again does
+/// not ask again. Failures and [PartialResults] are not kept.
 class CachedPodcastDirectory implements PodcastDirectory {
   CachedPodcastDirectory(
     this._inner, {
@@ -41,13 +41,15 @@ class CachedPodcastDirectory implements PodcastDirectory {
     String term, {
     int max = searchSize,
   }) => _cached(
-    'search:${term.trim().toLowerCase()}:$max',
+    '${term.trim().toLowerCase()}:$max',
     () => _inner.search(term, max: max),
   );
 
+  /// Not kept here: `TrendingStore` keeps the list with its date, and a pull
+  /// asks for a new one.
   @override
   Future<Result<List<Podcast>, SourceFailure>> trending({int max = 30}) =>
-      _cached('trending:$max', () => _inner.trending(max: max));
+      _inner.trending(max: max);
 
   Future<Result<List<Podcast>, SourceFailure>> _cached(
     String key,

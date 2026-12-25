@@ -174,7 +174,6 @@ The paths start at `apps/podkast/lib/src/`.
 
 | Bug | Where | When |
 |---|---|---|
-| A pull on Trending can give the list of the last 10 minutes, and store it as new | `library/trending_store.dart` asks `data/cached_directory.dart` | At any time |
 
 ### Meteok
 
