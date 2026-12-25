@@ -131,6 +131,20 @@ void main() {
     expect(valueOf(await directory.search('tout est nu')), [fromApple]);
   });
 
+  test('a show with no Apple id shows once, with http and https', () async {
+    Podcast show(String feed) =>
+        Podcast(feedUrl: FeedUrl(Uri.parse(feed)), title: 'Tout est');
+    inner.results = {
+      'tout es': [show('https://x.example/feed')],
+      'tout': [show('http://x.example/feed/'), show('https://x.example/other')],
+    };
+    final found = valueOf(await directory.search('tout es'));
+    expect(found.map((p) => '${p.feedUrl}'), [
+      'https://x.example/feed',
+      'https://x.example/other',
+    ]);
+  });
+
   test('asks for the query and for it without the last word', () async {
     valueOf(await directory.search('tout est nu'));
     expect(inner.queries, unorderedEquals(['tout est nu', 'tout est']));

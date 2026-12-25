@@ -68,6 +68,16 @@ extension type const FeedUrl._(Uri value) implements Object {
 
   bool get isFolder => _app.contains(value.scheme);
 
+  /// Equal for two addresses of one feed, whatever the scheme, the case of the
+  /// host or the slash at the end.
+  String get sameFeedKey {
+    final path = value.path.endsWith('/')
+        ? value.path.substring(0, value.path.length - 1)
+        : value.path;
+    final query = value.hasQuery ? '?${value.query}' : '';
+    return '${value.host.toLowerCase()}$path$query';
+  }
+
   static FeedUrl? tryParse(String? text) => switch (_parsed(text, _allowed)) {
     final value? => FeedUrl._(value),
     null => null,

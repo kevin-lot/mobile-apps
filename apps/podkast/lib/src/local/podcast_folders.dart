@@ -8,9 +8,11 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_http/http_client.dart';
 import 'package:shared_result/result.dart';
 
 import '../data/podcast_index_client.dart' show PodcastIndexClient;
+import '../data/size_limits.dart';
 import '../data/source_failure.dart';
 import '../models/addresses.dart';
 import '../models/paths.dart';
@@ -129,6 +131,24 @@ class PodcastFolders {
         Ok(value: final link) => linkedFeed(link),
       };
 
+  /// The image of [artwork], from its server.
+  Future<Result<Uint8List, SourceFailure>> _fetchCover(
+    ArtworkUrl artwork,
+  ) async {
+    final request = http.Request('GET', artwork.value)
+      ..headers['User-Agent'] = PodcastIndexClient.userAgent;
+    switch (await openedOf(_httpClient.send(request))) {
+      case Err(:final failure):
+        return Err(failure);
+      case Ok(value: final response) when response.isWebPage:
+        await response.stream.listen(null).cancel();
+        return const Err(UnreadableAnswer('A web page, not an image'));
+      case Ok(value: final response):
+        final image = await answerOf(response.bytesUpTo(maxCoverBytes.value));
+        return image.mapFailure(AnswerNotRead.new);
+    }
+  }
+
   /// `cover.jpg` (or `.png`, `.webp`), unless the folder has one; in the app
   /// when the folder refuses it. A failure is fine: file covers show.
   Future<void> _saveCover(
@@ -152,13 +172,7 @@ class PodcastFolders {
     final temp = File(
       '${_tempDirectory.path}/cover-${_hash(folder.value)}.tmp',
     );
-    final image = await bodyOf(
-      _httpClient.get(
-        artwork.value,
-        headers: {'User-Agent': PodcastIndexClient.userAgent},
-      ),
-    );
-    switch (image) {
+    switch (await _fetchCover(artwork)) {
       case Err(:final failure):
         debugPrint('Cover of ${podcast.title} not read: $failure');
       case Ok(value: final bytes):

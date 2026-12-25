@@ -12,21 +12,68 @@ import '../playback/playback.dart';
 import 'caster.dart';
 
 /// While casting, the speaker plays: this saves progress, routes the volume
-/// and chains the queue there (design/podkast/feature/cast.md).
-class CastSync {
+/// and each start of an episode, and chains the queue there
+/// (design/podkast/feature/cast.md).
+class CastSync implements RemotePlayer {
   CastSync({
     required this._caster,
     required this._playback,
     this.saveEvery = const Duration(seconds: 5),
   });
 
+  bool _wasCasting = false;
   bool _wasPlaying = false;
 
   final Duration saveEvery;
   final Caster _caster;
   StreamSubscription<PodcastEpisode>? _finished;
+
+  /// The episode on the speaker at the last change.
+  PodcastEpisode? _last;
+
   final Playback _playback;
   Duration? _saved;
+
+  /// The episode that the speaker loads, until it has it.
+  PodcastEpisode? _starting;
+
+  @override
+  double? get volume => _caster.volume;
+
+  @override
+  void addListener(VoidCallback listener) => _caster.addListener(listener);
+
+  /// Plays [item] on the speaker. The phone plays what the speaker cannot: a
+  /// file on the phone, or an episode that it refuses.
+  @override
+  Future<void> playEpisode(PodcastEpisode item) async {
+    if (_starting == item) return;
+    if (_caster.item == item) return _caster.play();
+    // Its last seconds: the speaker leaves it now.
+    if (_caster.item case final left?) _save(left);
+    if (await _castOn(_caster.castingTo, item)) return;
+    // Already the case, unless the speaker left without a word.
+    _playback.routeTo(null);
+    await _playback.play();
+  }
+
+  @override
+  void removeListener(VoidCallback listener) =>
+      _caster.removeListener(listener);
+
+  /// See [RemotePlayer.replaceWith]. An episode that ended counts as played to
+  /// its end: the next one plays.
+  @override
+  Future<void> replaceWith(PodcastEpisode? next) async {
+    if (next == null) return _caster.stopCasting();
+    final paused = _caster.item != null && !_caster.isPlaying;
+    await _castOn(_caster.castingTo, next);
+    // Not another one, that the user started during the load.
+    if (paused && _caster.item == next) await _caster.pause();
+  }
+
+  @override
+  Future<void> setVolume(double volume) => _caster.setVolume(volume);
 
   void dispose() {
     _caster.removeListener(_onChange);
@@ -35,18 +82,64 @@ class CastSync {
 
   void start() {
     _caster.addListener(_onChange);
-    _finished = _caster.finished.listen(_onFinished);
+    // Out of the phone's player too: the next one takes its place there, then
+    // on the speaker.
+    _finished = _caster.finished.listen(
+      (ended) => unawaited(_playback.markPlayed(ended)),
+    );
+  }
+
+  /// Plays [item] on [target], from where the user was. If not possible, the
+  /// cast ends, and the answer is false. A load that the user cancelled has
+  /// nothing left to do.
+  Future<bool> _castOn(CastTarget? target, PodcastEpisode item) async {
+    if (target == null || !canCast(item)) {
+      await _caster.stopCasting();
+      return false;
+    }
+    final from =
+        _playback.history.progressOf(item)?.resumePosition ?? Duration.zero;
+    _starting = item;
+    final result = await _caster.cast(target, item, from);
+    if (_starting == item) _starting = null;
+    if (result case Err(:final failure)) {
+      if (failure.isCancelled) return true;
+      debugPrint('Cast of another episode failed: $failure');
+      await _caster.stopCasting();
+      return false;
+    }
+    return true;
+  }
+
+  /// The cast ended, from the app, the speaker or another phone: the phone
+  /// has the position of the speaker, paused.
+  void _handBack() {
+    final last = _last;
+    if (last == null || _playback.nowPlaying.value != last) return;
+    // The player of the phone saves nothing while it loads.
+    _save(last);
+    unawaited(_playback.seek(_caster.position));
   }
 
   void _onChange() {
-    _playback.routeVolumeTo(_caster.isCasting ? _caster : null);
+    final starts = _caster.isCasting && !_wasCasting;
+    _wasCasting = _caster.isCasting;
+    _playback.routeTo(_wasCasting ? this : null);
+    if (starts) unawaited(_takeOver());
     final item = _caster.item;
     final playing = _caster.isPlaying;
+    if (!_wasCasting) {
+      _starting = null;
+      _handBack();
+    }
+    _last = item;
     if (item == null) {
       _saved = null;
       _wasPlaying = false;
       return;
     }
+    // Marked as played: it leaves the speaker, with nothing to save.
+    if (_playback.nowPlaying.value != item) return;
     final position = _caster.position;
     final paused = _wasPlaying && !playing;
     _wasPlaying = playing;
@@ -54,7 +147,12 @@ class CastSync {
     if (!paused && saved != null && (position - saved).abs() < saveEvery) {
       return;
     }
-    _saved = position;
+    _save(item);
+  }
+
+  /// Saves the position of the speaker, which has [item].
+  void _save(PodcastEpisode item) {
+    final position = _saved = _caster.position;
     unawaited(
       _playback.history.record(
         item,
@@ -64,20 +162,13 @@ class CastSync {
     );
   }
 
-  Future<void> _onFinished(PodcastEpisode ended) async {
-    final target = _caster.castingTo;
-    // Out of the phone's player too: the next one takes its place there.
-    await _playback.markPlayed(ended);
-    final next = _playback.nowPlaying.value;
-    if (target == null || next == null || !canCast(next)) {
-      await _caster.stopCasting();
-      return;
-    }
-    final from =
-        _playback.history.progressOf(next)?.resumePosition ?? Duration.zero;
-    if (await _caster.cast(target, next, from) case Err(:final failure)) {
-      debugPrint('Cast of the next episode failed: $failure');
-      await _caster.stopCasting();
+  /// The user can start an episode on the phone while the speaker connects: it
+  /// goes on there.
+  Future<void> _takeOver() async {
+    if (!_playback.status.value.playing) return;
+    await _playback.pause();
+    if (_playback.nowPlaying.value case final current?) {
+      await playEpisode(current);
     }
   }
 }

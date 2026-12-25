@@ -113,6 +113,7 @@ class AromeLayer extends StatelessWidget {
     required this.client,
     required this.onError,
     required this.onLoaded,
+    required this.onLoads,
     required this.opacity,
     required this.program,
     required this.reading,
@@ -126,6 +127,9 @@ class AromeLayer extends StatelessWidget {
   final VoidCallback onError;
 
   final VoidCallback onLoaded;
+
+  /// The image of a new part of the map loads: the old one does not cover it.
+  final VoidCallback onLoads;
 
   final double opacity;
 
@@ -153,6 +157,7 @@ class AromeLayer extends StatelessWidget {
           ),
           onError: onError,
           onLoaded: onLoaded,
+          onLoads: onLoads,
           opacity: opacity,
           program: program,
         ),

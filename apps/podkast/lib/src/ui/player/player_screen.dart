@@ -334,7 +334,7 @@ class _RestsInPause extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final playing = ref.watch(playbackStatusProvider.select((s) => s.playing));
+    final playing = ref.watch(isPlayingProvider);
     return AnimatedScale(
       curve: playing ? Curves.easeOutBack : Curves.easeOutCubic,
       duration: motionDuration(context, const Duration(milliseconds: 400)),

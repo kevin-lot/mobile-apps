@@ -118,7 +118,7 @@ class Podcast {
       id: PodcastIndexId.tryParse(_number(json['id'])),
       itunesId: ItunesId.tryParse(_number(json['itunesId'])),
       lastEpisodeAt: switch (json['newestItemPubdate']) {
-        final int seconds when seconds > 0 =>
+        final int seconds when seconds > 0 && seconds <= _lastSecond =>
           DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true),
         _ => null,
       },
@@ -168,6 +168,9 @@ String? _nonEmpty(Object? value) {
   final trimmed = value.trim();
   return trimmed.isEmpty ? null : trimmed;
 }
+
+/// The last second that a [DateTime] can have.
+const _lastSecond = 8640000000000;
 
 int? _number(Object? value) => value is int ? value : null;
 

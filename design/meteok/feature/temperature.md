@@ -54,6 +54,8 @@ The six views are in one row, from left to right:
 - When a source fails, the view tells it, with a button "Try again", as the
   rain. A refused key has its card: of Rainbow for the graphs of +24 h and
   +48 h, of Météo-France for the graph of Now.
+- When the map of a new place or of a new hour fails, the old one goes away: a
+  sentence on the map tells the problem.
 
 ## Examples
 - Good: on the rain of +24 h, a tap on "Temperature" shows the temperature of

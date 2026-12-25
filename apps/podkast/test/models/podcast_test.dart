@@ -35,6 +35,22 @@ void main() {
         expect(podcast.title, 'Untitled podcast');
       }
     });
+
+    test('one bad address or date leaves the rest', () {
+      const bad = 'http://[bad';
+      final podcast = Podcast.fromPodcastIndex({
+        'artwork': bad,
+        'link': bad,
+        'newestItemPubdate': 9000000000000000,
+        'title': 'T',
+        'url': 'https://x/f.xml',
+      })!;
+      expect(podcast.title, 'T');
+      expect(podcast.artworkUrl, isNull);
+      expect(podcast.lastEpisodeAt, isNull);
+      expect(podcast.link, isNull);
+      expect(Podcast.fromPodcastIndex({'url': bad}), isNull);
+    });
   });
 
   group('fromItunes', () {

@@ -207,6 +207,10 @@ class PodkastAudioHandler extends BaseAudioHandler
     // undo "played".
     await _leavePlayer();
     await history.markPlayed(item);
+    // Marked now: do not wait for the speaker.
+    if (remotePlayer case final speaker?) {
+      unawaited(speaker.replaceWith(_nowPlaying.value));
+    }
   }
 
   @override
@@ -220,7 +224,7 @@ class PodkastAudioHandler extends BaseAudioHandler
   @override
   Future<void> play() async {
     final current = _nowPlaying.value;
-    if (_needsLoad && current != null) {
+    if (current != null && (_needsLoad || playsRemotely)) {
       return switchTo(current);
     }
     if (_status.value.phase == PlayerPhase.completed) {
@@ -252,8 +256,10 @@ class PodkastAudioHandler extends BaseAudioHandler
 
   @override
   Future<void> seekBy(Duration offset) {
-    final duration = _player.duration ?? _status.value.duration;
-    var target = _player.position + offset;
+    // Not loaded: the empty player is at 0, or still has the episode before.
+    final known = _status.value.duration;
+    final duration = _needsLoad ? known : _player.duration ?? known;
+    var target = (_needsLoad ? _position.value : _player.position) + offset;
     if (target < Duration.zero) target = Duration.zero;
     if (duration != null && target > duration) target = duration;
     return seek(target);
@@ -286,15 +292,34 @@ class PodkastAudioHandler extends BaseAudioHandler
   }
 
   /// Loads and plays [next]. The queue keeps its order: its own chaining, "next"
-  /// and the resume at the start need it.
+  /// and the resume at the start need it. During a cast, the speaker plays it,
+  /// and the player of the phone waits, paused: with no episode loaded, Android
+  /// takes away the notification and the volume keys.
   @override
   Future<void> switchTo(PodcastEpisode next) async {
-    final PodcastEpisode(:episode, :podcast) = next;
-    final inPlayerNow = _nowPlaying.value == next;
-    if (inPlayerNow && _status.value.error == null && !_needsLoad) {
+    final speaker = remotePlayer;
+    if (_nowPlaying.value == next &&
+        _status.value.error == null &&
+        !_needsLoad) {
+      if (speaker != null) return speaker.playEpisode(next);
       return _player.playing ? null : play();
     }
-    final seeked = inPlayerNow ? _seekedBeforeLoad : null;
+    final resumeAt = await _replaceLoading(next);
+    if (speaker != null) {
+      // At the same time: the speaker does not wait for the phone.
+      unawaited(_load(next, resumeAt));
+      return speaker.playEpisode(next);
+    }
+    if (!await _load(next, resumeAt)) return;
+    await play();
+    await recordStart(next, position: resumeAt ?? Duration.zero);
+  }
+
+  /// Puts [next] in the player in place of the current episode, for [_load].
+  /// Returns where it starts.
+  Future<Duration?> _replaceLoading(PodcastEpisode next) async {
+    final PodcastEpisode(:episode, :podcast) = next;
+    final seeked = _nowPlaying.value == next ? _seekedBeforeLoad : null;
     _needsLoad = false;
     _seekedBeforeLoad = null;
 
@@ -304,7 +329,6 @@ class PodkastAudioHandler extends BaseAudioHandler
     }
 
     final resumeAt = seeked ?? history.progressOf(next)?.resumePosition;
-    final item = mediaItemFor(next);
     _nowPlaying.value = next;
     unawaited(queueStore.saveCurrent(next));
     clearCompletion();
@@ -315,28 +339,34 @@ class PodkastAudioHandler extends BaseAudioHandler
       phase: PlayerPhase.loading,
       speed: sounds.of(podcast.feedUrl).speed,
     );
-    mediaItem.add(item);
+    mediaItem.add(mediaItemFor(next));
     unawaited(_addFolderArtwork(next));
+    return resumeAt;
+  }
 
+  /// Loads [next], shown by [_replaceLoading]. False when it did not load, or
+  /// when another episode took its place.
+  Future<bool> _load(PodcastEpisode next, Duration? resumeAt) async {
     final uri = _uriOf(next);
     try {
       await _player.setAudioSource(
-        AudioSource.uri(uri.value, tag: item),
+        AudioSource.uri(uri.value, tag: mediaItemFor(next)),
         initialPosition: resumeAt,
       );
       // Once loaded: the episode before is still "completed". A speed change
       // would look like a second end, and chain the queue twice.
-      await _applySound(podcast);
+      await _applySound(next.podcast);
+      return true;
     } on PlayerInterruptedException {
-      return; // Another episode was requested while this one was loading.
+      return false; // Another episode was requested while this one was loading.
     } on PlayerException catch (e) {
-      return onPlayerError(e);
+      onPlayerError(e);
+      return false;
     } on PlatformException {
       // From the player of Android.
-      return fail('Playback failed');
+      fail('Playback failed');
+      return false;
     }
-    await play();
-    await recordStart(next, position: resumeAt ?? Duration.zero);
   }
 
   /// Gives the system the image of [shown] when it is in the podcasts folder.
@@ -445,6 +475,12 @@ class PodkastAudioHandler extends BaseAudioHandler
     if (upNext.value.isEmpty) return _empty();
     if (_player.playing) return skipToNext();
     final next = upNext.value.first;
+    if (playsRemotely) {
+      // Loaded, as in [switchTo]. The speaker gets it from [markPlayed].
+      final resumeAt = await _replaceLoading(next);
+      unawaited(_load(next, resumeAt));
+      return;
+    }
     await saveProgress();
     await _player.stop();
     _nowPlaying.value = next;

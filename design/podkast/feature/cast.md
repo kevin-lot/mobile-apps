@@ -15,6 +15,13 @@ phone. `CastSync` does this.
   speaker.
 - An episode that ends on the speaker is marked as played.
 - The next queued episode plays on the same speaker.
+- An episode that the user marks as played leaves the speaker. The next one takes
+  its place, in pause if the speaker was in pause.
+- An episode that the user starts (a list, the queue, the notification) plays
+  on the speaker, never on the phone at the same time. The cast ends, and the
+  phone plays it, when it is a file on the phone or when the speaker refuses it.
+- A cast can end from the app, from the speaker or from another phone. In each
+  case, the phone gets the position of the speaker, paused.
 - Casting ends when the queue is empty. It also ends when the next episode
   is a file on the phone: a file on the phone cannot be cast.
 
@@ -23,5 +30,7 @@ phone. `CastSync` does this.
   cast. On the phone, the episode resumes at 12:30.
 - Good: the next queued episode is a local file. The cast ends, and the
   local file does not play on the speaker.
+- Good: during a cast, the user taps another episode in a list. The speaker
+  plays it, and the first one waits in the queue at its position.
 - Bad: the user presses a volume key while casting, and the volume of the
   phone changes, not the volume of the speaker.

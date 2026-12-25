@@ -210,7 +210,7 @@ class DownloadManager extends ChangeNotifier {
 
   /// Stops a download in progress, or forgets a failed one.
   Future<void> cancel(PodcastEpisode item) async {
-    _transfers.remove(item.key)?.cancelled = true;
+    _transfers.remove(item.key)?.cancel();
     _updateKeepAlive();
     await _forget(item.key);
   }
@@ -246,7 +246,7 @@ class DownloadManager extends ChangeNotifier {
   void dispose() {
     _library.removeListener(notifyListeners);
     for (final transfer in _transfers.values) {
-      transfer.cancelled = true;
+      transfer.cancel();
     }
     if (_heldFor > 0) unawaited(_keepAlive.release());
     _http.close();
@@ -415,9 +415,17 @@ class DownloadManager extends ChangeNotifier {
     File part,
     _Transfer transfer,
   ) async {
-    final request = http.Request('GET', item.episode.audioUrl.value)
-      ..headers['User-Agent'] = PodcastIndexClient.userAgent;
-    switch (await openedOf(_http.send(request))) {
+    // Aborted: a silent server does not keep the slot of a cancelled download.
+    final request = http.AbortableRequest(
+      'GET',
+      item.episode.audioUrl.value,
+      abortTrigger: transfer.stopped,
+    )..headers['User-Agent'] = PodcastIndexClient.userAgent;
+    // The library looks at the abort only once connected.
+    final opened = openedOf(_http.send(request));
+    await Future.any([opened, transfer.stopped]);
+    if (transfer.cancelled) return const Ok(null);
+    switch (await opened) {
       case Err(:final failure):
         return Err(failure);
       case Ok(value: final response):
@@ -580,5 +588,14 @@ class DownloadManager extends ChangeNotifier {
 }
 
 class _Transfer {
-  bool cancelled = false;
+  final _stop = Completer<void>();
+
+  bool get cancelled => _stop.isCompleted;
+
+  /// Ends when the download is cancelled.
+  Future<void> get stopped => _stop.future;
+
+  void cancel() {
+    if (!cancelled) _stop.complete();
+  }
 }

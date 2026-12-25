@@ -21,6 +21,8 @@ saved places are also the first part of the widget and of the alerts of the
 - The six views follow the chosen place. The page of the menu waits as after
   a pull: gray graph, wave on the map, logo at the top
   ([loaders](rain-next-hour.md#loaders)). The maps move to the new place.
+- When the forecast of the new place fails, its problem shows with the line of
+  the place, and not the forecast of the old place.
 - The app always opens on "Here". The chosen place is not kept.
 - When the town of "Here" has no name (outside France, or no answer of
   geo.api.gouv.fr), the line shows "Here": the menu stays open to the user.

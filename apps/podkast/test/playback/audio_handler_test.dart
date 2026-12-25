@@ -467,6 +467,33 @@ void main() {
       );
     });
 
+    test('restored, 10 s skips count from the saved position', () async {
+      final queueStore = InMemoryQueueStore();
+      final item = PodcastEpisode(podcast, anEpisode('a'));
+      await queueStore.saveCurrent(item);
+      await f.history.record(
+        item,
+        duration: const Duration(minutes: 30),
+        position: const Duration(minutes: 12),
+      );
+      final restored = PodkastAudioHandler(
+        history: f.history,
+        player: f.newPlayer(),
+        queueStore: queueStore,
+      );
+      addTearDown(restored.dispose);
+      await restored.loadQueue();
+
+      await restored.fastForward();
+      expect(restored.position.value, const Duration(minutes: 12, seconds: 10));
+      await restored.rewind();
+      await restored.rewind();
+      expect(restored.position.value, const Duration(minutes: 11, seconds: 50));
+      // Not past the end.
+      await restored.seekBy(const Duration(hours: 1));
+      expect(restored.position.value, const Duration(minutes: 30));
+    });
+
     test('restored, a seek near the end plays from there', () async {
       final queueStore = InMemoryQueueStore();
       final first = PodkastAudioHandler(

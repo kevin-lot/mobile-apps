@@ -971,6 +971,53 @@ void main() {
       expect(find.text(failed), findsNothing);
     });
 
+    for (final change in ['place', 'time']) {
+      testWidgets('a new $change with no grid: the old grid goes', (
+        tester,
+      ) async {
+        var place = placeAt(48.86, 2.35);
+        var time = now;
+        var fails = false;
+        await tester.pumpWidget(
+          app(
+            clock: () => time,
+            hours: dryDays,
+            map: (request) => fails && request.url.path.contains('/wcs/')
+                ? http.Response('', 500)
+                : temperatures(request),
+            place: () async => place,
+            portalKey: 'a-key',
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('+24 h'));
+        await tester.pumpAndSettle();
+        await showTemperature(tester);
+        await pumpMap(tester);
+        final grid = find.descendant(
+          of: find.byType(TemperatureLayer),
+          matching: find.byType(CustomPaint),
+        );
+        const failed = 'The temperature is not available now.';
+        expect(grid, findsOneWidget);
+        expect(find.text(failed), findsNothing);
+
+        fails = true;
+        if (change == 'place') place = placeAt(44.84, -0.58);
+        if (change == 'time') time = now.add(const Duration(hours: 1));
+        await tester.pump(refreshPeriod);
+        await pumpMap(tester);
+        expect(find.text(failed), findsOneWidget);
+        expect(grid, findsNothing);
+
+        fails = false;
+        await tester.pump(refreshPeriod);
+        await pumpMap(tester);
+        expect(find.text(failed), findsNothing);
+        expect(grid, findsOneWidget);
+      });
+    }
+
     testWidgets('a forecast with no temperature: a sentence', (tester) async {
       await tester.pumpWidget(app(hours: dryDays, portalKey: 'a-key'));
       await tester.tap(find.text('+24 h'));
@@ -2685,6 +2732,144 @@ void main() {
       await tester.pump(SlowLoading.shortest);
       await tester.pumpAndSettle();
       expect(find.byType(LinearProgressIndicator), findsNothing);
+    });
+
+    testWidgets('no forecast for a new place: not the one of the old place', (
+      tester,
+    ) async {
+      final store = await tester.runAsync(() => saved([home]));
+      var fails = false;
+      await tester.pumpWidget(
+        app(
+          hours: () => fails ? http.Response('', 500) : dryDays(),
+          minutes: () => fails
+              ? http.Response('', 500)
+              : http.Response(jsonEncode(minutesJson([0, 0, 5])), 200),
+          places: store,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('+24 h'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Now'));
+      await tester.pumpAndSettle();
+      expect(find.text('Rain in 8 min'), findsOneWidget);
+
+      fails = true;
+      await tester.tap(find.text('Paris'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+      for (final view in ['Now', '+24 h']) {
+        await tester.tap(find.text(view));
+        await tester.pumpAndSettle();
+        expect(find.textContaining("Can't get the forecast"), findsOneWidget);
+        expect(find.byType(ViewTop), findsNothing, reason: view);
+        expect(find.byType(ViewSkeleton), findsNothing, reason: view);
+      }
+
+      // The line of the place stays: the user can go back.
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+      fails = false;
+      await tester.tap(find.text('Here'));
+      await tester.pumpAndSettle();
+      expect(find.text('Paris'), findsOneWidget);
+      expect(find.byType(ViewTop), findsOneWidget);
+    });
+
+    testWidgets('a new place: the map of +24 h waits for its rain', (
+      tester,
+    ) async {
+      final store = await tester.runAsync(() => saved([home]));
+      var answer = Completer<void>()..complete();
+      await tester.pumpWidget(
+        app(
+          hours: dryDays,
+          map: (request) async {
+            await answer.future;
+            return blankRain(request);
+          },
+          places: store,
+          portalKey: 'a-key',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('+24 h'));
+      await pumpMap(tester);
+      await tester.pumpAndSettle();
+      expect(mapLoader, findsNothing);
+      expect(rainTime, findsOneWidget);
+
+      answer = Completer<void>();
+      await tester.tap(find.text('Paris'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+      await pumpMap(tester);
+      await tester.pumpAndSettle();
+      // The forecast is there, not the image.
+      expect(find.byType(ViewSkeleton), findsNothing);
+      expect(mapLoader, findsOneWidget);
+      expect(rainTime, findsNothing);
+
+      answer.complete();
+      await pumpMap(tester);
+      await tester.pumpAndSettle();
+      expect(mapLoader, findsNothing);
+      expect(rainTime, findsOneWidget);
+    });
+
+    testWidgets('a new place on +24 h: its forecast is read one time', (
+      tester,
+    ) async {
+      final store = await tester.runAsync(() => saved([home]));
+      var readings = 0;
+      await tester.pumpWidget(
+        app(
+          hours: () {
+            readings++;
+            return dryDays();
+          },
+          places: store,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('+24 h'));
+      await tester.pumpAndSettle();
+      expect(readings, 1);
+      await tester.tap(find.text('Paris'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ViewTop), findsOneWidget);
+      expect(readings, 2);
+    });
+
+    testWidgets('back to Here with no location: no sign of the saved place', (
+      tester,
+    ) async {
+      final store = await tester.runAsync(() => saved([home]));
+      await tester.pumpWidget(
+        app(
+          names: () => http.Response('[{"nom":"Bordeaux"}]', 200),
+          place: () => Future.error(const LocationOff()),
+          places: store,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Choose a place'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ViewTop), findsOneWidget);
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Here'));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose a place'), findsOneWidget);
+      expect(find.text('Bordeaux'), findsNothing);
+      expect(find.byType(RainMap), findsNothing);
     });
 
     testWidgets('no location: a saved place shows its weather', (tester) async {

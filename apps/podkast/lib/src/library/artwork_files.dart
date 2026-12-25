@@ -10,6 +10,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_app/providers.dart';
 import 'package:shared_http/http_client.dart';
 
+import '../data/source_failure.dart';
 import '../local/folder_access.dart';
 import '../models/addresses.dart';
 import '../models/versions.dart';
@@ -120,12 +121,11 @@ class _OnlineImage extends HttpGetResponse {
   @override
   String get fileExtension => _extension;
 
-  /// A page, as a network with a login gives, is not an image: the copy stays.
+  /// A page is not an image: the copy stays.
   /// Other types can be wrong: some servers send an image as `text/plain`.
   @override
   int get statusCode {
-    final type = _response.headers[HttpHeaders.contentTypeHeader] ?? '';
-    if (type.startsWith('text/html')) return HttpStatus.unsupportedMediaType;
+    if (_response.isWebPage) return HttpStatus.unsupportedMediaType;
     return super.statusCode;
   }
 }

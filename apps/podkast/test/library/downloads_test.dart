@@ -20,6 +20,7 @@ import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/paths.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
+import 'package:shared_http/http_client.dart';
 import 'package:shared_result/result.dart';
 
 import '../support/fake_folder.dart';
@@ -488,6 +489,65 @@ void main() {
     expect(filesIn('${dir.path}/temp'), isEmpty);
   });
 
+  for (final (silence, answers) in [
+    ('before its answer', false),
+    ('in the middle of the file', true),
+  ]) {
+    test('a cancel frees the slot of a server silent $silence', () async {
+      final asked = StreamController<void>();
+      final silent = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => silent.close(force: true));
+      silent.listen((request) async {
+        if (answers) {
+          request.response
+            ..contentLength = 2000
+            ..bufferOutput = false
+            ..add([1, 2, 3]);
+        }
+        asked.add(null);
+      });
+      final downloads = manager(newHttpClient());
+      PodcastEpisode of(int i) => PodcastEpisode(
+        _show,
+        Episode(
+          audioUrl: AudioUrl(
+            Uri.parse('http://127.0.0.1:${silent.port}/$i.mp3'),
+          ),
+          guid: EpisodeId('silent-$i'),
+          title: 'Silent $i',
+        ),
+      );
+      final running = [
+        for (var i = 0; i < DownloadManager.maxConcurrent; i++)
+          downloads.download(of(i)),
+      ];
+      await asked.stream.take(DownloadManager.maxConcurrent).drain<void>();
+
+      await downloads.cancel(of(0));
+      // Well before the 30 s of the client.
+      await running.first.timeout(const Duration(seconds: 5));
+      expect(downloads.infoFor(of(0)), isNull);
+
+      for (var i = 1; i < DownloadManager.maxConcurrent; i++) {
+        await downloads.cancel(of(i));
+      }
+      await Future.wait(running);
+      expect(filesIn('${dir.path}/temp'), isEmpty);
+    });
+  }
+
+  test('a cancel frees the slot of a server that does not connect', () async {
+    final never = Completer<http.StreamedResponse>();
+    final downloads = manager(MockClient.streaming((_, _) => never.future));
+
+    final running = downloads.download(_item);
+    await pumpEventQueue();
+    await downloads.cancel(_item);
+
+    await running.timeout(const Duration(seconds: 5));
+    expect(downloads.infoFor(_item), isNull);
+  });
+
   test('a cancel just after the start stops the download', () async {
     final downloads = manager(server());
 
@@ -541,6 +601,34 @@ void main() {
     );
 
     expect(downloads.infoFor(_item)!.isDone, isTrue);
+  });
+
+  test('a cover that is a web page, or too large, is not saved', () async {
+    final megabyte = List.filled(1024 * 1024, 7);
+    for (final (body, type) in [
+      (Stream.value(utf8.encode('<html>')), 'text/html; charset=utf-8'),
+      (Stream.fromIterable(List.filled(21, megabyte)), 'image/png'),
+    ]) {
+      final audio = server();
+      final downloads = manager(
+        MockClient.streaming(
+          (request, bodyStream) async => request.url.path.endsWith('.png')
+              ? http.StreamedResponse(
+                  body,
+                  200,
+                  headers: {'content-type': type},
+                )
+              : audio.send(
+                  http.Request('GET', request.url)
+                    ..headers.addAll(request.headers),
+                ),
+        ),
+      );
+      await downloads.download(_item);
+
+      expect(filesIn('$root/Show'), ['.podkast.json', 'Episode 1.mp3']);
+      await downloads.delete(_item);
+    }
   });
 
   test('delete removes the file in the folder', () async {

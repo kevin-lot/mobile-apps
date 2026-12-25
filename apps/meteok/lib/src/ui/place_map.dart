@@ -2,6 +2,8 @@
 /// at the zoom of its view. The rain and the temperature put their layers on it.
 library;
 
+import 'dart:async';
+
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
@@ -82,6 +84,10 @@ class PlaceMap extends ConsumerStatefulWidget {
 class _PlaceMapState extends ConsumerState<PlaceMap> {
   final _map = MapController();
 
+  /// The moves to a new center that did not end. Before their end, the layers
+  /// are the ones of the old place.
+  var _moves = 0;
+
   /// Once shown, the map stays until a refresh by hand: if not, new data
   /// replaces the old one on it.
   var _shown = false;
@@ -93,6 +99,7 @@ class _PlaceMapState extends ConsumerState<PlaceMap> {
     final base = ref.watch(baseMapStyleProvider);
     final ready =
         widget.ready &&
+        _moves == 0 &&
         !widget.refresh.runs &&
         (base.hasValue || base.hasError);
     return Column(
@@ -156,15 +163,23 @@ class _PlaceMapState extends ConsumerState<PlaceMap> {
     if (widget.center == oldWidget.center && widget.zoom == oldWidget.zoom) {
       return;
     }
+    _moves++;
     // The layers follow the map, and it cannot move in a build.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _map.move(widget.center, widget.zoom);
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_move()));
   }
 
   @override
   void dispose() {
     _map.dispose();
     super.dispose();
+  }
+
+  Future<void> _move() async {
+    if (!mounted) return;
+    _map.move(widget.center, widget.zoom);
+    // In the next frame, the layers tell if they load.
+    final binding = WidgetsBinding.instance..scheduleFrame();
+    await binding.endOfFrame;
+    if (mounted) setState(() => _moves--);
   }
 }

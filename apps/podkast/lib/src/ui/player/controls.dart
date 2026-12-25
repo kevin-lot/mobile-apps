@@ -192,7 +192,7 @@ class PlayPauseButton extends ConsumerWidget {
         ),
       );
     }
-    final playing = cast.onSpeaker ? cast.isPlaying : status.playing;
+    final playing = ref.watch(isPlayingProvider);
     final icon = SwapIcon(playing ? Icons.pause : Icons.play_arrow);
     final tooltip = playing ? 'Pause' : 'Play';
     void onPressed() => togglePlay(ref, playback);
@@ -260,6 +260,12 @@ class TransportButtons extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Pauses wherever the episode plays, as [seekBy].
+Future<void> pauseEpisode(WidgetRef ref, Playback playback) {
+  final caster = ref.read(casterProvider);
+  return caster.isCasting ? caster.pause() : playback.pause();
 }
 
 /// Seeks wherever the episode plays: on the Cast speaker while casting,

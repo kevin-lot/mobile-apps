@@ -41,7 +41,8 @@ abstract class Caster extends ChangeNotifier implements RemoteVolume {
 
   bool get isCasting => castingTo != null;
 
-  /// Plays [item] on [target] from [from].
+  /// Plays [item] on [target] from [from]. A stop of the cast, or another
+  /// episode, during the load ends it with [EpisodeNotCast.cancelled].
   Future<Result<void, EpisodeNotCast>> cast(
     CastTarget target,
     PodcastEpisode item,
@@ -59,8 +60,8 @@ abstract class Caster extends ChangeNotifier implements RemoteVolume {
 
   Future<void> startDiscovery();
 
-  /// Ends casting; returns where the speaker was, to resume on the phone.
-  Future<Duration> stopCasting();
+  /// Ends casting. `CastSync` gives the position to the phone.
+  Future<void> stopCasting();
 
   Future<void> stopDiscovery();
 
@@ -85,9 +86,13 @@ abstract class Caster extends ChangeNotifier implements RemoteVolume {
 
 /// The app does not reach the speaker, or the speaker does not take the episode.
 final class EpisodeNotCast implements Failure {
-  const EpisodeNotCast(this.cause);
+  const EpisodeNotCast(this.cause) : isCancelled = false;
+
+  /// The user asked for something else during the load.
+  const EpisodeNotCast.cancelled() : cause = 'Cancelled', isCancelled = true;
 
   final String cause;
+  final bool isCancelled;
 
   @override
   String get message => 'Not cast: $cause';
@@ -161,11 +166,17 @@ class NoCaster extends Caster {
   Future<void> startDiscovery() async {}
 
   @override
-  Future<Duration> stopCasting() async => Duration.zero;
+  Future<void> stopCasting() async {}
 
   @override
   Future<void> stopDiscovery() async {}
 }
+
+/// Whether a speaker that reports the media [reported] has the one [asked]. It
+/// still reports the one [before] for a moment. It can give its own name to the
+/// new one.
+bool hasLoaded(String? reported, {required String asked, String? before}) =>
+    reported != null && (reported == asked || reported != before);
 
 /// Whether [item] can be cast: online episodes only.
 bool canCast(PodcastEpisode item) => !item.episode.audioUrl.isFile;

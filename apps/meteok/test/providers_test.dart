@@ -19,7 +19,7 @@ void main() {
         hoursProvider.overrideWith((_) => Completer<HourlyForecast>().future),
         rainProvider.overrideWith((_) {
           started = true;
-          return Completer<RainForecast>().future;
+          return Completer<PlaceData<RainForecast>>().future;
         }),
       ],
     );

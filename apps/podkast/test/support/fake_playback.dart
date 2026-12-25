@@ -41,8 +41,8 @@ class FakePlayback implements Playback {
   @override
   final ListeningHistory history;
 
-  /// Where the volume keys go: null for the phone.
-  RemoteVolume? remoteVolume;
+  /// The speaker that plays in place of the phone, if any.
+  RemotePlayer? remotePlayer;
 
   @override
   Future<void> addToQueue(PodcastEpisode item) async {
@@ -80,6 +80,8 @@ class FakePlayback implements Playback {
       final queue = upNext.value;
       nowPlaying.value = queue.firstOrNull;
       upNext.value = queue.skip(1).toList();
+      await history.markPlayed(item);
+      return remotePlayer?.replaceWith(nowPlaying.value);
     }
     await history.markPlayed(item);
   }
@@ -149,7 +151,7 @@ class FakePlayback implements Playback {
   }
 
   @override
-  void routeVolumeTo(RemoteVolume? remote) => remoteVolume = remote;
+  void routeTo(RemotePlayer? remote) => remotePlayer = remote;
 
   @override
   Future<void> seek(Duration to) async {

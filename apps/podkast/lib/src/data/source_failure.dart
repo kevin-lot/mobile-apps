@@ -63,6 +63,13 @@ final class UnreadableAnswer extends SourceFailure {
   final String message;
 }
 
+/// What the headers of a server tell of its answer.
+extension AnswerType on http.BaseResponse {
+  /// A page, as a network with a login gives in place of a file.
+  bool get isWebPage =>
+      (headers['content-type'] ?? '').toLowerCase().startsWith('text/html');
+}
+
 /// The body of the [answer] of a server.
 Future<Result<Uint8List, SourceFailure>> bodyOf(
   Future<http.Response> answer,

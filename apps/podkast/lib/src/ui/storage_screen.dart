@@ -84,7 +84,7 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
             ref.read(localLibraryProvider),
           )
         : newest;
-    final selection = _selection;
+    final selection = _selectionIn(items);
     // No compact player, as in the settings it comes from.
     return PopScope(
       // Back ends selecting first.
@@ -154,10 +154,10 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
                   final key = info.item.key;
                   final row = _DownloadRow(
                     info: info,
-                    onLongPress: () => _toggle(key),
+                    onLongPress: () => _toggle(items, key),
                     // A tap does nothing outside a selection: the list does
                     // not play.
-                    onTap: selection == null ? null : () => _toggle(key),
+                    onTap: selection == null ? null : () => _toggle(items, key),
                     selected: selection?.contains(key) ?? false,
                   );
                   final separated = Column(
@@ -221,10 +221,22 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
     ], all: false);
   }
 
+  /// The selection without the rows that left [items]: a download that ends
+  /// becomes a file of the folder, with its own key. Null when nothing is left.
+  Set<EpisodeKey>? _selectionIn(List<DownloadInfo> items) {
+    final selection = _selection;
+    if (selection == null) return null;
+    final shown = {
+      for (final info in items)
+        if (selection.contains(info.item.key)) info.item.key,
+    };
+    return shown.isEmpty ? null : shown;
+  }
+
   /// Selects or unselects the row of [key]; the first starts a selection,
   /// the last ends it.
-  void _toggle(EpisodeKey key) => setState(() {
-    final selection = {...?_selection};
+  void _toggle(List<DownloadInfo> items, EpisodeKey key) => setState(() {
+    final selection = {...?_selectionIn(items)};
     if (!selection.remove(key)) selection.add(key);
     _selection = selection.isEmpty ? null : selection;
   });

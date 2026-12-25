@@ -45,13 +45,19 @@ void main() {
 
     valueOf(await directory.search('Dart'));
     valueOf(await directory.search(' dart ')); // Same query, normalised.
-    valueOf(await directory.trending());
-    valueOf(await directory.trending());
-    expect((inner.searches, inner.trendings), (1, 1));
+    expect(inner.searches, 1);
 
     now = now.add(const Duration(minutes: 11));
     valueOf(await directory.search('dart'));
     expect(inner.searches, 2);
+  });
+
+  test('asks for each trending list: its store has its own delay', () async {
+    final inner = _CountingDirectory();
+    final directory = CachedPodcastDirectory(inner);
+    valueOf(await directory.trending());
+    valueOf(await directory.trending());
+    expect(inner.trendings, 2);
   });
 
   test('does not cache partial results: one source missing', () async {

@@ -300,8 +300,8 @@ class _RainFramesState extends State<RainFrames> {
 class _RainMapState extends ConsumerState<RainMap> {
   static const _opacity = 0.8;
 
-  /// The images of AROME that loaded, by the time of their step. False after
-  /// an error.
+  /// The images of AROME that loaded for the place, by the time of their step.
+  /// False after an error.
   final _images = <DateTime, bool>{};
 
   /// The number of readings of the forecast: the layers then ask again for the
@@ -367,6 +367,7 @@ class _RainMapState extends ConsumerState<RainMap> {
               client: client,
               onError: () => setState(() => _images[time] = false),
               onLoaded: () => setState(() => _images[time] = true),
+              onLoads: () => setState(() => _images.remove(time)),
               opacity: _opacity,
               program: ref.watch(rainProgramProvider),
               reading: _readings,
