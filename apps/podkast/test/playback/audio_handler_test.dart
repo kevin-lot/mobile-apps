@@ -189,10 +189,10 @@ void main() {
     );
 
     await f.handler.pause();
-    final saved = f.store.entries[f.key(episode)]!;
-    expect(saved.position, around(const Duration(minutes: 12)));
-    expect(saved.duration, const Duration(minutes: 30));
-    expect(saved.completed, isFalse);
+    final saved = f.store.entries[f.key(episode)];
+    expect(saved?.position, around(const Duration(minutes: 12)));
+    expect(saved?.duration, const Duration(minutes: 30));
+    expect(saved?.completed, isFalse);
   });
 
   test('saves the previous episode when switching', () async {
@@ -231,14 +231,14 @@ void main() {
     await f.handler.playEpisode(PodcastEpisode(podcast, episode));
     f.platform.player.complete();
     await pumpEventQueue();
-    expect(f.store.entries[f.key(episode)]!.isFinished, isTrue);
+    expect(f.store.entries[f.key(episode)]?.isFinished, isTrue);
 
     await f.handler.stop();
     await f.handler.playEpisode(PodcastEpisode(podcast, episode));
 
-    final saved = f.store.entries[f.key(episode)]!;
-    expect(saved.isFinished, isFalse);
-    expect(saved.position, Duration.zero);
+    final saved = f.store.entries[f.key(episode)];
+    expect(saved?.isFinished, isFalse);
+    expect(saved?.position, Duration.zero);
     expect(
       f.platform.players.last.loads.last.position,
       isNull,
@@ -271,10 +271,10 @@ void main() {
     final episode = anEpisode('a');
     await f.handler.playEpisode(PodcastEpisode(podcast, episode));
 
-    final saved = f.store.entries[f.key(episode)]!;
-    expect(saved.position, Duration.zero);
-    expect(saved.duration, const Duration(minutes: 30));
-    expect(saved.completed, isFalse);
+    final saved = f.store.entries[f.key(episode)];
+    expect(saved?.position, Duration.zero);
+    expect(saved?.duration, const Duration(minutes: 30));
+    expect(saved?.completed, isFalse);
   });
 
   test('the last episode ends: played, out of the player, then from the '
@@ -285,9 +285,9 @@ void main() {
     f.platform.player.complete();
     await pumpEventQueue();
 
-    final saved = f.store.entries[f.key(episode)]!;
-    expect(saved.completed, isTrue);
-    expect(saved.isFinished, isTrue);
+    final saved = f.store.entries[f.key(episode)];
+    expect(saved?.completed, isTrue);
+    expect(saved?.isFinished, isTrue);
     // Nothing queued: no mini player, the seek bar at 0.
     expect(f.handler.nowPlaying.value, isNull);
     expect(f.handler.position.value, Duration.zero);
@@ -295,7 +295,7 @@ void main() {
 
     // A later pause must not overwrite the finished state.
     await f.handler.pause();
-    expect(f.store.entries[f.key(episode)]!.completed, isTrue);
+    expect(f.store.entries[f.key(episode)]?.completed, isTrue);
 
     // Played again from a list: from the start.
     await f.handler.playEpisode(PodcastEpisode(podcast, episode));

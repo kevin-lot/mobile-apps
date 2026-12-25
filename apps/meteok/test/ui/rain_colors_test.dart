@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meteok/src/place.dart';
 import 'package:meteok/src/rain/rain_forecast.dart';
 import 'package:meteok/src/ui/rain_colors.dart';
+import 'package:shared_testing/image_bytes.dart';
 
 /// The color of the pixel at [x] and [y].
 typedef _Pixels = Color Function(int x, int y);
@@ -93,7 +94,7 @@ void main() {
       zone: zone,
     ).paint(Canvas(target), const Size.square(_side * 1.0));
     final drawn = await target.endRecording().toImage(_side, _side);
-    final pixels = (await drawn.toByteData(format: .rawStraightRgba))!;
+    final pixels = await drawn.readBytes(format: .rawStraightRgba);
     image.dispose();
     drawn.dispose();
     return (int x, int y) {
@@ -190,7 +191,8 @@ void main() {
 
   test('the side of a step of AROME has a color of the palette', () async {
     // The server mixes the two colors there.
-    final side = Color.lerp(_arome[3].color, _arome[4].color, 0.5)!;
+    final side =
+        Color.lerp(_arome[3].color, _arome[4].color, 0.5) ?? fail('No color');
     expectColor(
       await rainOf(_aromeFormat, side),
       await rainOf(const RainbowFormat(), raw(28)),

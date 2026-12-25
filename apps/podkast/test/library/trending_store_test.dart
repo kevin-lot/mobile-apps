@@ -27,7 +27,7 @@ void main() {
     final trending = store();
     expect(await trending.watch().first, isNull);
     valueOf(await trending.refresh());
-    expect((await trending.watch().first)!.map((p) => p.title), [
+    expect((await trending.watch().first)?.map((p) => p.title), [
       'Trending Show',
       'Dart Weekly',
     ]);

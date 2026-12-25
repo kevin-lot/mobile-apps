@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meteok/src/ui/app_logo.dart';
 import 'package:shared_app/app_flavor.dart';
+import 'package:shared_testing/image_bytes.dart';
 import 'package:shared_testing/real_time.dart';
 import 'package:shared_ui/logo_layers.dart';
 
@@ -28,10 +29,11 @@ void main() {
     expect(read('pubspec.yaml'), contains('\n  default-flavor: dev\n'));
     // A phone with the two apps needs two ids: the name of the app is not enough.
     final gradle = read('android/app/build.gradle.kts');
-    final dev = RegExp(r'create\("dev"\) \{([^}]*)\}').firstMatch(gradle)![1];
+    final dev = RegExp(r'create\("dev"\) \{([^}]*)\}').firstMatch(gradle)?[1];
     expect(dev, contains('applicationIdSuffix = ".dev"'));
     expect(dev, contains('"Meteok Dev"'));
-    final prod = RegExp(r'create\("prod"\) \{([^}]*)\}').firstMatch(gradle)![1];
+    final prod = RegExp(r'create\("prod"\) \{([^}]*)\}').firstMatch(gradle)?[1];
+    expect(prod, isNotNull);
     expect(prod, isNot(contains('applicationIdSuffix')));
     // The tests run with the default flavor.
     expect(isDevApp, isTrue);
@@ -65,7 +67,8 @@ void main() {
     expect(xml, contains('android:paddingMode="stack"'));
     double inset(String side) =>
         int.parse(
-          RegExp('android:inset$side="([0-9]+)%"').firstMatch(xml)![1]!,
+          RegExp('android:inset$side="([0-9]+)%"').firstMatch(xml)?[1] ??
+              fail('No inset for $side'),
         ) /
         100;
     expect(
@@ -83,11 +86,11 @@ void main() {
     final svg = File('assets/icon/background.svg').readAsStringSync();
     final stops = RegExp('stop-color="#([0-9A-Fa-f]{6})"')
         .allMatches(svg)
-        .map((m) => Color(0xFF000000 | int.parse(m[1]!, radix: 16)))
+        .map((m) => Color(0xFF000000 | int.parse(m[1] ?? '', radix: 16)))
         .toList();
     expect(stops, hasLength(2));
 
-    final middle = Color.lerp(stops.first, stops.last, 0.5)!;
+    final middle = Color.lerp(stops.first, stops.last, 0.5) ?? fail('No color');
     // Near enough that no ring shows around the icon.
     for (final (got, want) in [
       (AppLogo.color.r, middle.r),
@@ -111,11 +114,10 @@ Future<Color Function(int x, int y)> _pixels(
   WidgetTester tester,
   GlobalKey key,
 ) async {
-  final bytes = (await tester.runAsync(() async {
-    final boundary =
-        key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-    return (await boundary.toImage()).toByteData();
-  }))!;
+  final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(key));
+  final bytes = await tester.inRealTime(
+    () async => (await boundary.toImage()).readBytes(),
+  );
   return (int x, int y) {
     final at = (y * 72 + x) * 4;
     return Color.fromARGB(

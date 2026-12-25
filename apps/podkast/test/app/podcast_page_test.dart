@@ -387,9 +387,9 @@ void main() {
     await episode.pickFromMenu('Mark as unplayed');
     final progress = playback.history.progressOf(
       PodcastEpisode(dartPodcast, olderEpisode),
-    )!;
-    expect(progress.isFinished, isFalse);
-    expect(progress.position, Duration.zero);
+    );
+    expect(progress?.isFinished, isFalse);
+    expect(progress?.position, Duration.zero);
     expect(find.text('13 Nov 2026 · 38 min'), findsOneWidget);
   });
 }

@@ -97,7 +97,7 @@ void main() {
     };
 
     test('Podlove chapters, in order, without the broken ones', () {
-      expect(episodes['both']!.chapters, const [
+      expect(episodes['both']?.chapters, const [
         Chapter(start: Duration.zero, title: 'First'),
         Chapter(
           start: Duration(milliseconds: 500, seconds: 62),
@@ -105,19 +105,20 @@ void main() {
         ),
         Chapter(start: Duration(hours: 1), title: 'Third'),
       ]);
-      expect(episodes['other']!.chapters, isEmpty);
+      expect(episodes['other']?.chapters, isEmpty);
     });
 
     test('the Podcasting 2.0 chapters file, JSON only', () {
       expect(
-        episodes['both']!.chaptersUrl,
+        episodes['both']?.chaptersUrl,
         Uri.parse('https://example.com/both.json'),
       );
       expect(
-        episodes['other']!.chaptersUrl,
+        episodes['other']?.chaptersUrl,
         Uri.parse('https://example.com/other.json'),
       );
-      expect(episodes['local']!.chaptersUrl, isNull);
+      expect(episodes, contains('local'));
+      expect(episodes['local']?.chaptersUrl, isNull);
     });
   });
 

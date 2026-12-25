@@ -395,18 +395,18 @@ class _RainMapState extends ConsumerState<RainMap> {
       return _MapFrames(failed: false, frames: const []);
     }
     _tiles.removeWhere((time, _) => !steps.contains(time));
+    _RainTiles tilesOf(DateTime time) => _tiles[time] ??= _RainTiles(
+      cachingProvider: ref.watch(tileCacheProvider),
+      httpClient: ref.watch(rainTileClientProvider),
+      onChange: () {
+        if (mounted) setState(() {});
+      },
+    );
     for (final time in steps) {
-      final tiles = _tiles[time] ??= _RainTiles(
-        cachingProvider: ref.watch(tileCacheProvider),
-        httpClient: ref.watch(rainTileClientProvider),
-        onChange: () {
-          if (mounted) setState(() {});
-        },
-      );
-      tiles.headers[rainbowKeyHeader] = key.value;
+      tilesOf(time).headers[rainbowKeyHeader] = key.value;
     }
     return _MapFrames(
-      failed: steps.every((time) => _tiles[time]!.isFailed),
+      failed: steps.every((time) => tilesOf(time).isFailed),
       frames: [
         for (final time in steps)
           RainFrame(
@@ -417,11 +417,11 @@ class _RainMapState extends ConsumerState<RainMap> {
               panBuffer: 0,
               tileBuilder: _rainTile,
               tileDisplay: const TileDisplay.instantaneous(),
-              tileProvider: _tiles[time],
+              tileProvider: tilesOf(time),
               urlTemplate: rainbowTiles(time, snapshot: snapshot),
               userAgentPackageName: 'me.kevinlot.meteok',
             ),
-            ready: _tiles[time]!.isReady,
+            ready: tilesOf(time).isReady,
             time: time,
           ),
       ],

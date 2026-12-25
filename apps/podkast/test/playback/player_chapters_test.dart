@@ -156,9 +156,9 @@ void main() {
     final slow = Completer<Result<List<Chapter>, FolderFailure>>();
     final nowPlaying = ValueNotifier<PodcastEpisode?>(item);
     var reads = 0;
-    downloaded = AudioUrl(Uri.file('/data/downloads/1.mp3'));
+    final downloaded = AudioUrl(Uri.file('/data/downloads/1.mp3'));
     final store = PlayerChapters(
-      audioUriFor: (_) => downloaded!,
+      audioUriFor: (_) => downloaded,
       db: db,
       fetcher: network,
       readFile: (_) =>

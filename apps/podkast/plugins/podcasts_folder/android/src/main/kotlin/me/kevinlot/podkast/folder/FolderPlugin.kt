@@ -31,14 +31,16 @@ class FolderPlugin : FlutterPlugin {
     }
 
     private fun answer(folder: PodcastsFolder, call: MethodCall, result: MethodChannel.Result) {
-        fun text(name: String) = call.argument<String>(name)!!
+        fun <T : Any> required(name: String): T = call.argument<T>(name) ?: error("AndroidFolderAccess gives $name to ${call.method}")
+
+        fun text(name: String) = required<String>(name)
         try {
             when (call.method) {
                 "delete" -> result.success(folder.delete(Uri.parse(text("url"))))
-                "files" -> result.success(folder.files(RootFolder(text("root")), FilePath(text("path")), call.argument<Boolean>("recursive")!!))
+                "files" -> result.success(folder.files(RootFolder(text("root")), FilePath(text("path")), required("recursive")))
                 "granted" -> result.success(folder.granted()?.value)
                 "hasAccess" -> result.success(folder.hasAccess(RootFolder(text("folder"))))
-                "open" -> result.success(folder.open(call.argument<List<String>>("urls")!!.map(Uri::parse)))
+                "open" -> result.success(folder.open(required<List<String>>("urls").map(Uri::parse)))
                 "read" -> result.success(folder.read(Uri.parse(text("url")), call.argument<String>("known")))
                 "release" -> {
                     folder.release()

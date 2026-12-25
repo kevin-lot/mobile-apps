@@ -100,7 +100,7 @@ class EpisodeTile extends ConsumerWidget {
     final progress = ref.watch(episodeProgressProvider(item));
     final finished = progress?.isFinished ?? false;
     final inProgress = !finished && progress?.resumePosition != null;
-    final left = inProgress ? _remaining(progress!) : null;
+    final left = progress != null && inProgress ? _remaining(progress) : null;
 
     // The duration measured by the player beats the one from tags.
     final duration = progress?.duration ?? episode.duration;

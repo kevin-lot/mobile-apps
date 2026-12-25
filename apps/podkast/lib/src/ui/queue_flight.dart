@@ -70,7 +70,8 @@ class _FlightState extends State<_Flight> with SingleTickerProviderStateMixin {
         final t = _curve.value;
         final size = _Flight.size + (widget.to.shortestSide - _Flight.size) * t;
         final center =
-            Offset.lerp(widget.from.center, widget.to.center, t)! -
+            widget.from.center +
+            (widget.to.center - widget.from.center) * t -
             Offset(0, _Flight.lift * math.sin(math.pi * t));
         return Stack(
           children: [

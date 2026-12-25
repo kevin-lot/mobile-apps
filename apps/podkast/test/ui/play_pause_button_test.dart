@@ -95,8 +95,9 @@ void main() {
           c.spinner ? findsOneWidget : findsNothing,
         );
         expect(find.byType(IconButton), c.spinner ? findsNothing : findsOne);
-        if (c.tooltip == null) return;
-        expect(find.byTooltip(c.tooltip!), findsOneWidget);
+        if (c.tooltip case final tooltip?) {
+          expect(find.byTooltip(tooltip), findsOneWidget);
+        }
       });
     }
   }

@@ -18,12 +18,12 @@ void main() {
     ),
   );
 
-  TextStyle styleOf(WidgetTester tester, String text) => tester
+  TextStyle? styleOf(WidgetTester tester, String text) => tester
       .renderObject<RenderParagraph>(
         find.descendant(matching: find.byType(RichText), of: find.text(text)),
       )
       .text
-      .style!;
+      .style;
 
   testWidgets('the title has the color of the app, in a podcast too', (
     tester,
@@ -35,9 +35,9 @@ void main() {
       ),
     );
     final style = styleOf(tester, 'Up next');
-    expect(style.color, theme.colorScheme.primary);
+    expect(style?.color, theme.colorScheme.primary);
     final context = tester.element(find.text('Up next'));
-    expect(style.fontSize, TextTheme.of(context).titleSmall!.fontSize);
+    expect(style?.fontSize, TextTheme.of(context).titleSmall?.fontSize);
     expect(tester.getTopLeft(find.text('Up next')).dx, screenMargin);
   });
 

@@ -8,6 +8,8 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meteok/src/ui/mercator_overlay_image.dart';
 import 'package:meteok/src/ui/rain_colors.dart';
+import 'package:shared_testing/image_bytes.dart';
+import 'package:shared_testing/real_time.dart';
 
 /// The image has a line of rain at this latitude.
 const _line = 45.0;
@@ -29,7 +31,7 @@ void main() {
   ) async {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final provider = await tester.runAsync(() async {
+    final provider = await tester.inRealTime(() async {
       final recorder = ui.PictureRecorder();
       Canvas(recorder).drawRect(
         const Rect.fromLTRB(0, 498, 1000, 502),
@@ -37,8 +39,8 @@ void main() {
         Paint()..color = const Color(0xFF4B0097),
       );
       final image = await recorder.endRecording().toImage(1000, 1000);
-      final png = await image.toByteData(format: .png);
-      return MemoryImage(png!.buffer.asUint8List());
+      final png = await image.readBytes(format: .png);
+      return MemoryImage(png.buffer.asUint8List());
     });
     const key = ValueKey('map');
     await tester.pumpWidget(
@@ -54,7 +56,7 @@ void main() {
               initialZoom: 6,
             ),
             children: [
-              OverlayImageLayer(overlayImages: [overlay(provider!)]),
+              OverlayImageLayer(overlayImages: [overlay(provider)]),
             ],
           ),
         ),
@@ -67,10 +69,10 @@ void main() {
       await tester.pump();
     }
     final map = tester.renderObject<RenderRepaintBoundary>(find.byKey(key));
-    final (width, pixels) = (await tester.runAsync(() async {
+    final (width, pixels) = await tester.inRealTime(() async {
       final image = await map.toImage();
-      return (image.width, (await image.toByteData())!);
-    }))!;
+      return (image.width, await image.readBytes());
+    });
     // The middle of the line, weighted: it is not on a full pixel.
     var sum = 0.0;
     var weights = 0.0;

@@ -41,7 +41,7 @@ void main() {
     Widget app({bool reduceMotion = false}) => MaterialApp(
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
-        child: child!,
+        child: child ?? const SizedBox(),
       ),
       home: Builder(
         builder: (context) => TextButton(
@@ -81,7 +81,7 @@ void main() {
     ) async {
       final delegated = const ReducibleTransitions(
         FadeForwardsPageTransitionsBuilder(),
-      ).delegatedTransition!;
+      ).delegatedTransition;
       const below = SizedBox();
       Future<Widget?> belowWith({required bool reduceMotion}) async {
         Widget? built;
@@ -91,7 +91,7 @@ void main() {
               data: MediaQueryData(disableAnimations: reduceMotion),
               child: Builder(
                 builder: (context) {
-                  built = delegated(
+                  built = delegated?.call(
                     context,
                     kAlwaysCompleteAnimation,
                     const AlwaysStoppedAnimation(0.5),

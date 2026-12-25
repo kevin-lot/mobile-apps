@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/local/folder_failure.dart';
 import 'package:podkast/src/local/local_scanner.dart';
+import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/paths.dart';
 import 'package:shared_result/testing.dart';
 
@@ -83,29 +84,27 @@ void main() {
     final show = await scanShow('Show');
     final byTitle = {for (final e in show.episodes) e.title: e};
 
-    final tagged = byTitle['Tagged episode']!;
-    expect(tagged.audioUrl, Uri.file('$root/Show/tagged.mp3'));
-    expect(tagged.guid, '$root/Show/tagged.mp3');
-    expect(tagged.mimeType, 'audio/mpeg');
-    expect(tagged.duration!.inMilliseconds, closeTo(3000, 100));
-    expect(tagged.sizeInBytes, _tagged.lengthSync());
+    final tagged = byTitle['Tagged episode'];
+    expect(tagged?.audioUrl, Uri.file('$root/Show/tagged.mp3'));
+    expect(tagged?.guid, '$root/Show/tagged.mp3');
+    expect(tagged?.mimeType, 'audio/mpeg');
+    expect(tagged?.duration?.inMilliseconds, closeTo(3000, 100));
+    expect(tagged?.sizeInBytes, _tagged.lengthSync());
     // Embedded cover extracted to the cache.
-    expect(tagged.imageUrl!.value.toFilePath(), startsWith(cache));
-    expect(
-      File.fromUri(tagged.imageUrl!.value).readAsBytesSync(),
-      _cover.readAsBytesSync(),
-    );
+    expect(tagged?.imageUrl?.value.toFilePath(), startsWith(cache));
+    expect(_coverOf(tagged).readAsBytesSync(), _cover.readAsBytesSync());
     // No date in the tags.
-    expect(tagged.publishedAt, isNull);
+    expect(tagged?.publishedAt, isNull);
 
-    final plain = byTitle['Plain name']!;
-    expect(plain.imageUrl, isNull);
+    final plain = byTitle['Plain name'];
+    expect(plain, isNotNull);
+    expect(plain?.imageUrl, isNull);
 
     expect(show.podcast.title, 'Show');
     expect(show.podcast.author, 'Jane Doe');
     expect(show.podcast.feedUrl, Uri.directory('$root/Show'));
     // No cover file in the folder: the embedded cover represents the show.
-    expect(show.podcast.artworkUrl, tagged.imageUrl);
+    expect(show.podcast.artworkUrl, tagged?.imageUrl);
   });
 
   test('a saved podcast\'s file names give the date and title, when tags '
@@ -353,7 +352,7 @@ void main() {
   test('a full scan deletes the covers no file uses', () async {
     put(_tagged, 'Show/tagged.mp3');
     final first = valueOf(await scanner().scanAll(RootFolder(root)));
-    final oldCover = File.fromUri(first.single.episodes.single.imageUrl!.value);
+    final oldCover = _coverOf(first.single.episodes.single);
     final old = DateTime.now().subtract(const Duration(hours: 1));
     oldCover.setLastModifiedSync(old);
     // An unused cover, and one written by a scan running at the same time.
@@ -366,7 +365,7 @@ void main() {
     File('$root/Show/tagged.mp3').setLastModifiedSync(DateTime(2030));
     final again = valueOf(await scanner().scanAll(RootFolder(root)));
 
-    final newCover = File.fromUri(again.single.episodes.single.imageUrl!.value);
+    final newCover = _coverOf(again.single.episodes.single);
     final left = Directory(cache).listSync().map((f) => f.path).toSet();
     expect(left, {newCover.path, '$cache/just-written.jpg'});
     expect(oldCover.existsSync(), isFalse);
@@ -383,3 +382,8 @@ void main() {
     ]);
   });
 }
+
+File _coverOf(Episode? episode) => switch (episode?.imageUrl) {
+  final url? => File.fromUri(url.value),
+  null => fail('The episode has a cover'),
+};

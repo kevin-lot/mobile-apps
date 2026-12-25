@@ -87,7 +87,7 @@ void main() {
         .single;
     tester.binding.performSemanticsAction(
       SemanticsActionEvent(
-        arguments: node.getSemanticsData().customSemanticsActionIds!.single,
+        arguments: node.getSemanticsData().customSemanticsActionIds?.single,
         nodeId: node.id,
         type: SemanticsAction.customAction,
         viewId: tester.view.viewId,
@@ -424,8 +424,8 @@ void main() {
     await pumpApp(tester);
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
     for (final (theme, brightness) in [
-      (app.theme!, Brightness.light),
-      (app.darkTheme!, Brightness.dark),
+      (app.theme, Brightness.light),
+      (app.darkTheme, Brightness.dark),
     ]) {
       expect(theme, appTheme(brightness: brightness, seed: Colors.deepPurple));
     }

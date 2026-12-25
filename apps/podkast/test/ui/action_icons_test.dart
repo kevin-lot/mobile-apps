@@ -189,7 +189,10 @@ void main() {
       ).inflate(0.01);
       final paint = find.byKey(ValueKey(key));
       final widget = tester.widget<CustomPaint>(paint);
-      final painter = widget.foregroundPainter ?? widget.painter!;
+      final painter =
+          widget.foregroundPainter ??
+          widget.painter ??
+          fail('$key paints nothing');
       final box = tester.getRect(paint);
       for (var step = 0; step < 40; step++) {
         await tester.pump(period ~/ 40);

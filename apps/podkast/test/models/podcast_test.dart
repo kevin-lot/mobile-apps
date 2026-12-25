@@ -11,11 +11,11 @@ void main() {
         'link': ' https://x/site ',
         'title': 'T',
         'url': 'https://x/f.xml',
-      })!;
-      expect(podcast.artworkUrl, Uri.parse('https://x/art.png'));
-      expect(podcast.episodeCount, 3);
-      expect(podcast.itunesId, 42);
-      expect(podcast.link, Uri.parse('https://x/site'));
+      });
+      expect(podcast?.artworkUrl, Uri.parse('https://x/art.png'));
+      expect(podcast?.episodeCount, 3);
+      expect(podcast?.itunesId, 42);
+      expect(podcast?.link, Uri.parse('https://x/site'));
     });
 
     test('drops zero, negative or other counts and ids, and empty texts', () {
@@ -27,12 +27,12 @@ void main() {
           'itunesId': id,
           'link': '',
           'url': 'https://x/f.xml',
-        })!;
-        expect(podcast.artworkUrl, isNull);
-        expect(podcast.episodeCount, isNull, reason: '$count');
-        expect(podcast.itunesId, isNull, reason: '$id');
-        expect(podcast.link, isNull);
-        expect(podcast.title, 'Untitled podcast');
+        });
+        expect(podcast?.artworkUrl, isNull);
+        expect(podcast?.episodeCount, isNull, reason: '$count');
+        expect(podcast?.itunesId, isNull, reason: '$id');
+        expect(podcast?.link, isNull);
+        expect(podcast?.title, 'Untitled podcast');
       }
     });
 
@@ -44,11 +44,11 @@ void main() {
         'newestItemPubdate': 9000000000000000,
         'title': 'T',
         'url': 'https://x/f.xml',
-      })!;
-      expect(podcast.title, 'T');
-      expect(podcast.artworkUrl, isNull);
-      expect(podcast.lastEpisodeAt, isNull);
-      expect(podcast.link, isNull);
+      });
+      expect(podcast?.title, 'T');
+      expect(podcast?.artworkUrl, isNull);
+      expect(podcast?.lastEpisodeAt, isNull);
+      expect(podcast?.link, isNull);
       expect(Podcast.fromPodcastIndex({'url': bad}), isNull);
     });
   });
@@ -65,18 +65,19 @@ void main() {
         ...result(3, 42),
         'artworkUrl100': 'https://x/100.jpg',
         'artworkUrl600': '',
-      })!;
-      expect(podcast.artworkUrl, Uri.parse('https://x/100.jpg'));
-      expect(podcast.episodeCount, 3);
-      expect(podcast.itunesId, 42);
+      });
+      expect(podcast?.artworkUrl, Uri.parse('https://x/100.jpg'));
+      expect(podcast?.episodeCount, 3);
+      expect(podcast?.itunesId, 42);
     });
 
     test('drops zero, negative or other counts and ids', () {
       for (final (count, id) in [(0, 0), (-1, -5), ('3', '42')]) {
-        final podcast = Podcast.fromItunes(result(count, id))!;
-        expect(podcast.artworkUrl, isNull);
-        expect(podcast.episodeCount, isNull, reason: '$count');
-        expect(podcast.itunesId, isNull, reason: '$id');
+        final podcast = Podcast.fromItunes(result(count, id));
+        expect(podcast, isNotNull);
+        expect(podcast?.artworkUrl, isNull);
+        expect(podcast?.episodeCount, isNull, reason: '$count');
+        expect(podcast?.itunesId, isNull, reason: '$id');
       }
     });
   });

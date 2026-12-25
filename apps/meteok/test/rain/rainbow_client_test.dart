@@ -23,7 +23,7 @@ void main() {
   RainbowClient client(http.Response Function(http.Request) answer) =>
       RainbowClient(
         MockClient((request) async => answer(request)),
-        key: RainbowKey.tryParse('a-key')!,
+        key: RainbowKey.tryParse('a-key') ?? fail('This key is correct'),
       );
 
   test('the next hour only: a step for each minute, with its level', () {

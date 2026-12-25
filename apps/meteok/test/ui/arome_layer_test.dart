@@ -27,7 +27,13 @@ class _Cache implements MapCachingProvider {
     required CachedMapTileMetadata metadata,
     required String url,
     Uint8List? bytes,
-  }) async => images[url] = (bytes: bytes!, metadata: metadata);
+  }) async => images[url] = (
+    bytes: bytes ?? fail('The layer gives the bytes'),
+    metadata: metadata,
+  );
+
+  CachedMapTile tileOf(Uri address) =>
+      images['$address'] ?? fail('$address is not on the disk');
 }
 
 void main() {
@@ -43,7 +49,7 @@ void main() {
     bool? loaded;
     final client = AromeClient(
       MockClient((request) async => answer(request)),
-      key: PortalKey.tryParse('a-key')!,
+      key: PortalKey.tryParse('a-key') ?? fail('This key is correct'),
     );
     AromeImage(address, cache: cache, client: client, reading: reading)
         .resolve(ImageConfiguration.empty)
@@ -54,7 +60,7 @@ void main() {
           }, onError: (_, _) => loaded = false),
         );
     await tester.waitUntil('the image loads, or fails', () => loaded != null);
-    return loaded!;
+    return loaded ?? false;
   }
 
   testWidgets('the image stays 1 hour on the disk', (tester) async {
@@ -67,7 +73,7 @@ void main() {
 
     final before = DateTime.timestamp();
     expect(await load(tester, cache, answer), isTrue);
-    final kept = cache.images['$address']!;
+    final kept = cache.tileOf(address);
     final length = kept.metadata.staleAt.difference(before);
     expect(length.inMinutes, inInclusiveRange(59, 60));
     expect(await load(tester, cache, answer, reading: 1), isTrue);
@@ -88,13 +94,13 @@ void main() {
   testWidgets('a part of an image on the disk is loaded again', (tester) async {
     final cache = _Cache();
     expect(await load(tester, cache, blankRain), isTrue);
-    final (:bytes, :metadata) = cache.images['$address']!;
+    final (:bytes, :metadata) = cache.tileOf(address);
     cache.images['$address'] = (
       bytes: bytes.sublist(0, bytes.length ~/ 2),
       metadata: metadata,
     );
     expect(await load(tester, cache, blankRain, reading: 1), isTrue);
-    expect(cache.images['$address']!.bytes, bytes);
+    expect(cache.images['$address']?.bytes, bytes);
   });
 
   testWidgets('an error is not kept, and the key is not on the disk', (

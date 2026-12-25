@@ -88,10 +88,9 @@ void main() {
       ),
       findsOneWidget,
     );
+    final start = tester.getCenter(tile(0));
     for (var step = 1; step <= 4; step++) {
-      await gesture.moveTo(
-        Offset.lerp(tester.getCenter(tile(0)), third, step / 4)!,
-      );
+      await gesture.moveTo(start + (third - start) * (step / 4));
       await tester.pump();
     }
     // The others shift while the tile moves: Show 1 is now first.
@@ -200,8 +199,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     final offset = tester
         .widget<GridView>(find.byType(GridView))
-        .controller!
-        .offset;
+        .controller
+        ?.offset;
     await gesture.up();
     await tester.pumpAndSettle();
 
@@ -230,8 +229,8 @@ void main() {
 
     void act(int i, String label) {
       final node = nodeOf(i);
-      final id = node.getSemanticsData().customSemanticsActionIds!.firstWhere(
-        (id) => CustomSemanticsAction.getAction(id)!.label == label,
+      final id = node.getSemanticsData().customSemanticsActionIds?.firstWhere(
+        (id) => CustomSemanticsAction.getAction(id)?.label == label,
       );
       tester.binding.performSemanticsAction(
         SemanticsActionEvent(
@@ -254,7 +253,7 @@ void main() {
                   .getSemanticsData()
                   .customSemanticsActionIds ??
               const <int>[])
-        CustomSemanticsAction.getAction(id)!.label,
+        CustomSemanticsAction.getAction(id)?.label,
     ].join(', ');
     expect(labels(0), 'Move right');
     expect(labels(5), 'Move left');

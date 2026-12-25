@@ -481,7 +481,8 @@ void main() {
         matching: find.bySemanticsLabel('Dismiss'),
         of: frame,
       );
-      void tapHandle() => tester.widget<Semantics>(dismiss).properties.onTap!();
+      void tapHandle() =>
+          tester.widget<Semantics>(dismiss).properties.onTap?.call();
       await tester.tap(find.byType(QueueButton));
       await settle(tester);
       tapHandle();
@@ -978,7 +979,7 @@ void main() {
       // The row gets smaller when it does not fit: the test font is wide.
       final scale =
           inks.first.width /
-          (actions.first.renderObject! as RenderBox).size.width;
+          (actions.first.renderObject as RenderBox).size.width;
       for (var i = 1; i < inks.length; i++) {
         expect(
           inks[i].left - inks[i - 1].right,

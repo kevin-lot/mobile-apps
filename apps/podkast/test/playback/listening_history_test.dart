@@ -233,7 +233,7 @@ void main() {
         position: const Duration(minutes: 30),
       );
       expect(
-        history.progressOf(PodcastEpisode(_podcast, _episode))!.isFinished,
+        history.progressOf(PodcastEpisode(_podcast, _episode))?.isFinished,
         isTrue,
       );
 
@@ -242,9 +242,9 @@ void main() {
         PodcastEpisode(_podcast, _episode),
         position: Duration.zero,
       );
-      final restarted = history.progressOf(PodcastEpisode(_podcast, _episode))!;
-      expect(restarted.isFinished, isFalse);
-      expect(restarted.fraction, 0);
+      final restarted = history.progressOf(PodcastEpisode(_podcast, _episode));
+      expect(restarted?.isFinished, isFalse);
+      expect(restarted?.fraction, 0);
 
       // Paused in the last 10 s: counts as finished.
       await history.record(
@@ -252,7 +252,7 @@ void main() {
         position: const Duration(minutes: 29, seconds: 55),
       );
       expect(
-        history.progressOf(PodcastEpisode(_podcast, _episode))!.isFinished,
+        history.progressOf(PodcastEpisode(_podcast, _episode))?.isFinished,
         isTrue,
       );
     });
@@ -347,7 +347,8 @@ void main() {
 
       final loaded = await DatabaseProgressStore(db).loadAll();
       expect(loaded[a], progress); // Millisecond-exact, incl. the date.
-      expect(loaded[b]!.duration, isNull);
+      expect(loaded, contains(b));
+      expect(loaded[b]?.duration, isNull);
 
       await store.removeAll({a});
       expect((await store.loadAll()).keys, [b]);

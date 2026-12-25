@@ -8,8 +8,9 @@ import 'package:flutter/services.dart';
 /// The letters of the test font are much wider than those of the phone. A test
 /// that measures a row needs the real ones, from the SDK of Flutter.
 Future<void> loadRoboto() async {
-  // flutter test sets it.
-  final sdk = Platform.environment['FLUTTER_ROOT']!;
+  final sdk =
+      Platform.environment['FLUTTER_ROOT'] ??
+      (throw StateError('flutter test sets FLUTTER_ROOT'));
   final fonts = '$sdk/bin/cache/artifacts/material_fonts';
   final loader = FontLoader('Roboto');
   for (final weight in ['Regular', 'Medium']) {

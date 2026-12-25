@@ -11,7 +11,8 @@ import 'package:shared_result/testing.dart';
 import '../blank_tiles.dart';
 
 void main() {
-  final key = PortalKey.tryParse('a-key')!;
+  final key =
+      PortalKey.tryParse('a-key') ?? (throw StateError('This key is correct'));
 
   test('the image: the rain layer at the time, latitude first', () {
     final address = aromeImage(
@@ -44,20 +45,26 @@ void main() {
   test('the zone covers the map, in full degrees', () {
     final zone = aromeZone(
       LatLngBounds(const LatLng(40.3, -9.1), const LatLng(49, 7.9)),
-    )!;
-    expect((zone.south, zone.west, zone.north, zone.east), (40, -10, 49, 8));
+    );
+    expect(
+      (zone?.south, zone?.west, zone?.north, zone?.east),
+      (40, -10, 49, 8),
+    );
   });
 
   test('the zone stays in the one of the model: the WMS refuses more', () {
     // Strasbourg on the largest map, then the whole model, then Montréal.
     final east = aromeZone(
       LatLngBounds(const LatLng(44.3, -0.6), const LatLng(52.5, 16.1)),
-    )!;
-    expect(east.east, 16);
+    );
+    expect(east?.east, 16);
     final all = aromeZone(
       LatLngBounds(const LatLng(30, -30), const LatLng(60, 30)),
-    )!;
-    expect((all.south, all.west, all.north, all.east), (37.5, -12, 55.4, 16));
+    );
+    expect(
+      (all?.south, all?.west, all?.north, all?.east),
+      (37.5, -12, 55.4, 16),
+    );
     expect(
       aromeZone(LatLngBounds(const LatLng(41, -82), const LatLng(49, -65))),
       isNull,

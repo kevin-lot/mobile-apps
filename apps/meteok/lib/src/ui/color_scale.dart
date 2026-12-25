@@ -45,7 +45,7 @@ class ColorScale extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           SizedBox(
-            height: lineHeight(context, style!),
+            height: lineHeight(context, style),
             child: CustomMultiChildLayout(
               delegate: _Labels(labels.length),
               children: [
@@ -100,7 +100,7 @@ Color colorAt(List<ColorStop> stops, double value) {
     if (value > stop.value) continue;
     final before = stops[i - 1];
     final part = (value - before.value) / (stop.value - before.value);
-    return Color.lerp(before.color, stop.color, part)!;
+    return Color.lerp(before.color, stop.color, part) ?? stop.color;
   }
   return stops.last.color;
 }

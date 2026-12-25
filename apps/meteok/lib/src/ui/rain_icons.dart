@@ -25,7 +25,7 @@ class InfoChip extends StatelessWidget {
 
   /// Its height, with the text size of the phone.
   static double heightOf(BuildContext context) =>
-      lineHeight(context, TextTheme.of(context).titleMedium!) +
+      lineHeight(context, TextTheme.of(context).titleMedium) +
       _padding.vertical;
 
   @override
@@ -73,9 +73,11 @@ Color levelColor(RainLevel level, ColorScheme colors) =>
     };
 
 /// The height of one line of [style], with the text size of the phone.
-double lineHeight(BuildContext context, TextStyle style) =>
-    (MediaQuery.textScalerOf(context).scale(style.fontSize!) * style.height!)
-        .ceilToDouble();
+double lineHeight(BuildContext context, TextStyle? style) => switch (style) {
+  TextStyle(:final fontSize?, :final height?) =>
+    (MediaQuery.textScalerOf(context).scale(fontSize) * height).ceilToDouble(),
+  _ => throw StateError('A style of the text theme has a size and a height'),
+};
 
 /// The level of [summary]: the rain to come or the rain now.
 RainLevel summaryLevel(RainSummary summary) => switch (summary) {

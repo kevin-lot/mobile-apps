@@ -38,7 +38,7 @@ extension type const FilePath._(String value) implements Object {
       tryParse(value) ??
       (throw ArgumentError.value(value, 'value', 'must be the path of a file'));
 
-  FileName get name => _nameOf(value)!;
+  FileName get name => _checkedName(value);
 
   static FilePath? tryParse(String value) =>
       _nameOf(value) == null ? null : FilePath._(value);
@@ -57,7 +57,7 @@ extension type const RootFolder._(String value) implements Object {
   /// The show of the files that are directly in the root.
   ShowFolder get looseFiles => ShowFolder._(value);
 
-  FileName get name => _nameOf(value)!;
+  FileName get name => _checkedName(value);
 
   /// A `/` at the end of [value] goes.
   static RootFolder? tryParse(String? value) => switch (_folder(value)) {
@@ -88,7 +88,7 @@ extension type const ShowFolder._(String value) implements Object {
         'must be the path of a folder',
       ));
 
-  FileName get name => _nameOf(value)!;
+  FileName get name => _checkedName(value);
 
   /// A `/` at the end of [value] goes.
   static ShowFolder? tryParse(String? value) => switch (_folder(value)) {
@@ -108,6 +108,10 @@ String extensionOf(String path) {
   final dot = name.lastIndexOf('.');
   return dot <= 0 ? '' : name.substring(dot).toLowerCase();
 }
+
+/// The last part of [path], the value of a type of this file.
+FileName _checkedName(String path) =>
+    _nameOf(path) ?? (throw StateError('The type refuses this path: $path'));
 
 String? _folder(String? value) {
   if (value == null) return null;

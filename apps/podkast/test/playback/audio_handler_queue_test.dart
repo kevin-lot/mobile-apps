@@ -45,7 +45,7 @@ void main() {
       f.platform.player.complete();
       await pumpEventQueue();
 
-      expect(f.store.entries[f.key(a)]!.completed, isTrue);
+      expect(f.store.entries[f.key(a)]?.completed, isTrue);
       expect(f.handler.nowPlaying.value?.episode, c);
       expect(f.platform.player.loads.last.url, 'https://example.com/c.mp3');
       expect(f.handler.upNext.value.map((i) => i.episode), [b]);

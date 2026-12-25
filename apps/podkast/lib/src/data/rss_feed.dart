@@ -195,20 +195,28 @@ DateTime? parseRfc822Date(String? value) {
   final match = _rfc822.firstMatch(trimmed);
   if (match == null) return DateTime.tryParse(trimmed)?.toUtc();
 
-  final month = _months[match[2]!.toLowerCase()];
-  if (month == null) return null;
-  var year = int.parse(match[3]!);
-  if (year < 100) year += year < 70 ? 2000 : 1900;
+  if (match.groups(const [1, 2, 3, 4, 5]) case [
+    final day?,
+    final monthName?,
+    final yearText?,
+    final hour?,
+    final minute?,
+  ]) {
+    final month = _months[monthName.toLowerCase()];
+    if (month == null) return null;
+    var year = int.parse(yearText);
+    if (year < 100) year += year < 70 ? 2000 : 1900;
 
-  final offset = _zoneOffset(match[7]);
-  return DateTime.utc(
-    year,
-    month,
-    int.parse(match[1]!),
-    int.parse(match[4]!),
-    int.parse(match[5]!),
-    int.parse(match[6] ?? '0'),
-  ).subtract(offset);
+    return DateTime.utc(
+      year,
+      month,
+      int.parse(day),
+      int.parse(hour),
+      int.parse(minute),
+      int.parse(match[6] ?? '0'),
+    ).subtract(_zoneOffset(match[7]));
+  }
+  return null;
 }
 
 /// Parses an RSS 2.0 podcast feed (with iTunes extensions).

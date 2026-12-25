@@ -33,8 +33,8 @@ class GraphFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = TextTheme.of(context).labelMedium!
-        .copyWith(color: ColorScheme.of(context).onSurfaceVariant);
+    final style = TextTheme.of(context).labelMedium
+        ?.copyWith(color: ColorScheme.of(context).onSurfaceVariant);
     return Semantics(
       container: true,
       label: words,
@@ -45,7 +45,7 @@ class GraphFrame extends StatelessWidget {
             const SizedBox(height: 6),
             SizedBox(
               height: lineHeight(context, style),
-              child: DefaultTextStyle(
+              child: DefaultTextStyle.merge(
                 style: style,
                 child: Row(mainAxisAlignment: .spaceBetween, children: times),
               ),
@@ -76,7 +76,7 @@ class Headline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = TextTheme.of(context).headlineMedium!;
+    final style = TextTheme.of(context).headlineMedium;
     return SizedBox(
       // Android makes a small text grow more: the chip can be the highest.
       height: [

@@ -22,8 +22,10 @@ void main() {
     );
 
     final node = tester.getSemantics(find.text('Episode'));
-    final action = node.getSemanticsData().customSemanticsActionIds!.single;
-    expect(CustomSemanticsAction.getAction(action)!.label, 'Delete download');
+    final action =
+        node.getSemanticsData().customSemanticsActionIds?.single ??
+        fail('The episode has an action');
+    expect(CustomSemanticsAction.getAction(action)?.label, 'Delete download');
     tester.binding.performSemanticsAction(
       SemanticsActionEvent(
         arguments: action,

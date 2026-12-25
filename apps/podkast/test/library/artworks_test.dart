@@ -209,12 +209,12 @@ void main() {
 
         put([1]);
         final file = await images.fileOf(ArtworkUrl(url));
-        expect(file!.readAsBytesSync(), [1]);
+        expect(file?.readAsBytesSync(), [1]);
 
         put([1, 2]);
         now = now.add(maxAge);
         final newer = await images.fileOf(ArtworkUrl(url));
-        expect(newer!.readAsBytesSync(), [1, 2]);
+        expect(newer?.readAsBytesSync(), [1, 2]);
         // `audio_service` keeps the image of a path.
         expect(newer, isNot(file));
       });
