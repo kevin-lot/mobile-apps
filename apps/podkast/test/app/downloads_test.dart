@@ -18,6 +18,7 @@ import 'package:podkast/src/ui/progress_play_button.dart';
 import 'package:shared_ui/text_link.dart';
 
 import '../support/app_harness.dart';
+import '../support/episode_on_screen.dart';
 import '../support/fakes.dart';
 
 void main() {
@@ -337,8 +338,7 @@ void main() {
     expect(find.byIcon(Icons.download_done), findsOneWidget);
     expect(find.text('1 offline'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('More').first);
-    await tester.pumpAndSettle();
+    await tester.episode('Null safety deep dive').openMenu();
     await tester.tap(find.text('Delete from phone'));
     await settleIo(tester, () => app.downloads.all.isEmpty);
 
@@ -393,8 +393,7 @@ void main() {
     await openDartWeekly(tester);
     await download(tester, app, nullSafetyEpisode);
 
-    await tester.longPress(find.text('Null safety deep dive'));
-    await tester.pumpAndSettle();
+    await tester.episode('Null safety deep dive').longPress();
     await tester.tap(find.byTooltip('Delete from phone'));
     await tester.pumpAndSettle();
     expect(find.text('Delete 1 episode?'), findsOneWidget);

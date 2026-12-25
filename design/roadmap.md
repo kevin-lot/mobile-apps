@@ -14,7 +14,7 @@ The paths start at `apps/podkast/` (P) or `apps/meteok/` (M).
 
 | # | Concept | App | Status |
 |---|---|---|---|
-| 1 | [The episode in a test](#1-the-episode-in-a-test) | Podkast, tests | To do |
+| 1 | [The episode in a test](#1-the-episode-in-a-test) | Podkast, tests | Done |
 | 2 | [A wait in real time](#2-a-wait-in-real-time) | The two apps, tests | To do |
 | 3 | [What plays now](#3-what-plays-now) | Podkast | To do |
 | 4 | [The data of a map at one time](#4-the-data-of-a-map-at-one-time) | Meteok | To do |
@@ -29,14 +29,9 @@ The paths start at `apps/podkast/` (P) or `apps/meteok/` (M).
 ### 1. The episode in a test
 - **What it has:** the title of an episode. It finds its row, plays it, opens its
   menu, reads its state, and opens the full player.
-- **Copies:** the row is found by its `ListTile` in
-  P `test/app/episode_actions_test.dart` and `podcast_page_test.dart`, and one
-  time in `player_test.dart`. Three functions `openPlayer`: `cast_test.dart`,
-  `chapters_test.dart`, `player_layout_test.dart`. The same tap on the title in
-  52 places of 7 files.
-- **Type:** a helper in P `test/support/`, that replaces `pickFromEpisodeMenu`.
-- **Why first:** the concepts 3, 8 and 9 change these widgets. After it, the
-  structure of a row is in one place of the tests.
+- **Type:** `EpisodeOnScreen` in P `test/support/episode_on_screen.dart`:
+  `tester.episode('The title').tap()`. Only this file knows how a row is built.
+- **Why first:** the concepts 3, 8 and 9 change these widgets.
 
 ### 2. A wait in real time
 - **What it has:** a condition and a limit. It lets the files and the images

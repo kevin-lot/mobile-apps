@@ -17,6 +17,7 @@ import 'package:shared_ui/setup_card.dart';
 import 'package:shared_ui/spinning_refresh.dart';
 
 import '../support/app_harness.dart';
+import '../support/episode_on_screen.dart';
 import '../support/fake_folder.dart';
 import '../support/fakes.dart';
 
@@ -121,8 +122,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('55 min'), findsOneWidget);
 
-    await tester.tap(find.text('Old episode 2'));
-    await tester.pumpAndSettle();
+    await tester.episode('Old episode 2').tap();
     expect(playback.calls, [
       'playEpisode /music/Podcasts/Archive Talk/ep2.mp3',
     ]);

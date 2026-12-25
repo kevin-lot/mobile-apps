@@ -100,26 +100,6 @@ Future<void> openFindPodcasts(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Opens [episode]'s ⋮ menu in a podcast's list and picks [item].
-Future<void> pickFromEpisodeMenu(
-  WidgetTester tester,
-  String episode,
-  String item,
-) async {
-  await tester.tap(
-    find.descendant(
-      matching: find.byTooltip('More'),
-      of: find.ancestor(
-        matching: find.byType(ListTile),
-        of: find.text(episode),
-      ),
-    ),
-  );
-  await tester.pumpAndSettle();
-  await tester.tap(find.text(item));
-  await tester.pumpAndSettle();
-}
-
 /// Pumps the app with its services as in `main`, fakes for the network,
 /// the player, the folder and the disk; each can be replaced.
 Future<TestApp> pumpApp(
