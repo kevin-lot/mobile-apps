@@ -15,15 +15,13 @@ import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/player/queue_screen.dart';
 
 import '../support/app_harness.dart';
+import '../support/episode_on_screen.dart';
 import '../support/fakes.dart';
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
   group('selecting episodes', () {
-    Finder row(String title) =>
-        find.ancestor(matching: find.byType(ListTile), of: find.text(title));
-
     testWidgets('an episode hidden as played leaves the selection', (
       tester,
     ) async {
@@ -33,10 +31,8 @@ void main() {
             history.markPlayed(PodcastEpisode(dartPodcast, olderEpisode)),
       );
       await openDartWeekly(tester);
-      await tester.longPress(find.text('Records and patterns'));
-      await settle(tester);
-      await tester.tap(find.text('Null safety deep dive'));
-      await settle(tester);
+      await tester.episode('Records and patterns').longPress();
+      await tester.episode('Null safety deep dive').tap();
       expect(find.text('2 selected'), findsOneWidget);
 
       await tester.tap(find.text('Hide played'));
@@ -55,20 +51,17 @@ void main() {
       final playback = app.playback;
       await openDartWeekly(tester);
 
-      await tester.longPress(find.text('Records and patterns'));
-      await settle(tester);
+      await tester.episode('Records and patterns').longPress();
       expect(find.text('1 selected'), findsOneWidget);
       // Selecting: no play buttons or menus, taps select.
       expect(find.byTooltip('More'), findsNothing);
-      await tester.tap(find.text('Null safety deep dive'));
-      await settle(tester);
+      await tester.episode('Null safety deep dive').tap();
       expect(find.text('2 selected'), findsOneWidget);
       expect(playback.calls.where((c) => c.startsWith('play')), isEmpty);
       expect(
-        find.descendant(
-          matching: find.byIcon(Icons.check_circle),
-          of: row('Null safety deep dive'),
-        ),
+        tester
+            .episode('Null safety deep dive')
+            .inRow(find.byIcon(Icons.check_circle)),
         findsOneWidget,
       );
 
@@ -92,8 +85,7 @@ void main() {
       );
 
       // And back to unplayed.
-      await tester.longPress(find.text('Records and patterns'));
-      await settle(tester);
+      await tester.episode('Records and patterns').longPress();
       await tester.tap(find.byTooltip('Mark as unplayed'));
       await settle(tester);
       expect(
@@ -110,20 +102,16 @@ void main() {
       await pumpApp(tester);
       await openDartWeekly(tester);
 
-      await tester.longPress(find.text('Records and patterns'));
-      await settle(tester);
-      await tester.tap(find.text('Records and patterns'));
-      await settle(tester);
+      await tester.episode('Records and patterns').longPress();
+      await tester.episode('Records and patterns').tap();
       expect(find.textContaining('selected'), findsNothing);
 
-      await tester.longPress(find.text('Records and patterns'));
-      await settle(tester);
+      await tester.episode('Records and patterns').longPress();
       await tester.tap(find.byTooltip('End selection'));
       await settle(tester);
       expect(find.textContaining('selected'), findsNothing);
 
-      await tester.longPress(find.text('Records and patterns'));
-      await settle(tester);
+      await tester.episode('Records and patterns').longPress();
       await tester.binding.handlePopRoute();
       await settle(tester);
       expect(find.textContaining('selected'), findsNothing);
@@ -153,11 +141,9 @@ void main() {
       final playback = app.playback;
       await openDartWeekly(tester);
 
-      await tester.longPress(find.text('Episode 1'));
-      await settle(tester);
+      await tester.episode('Episode 1').longPress();
       for (var i = 2; i <= 9; i++) {
-        await tester.tap(find.text('Episode $i'));
-        await settle(tester);
+        await tester.episode('Episode $i').tap();
       }
       // 9: no question.
       await tester.tap(find.byTooltip('Mark as unplayed'));
@@ -165,12 +151,10 @@ void main() {
       expect(find.byType(AlertDialog), findsNothing);
       expect(find.text('9 episodes marked as unplayed'), findsOneWidget);
 
-      await tester.longPress(find.text('Episode 9'));
-      await settle(tester);
+      await tester.episode('Episode 9').longPress();
       for (var i = 1; i <= 10; i++) {
         if (i == 9) continue;
-        await tester.tap(find.text('Episode $i'));
-        await settle(tester);
+        await tester.episode('Episode $i').tap();
       }
       await tester.tap(find.byTooltip('Mark as played'));
       await settle(tester);
@@ -227,15 +211,14 @@ void main() {
 
     List<int> selectedNumbers(WidgetTester tester) => [
       for (var i = 1; i <= 10; i++)
-        if (tester.widget<ListTile>(row('Episode $i')).selected) i,
+        if (tester.episode('Episode $i').isHighlighted) i,
     ];
 
     testWidgets('a long press while selecting selects a range, from the '
         'episode touched last', (tester) async {
       await pumpTen(tester);
       Future<void> longPress(int i) async {
-        await tester.longPress(find.text('Episode $i'));
-        await settle(tester);
+        await tester.episode('Episode $i').longPress();
       }
 
       await longPress(3);
@@ -243,10 +226,8 @@ void main() {
       expect(selectedNumbers(tester), [3, 4, 5, 6, 7]);
 
       // Unselected by a tap, still where the next range starts.
-      await tester.tap(find.text('Episode 9'));
-      await settle(tester);
-      await tester.tap(find.text('Episode 9'));
-      await settle(tester);
+      await tester.episode('Episode 9').tap();
+      await tester.episode('Episode 9').tap();
       await longPress(10);
       expect(selectedNumbers(tester), [3, 4, 5, 6, 7, 9, 10]);
 
@@ -259,14 +240,16 @@ void main() {
     testWidgets('a selected row paints its own background, to stretch with '
         'the list', (tester) async {
       await pumpTen(tester);
-      await tester.longPress(find.text('Episode 1'));
-      await settle(tester);
+      await tester.episode('Episode 1').longPress();
 
       // The nearest Material, where a ListTile paints its background: the
       // row's own, not the page's under the list.
       final surface = tester.widget<Material>(
         find
-            .ancestor(matching: find.byType(Material), of: row('Episode 1'))
+            .ancestor(
+              matching: find.byType(Material),
+              of: tester.episode('Episode 1').inRow(find.byType(ListTile)),
+            )
             .first,
       );
       expect(surface.type, MaterialType.transparency);
@@ -320,17 +303,10 @@ void main() {
       final appColors = miniColors();
 
       await openDartWeekly(tester);
-      await tester.tap(find.text('Null safety deep dive'));
-      await settle(tester);
+      await tester.episode('Null safety deep dive').tap();
 
       expect(miniColors().primary, isNot(appColors.primary));
-      await tester.tap(
-        find.descendant(
-          matching: find.text('Null safety deep dive'),
-          of: find.byType(MiniPlayer),
-        ),
-      );
-      await settle(tester);
+      await tester.episode('Null safety deep dive').openPlayer();
       expect(
         Theme.of(tester.element(find.byType(PlayerScreen))).colorScheme.primary,
         miniColors().primary,
@@ -346,10 +322,8 @@ void main() {
       );
       await openDartWeekly(tester);
 
-      await tester.longPress(find.text('Records and patterns'));
-      await settle(tester);
-      await tester.tap(find.text('Null safety deep dive'));
-      await settle(tester);
+      await tester.episode('Records and patterns').longPress();
+      await tester.episode('Null safety deep dive').tap();
       await tester.tap(find.byTooltip('Download'));
       await settle(tester);
 
@@ -369,15 +343,7 @@ void main() {
       );
       await openDartWeekly(tester);
 
-      await tester.tap(
-        find.descendant(
-          matching: find.byTooltip('More'),
-          of: row('Records and patterns'),
-        ),
-      );
-      await settle(tester);
-      await tester.tap(find.text('Download'));
-      await settle(tester);
+      await tester.episode('Records and patterns').pickFromMenu('Download');
 
       expect(find.text('Little space left'), findsOneWidget);
       expect(find.textContaining('This episode: about'), findsOneWidget);
@@ -394,38 +360,19 @@ void main() {
       final app = await pumpApp(tester);
       final playback = app.playback;
       await openDartWeekly(tester);
-      await tester.tap(find.text('Null safety deep dive'));
-      await settle(tester);
+      await tester.episode('Null safety deep dive').tap();
 
-      await pickFromEpisodeMenu(tester, 'Records and patterns', 'Play next');
+      await tester.episode('Records and patterns').pickFromMenu('Play next');
       expect(playback.calls.last, 'playNext 0');
       expect(playback.upNext.value, hasLength(1));
       // The episode in the player: nothing to "play next".
-      await tester.tap(
-        find.descendant(
-          matching: find.byTooltip('More'),
-          of: find.ancestor(
-            matching: find.byType(ListTile),
-            of: find.text('Null safety deep dive'),
-          ),
-        ),
-      );
-      await settle(tester);
+      await tester.episode('Null safety deep dive').openMenu();
       expect(find.text('Play next'), findsNothing);
       await tester.tapAt(const Offset(5, 5));
       await settle(tester);
       // Queued already: the menu offers to remove it. No "Add to queue":
       // order is set in Up next.
-      await tester.tap(
-        find.descendant(
-          matching: find.byTooltip('More'),
-          of: find.ancestor(
-            matching: find.byType(ListTile),
-            of: find.text('Records and patterns'),
-          ),
-        ),
-      );
-      await settle(tester);
+      await tester.episode('Records and patterns').openMenu();
       expect(find.text('Remove from queue'), findsOneWidget);
       expect(find.text('Play next'), findsNothing);
       expect(find.text('Add to queue'), findsNothing);
@@ -433,13 +380,7 @@ void main() {
       await settle(tester);
 
       // Full player → Up next.
-      await tester.tap(
-        find.descendant(
-          matching: find.text('Dart Weekly'),
-          of: find.byType(MiniPlayer),
-        ),
-      );
-      await settle(tester);
+      await tester.episode('Null safety deep dive').openPlayer();
       await tester.ensureVisible(find.text('Up next (1)'));
       await tester.tap(find.text('Up next (1)'));
       await settle(tester);
@@ -479,10 +420,7 @@ void main() {
       final app = await pumpApp(tester);
       await openDartWeekly(tester);
 
-      await tester.tap(find.byTooltip('More').last);
-      await settle(tester);
-      await tester.tap(find.text('Download'));
-      await settle(tester);
+      await tester.episode('Records and patterns').pickFromMenu('Download');
       expect(find.text('Podcasts folder'), findsOneWidget);
       await tester.tap(find.text('Cancel'));
       await settle(tester);
@@ -494,15 +432,7 @@ void main() {
       await openDartWeekly(tester);
 
       // The fake server answers 404: the download fails, then can be retried.
-      final more = find.descendant(
-        matching: find.byTooltip('More'),
-        of: find.ancestor(
-          matching: find.byType(ListTile),
-          of: find.text('Records and patterns'),
-        ),
-      );
-      await tester.tap(more);
-      await settle(tester);
+      await tester.episode('Records and patterns').openMenu();
       await tester.tap(find.text('Download'));
       await tester.pump(); // Not settle: the progress bar animates.
       // The download does real file I/O: let it run in real time.
@@ -518,16 +448,7 @@ void main() {
       );
       expect(find.byIcon(Icons.error_outline), findsOneWidget);
 
-      await tester.tap(
-        find.descendant(
-          matching: find.byTooltip('More'),
-          of: find.ancestor(
-            matching: find.byType(ListTile),
-            of: find.text('Records and patterns'),
-          ),
-        ),
-      );
-      await settle(tester);
+      await tester.episode('Records and patterns').openMenu();
       expect(find.text('Retry download'), findsOneWidget);
       // Local files have nothing to download.
     });

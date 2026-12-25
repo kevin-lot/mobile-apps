@@ -15,6 +15,7 @@ import 'package:podkast/src/ui/player/side_player.dart';
 import 'package:podkast/src/ui/progress_outline.dart';
 
 import '../support/app_harness.dart';
+import '../support/episode_on_screen.dart';
 import '../support/fakes.dart';
 import '../support/roboto.dart';
 
@@ -73,15 +74,8 @@ void main() {
     addTearDown(tester.view.reset);
     await pumpApp(tester);
     await openDartWeekly(tester);
-    await tester.tap(find.text('Null safety deep dive'));
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.descendant(
-        matching: find.text('Dart Weekly'),
-        of: find.byType(MiniPlayer),
-      ),
-    );
-    await tester.pumpAndSettle();
+    await tester.episode('Null safety deep dive').tap();
+    await tester.episode('Null safety deep dive').openPlayer();
 
     final player = find.byType(PlayerScreen);
     Rect rectOf(Finder finder) =>
@@ -101,7 +95,7 @@ void main() {
 
   /// Opens the full player of "Null safety deep dive" on a phone, with
   /// [chapters]. Returns its playback.
-  Future<FakePlayback> openPlayer(
+  Future<FakePlayback> pumpPlayer(
     WidgetTester tester, {
     List<Chapter> chapters = const [],
   }) async {
@@ -123,22 +117,15 @@ void main() {
       ),
     );
     await openDartWeekly(tester);
-    await tester.tap(find.text('Null safety deep dive'));
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.descendant(
-        matching: find.text('Dart Weekly'),
-        of: find.byType(MiniPlayer),
-      ),
-    );
-    await tester.pumpAndSettle();
+    await tester.episode('Null safety deep dive').tap();
+    await tester.episode('Null safety deep dive').openPlayer();
     return app.playback;
   }
 
   testWidgets('the full player: the same gap between the titles, the seek '
       'bar with its times, and the buttons', (tester) async {
     final player = find.byType(PlayerScreen);
-    await openPlayer(tester);
+    await pumpPlayer(tester);
     Rect rectOf(Finder finder) =>
         tester.getRect(find.descendant(matching: finder, of: player).first);
     final podcast = rectOf(find.text('Dart Weekly'));
@@ -169,7 +156,7 @@ void main() {
     tester,
   ) async {
     final player = find.byType(PlayerScreen);
-    final playback = await openPlayer(
+    final playback = await pumpPlayer(
       tester,
       chapters: const [Chapter(start: Duration.zero, title: 'Welcome')],
     );
@@ -202,7 +189,7 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = scale;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       final player = find.byType(PlayerScreen);
-      await openPlayer(
+      await pumpPlayer(
         tester,
         chapters: const [Chapter(start: Duration.zero, title: 'Welcome')],
       );
@@ -241,8 +228,7 @@ void main() {
       addTearDown(tester.view.reset);
       await pumpApp(tester);
       await openDartWeekly(tester);
-      await tester.tap(find.text('Null safety deep dive'));
-      await tester.pumpAndSettle();
+      await tester.episode('Null safety deep dive').tap();
 
       final dock = find.byType(SidePlayer).evaluate().isEmpty
           ? find.byType(MiniPlayer)

@@ -9,9 +9,9 @@ import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/chapter.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/ui/player/chapters_sheet.dart';
-import 'package:podkast/src/ui/player/mini_player.dart';
 
 import '../support/app_harness.dart';
+import '../support/episode_on_screen.dart';
 import '../support/fakes.dart';
 
 final _chaptered = Episode(
@@ -30,17 +30,10 @@ final _chaptered = Episode(
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
-  Future<void> openPlayer(WidgetTester tester) async {
+  Future<void> openChapteredPlayer(WidgetTester tester) async {
     await openDartWeekly(tester);
-    await tester.tap(find.text('Null safety deep dive'));
-    await settle(tester);
-    await tester.tap(
-      find.descendant(
-        matching: find.text('Null safety deep dive'),
-        of: find.byType(MiniPlayer),
-      ),
-    );
-    await settle(tester);
+    await tester.episode('Null safety deep dive').tap();
+    await tester.episode('Null safety deep dive').openPlayer();
   }
 
   FakeFeedFetcher feed() => FakeFeedFetcher(
@@ -50,7 +43,7 @@ void main() {
   testWidgets('the full player shows the chapter that plays; a tap on one '
       'in the list seeks to its start', (tester) async {
     final app = await pumpApp(tester, feedFetcher: feed());
-    await openPlayer(tester);
+    await openChapteredPlayer(tester);
     expect(find.text('Welcome'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Chapters'));
@@ -83,21 +76,21 @@ void main() {
         feed: PodcastFeed(episodes: [withFile], podcast: dartPodcast),
       ),
     );
-    await openPlayer(tester);
+    await openChapteredPlayer(tester);
     expect(find.text('From JSON'), findsOneWidget);
     expect(chapters.asked, [Uri.parse('https://example.com/1.json')]);
   });
 
   testWidgets('without chapters, no chapter line', (tester) async {
     await pumpApp(tester);
-    await openPlayer(tester);
+    await openChapteredPlayer(tester);
     expect(find.byIcon(Icons.toc), findsNothing);
   });
 
   testWidgets('while casting, a chapter plays on the speaker', (tester) async {
     final caster = FakeCaster();
     final app = await pumpApp(tester, caster: caster, feedFetcher: feed());
-    await openPlayer(tester);
+    await openChapteredPlayer(tester);
     await tester.tap(find.byTooltip('Cast'));
     await settle(tester);
     await tester.tap(find.text('Kitchen'));

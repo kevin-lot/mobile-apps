@@ -13,9 +13,9 @@ import 'package:podkast/src/playback/listening_history.dart';
 import 'package:podkast/src/ratings/apple_ratings.dart';
 import 'package:podkast/src/ui/formatting.dart';
 import 'package:podkast/src/ui/podcast/episode_tile.dart' show playedOpacity;
-import 'package:podkast/src/ui/progress_play_button.dart';
 
 import '../support/app_harness.dart';
+import '../support/episode_on_screen.dart';
 import '../support/fakes.dart';
 
 void main() {
@@ -62,8 +62,7 @@ void main() {
       'is the one in the player', (tester) async {
     final app = await pumpApp(tester);
     await openDartWeekly(tester);
-    final row = find.widgetWithText(ListTile, olderEpisode.title);
-    bool inPlayer() => tester.widget<ListTile>(row).selected;
+    final episode = tester.episode(olderEpisode.title);
 
     final other = Podcast(
       feedUrl: FeedUrl(Uri.parse('https://example.com/other')),
@@ -71,19 +70,16 @@ void main() {
     );
     app.playback.nowPlaying.value = PodcastEpisode(other, olderEpisode);
     await tester.pumpAndSettle();
-    expect(inPlayer(), isFalse);
-    final menu = find.descendant(of: row, matching: find.byTooltip('More'));
-    await tester.tap(menu);
-    await tester.pumpAndSettle();
+    expect(episode.isHighlighted, isFalse);
+    await episode.openMenu();
     expect(find.text('Play next'), findsOneWidget);
     await tester.tapAt(Offset.zero); // Closes the menu.
     await tester.pumpAndSettle();
 
     app.playback.nowPlaying.value = PodcastEpisode(dartPodcast, olderEpisode);
     await tester.pumpAndSettle();
-    expect(inPlayer(), isTrue);
-    await tester.tap(menu);
-    await tester.pumpAndSettle();
+    expect(episode.isHighlighted, isTrue);
+    await episode.openMenu();
     expect(find.text('Play next'), findsNothing);
   });
 
@@ -126,18 +122,15 @@ void main() {
     expect(find.text('20 Nov 2026 · 12 min left'), findsOneWidget);
     expect(find.byTooltip('Resume'), findsOneWidget);
     // The play button is a pie, filled to the listened share.
-    ProgressPlayIcon pie(String episode) => tester.widget(
-      find.descendant(
-        matching: find.byType(ProgressPlayIcon),
-        of: find.ancestor(
-          matching: find.byType(ListTile),
-          of: find.text(episode),
-        ),
-      ),
+    expect(
+      tester.episode('Null safety deep dive').progressIcon.fraction,
+      closeTo(30 / 42, 0.001),
     );
-    expect(pie('Null safety deep dive').fraction, closeTo(30 / 42, 0.001));
-    expect(pie('Null safety deep dive').icon, Icons.play_arrow);
-    expect(pie('Records and patterns').fraction, 0);
+    expect(
+      tester.episode('Null safety deep dive').progressIcon.icon,
+      Icons.play_arrow,
+    );
+    expect(tester.episode('Records and patterns').progressIcon.fraction, 0);
     // No more thin bar under the text.
     expect(find.byType(LinearProgressIndicator), findsNothing);
 
@@ -166,8 +159,11 @@ void main() {
       ),
       findsNothing,
     );
-    expect(pie('Null safety deep dive').fraction, 1);
-    expect(pie('Null safety deep dive').icon, Icons.check);
+    expect(tester.episode('Null safety deep dive').progressIcon.fraction, 1);
+    expect(
+      tester.episode('Null safety deep dive').progressIcon.icon,
+      Icons.check,
+    );
   });
 
   testWidgets('the ring follows the saved progress', (tester) async {
@@ -175,16 +171,8 @@ void main() {
     await pumpApp(tester, history: history);
     await openDartWeekly(tester);
 
-    ProgressPlayIcon ring() => tester.widget(
-      find.descendant(
-        matching: find.byType(ProgressPlayIcon),
-        of: find.ancestor(
-          matching: find.byType(ListTile),
-          of: find.text('Null safety deep dive'),
-        ),
-      ),
-    );
-    expect(ring().fraction, 0);
+    final episode = tester.episode('Null safety deep dive');
+    expect(episode.progressIcon.fraction, 0);
 
     // What the player saves at start, then every 5 s.
     await history.record(
@@ -192,7 +180,7 @@ void main() {
       position: const Duration(minutes: 21),
     );
     await tester.pump();
-    expect(ring().fraction, closeTo(0.5, 0.001));
+    expect(episode.progressIcon.fraction, closeTo(0.5, 0.001));
   });
 
   testWidgets('episode list prefers the duration measured by the player', (
@@ -231,8 +219,7 @@ void main() {
       expect(find.byTooltip('More'), findsNothing);
       // Nothing gets played here: no button of played that stays off.
       expect(find.text('Hide played'), findsNothing);
-      await tester.tap(find.text('Null safety deep dive'));
-      await tester.pumpAndSettle();
+      await tester.episode('Null safety deep dive').tap();
       expect(playback.calls, isEmpty);
 
       // ...even once subscribed.
@@ -261,8 +248,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(app.subscriptions.podcasts, isEmpty);
       expect(find.byTooltip('Play'), findsNWidgets(2));
-      await tester.tap(find.text('Null safety deep dive'));
-      await tester.pumpAndSettle();
+      await tester.episode('Null safety deep dive').tap();
       expect(playback.calls, ['playEpisode 1']);
 
       await tester.binding.handlePopRoute();
@@ -290,15 +276,15 @@ void main() {
 
       expect(find.byTooltip('In queue (#1)'), findsOneWidget);
       expect(find.byTooltip('In queue (#2)'), findsOneWidget);
-      Finder badgeOf(String episode) => find.descendant(
-        matching: find.byIcon(Icons.queue_music),
-        of: find.ancestor(
-          matching: find.byType(ListTile),
-          of: find.text(episode),
-        ),
+      final badge = find.byIcon(Icons.queue_music);
+      expect(
+        tester.episode('Null safety deep dive').inRow(badge),
+        findsOneWidget,
       );
-      expect(badgeOf('Null safety deep dive'), findsOneWidget);
-      expect(badgeOf('Records and patterns'), findsOneWidget);
+      expect(
+        tester.episode('Records and patterns').inRow(badge),
+        findsOneWidget,
+      );
 
       await playback.clearQueue();
       await tester.pumpAndSettle();
@@ -329,11 +315,9 @@ void main() {
       );
 
       // Selecting works offline too.
-      await tester.longPress(find.text('Records and patterns'));
-      await tester.pumpAndSettle();
+      await tester.episode('Records and patterns').longPress();
       expect(find.text('1 selected'), findsOneWidget);
-      await tester.tap(find.text('Null safety deep dive'));
-      await tester.pumpAndSettle();
+      await tester.episode('Null safety deep dive').tap();
       expect(find.text('2 selected'), findsOneWidget);
       expect(find.byIcon(Icons.cloud_off), findsOneWidget);
     });
@@ -345,16 +329,11 @@ void main() {
       final app = await pumpApp(tester);
       await openDartWeekly(tester);
       final calls = app.playback.calls;
-      final row = find.widgetWithText(ListTile, olderEpisode.title);
+      final episode = tester.episode(olderEpisode.title);
       final play = 'playEpisode ${olderEpisode.guid}';
-      final title = find.descendant(
-        matching: find.text(olderEpisode.title),
-        of: row,
-      );
+      final title = episode.inRow(find.text(olderEpisode.title));
       // The icon of the row is a button apart, with its own ripple.
-      final button = find
-          .descendant(matching: find.byType(IconButton), of: row)
-          .first;
+      final button = episode.inRow(find.byType(IconButton)).first;
       for (final target in [title, button]) {
         calls.clear();
         for (final expected in [play, 'pause', play]) {
@@ -368,10 +347,8 @@ void main() {
       }
 
       // Another episode starts: no pause.
-      await tester.tap(title);
-      await settle(tester);
-      await tester.tap(find.widgetWithText(ListTile, nullSafetyEpisode.title));
-      await settle(tester);
+      await episode.tap();
+      await tester.episode(nullSafetyEpisode.title).tap();
       expect(calls.last, 'playEpisode ${nullSafetyEpisode.guid}');
     },
   );
@@ -397,22 +374,8 @@ void main() {
     final app = await pumpApp(tester);
     final playback = app.playback;
     await openDartWeekly(tester);
-    Future<void> menu(String item) async {
-      await tester.tap(
-        find.descendant(
-          matching: find.byTooltip('More'),
-          of: find.ancestor(
-            matching: find.byType(ListTile),
-            of: find.text('Records and patterns'),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(item));
-      await tester.pumpAndSettle();
-    }
-
-    await menu('Mark as played');
+    final episode = tester.episode('Records and patterns');
+    await episode.pickFromMenu('Mark as played');
     expect(
       playback.history
           .progressOf(PodcastEpisode(dartPodcast, olderEpisode))
@@ -421,7 +384,7 @@ void main() {
     );
     expect(find.text('13 Nov 2026 · Played'), findsOneWidget);
 
-    await menu('Mark as unplayed');
+    await episode.pickFromMenu('Mark as unplayed');
     final progress = playback.history.progressOf(
       PodcastEpisode(dartPodcast, olderEpisode),
     )!;

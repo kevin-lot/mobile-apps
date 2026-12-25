@@ -6,30 +6,18 @@ import 'dart:async';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:podkast/src/ui/player/player_screen.dart';
-import 'package:podkast/src/ui/podcast/episode_tile.dart';
 import 'package:podkast/src/ui/podcast_tile_marks.dart';
 import 'package:podkast/src/ui/progress_outline.dart';
 
 import '../support/app_harness.dart';
+import '../support/episode_on_screen.dart';
 import '../support/fakes.dart';
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
   group('Google Cast', () {
-    Future<void> openPlayer(WidgetTester tester, String title) async {
-      await tester.tap(
-        find.descendant(
-          matching: find.text(title),
-          of: find.byType(MiniPlayer),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.byType(PlayerScreen), findsOneWidget);
-    }
-
     testWidgets('the player closes while the discovery starts: it stops', (
       tester,
     ) async {
@@ -37,9 +25,8 @@ void main() {
       final caster = FakeCaster()..discoveryStart = start;
       await pumpApp(tester, caster: caster);
       await openDartWeekly(tester);
-      await tester.tap(find.text('Null safety deep dive'));
-      await tester.pumpAndSettle();
-      await openPlayer(tester, 'Null safety deep dive');
+      await tester.episode('Null safety deep dive').tap();
+      await tester.episode('Null safety deep dive').openPlayer();
       await tester.tap(find.byTooltip('Cast'));
       await tester.pump();
       await tester.binding.handlePopRoute();
@@ -59,9 +46,8 @@ void main() {
       final app = await pumpApp(tester, caster: caster);
       final playback = app.playback;
       await openDartWeekly(tester);
-      await tester.tap(find.text('Null safety deep dive'));
-      await tester.pumpAndSettle();
-      await openPlayer(tester, 'Null safety deep dive');
+      await tester.episode('Null safety deep dive').tap();
+      await tester.episode('Null safety deep dive').openPlayer();
       await tester.tap(find.byTooltip('Forward 10 seconds').last);
       await tester.pump();
 
@@ -116,9 +102,8 @@ void main() {
       final caster = FakeCaster();
       final app = await pumpApp(tester, caster: caster);
       await openDartWeekly(tester);
-      await tester.tap(find.text('Null safety deep dive'));
-      await tester.pumpAndSettle();
-      await openPlayer(tester, 'Null safety deep dive');
+      await tester.episode('Null safety deep dive').tap();
+      await tester.episode('Null safety deep dive').openPlayer();
       await tester.tap(find.byTooltip('Cast'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Kitchen'));
@@ -131,26 +116,17 @@ void main() {
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      final row = find.ancestor(
-        matching: find.byType(EpisodeTile),
-        of: find.text('Null safety deep dive'),
-      );
-      expect(
-        find.descendant(matching: find.byTooltip('Pause'), of: row),
-        findsOneWidget,
-      );
+      final pause = tester
+          .episode('Null safety deep dive')
+          .inRow(find.byTooltip('Pause'));
+      expect(pause, findsOneWidget);
       // The row pauses the speaker, not the phone.
       final phoneCalls = app.playback.calls.length;
-      await tester.tap(
-        find.descendant(matching: find.byTooltip('Pause'), of: row),
-      );
+      await tester.tap(pause);
       await tester.pumpAndSettle();
       expect(caster.calls.last, 'pause');
       expect(app.playback.calls, hasLength(phoneCalls));
-      expect(
-        find.descendant(matching: find.byTooltip('Pause'), of: row),
-        findsNothing,
-      );
+      expect(pause, findsNothing);
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
@@ -170,9 +146,8 @@ void main() {
       final app = await pumpApp(tester, caster: caster);
       final playback = app.playback;
       await openDartWeekly(tester);
-      await tester.tap(find.text('Null safety deep dive'));
-      await tester.pumpAndSettle();
-      await openPlayer(tester, 'Null safety deep dive');
+      await tester.episode('Null safety deep dive').tap();
+      await tester.episode('Null safety deep dive').openPlayer();
 
       await tester.tap(find.byTooltip('Cast'));
       await tester.pumpAndSettle();
@@ -202,9 +177,8 @@ void main() {
       );
       await tester.tap(find.text('Archive Talk').first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Old episode 2'));
-      await tester.pumpAndSettle();
-      await openPlayer(tester, 'Old episode 2');
+      await tester.episode('Old episode 2').tap();
+      await tester.episode('Old episode 2').openPlayer();
       expect(
         find.byTooltip('Can\u2019t cast an episode stored on this phone'),
         findsOneWidget,
