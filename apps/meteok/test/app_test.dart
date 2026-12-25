@@ -992,6 +992,99 @@ void main() {
       expect(grid, findsOneWidget);
     });
 
+    testWidgets('out of the zone two times: the loader ends', (tester) async {
+      final newYork = placeAt(40.71, -74.01);
+      var place = newYork;
+      var answer = Completer<void>()..complete();
+      await tester.pumpWidget(
+        app(
+          hours: dryDays,
+          map: (request) async {
+            // Not the test of the key.
+            if (request.url.path.contains('/wcs/')) await answer.future;
+            return temperatures(request);
+          },
+          place: () async => place,
+          portalKey: 'a-key',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('+24 h'));
+      await tester.pumpAndSettle();
+      await showTemperature(tester);
+      await pumpMap(tester);
+      expect(mapLoader, findsNothing);
+
+      place = placeAt(48.86, 2.35);
+      await tester.pump(refreshPeriod);
+      await pumpMap(tester);
+      expect(mapLoader, findsNothing);
+
+      // The grid of Paris does not come before the next place.
+      answer = Completer<void>();
+      await tester.fling(
+        find.byType(TemperatureMap),
+        const Offset(0, 400),
+        1000,
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      await pumpMap(tester);
+      expect(mapLoader, findsOneWidget);
+
+      place = newYork;
+      await tester.pump(refreshPeriod);
+      await pumpMap(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(mapLoader, findsNothing);
+      answer.complete();
+      await pumpMap(tester);
+    });
+
+    testWidgets('back in the zone after a pull: the loader waits', (
+      tester,
+    ) async {
+      var place = placeAt(40.71, -74.01);
+      var answer = Completer<void>()..complete();
+      await tester.pumpWidget(
+        app(
+          hours: dryDays,
+          map: (request) async {
+            if (request.url.path.contains('/wcs/')) await answer.future;
+            return temperatures(request);
+          },
+          place: () async => place,
+          portalKey: 'a-key',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('+24 h'));
+      await tester.pumpAndSettle();
+      await showTemperature(tester);
+      await pumpMap(tester);
+      expect(mapLoader, findsNothing);
+
+      place = placeAt(48.86, 2.35);
+      answer = Completer<void>();
+      await tester.fling(
+        find.byType(TemperatureMap),
+        const Offset(0, 400),
+        1000,
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      await pumpMap(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(mapLoader, findsOneWidget);
+
+      answer.complete();
+      await pumpMap(tester);
+      await tester.pumpAndSettle();
+      expect(mapLoader, findsNothing);
+    });
+
     testWidgets('a map that failed tries again with the forecast', (
       tester,
     ) async {

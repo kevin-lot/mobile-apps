@@ -137,10 +137,8 @@ class AromeLayer extends StatelessWidget {
   final DateTime time;
 
   @override
-  Widget build(BuildContext context) {
-    final zone = aromeZone(MapCamera.of(context).visibleBounds);
-    if (zone == null) return _OutOfZone(onState: onState);
-    return OverlayImageLayer(
+  Widget build(BuildContext context) => AromeZoneLayer(
+    builder: (context, zone) => OverlayImageLayer(
       overlayImages: [
         MercatorOverlayImage(
           bounds: zone,
@@ -155,11 +153,34 @@ class AromeLayer extends StatelessWidget {
           program: program,
         ),
       ],
-    );
-  }
+    ),
+    onState: onState,
+  );
 }
 
-/// The model knows nothing here: no image to wait for.
+/// The layer of [builder], in the zone of AROME that the map shows. Out of it,
+/// the model knows nothing: no data to wait for.
+class AromeZoneLayer extends StatelessWidget {
+  const AromeZoneLayer({
+    super.key,
+    required this.builder,
+    required this.onState,
+  });
+
+  final Widget Function(BuildContext context, LatLngBounds zone) builder;
+
+  /// Only for a map out of the zone. Never called in a build.
+  final ValueChanged<LayerState> onState;
+
+  @override
+  Widget build(BuildContext context) =>
+      switch (aromeZone(MapCamera.of(context).visibleBounds)) {
+        final zone? => builder(context, zone),
+        null => _OutOfZone(onState: onState),
+      };
+}
+
+/// Shows nothing, and tells the map to wait no more.
 class _OutOfZone extends StatefulWidget {
   const _OutOfZone({required this.onState});
 
