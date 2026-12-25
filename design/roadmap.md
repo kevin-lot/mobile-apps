@@ -174,7 +174,6 @@ The paths start at `apps/podkast/lib/src/`.
 
 | Bug | Where | When |
 |---|---|---|
-| The search can show a podcast two times, with `http` and `https`, when it has no Apple id | `data/typeahead_directory.dart` compares the full addresses, `data/merged_directory.dart` does not | At any time |
 | One bad address in an answer of Podcast Index loses all its results | `Podcast.fromPodcastIndex` in `models/podcast.dart` | At any time |
 | The cover for the folder has no size limit, and a web page can be saved as `cover.jpg` | `_saveCover` in `local/podcast_folders.dart`; the check is in `library/artwork_files.dart` | At any time |
 | A pull on Trending can give the list of the last 10 minutes, and store it as new | `library/trending_store.dart` asks `data/cached_directory.dart` | At any time |

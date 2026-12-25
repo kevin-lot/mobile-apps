@@ -1,6 +1,5 @@
 import 'package:shared_result/result.dart';
 
-import '../models/addresses.dart';
 import '../models/podcast.dart';
 import 'podcast_index_client.dart';
 import 'source_failure.dart';
@@ -29,12 +28,13 @@ class TypeaheadDirectory implements PodcastDirectory {
     final typed = _normalize(term);
     // The two searches can give the same show with two addresses.
     final exactIds = {for (final podcast in exact) ?podcast.itunesId};
-    final seen = <FeedUrl>{};
+    final seen = <String>{};
     final merged = [
       for (final podcast in exact)
-        if (seen.add(podcast.feedUrl)) podcast,
+        if (seen.add(podcast.feedUrl.sameFeedKey)) podcast,
       for (final podcast in completions)
-        if (!exactIds.contains(podcast.itunesId) && seen.add(podcast.feedUrl))
+        if (!exactIds.contains(podcast.itunesId) &&
+            seen.add(podcast.feedUrl.sameFeedKey))
           podcast,
     ];
     // Stable: titles containing what was typed first, then the rest.

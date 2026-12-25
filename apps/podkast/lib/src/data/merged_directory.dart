@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:shared_result/result.dart';
 
-import '../models/addresses.dart';
 import '../models/podcast.dart';
 import 'itunes_search_client.dart';
 import 'podcast_index_client.dart';
@@ -25,32 +24,22 @@ class MergedDirectory implements PodcastDirectory {
     required List<Podcast> index,
   }) {
     final byItunesId = {for (final p in index) ?p.itunesId: p};
-    final byFeed = {for (final p in index) _feedKey(p.feedUrl): p};
+    final byFeed = {for (final p in index) p.feedUrl.sameFeedKey: p};
     final used = <Podcast>{};
     final merged = <Podcast>[];
     final seen = <String>{};
     for (final podcast in apple) {
       final match =
-          byItunesId[podcast.itunesId] ?? byFeed[_feedKey(podcast.feedUrl)];
+          byItunesId[podcast.itunesId] ?? byFeed[podcast.feedUrl.sameFeedKey];
       final chosen = match == null ? podcast : match.foundAlsoAs(podcast);
       if (match != null) used.add(match);
-      if (seen.add(_feedKey(chosen.feedUrl))) merged.add(chosen);
+      if (seen.add(chosen.feedUrl.sameFeedKey)) merged.add(chosen);
     }
     for (final podcast in index) {
       if (used.contains(podcast)) continue;
-      if (seen.add(_feedKey(podcast.feedUrl))) merged.add(podcast);
+      if (seen.add(podcast.feedUrl.sameFeedKey)) merged.add(podcast);
     }
     return merged;
-  }
-
-  /// The same feed, whatever the scheme, case of the host or trailing slash.
-  static String _feedKey(FeedUrl feedUrl) {
-    final url = feedUrl.value;
-    final path = url.path.endsWith('/')
-        ? url.path.substring(0, url.path.length - 1)
-        : url.path;
-    final query = url.hasQuery ? '?${url.query}' : '';
-    return '${url.host.toLowerCase()}$path$query';
   }
 
   /// The titles with what was typed first.
