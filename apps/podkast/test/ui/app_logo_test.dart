@@ -34,6 +34,7 @@ void main() {
     expect(dev, contains('applicationIdSuffix = ".dev"'));
     expect(dev, contains('"Podkast Dev"'));
     final prod = RegExp(r'create\("prod"\) \{([^}]*)\}').firstMatch(gradle)?[1];
+    expect(prod, isNotNull);
     expect(prod, isNot(contains('applicationIdSuffix')));
     // The tests run with the default flavor.
     expect(isDevApp, isTrue);
