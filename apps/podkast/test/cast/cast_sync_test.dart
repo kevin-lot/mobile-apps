@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/cast/cast_sync.dart';
 import 'package:podkast/src/cast/caster.dart';
@@ -50,6 +52,46 @@ void main() {
     caster.advanceTo(const Duration(minutes: 1, seconds: 8), playing: false);
     await pumpEventQueue();
     expect(savedAt(nullSafetyEpisode), const Duration(minutes: 1, seconds: 8));
+  });
+
+  test('the phone moves while the speaker connects: it goes there', () async {
+    final connection = Completer<void>();
+    caster.loading = connection;
+    playback
+      ..nowPlaying.value = item(nullSafetyEpisode)
+      ..position.value = const Duration(minutes: 1);
+    final cast = caster.cast(
+      kitchen,
+      item(nullSafetyEpisode),
+      const Duration(minutes: 1),
+    );
+    await playback.seek(const Duration(minutes: 5));
+    connection.complete();
+    valueOf(await cast);
+    await pumpEventQueue();
+
+    expect(caster.calls, ['cast Kitchen 60', 'seekTo 300']);
+    expect(savedAt(nullSafetyEpisode), const Duration(minutes: 5));
+  });
+
+  test('the phone stays while the speaker connects: no seek', () async {
+    final connection = Completer<void>();
+    caster.loading = connection;
+    playback
+      ..nowPlaying.value = item(nullSafetyEpisode)
+      ..position.value = const Duration(minutes: 1);
+    final cast = caster.cast(
+      kitchen,
+      item(nullSafetyEpisode),
+      const Duration(minutes: 1),
+    );
+    // The last position of the phone, late after its pause.
+    playback.position.value += const Duration(milliseconds: 200);
+    connection.complete();
+    valueOf(await cast);
+    await pumpEventQueue();
+
+    expect(caster.calls, ['cast Kitchen 60']);
   });
 
   test('while casting, the volume keys go to the speaker', () async {

@@ -209,6 +209,35 @@ void main() {
       expect(inPlayer(find.text('0:10')), findsOneWidget);
     });
 
+    testWidgets('a skip while it connects: the speaker goes there', (
+      tester,
+    ) async {
+      final connection = Completer<void>();
+      final caster = FakeCaster()..loading = connection;
+      await pumpApp(tester, caster: caster);
+      await openDartWeekly(tester);
+      await tester.episode('Null safety deep dive').tap();
+      await tester.episode('Null safety deep dive').openPlayer();
+      await tester.tap(find.byTooltip('Cast'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kitchen'));
+      await settle(tester); // Not pumpAndSettle: the spinner turns.
+
+      await tester.tap(find.byTooltip('Forward 10 seconds').last);
+      await tester.pump();
+      connection.complete();
+      await tester.pumpAndSettle();
+
+      expect(caster.position, const Duration(seconds: 10));
+      expect(
+        find.descendant(
+          matching: find.text('0:10'),
+          of: find.byType(PlayerScreen),
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('a failed cast says so and keeps playing on the phone', (
       tester,
     ) async {

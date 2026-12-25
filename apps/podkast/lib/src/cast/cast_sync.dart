@@ -21,6 +21,9 @@ class CastSync implements RemotePlayer {
     this.saveEvery = const Duration(seconds: 5),
   });
 
+  /// Less is the phone that settles after its pause, not a seek.
+  static const _leastSeek = Duration(seconds: 1);
+
   bool _wasCasting = false;
   bool _wasPlaying = false;
 
@@ -30,6 +33,9 @@ class CastSync implements RemotePlayer {
 
   /// The episode on the speaker at the last change.
   PodcastEpisode? _last;
+
+  /// The position of the phone when the speaker began to connect.
+  Duration? _phoneFrom;
 
   final Playback _playback;
   Duration? _saved;
@@ -122,6 +128,11 @@ class CastSync implements RemotePlayer {
   }
 
   void _onChange() {
+    if (!_caster.isCasting) {
+      _phoneFrom = _caster.isConnecting
+          ? _phoneFrom ?? _playback.position.value
+          : null;
+    }
     final starts = _caster.isCasting && !_wasCasting;
     _wasCasting = _caster.isCasting;
     _playback.routeTo(_wasCasting ? this : null);
@@ -162,11 +173,21 @@ class CastSync implements RemotePlayer {
     );
   }
 
-  /// The user can start an episode on the phone while the speaker connects: it
-  /// goes on there.
+  /// The user can seek, or start an episode, on the phone while the speaker
+  /// connects: it goes on there.
   Future<void> _takeOver() async {
-    if (!_playback.status.value.playing) return;
-    await _playback.pause();
+    final from = _phoneFrom;
+    final to = _playback.position.value;
+    final playing = _playback.status.value.playing;
+    _phoneFrom = null;
+    // First: the phone and the speaker never play at the same time.
+    if (playing) await _playback.pause();
+    if (from != null &&
+        _playback.nowPlaying.value == _caster.item &&
+        (to - from).abs() >= _leastSeek) {
+      await _caster.seekTo(to);
+    }
+    if (!playing) return;
     if (_playback.nowPlaying.value case final current?) {
       await playEpisode(current);
     }

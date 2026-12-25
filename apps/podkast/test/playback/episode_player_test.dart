@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/cast/caster.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
@@ -84,6 +86,22 @@ void main() {
     expect(player.state.isLoading, isTrue);
     await player.toggle();
     expect(playback.calls, isEmpty);
+  });
+
+  test('the speaker connects: play and pause do nothing', () async {
+    final connection = Completer<void>();
+    caster.loading = connection;
+    final cast = caster.cast(kitchen, item, Duration.zero);
+    caster.calls.clear();
+    expect(player.state.isLoading, isTrue);
+    await player.toggle();
+    expect(caster.calls, isEmpty);
+    expect(playback.calls, isEmpty);
+
+    connection.complete();
+    valueOf(await cast);
+    await player.toggle();
+    expect(caster.calls, ['pause']);
   });
 
   test('no length: no played share', () {
