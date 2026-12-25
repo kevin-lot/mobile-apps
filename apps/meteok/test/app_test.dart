@@ -2778,6 +2778,48 @@ void main() {
       expect(find.byType(ViewTop), findsOneWidget);
     });
 
+    testWidgets('a new place: the map of +24 h waits for its rain', (
+      tester,
+    ) async {
+      final store = await tester.runAsync(() => saved([home]));
+      var answer = Completer<void>()..complete();
+      await tester.pumpWidget(
+        app(
+          hours: dryDays,
+          map: (request) async {
+            await answer.future;
+            return blankRain(request);
+          },
+          places: store,
+          portalKey: 'a-key',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('+24 h'));
+      await pumpMap(tester);
+      await tester.pumpAndSettle();
+      expect(mapLoader, findsNothing);
+      expect(rainTime, findsOneWidget);
+
+      answer = Completer<void>();
+      await tester.tap(find.text('Paris'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+      await pumpMap(tester);
+      await tester.pumpAndSettle();
+      // The forecast is there, not the image.
+      expect(find.byType(ViewSkeleton), findsNothing);
+      expect(mapLoader, findsOneWidget);
+      expect(rainTime, findsNothing);
+
+      answer.complete();
+      await pumpMap(tester);
+      await tester.pumpAndSettle();
+      expect(mapLoader, findsNothing);
+      expect(rainTime, findsOneWidget);
+    });
+
     testWidgets('a new place on +24 h: its forecast is read one time', (
       tester,
     ) async {

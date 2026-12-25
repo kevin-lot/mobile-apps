@@ -57,9 +57,6 @@ The paths start at `apps/podkast/` (P) or `apps/meteok/` (M).
   `ui/player/seek_bar.dart`, and two times in `providers/state.dart` (the
   chapter, the played part). The limits of a seek are in `cast/caster.dart` and
   `playback/audio_handler.dart`.
-- **Places that forget the speaker:** `ui/podcast/episode_tile.dart`,
-  `ui/podcast_grid.dart`, `ui/player/player_screen.dart` (the artwork in pause),
-  `ui/player/queue_screen.dart`: see [the bugs](#bugs-to-fix).
 - **Type:** one object that the UI reads and commands. The queue and the volume
   stay in `CastSync`.
 
@@ -161,24 +158,3 @@ The paths start at `apps/podkast/` (P) or `apps/meteok/` (M).
   meaning: it also accepts `content:`.
 - The fake player and the fake audio platform of the tests: two levels of the
   player.
-
-## Bugs to fix
-
-Found in the code during the analysis (2026-12-24). **None is reproduced yet**:
-the fix of each one starts with a test that fails. The fix is apart from the
-refactor. "When" tells if it is simpler after a concept.
-
-### Podkast
-
-The paths start at `apps/podkast/lib/src/`.
-
-| Bug | Where | When |
-|---|---|---|
-
-### Meteok
-
-The paths start at `apps/meteok/lib/src/`.
-
-| Bug | Where | When |
-|---|---|---|
-| After a change of place, the rain map of +24 h or +48 h can show with no rain before its new image: it looks like dry weather | `_images` in `ui/rain_map.dart` | After 4 |

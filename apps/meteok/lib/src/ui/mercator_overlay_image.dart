@@ -32,6 +32,7 @@ class MercatorOverlayImage extends BaseOverlayImage {
     required this.program,
     this.onError,
     this.onLoaded,
+    this.onLoads,
     super.opacity,
   });
 
@@ -43,6 +44,9 @@ class MercatorOverlayImage extends BaseOverlayImage {
 
   /// The image is there. Never in a build.
   final VoidCallback? onLoaded;
+
+  /// The image loads, and no old one shows the same [bounds]. Never in a build.
+  final VoidCallback? onLoads;
 
   final ui.FragmentProgram program;
 
@@ -101,6 +105,7 @@ class _PlacedImageState extends State<_PlacedImage> {
     if (widget.overlay.imageProvider != oldWidget.overlay.imageProvider) {
       _load();
     }
+    if (widget.overlay.bounds != oldWidget.overlay.bounds) _tellLoads();
   }
 
   @override
@@ -114,6 +119,7 @@ class _PlacedImageState extends State<_PlacedImage> {
   void initState() {
     super.initState();
     _load();
+    _tellLoads();
   }
 
   void _fail(Object error, StackTrace? stackTrace) {
@@ -145,4 +151,9 @@ class _PlacedImageState extends State<_PlacedImage> {
   void _tell(VoidCallback? callback) => scheduleMicrotask(() {
     if (mounted) callback?.call();
   });
+
+  /// Not when the image was there already.
+  void _tellLoads() {
+    if (_placed?.bounds != widget.overlay.bounds) _tell(widget.overlay.onLoads);
+  }
 }
