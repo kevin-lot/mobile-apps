@@ -13,7 +13,6 @@ import '../../providers/state.dart';
 import '../artwork.dart';
 import '../formatting.dart';
 import '../motion.dart';
-import '../player/controls.dart';
 import '../podcast_colors.dart';
 import '../progress_play_button.dart';
 import 'episode_menu.dart';
@@ -91,10 +90,12 @@ class EpisodeTile extends ConsumerWidget {
     final isCurrent = ref.watch(
       nowPlayingProvider.select((current) => current == item),
     );
-    final playing = isCurrent && ref.watch(isPlayingProvider);
+    final playing =
+        isCurrent &&
+        ref.watch(playStateProvider.select((state) => state.isPlaying));
     // The row and its button do the same, each with its own ripple.
     final playOrPause = playing
-        ? () => pauseEpisode(ref, playback)
+        ? ref.watch(episodePlayerProvider).pause
         : () => playback.playEpisode(item);
     final progress = ref.watch(episodeProgressProvider(item));
     final finished = progress?.isFinished ?? false;

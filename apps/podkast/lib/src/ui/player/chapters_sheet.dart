@@ -5,18 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/chapter.dart';
-import '../../playback/playback.dart';
+import '../../providers/services.dart';
 import '../../providers/state.dart';
 import '../formatting.dart';
 import '../motion.dart';
-import 'controls.dart';
 
 /// The chapter that plays, over the seek bar. A tap opens the list of
 /// chapters. It unfolds when the chapters come, and takes no room without.
 class ChapterLine extends ConsumerWidget {
-  const ChapterLine({super.key, required this.playback});
-
-  final Playback playback;
+  const ChapterLine({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -55,7 +52,7 @@ class ChapterLine extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                onPressed: () => showChapters(context, playback),
+                onPressed: () => showChapters(context),
               ),
             ),
     );
@@ -63,9 +60,7 @@ class ChapterLine extends ConsumerWidget {
 }
 
 class _ChapterList extends ConsumerStatefulWidget {
-  const _ChapterList({required this.playback});
-
-  final Playback playback;
+  const _ChapterList();
 
   @override
   ConsumerState<_ChapterList> createState() => _ChapterListState();
@@ -137,17 +132,16 @@ class _ChapterListState extends ConsumerState<_ChapterList> {
 
   Future<void> _play(Chapter chapter) async {
     Navigator.pop(context);
-    await seekTo(ref, widget.playback, chapter.start);
+    await ref.read(episodePlayerProvider).seek(chapter.start);
   }
 }
 
 /// The chapters of the episode in the player, in a sheet: a tap plays from
 /// the start of one, on the phone or on the Cast speaker.
-Future<void> showChapters(BuildContext context, Playback playback) =>
-    showModalBottomSheet<void>(
-      builder: (_) => _ChapterList(playback: playback),
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      useSafeArea: true,
-    );
+Future<void> showChapters(BuildContext context) => showModalBottomSheet<void>(
+  builder: (_) => const _ChapterList(),
+  context: context,
+  isScrollControlled: true,
+  showDragHandle: true,
+  useSafeArea: true,
+);

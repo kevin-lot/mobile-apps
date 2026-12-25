@@ -139,6 +139,76 @@ void main() {
       expect(marked(), isTrue);
     });
 
+    testWidgets('the seek bar and a tap on the artwork drive the speaker', (
+      tester,
+    ) async {
+      final caster = FakeCaster();
+      final app = await pumpApp(tester, caster: caster);
+      await openDartWeekly(tester);
+      await tester.episode('Null safety deep dive').tap();
+      await tester.episode('Null safety deep dive').openPlayer();
+      await tester.tap(find.byTooltip('Cast'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kitchen'));
+      await tester.pumpAndSettle();
+      final phoneCalls = app.playback.calls.length;
+
+      // The middle of the 42 minutes.
+      await tester.tap(find.byType(Slider));
+      await tester.pumpAndSettle();
+      expect(caster.calls.last, startsWith('seekTo '));
+      expect(caster.position.inSeconds, closeTo(21 * 60, 60));
+      // The speaker does not tell what it has in memory.
+      expect(
+        tester.widget<Slider>(find.byType(Slider)).secondaryTrackValue,
+        isNull,
+      );
+
+      final artwork = find.descendant(
+        matching: find.byType(ProgressOutline),
+        of: find.byType(PlayerScreen),
+      );
+      // A corner: the buttons are in the middle.
+      final corner = tester.getTopLeft(artwork) + const Offset(40, 40);
+      await tester.tapAt(corner);
+      await tester.pumpAndSettle();
+      expect(caster.calls.last, 'pause');
+      await tester.tapAt(corner);
+      await tester.pumpAndSettle();
+      expect(caster.calls.last, 'play');
+      expect(app.playback.calls, hasLength(phoneCalls));
+    });
+
+    testWidgets('while it connects: a spinner, at the position of the phone', (
+      tester,
+    ) async {
+      final connection = Completer<void>();
+      final caster = FakeCaster()..loading = connection;
+      await pumpApp(tester, caster: caster);
+      await openDartWeekly(tester);
+      await tester.episode('Null safety deep dive').tap();
+      await tester.episode('Null safety deep dive').openPlayer();
+      await tester.tap(find.byTooltip('Forward 10 seconds').last);
+      await tester.pump();
+      final player = find.byType(PlayerScreen);
+      Finder inPlayer(Finder finder) =>
+          find.descendant(matching: finder, of: player);
+
+      await tester.tap(find.byTooltip('Cast'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kitchen'));
+      await settle(tester); // Not pumpAndSettle: the spinner turns.
+      expect(inPlayer(find.byType(CircularProgressIndicator)), findsOneWidget);
+      expect(inPlayer(find.byTooltip('Pause')), findsNothing);
+      expect(inPlayer(find.text('0:10')), findsOneWidget);
+
+      connection.complete();
+      await tester.pumpAndSettle();
+      expect(inPlayer(find.byType(CircularProgressIndicator)), findsNothing);
+      expect(inPlayer(find.byTooltip('Pause')), findsOneWidget);
+      expect(inPlayer(find.text('0:10')), findsOneWidget);
+    });
+
     testWidgets('a failed cast says so and keeps playing on the phone', (
       tester,
     ) async {

@@ -16,7 +16,7 @@ The paths start at `apps/podkast/` (P) or `apps/meteok/` (M).
 |---|---|---|---|
 | 1 | [The episode in a test](#1-the-episode-in-a-test) | Podkast, tests | Done |
 | 2 | [A wait in real time](#2-a-wait-in-real-time) | The two apps, tests | Done |
-| 3 | [What plays now](#3-what-plays-now) | Podkast | To do |
+| 3 | [What plays now](#3-what-plays-now) | Podkast | Done |
 | 4 | [The data of a map at one time](#4-the-data-of-a-map-at-one-time) | Meteok | To do |
 | 5 | [The audio to fetch](#5-the-audio-to-fetch) | Podkast | To do |
 | 6 | [A source with a key](#6-a-source-with-a-key) | Meteok | To do |
@@ -44,13 +44,11 @@ The paths start at `apps/podkast/` (P) or `apps/meteok/` (M).
 ### 3. What plays now
 - **What it has:** the state (plays, loads, position, length) and the commands
   (play, pause, seek), on the phone or on the Cast speaker.
-- **Copies:** the choice between the phone and the speaker is in
-  P `lib/src/ui/player/controls.dart` (the commands and the button),
-  `ui/player/seek_bar.dart`, and two times in `providers/state.dart` (the
-  chapter, the played part). The limits of a seek are in `cast/caster.dart` and
-  `playback/audio_handler.dart`.
-- **Type:** one object that the UI reads and commands. The queue and the volume
-  stay in `CastSync`.
+- **Type:** `EpisodePlayer` and its `PlayState` in
+  P `lib/src/playback/episode_player.dart`. Only this file chooses between the
+  phone and the speaker for the players.
+- **Apart:** `CastSync` has the queue and the volume. The limits of a seek stay
+  in the phone and in the speaker: the notification seeks without the UI.
 
 ### 4. The data of a map at one time
 - **What it has:** a layer, its time, and its state: it loads, it is ready, it

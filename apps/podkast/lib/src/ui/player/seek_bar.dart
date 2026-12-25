@@ -4,16 +4,16 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../playback/playback.dart';
+import '../../playback/episode_player.dart';
+import '../../providers/services.dart';
 import '../../providers/state.dart';
 import '../formatting.dart';
 import '../motion.dart';
-import 'controls.dart';
 
 /// The position in the episode: drag to seek (the speaker's, while
 /// casting), elapsed and remaining time under it.
 class SeekBar extends ConsumerStatefulWidget {
-  const SeekBar({super.key, required this.playback});
+  const SeekBar({super.key});
 
   /// The touch height of a [Slider]; its track is in the middle.
   static const height = kMinInteractiveDimension;
@@ -23,8 +23,6 @@ class SeekBar extends ConsumerStatefulWidget {
 
   /// From the top of the seek bar to its visible track.
   static const trackTop = (height - trackHeight) / 2;
-
-  final Playback playback;
 
   @override
   ConsumerState<SeekBar> createState() => _SeekBarState();
@@ -42,17 +40,12 @@ class _SeekBarState extends ConsumerState<SeekBar> {
 
   @override
   Widget build(BuildContext context) {
-    final cast = ref.watch(castStateProvider);
-    final status = ref.watch(playbackStatusProvider);
-    final playbackAt = ref.watch(playbackPositionProvider);
-    // While casting, the speaker's position and length.
-    final casting = cast.castingTo != null;
-    final totalMs =
-        ((casting ? cast.duration : status.duration)?.inMilliseconds ?? 0)
-            .toDouble();
+    final PlayState(:buffered, :duration, position: at) = ref.watch(
+      playStateProvider,
+    );
+    final totalMs = (duration?.inMilliseconds ?? 0).toDouble();
     // A slider needs a max above its min, also before the length is known.
     final sliderMax = totalMs == 0 ? 1.0 : totalMs;
-    final at = casting ? cast.position : playbackAt;
     final positionMs =
         _dragMs ?? at.inMilliseconds.toDouble().clamp(0.0, totalMs);
     final position = Duration(milliseconds: positionMs.round());
@@ -81,18 +74,15 @@ class _SeekBarState extends ConsumerState<SeekBar> {
                       ? null
                       : (value) async {
                           final to = Duration(milliseconds: value.round());
-                          await seekTo(ref, widget.playback, to);
+                          await ref.read(episodePlayerProvider).seek(to);
                           if (mounted) setState(() => _dragMs = null);
                         },
                   onChanged: totalMs == 0
                       ? null
                       : (value) => setState(() => _dragMs = value),
-                  secondaryTrackValue: casting
-                      ? null
-                      : status.bufferedPosition.inMilliseconds.toDouble().clamp(
-                          0.0,
-                          sliderMax,
-                        ),
+                  secondaryTrackValue: buffered?.inMilliseconds
+                      .toDouble()
+                      .clamp(0.0, sliderMax),
                   value: shownMs.clamp(0.0, sliderMax),
                 ),
               ),

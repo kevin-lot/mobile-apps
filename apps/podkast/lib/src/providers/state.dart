@@ -20,52 +20,30 @@ import '../models/ids.dart';
 import '../models/paths.dart';
 import '../models/podcast.dart';
 import '../models/podcast_episode.dart';
+import '../playback/episode_player.dart';
 import '../playback/listening_history.dart';
 import '../playback/playback.dart';
 import '../playback/podcast_sound.dart';
 import '../playback/sleep_timer.dart';
 import 'services.dart';
 
-/// What the players show of Google Cast.
+/// The Cast speakers, and the one that plays.
 extension type const CastState._(
-  ({
-    CastTarget? castingTo,
-    Duration? duration,
-    bool isConnecting,
-    bool isPlaying,
-    Duration position,
-    List<CastTarget> targets,
-  })
-  _value,
+  ({CastTarget? castingTo, bool isConnecting, List<CastTarget> targets}) _value,
 ) {
   const CastState({
     required CastTarget? castingTo,
-    required Duration? duration,
     required bool isConnecting,
-    required bool isPlaying,
-    required Duration position,
     required List<CastTarget> targets,
   }) : this._((
          castingTo: castingTo,
-         duration: duration,
          isConnecting: isConnecting,
-         isPlaying: isPlaying,
-         position: position,
          targets: targets,
        ));
 
   CastTarget? get castingTo => _value.castingTo;
 
-  Duration? get duration => _value.duration;
-
   bool get isConnecting => _value.isConnecting;
-
-  bool get isPlaying => _value.isPlaying;
-
-  /// Play and pause go to the Cast speaker: casting, or connecting to it.
-  bool get onSpeaker => castingTo != null || isConnecting;
-
-  Duration get position => _value.position;
 
   List<CastTarget> get targets => _value.targets;
 }
@@ -140,10 +118,7 @@ final castStateProvider = Provider.autoDispose<CastState>((ref) {
   follow(ref, caster);
   return CastState(
     castingTo: caster.castingTo,
-    duration: caster.duration,
     isConnecting: caster.isConnecting,
-    isPlaying: caster.isPlaying,
-    position: caster.position,
     targets: caster.targets,
   );
 });
@@ -157,11 +132,10 @@ final chaptersProvider = Provider.autoDispose<List<Chapter>>(
 final currentChapterProvider = Provider.autoDispose<Chapter?>((ref) {
   final chapters = ref.watch(chaptersProvider);
   if (chapters.isEmpty) return null;
-  final cast = ref.watch(castStateProvider);
-  final position = cast.castingTo == null
-      ? ref.watch(playbackPositionProvider)
-      : cast.position;
-  return chapterAt(chapters, position);
+  return chapterAt(
+    chapters,
+    ref.watch(playStateProvider.select((state) => state.position)),
+  );
 });
 
 /// The speed and boost of the podcast in the player, or null.
@@ -205,14 +179,6 @@ final episodeProgressProvider = Provider.autoDispose
 /// kept across runs.
 final hidePlayedProvider = NotifierProvider<HidePlayed, bool>(HidePlayed.new);
 
-/// Whether the episode in the player plays, on the phone or on the Cast speaker.
-final isPlayingProvider = Provider.autoDispose<bool>((ref) {
-  final cast = ref.watch(castStateProvider);
-  return cast.onSpeaker
-      ? cast.isPlaying
-      : ref.watch(playbackStatusProvider.select((status) => status.playing));
-});
-
 final isSubscribedProvider = Provider.autoDispose.family<bool, FeedUrl>(
   (ref, feedUrl) => ref
       .watch(subscribedPodcastsProvider)
@@ -244,10 +210,13 @@ final nowPlayingProvider = Provider.autoDispose<PodcastEpisode?>(
   (ref) => _value(ref, ref.watch(playbackProvider).nowPlaying),
 );
 
-/// Where playback is, updated several times a second.
-final playbackPositionProvider = Provider.autoDispose<Duration>(
-  (ref) => _value(ref, ref.watch(playbackProvider).position),
-);
+/// What the players show of the episode, on the phone or on the Cast speaker:
+/// updated several times a second.
+final playStateProvider = Provider.autoDispose<PlayState>((ref) {
+  final player = ref.watch(episodePlayerProvider);
+  follow(ref, player.changes);
+  return player.state;
+});
 
 final playbackStatusProvider = Provider.autoDispose<PlaybackStatus>(
   (ref) => _value(ref, ref.watch(playbackProvider).status),
@@ -256,20 +225,6 @@ final playbackStatusProvider = Provider.autoDispose<PlaybackStatus>(
 /// The guids of the finished episodes of a podcast, live: see [PlayedEpisodes].
 final playedEpisodesProvider = NotifierProvider.autoDispose
     .family<PlayedEpisodes, Set<EpisodeId>, Podcast>(PlayedEpisodes.new);
-
-/// The played share of the episode, 0 to 1, on the phone or on the Cast
-/// speaker. 0 while the length is not known.
-final playedFractionProvider = Provider.autoDispose<double>((ref) {
-  final cast = ref.watch(castStateProvider);
-  final casting = cast.castingTo != null;
-  final length = casting
-      ? cast.duration
-      : ref.watch(playbackStatusProvider).duration;
-  final total = length?.inMilliseconds ?? 0;
-  if (total == 0) return 0;
-  final at = casting ? cast.position : ref.watch(playbackPositionProvider);
-  return (at.inMilliseconds / total).clamp(0.0, 1.0);
-});
 
 /// The user's Podcast Index key; null when not set.
 final podcastIndexCredentialsProvider =

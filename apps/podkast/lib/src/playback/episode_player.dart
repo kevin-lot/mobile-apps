@@ -1,0 +1,101 @@
+/// The episode that plays, on the phone or on the Cast speaker: see
+/// [EpisodePlayer].
+library;
+
+import 'package:flutter/foundation.dart';
+
+import '../cast/caster.dart';
+import 'playback.dart';
+
+/// What the players show of the episode, wherever it plays.
+extension type const PlayState._(
+  ({
+    Duration? buffered,
+    Duration? duration,
+    bool isLoading,
+    bool isPlaying,
+    Duration position,
+  })
+  _value,
+) {
+  const PlayState({
+    required Duration? buffered,
+    required Duration? duration,
+    required bool isLoading,
+    required bool isPlaying,
+    required Duration position,
+  }) : this._((
+         buffered: buffered,
+         duration: duration,
+         isLoading: isLoading,
+         isPlaying: isPlaying,
+         position: position,
+       ));
+
+  /// Null on a speaker, which does not tell it.
+  Duration? get buffered => _value.buffered;
+
+  /// Null while unknown.
+  Duration? get duration => _value.duration;
+
+  bool get isLoading => _value.isLoading;
+
+  bool get isPlaying => _value.isPlaying;
+
+  /// The played share, 0 to 1. 0 while the length is not known.
+  double get playedFraction {
+    final total = duration?.inMilliseconds ?? 0;
+    if (total == 0) return 0;
+    return (position.inMilliseconds / total).clamp(0.0, 1.0);
+  }
+
+  Duration get position => _value.position;
+}
+
+/// Shows and controls the episode wherever it plays. Only this chooses between
+/// the phone and the Cast speaker. `CastSync` has the queue and the volume.
+class EpisodePlayer {
+  const EpisodePlayer({required this._caster, required this._playback});
+
+  final Caster _caster;
+  final Playback _playback;
+
+  /// Notifies when [state] can be different.
+  Listenable get changes =>
+      Listenable.merge([_caster, _playback.position, _playback.status]);
+
+  PlayState get state {
+    final casting = _caster.isCasting;
+    final phone = _playback.status.value;
+    return PlayState(
+      buffered: casting ? null : phone.bufferedPosition,
+      duration: casting ? _caster.duration : phone.duration,
+      isLoading: _onSpeaker ? _caster.isConnecting : phone.isLoading,
+      isPlaying: _onSpeaker ? _caster.isPlaying : phone.playing,
+      position: casting ? _caster.position : _playback.position.value,
+    );
+  }
+
+  /// Play and pause go to the speaker as soon as it connects. The position
+  /// stays the one of the phone until the speaker has the episode.
+  bool get _onSpeaker => _caster.isCasting || _caster.isConnecting;
+
+  Future<void> pause() =>
+      _caster.isCasting ? _caster.pause() : _playback.pause();
+
+  Future<void> seek(Duration position) =>
+      _caster.isCasting ? _caster.seekTo(position) : _playback.seek(position);
+
+  /// Seeks relative to the current position, clamped to the episode.
+  Future<void> seekBy(Duration offset) =>
+      _caster.isCasting ? _caster.seekBy(offset) : _playback.seekBy(offset);
+
+  /// Plays or pauses. Nothing while the phone loads the episode.
+  Future<void> toggle() async {
+    final PlayState(:isLoading, :isPlaying) = state;
+    if (_onSpeaker) return isPlaying ? _caster.pause() : _caster.play();
+    if (isLoading) return;
+    if (isPlaying) return _playback.pause();
+    await _playback.play();
+  }
+}

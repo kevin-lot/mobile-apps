@@ -63,7 +63,7 @@ class PlayerScreen extends ConsumerStatefulWidget {
 /// The artwork, as large as its space, with see-through play and skip buttons
 /// on it. A tap on the artwork plays or pauses.
 class _ArtworkWithControls extends ConsumerWidget {
-  const _ArtworkWithControls({required this.playback, required this.url});
+  const _ArtworkWithControls({required this.url});
 
   static const backgroundAlpha = 0.75;
 
@@ -71,7 +71,6 @@ class _ArtworkWithControls extends ConsumerWidget {
   /// screen again at each frame of the seek bar.
   static const buttonAlpha = 0.92;
 
-  final Playback playback;
   final ArtworkUrl? url;
 
   @override
@@ -83,7 +82,7 @@ class _ArtworkWithControls extends ConsumerWidget {
         alignment: Alignment.center,
         children: [
           GestureDetector(
-            onTap: () => togglePlay(ref, playback),
+            onTap: ref.watch(episodePlayerProvider).toggle,
             child: _RestsInPause(
               child: PlayedOutline(
                 builder: (inner) => Artwork(size: inner, url: url),
@@ -117,7 +116,7 @@ class _ArtworkWithControls extends ConsumerWidget {
                         primary: colors.primary.withValues(alpha: buttonAlpha),
                       ),
                     ),
-                    child: TransportButtons(large: true, playback: playback),
+                    child: const TransportButtons(large: true),
                   ),
                 ),
               ),
@@ -189,7 +188,7 @@ class _PlayerControls extends ConsumerWidget {
           const SizedBox(height: gap - _artworkPadding),
           _Titles(nowPlaying: nowPlaying),
         ],
-        _SeekBlock(playback: playback, spaced: withTitles),
+        _SeekBlock(spaced: withTitles),
         // To the icons: their ink is above them.
         const SizedBox(height: gap - LabelledIcon.inset),
         // With a larger font, the row gets smaller to fit, not past the
@@ -258,10 +257,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
             padding: const EdgeInsets.all(_artworkPadding),
             child: _GrowsWithSheet(
               sheet: side ? null : sheet ?? ModalRoute.of(context)?.animation,
-              child: _ArtworkWithControls(
-                playback: playback,
-                url: nowPlaying.artworkUrl,
-              ),
+              child: _ArtworkWithControls(url: nowPlaying.artworkUrl),
             ),
           );
           final controls = _PlayerControls(
@@ -334,7 +330,9 @@ class _RestsInPause extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final playing = ref.watch(isPlayingProvider);
+    final playing = ref.watch(
+      playStateProvider.select((state) => state.isPlaying),
+    );
     return AnimatedScale(
       curve: playing ? Curves.easeOutBack : Curves.easeOutCubic,
       duration: motionDuration(context, const Duration(milliseconds: 400)),
@@ -347,12 +345,11 @@ class _RestsInPause extends ConsumerWidget {
 /// The chapter, if any, then the seek bar and its times. [spaced]: [gap]
 /// from the titles above to what the eye sees.
 class _SeekBlock extends ConsumerWidget {
-  const _SeekBlock({required this.playback, required this.spaced});
+  const _SeekBlock({required this.spaced});
 
   /// The touch height of the chapter's button.
   static const chapterHeight = kMinInteractiveDimension;
 
-  final Playback playback;
   final bool spaced;
 
   @override
@@ -361,7 +358,7 @@ class _SeekBlock extends ConsumerWidget {
     final hasChapters = ref.watch(
       chaptersProvider.select((chapters) => chapters.isNotEmpty),
     );
-    final seek = SeekBar(playback: playback);
+    const seek = SeekBar();
     // A larger font makes the label higher in a button of the same height.
     final label = scaledLineHeight(
       MediaQuery.textScalerOf(context),
@@ -373,7 +370,7 @@ class _SeekBlock extends ConsumerWidget {
             // Neither is positioned: a larger font makes the block higher.
             alignment: Alignment.topCenter,
             children: [
-              ChapterLine(playback: playback),
+              const ChapterLine(),
               // [gap] from the label to the track. The touch areas overlap
               // above the track: there, the slider is on top.
               Padding(

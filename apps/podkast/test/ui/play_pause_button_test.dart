@@ -3,25 +3,26 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/cast/caster.dart';
 import 'package:podkast/src/playback/playback.dart';
-import 'package:podkast/src/providers/state.dart';
+import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ui/player/controls.dart';
 
 import '../support/fakes.dart';
 
-void main() {
-  CastState cast({
-    CastTarget? castingTo,
-    bool isConnecting = false,
-    bool isPlaying = false,
-  }) => CastState(
-    castingTo: castingTo,
-    duration: null,
-    isConnecting: isConnecting,
-    isPlaying: isPlaying,
-    position: Duration.zero,
-    targets: const [],
-  );
+/// A speaker in one state.
+class _Speaker extends NoCaster {
+  _Speaker({this.castingTo, this.isConnecting = false, this.isPlaying = false});
 
+  @override
+  final CastTarget? castingTo;
+
+  @override
+  final bool isConnecting;
+
+  @override
+  final bool isPlaying;
+}
+
+void main() {
   const kitchen = CastTarget(id: SpeakerId('k'), name: 'Kitchen');
   const phoneLoading = PlaybackStatus(phase: PlayerPhase.loading);
   const phoneSeeking = PlaybackStatus(
@@ -35,35 +36,35 @@ void main() {
   // the phone if not: each case sets the other source to the other answer.
   final cases = [
     (
-      cast: cast(castingTo: kitchen, isPlaying: true),
+      caster: _Speaker(castingTo: kitchen, isPlaying: true),
       name: 'casting, the phone loads: the speaker plays',
       spinner: false,
       status: phoneLoading,
       tooltip: 'Pause',
     ),
     (
-      cast: cast(isConnecting: true),
+      caster: _Speaker(isConnecting: true),
       name: 'connecting to a speaker, the phone plays: a spinner',
       spinner: true,
       status: phonePlaying,
       tooltip: null,
     ),
     (
-      cast: cast(),
+      caster: _Speaker(),
       name: 'on the phone, it loads: a spinner',
       spinner: true,
       status: phoneLoading,
       tooltip: null,
     ),
     (
-      cast: cast(),
+      caster: _Speaker(),
       name: 'on the phone, it buffers after a skip: Pause',
       spinner: false,
       status: phoneSeeking,
       tooltip: 'Pause',
     ),
     (
-      cast: cast(),
+      caster: _Speaker(),
       name: 'on the phone, it plays: Pause',
       spinner: false,
       status: phonePlaying,
@@ -77,13 +78,13 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
-              castStateProvider.overrideWithValue(c.cast),
-              playbackStatusProvider.overrideWithValue(c.status),
+              casterProvider.overrideWithValue(c.caster),
+              playbackProvider.overrideWithValue(
+                FakePlayback()..status.value = c.status,
+              ),
             ],
             child: MaterialApp(
-              home: Scaffold(
-                body: PlayPauseButton(large: large, playback: FakePlayback()),
-              ),
+              home: Scaffold(body: PlayPauseButton(large: large)),
             ),
           ),
         );
