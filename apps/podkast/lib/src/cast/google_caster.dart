@@ -21,8 +21,8 @@ class GoogleCaster extends Caster {
   bool _playing = false;
   Duration _position = Duration.zero;
 
-  /// Right after a load, speakers report position 0 for a moment: not
-  /// where the episode is when it was started further in.
+  /// Right after a load, speakers report position 0 for a moment: not where the
+  /// episode is, when it started or the user went further in.
   DateTime _ignoreZeroUntil = DateTime.fromMillisecondsSinceEpoch(0);
 
   CastTarget? _castingTo;
@@ -127,11 +127,8 @@ class GoogleCaster extends Caster {
       if (!identical(_load, load)) return const Err(.cancelled());
       _castingTo = target;
       _item = item;
-      _position = from;
+      _moveTo(from);
       _duration = episode.duration;
-      if (from > Duration.zero) {
-        _ignoreZeroUntil = DateTime.now().add(const Duration(seconds: 10));
-      }
       // Now: a seek of the user goes to the speaker from here.
       notifyListeners();
       await _ensurePlaying(status, load);
@@ -238,7 +235,7 @@ class GoogleCaster extends Caster {
   @override
   Future<void> seekTo(Duration position) async {
     // The speaker tells it later: a second seek counts from here.
-    _position = position;
+    _moveTo(position);
     notifyListeners();
     await GoogleCastRemoteMediaClient.instance.seek(
       GoogleCastMediaSeekOption(position: position),
@@ -302,5 +299,12 @@ class GoogleCaster extends Caster {
     _item = null;
     _playing = false;
     return Err(EpisodeNotCast('$exception'));
+  }
+
+  /// The episode is at [position] before the speaker tells it.
+  void _moveTo(Duration position) {
+    _position = position;
+    if (position == Duration.zero) return;
+    _ignoreZeroUntil = DateTime.now().add(const Duration(seconds: 10));
   }
 }
