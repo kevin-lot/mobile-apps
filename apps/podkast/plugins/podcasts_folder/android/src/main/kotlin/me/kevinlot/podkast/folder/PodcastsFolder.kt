@@ -147,7 +147,7 @@ class PodcastsFolder(private val resolver: ContentResolver) {
         try {
             delete(file)
         } catch (_: Exception) {
-            // The next save deletes it: PodcastArchive.
+            // The next download into this folder deletes it.
         }
     }
 

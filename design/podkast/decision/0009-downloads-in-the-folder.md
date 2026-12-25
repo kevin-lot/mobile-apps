@@ -56,5 +56,7 @@ showed two times in the grid: the online podcast, and its folder.
 - Two episodes with the same date and title share one file.
 - A restore of a [backup](0001-backup.md) deletes no audio file: the files
   are in the folder, and the backup has no done downloads.
-- Replaces [save-to-device](../feature/save-to-device.md) and the
-  [downloads list](../feature/downloads-list.md).
+- Replaces the features "Save a podcast to the device" and "Downloads
+  list". Their files are deleted: git keeps them. See
+  [downloads in the folder](../feature/downloads-in-folder.md) and
+  [storage](../feature/storage.md).
