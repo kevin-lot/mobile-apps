@@ -565,7 +565,7 @@ class _ViewPage extends ConsumerStatefulWidget {
 class _ViewPageState extends ConsumerState<_ViewPage>
     with AutomaticKeepAliveClientMixin {
   /// The last data: a page out of the screen reads none.
-  AsyncValue<Object> _last = const AsyncLoading();
+  AsyncValue<PlaceData<Object>> _last = const AsyncLoading();
 
   /// The last refresh by hand: the graph and the map show their loader again.
   var _refresh = noRefresh;
@@ -579,11 +579,12 @@ class _ViewPageState extends ConsumerState<_ViewPage>
   @override
   bool get wantKeepAlive => true;
 
-  FutureProvider<Object> get _data => switch ((widget.kind, widget.view)) {
-    (ViewKind.rain, RainView.now) => rainProvider,
-    (ViewKind.temperature, RainView.now) => nextHourTemperaturesProvider,
-    _ => hourlyProvider,
-  };
+  FutureProvider<PlaceData<Object>> get _data =>
+      switch ((widget.kind, widget.view)) {
+        (ViewKind.rain, RainView.now) => rainProvider,
+        (ViewKind.temperature, RainView.now) => nextHourTemperaturesProvider,
+        _ => hourlyProvider,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -591,9 +592,13 @@ class _ViewPageState extends ConsumerState<_ViewPage>
     final active = _shown && !widget.passes;
     _seen |= active;
     if (active) _last = ref.watch(_data);
-    final first = _loads(_last);
-    final place = ref.watch(placeProvider).value;
-    final top = _top(place);
+    final data = _dataHere();
+    // The first load for this place. Not after an error: the page tells it.
+    final first = data == null && !_last.hasError;
+    final reading = ref.watch(placeProvider);
+    // A failed reading keeps its last place: it can be the old one.
+    final place = data == null && reading.hasError ? null : reading.value;
+    final top = _top(place, data);
     final map = place == null || !_seen ? null : _map(place);
     // The first time, the graph and the map tell the wait.
     final updates = _refresh.runs || _last.isLoading && !first;
@@ -671,6 +676,16 @@ class _ViewPageState extends ConsumerState<_ViewPage>
     });
   }
 
+  /// The last data, for the place that shows. If the forecast of a new place
+  /// fails, [_last] still has the one of the old place.
+  Object? _dataHere() {
+    final saved = ref.watch(shownPlaceProvider)?.place;
+    return switch (_last.value) {
+      final last? when last.saved == saved => last.data,
+      _ => null,
+    };
+  }
+
   void _follow() {
     final page = widget.pages.page;
     if (page == null) return;
@@ -722,8 +737,12 @@ class _ViewPageState extends ConsumerState<_ViewPage>
     }
   }
 
-  Widget? _temperature({required DateTime now, required String? place}) {
-    switch ((_last.value, widget.view.period)) {
+  Widget? _temperature(
+    Object? data, {
+    required DateTime now,
+    required String? place,
+  }) {
+    switch ((data, widget.view.period)) {
       case (final TemperatureReading reading, null)
           when reading.steps.isNotEmpty:
         return TemperatureView(
@@ -757,20 +776,25 @@ class _ViewPageState extends ConsumerState<_ViewPage>
     }
   }
 
-  /// The place, the headline and the graph. Null with no data.
-  Widget? _top(Place? place) {
+  /// The place, the headline and the graph of [data]. Null with no data.
+  Widget? _top(Place? place, Object? data) {
     final now = ref.watch(clockProvider)();
-    final name = ref.watch(shownPlaceProvider)?.name.value ?? _town(place);
+    final saved = ref.watch(shownPlaceProvider);
+    final name = saved?.name.value ?? _town(place);
+    // The user chose this place: the line stays, to choose another one.
+    if (data == null && _last.hasError && (saved != null || _last.hasValue)) {
+      return name == null ? null : PlaceLine(place: name, updated: null);
+    }
     if (widget.kind == ViewKind.temperature) {
-      final view = _temperature(now: now, place: name);
+      final view = _temperature(data, now: now, place: name);
       // The data came, with no temperature in it.
-      final none = view == null && _last.hasValue && !_last.isLoading;
+      final none = view == null && data != null && !_last.isLoading;
       return none
           ? Text(noTemperature, style: TextTheme.of(context).titleMedium)
           : view;
     }
     final isDay = place == null || sunIsUp(place, now);
-    return switch ((_last.value, widget.view.period)) {
+    return switch ((data, widget.view.period)) {
       (final RainForecast forecast, _) => _Forecast(
         forecast: forecast,
         now: now,
@@ -798,7 +822,3 @@ class _ViewPageState extends ConsumerState<_ViewPage>
     return town.isLoading ? null : 'Here';
   }
 }
-
-/// The first [data] load. Not after an error: the page tells it.
-bool _loads(AsyncValue<Object> data) =>
-    data.isLoading && !data.hasValue && !data.hasError;

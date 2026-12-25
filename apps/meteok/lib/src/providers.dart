@@ -25,6 +25,19 @@ import 'slow_loading.dart';
 import 'temperature/grib.dart';
 import 'temperature/temperature_client.dart';
 
+/// The [data] of a forecast, and the saved place that the user chose when the
+/// app read it. Null: the place of the phone.
+extension type const PlaceData<T extends Object>._(
+  ({T data, Place? saved}) _value,
+) implements Object {
+  const PlaceData({required T data, required Place? saved})
+    : this._((data: data, saved: saved));
+
+  T get data => _value.data;
+
+  Place? get saved => _value.saved;
+}
+
 /// The grid of [model] that a map asks for.
 extension type const TemperatureGridRequest._(
   ({TemperatureModel model, DateTime time, GridZone zone}) _value,
@@ -78,16 +91,17 @@ final devicePlaceProvider = FutureProvider<Place>(
 );
 
 /// The forecast of the next 48 hours, with the minutes in its first hours.
-final hourlyProvider = FutureProvider<HourlyForecast>((ref) async {
+final hourlyProvider = FutureProvider<PlaceData<HourlyForecast>>((ref) async {
+  final saved = _saved(ref);
   // The two start together. An error of the hours comes first.
   final minutes = ref.watch(rainProvider.future)..ignore();
   final hours = await ref.watch(hoursProvider.future);
   try {
     final rain = await minutes;
-    return hours.withMinutes(rain.minutes);
+    return PlaceData(data: hours.withMinutes(rain.data.minutes), saved: saved);
   } on SourceFailure {
     // Without the minutes, the hours are still a forecast.
-    return hours;
+    return PlaceData(data: hours, saved: saved);
   }
 });
 
@@ -105,19 +119,22 @@ final httpClientProvider = Provider<http.Client>((ref) {
 });
 
 /// The temperatures of the next hour, each 15 minutes, from AROME-PI.
-final nextHourTemperaturesProvider = FutureProvider<TemperatureReading>((
-  ref,
-) async {
-  final client = _temperatures(ref);
-  final place = roundedPlace(await ref.watch(placeProvider.future));
-  final now = ref.watch(clockProvider)();
-  final steps = await client.at(
-    TemperatureModel.aromePi,
-    place,
-    nextHourSteps(now),
-  );
-  return TemperatureReading(steps: valueOrThrow(steps), updated: now);
-});
+final nextHourTemperaturesProvider =
+    FutureProvider<PlaceData<TemperatureReading>>((ref) async {
+      final client = _temperatures(ref);
+      final saved = _saved(ref);
+      final place = roundedPlace(await ref.watch(placeProvider.future));
+      final now = ref.watch(clockProvider)();
+      final steps = await client.at(
+        TemperatureModel.aromePi,
+        place,
+        nextHourSteps(now),
+      );
+      return PlaceData(
+        data: TemperatureReading(steps: valueOrThrow(steps), updated: now),
+        saved: saved,
+      );
+    });
 
 /// The name of a place. Null outside France.
 final placeNameProvider = FutureProvider.family<TownName?, Place>(
@@ -128,7 +145,7 @@ final placeNameProvider = FutureProvider.family<TownName?, Place>(
 /// The place of the forecasts: the saved place that the user chose, or the
 /// place of the phone.
 final placeProvider = FutureProvider<Place>((ref) async {
-  final saved = ref.watch(shownPlaceProvider.select((saved) => saved?.place));
+  final saved = _saved(ref);
   if (saved != null) return saved;
   return ref.watch(devicePlaceProvider.future);
 });
@@ -176,13 +193,13 @@ final rainProgramProvider = Provider<ui.FragmentProgram>(
 );
 
 /// The rain of the next hour.
-final rainProvider = FutureProvider<RainForecast>((ref) async {
+final rainProvider = FutureProvider<PlaceData<RainForecast>>((ref) async {
   final client = _rainbow(ref);
+  final saved = _saved(ref);
   final place = await ref.watch(placeProvider.future);
   final snapshot = await ref.watch(snapshotProvider.future);
-  return valueOrThrow(
-    await client.minutes(roundedPlace(place), snapshot: snapshot),
-  );
+  final rain = await client.minutes(roundedPlace(place), snapshot: snapshot);
+  return PlaceData(data: valueOrThrow(rain), saved: saved);
 });
 
 /// The client of the tiles of the rain.
@@ -292,6 +309,11 @@ RainbowClient _rainbow(Ref ref) =>
       final client? => Ok<RainbowClient, SourceFailure>(client),
       null => const Err(NoRainbowKey()),
     });
+
+/// The saved place of the forecasts, without its name: a new name reads
+/// nothing again.
+Place? _saved(Ref ref) =>
+    ref.watch(shownPlaceProvider.select((saved) => saved?.place));
 
 TemperatureClient _temperatures(Ref ref) =>
     valueOrThrow(switch (ref.watch(temperatureProvider)) {

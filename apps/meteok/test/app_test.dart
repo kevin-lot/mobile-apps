@@ -2687,6 +2687,76 @@ void main() {
       expect(find.byType(LinearProgressIndicator), findsNothing);
     });
 
+    testWidgets('no forecast for a new place: not the one of the old place', (
+      tester,
+    ) async {
+      final store = await tester.runAsync(() => saved([home]));
+      var fails = false;
+      await tester.pumpWidget(
+        app(
+          hours: () => fails ? http.Response('', 500) : dryDays(),
+          minutes: () => fails
+              ? http.Response('', 500)
+              : http.Response(jsonEncode(minutesJson([0, 0, 5])), 200),
+          places: store,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('+24 h'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Now'));
+      await tester.pumpAndSettle();
+      expect(find.text('Rain in 8 min'), findsOneWidget);
+
+      fails = true;
+      await tester.tap(find.text('Paris'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+      for (final view in ['Now', '+24 h']) {
+        await tester.tap(find.text(view));
+        await tester.pumpAndSettle();
+        expect(find.textContaining("Can't get the forecast"), findsOneWidget);
+        expect(find.byType(ViewTop), findsNothing, reason: view);
+        expect(find.byType(ViewSkeleton), findsNothing, reason: view);
+      }
+
+      // The line of the place stays: the user can go back.
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+      fails = false;
+      await tester.tap(find.text('Here'));
+      await tester.pumpAndSettle();
+      expect(find.text('Paris'), findsOneWidget);
+      expect(find.byType(ViewTop), findsOneWidget);
+    });
+
+    testWidgets('back to Here with no location: no sign of the saved place', (
+      tester,
+    ) async {
+      final store = await tester.runAsync(() => saved([home]));
+      await tester.pumpWidget(
+        app(
+          names: () => http.Response('[{"nom":"Bordeaux"}]', 200),
+          place: () => Future.error(const LocationOff()),
+          places: store,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Choose a place'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ViewTop), findsOneWidget);
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Here'));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose a place'), findsOneWidget);
+      expect(find.text('Bordeaux'), findsNothing);
+      expect(find.byType(RainMap), findsNothing);
+    });
+
     testWidgets('no location: a saved place shows its weather', (tester) async {
       // Each problem of the location: refused, off, or no position in time.
       for (final problem in const <LocationFailure>[
