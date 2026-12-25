@@ -136,8 +136,8 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
         .read(historyProvider)
         .markAllPlayed(podcast, episodes.where((e) => !playing(e)));
     // The episode in the player leaves it.
-    if (episodes.any(playing)) {
-      await playback.markPlayed(inPlayer!);
+    if (inPlayer != null && episodes.any(playing)) {
+      await playback.markPlayed(inPlayer);
     }
     return '${formatEpisodeCount(episodes.length)} marked as played';
   }

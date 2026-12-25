@@ -483,9 +483,11 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
       await _settled([..._inFlight.values]);
       RootFolder? scanned;
       // Again when the user picks another folder during the scan.
-      while (_folder != null && scanned != _folder) {
-        scanned = _folder;
-        await _scanFolder(scanned!);
+      while (true) {
+        final folder = _folder;
+        if (folder == null || folder == scanned) break;
+        scanned = folder;
+        await _scanFolder(folder);
       }
     } finally {
       _scanning = false;
