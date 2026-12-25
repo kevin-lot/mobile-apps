@@ -603,6 +603,34 @@ void main() {
     expect(downloads.infoFor(_item)!.isDone, isTrue);
   });
 
+  test('a cover that is a web page, or too large, is not saved', () async {
+    final megabyte = List.filled(1024 * 1024, 7);
+    for (final (body, type) in [
+      (Stream.value(utf8.encode('<html>')), 'text/html; charset=utf-8'),
+      (Stream.fromIterable(List.filled(21, megabyte)), 'image/png'),
+    ]) {
+      final audio = server();
+      final downloads = manager(
+        MockClient.streaming(
+          (request, bodyStream) async => request.url.path.endsWith('.png')
+              ? http.StreamedResponse(
+                  body,
+                  200,
+                  headers: {'content-type': type},
+                )
+              : audio.send(
+                  http.Request('GET', request.url)
+                    ..headers.addAll(request.headers),
+                ),
+        ),
+      );
+      await downloads.download(_item);
+
+      expect(filesIn('$root/Show'), ['.podkast.json', 'Episode 1.mp3']);
+      await downloads.delete(_item);
+    }
+  });
+
   test('delete removes the file in the folder', () async {
     final downloads = manager(server());
     await downloads.download(_item);
