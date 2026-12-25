@@ -252,8 +252,10 @@ class PodkastAudioHandler extends BaseAudioHandler
 
   @override
   Future<void> seekBy(Duration offset) {
-    final duration = _player.duration ?? _status.value.duration;
-    var target = _player.position + offset;
+    // Not loaded: the empty player is at 0, or still has the episode before.
+    final known = _status.value.duration;
+    final duration = _needsLoad ? known : _player.duration ?? known;
+    var target = (_needsLoad ? _position.value : _player.position) + offset;
     if (target < Duration.zero) target = Duration.zero;
     if (duration != null && target > duration) target = duration;
     return seek(target);
