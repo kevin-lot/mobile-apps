@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/ui/settings_screen.dart';
+import 'package:shared_testing/real_time.dart';
 
 import '../support/app_harness.dart';
 
@@ -24,21 +25,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// File I/O only progresses in real time.
-  Future<void> settleIo(WidgetTester tester, Finder until) async {
-    for (var i = 0; i < 100 && until.evaluate().isEmpty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
-      await tester.pump();
-    }
-  }
-
   Future<String> backUp(WidgetTester tester) async {
     await openSettings(tester);
     await tester.tap(find.text('Back up'));
     final saved = find.textContaining('Backed up to');
-    await settleIo(tester, saved);
+    await tester.waitFor(saved);
     expect(saved, findsOneWidget);
     return download.listSync().single.path;
   }
@@ -66,7 +57,7 @@ void main() {
     expect(find.text('Backing up…'), findsOneWidget);
     await tester.tap(find.text('Back up'));
     final saved = find.textContaining('Backed up to');
-    await settleIo(tester, saved);
+    await tester.waitFor(saved);
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 200)),
     );
@@ -87,16 +78,11 @@ void main() {
     path = await backUp(tester);
 
     await tester.tap(find.text('Restore a backup'));
-    await settleIo(tester, find.text('Restore this backup?'));
+    await tester.waitFor(find.text('Restore this backup?'));
     expect(find.text('Restore this backup?'), findsOneWidget);
     await tester.tap(find.text('Restore'));
     final pending = File('${app.supportFolder}/restore-pending.sqlite');
-    for (var i = 0; i < 100 && !exited; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
-      await tester.pump();
-    }
+    await tester.waitUntil('the app closes', () => exited);
 
     expect(exited, isTrue);
     expect(app.playback.calls, contains('stop'));
@@ -116,7 +102,7 @@ void main() {
     );
     path = await backUp(tester);
     await tester.tap(find.text('Restore a backup'));
-    await settleIo(tester, find.text('Restore this backup?'));
+    await tester.waitFor(find.text('Restore this backup?'));
 
     await tester.tap(find.text('Restore'));
     // The copy runs in real time: the page goes before its end.
@@ -125,12 +111,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(SettingsScreen), findsNothing);
     expect(exited, isFalse);
-    for (var i = 0; i < 100 && !exited; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
-      await tester.pump();
-    }
+    await tester.waitUntil('the app closes', () => exited);
 
     expect(exited, isTrue);
   });
@@ -147,7 +128,7 @@ void main() {
     path = await backUp(tester);
 
     await tester.tap(find.text('Restore a backup'));
-    await settleIo(tester, find.text('Cancel'));
+    await tester.waitFor(find.text('Cancel'));
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
@@ -165,7 +146,7 @@ void main() {
     await openSettings(tester);
 
     await tester.tap(find.text('Restore a backup'));
-    await settleIo(tester, find.text('Not a Podkast backup.'));
+    await tester.waitFor(find.text('Not a Podkast backup.'));
 
     expect(find.text('Not a Podkast backup.'), findsOneWidget);
     expect(find.text('Restore this backup?'), findsNothing);

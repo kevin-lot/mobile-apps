@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meteok/src/api_key.dart';
 import 'package:meteok/src/rain/arome.dart';
 import 'package:meteok/src/ui/arome_layer.dart';
+import 'package:shared_testing/real_time.dart';
 
 import '../blank_tiles.dart';
 
@@ -52,12 +53,7 @@ void main() {
             loaded = true;
           }, onError: (_, _) => loaded = false),
         );
-    for (var i = 0; i < 10 && loaded == null; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
-      await tester.pump();
-    }
+    await tester.waitUntil('the image loads, or fails', () => loaded != null);
     return loaded!;
   }
 

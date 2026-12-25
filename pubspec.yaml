@@ -15,4 +15,5 @@ workspace:
   - packages/shared_http
   - packages/shared_result
   - packages/shared_storage
+  - packages/shared_testing
   - packages/shared_ui
