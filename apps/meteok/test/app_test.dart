@@ -971,6 +971,53 @@ void main() {
       expect(find.text(failed), findsNothing);
     });
 
+    for (final change in ['place', 'time']) {
+      testWidgets('a new $change with no grid: the old grid goes', (
+        tester,
+      ) async {
+        var place = placeAt(48.86, 2.35);
+        var time = now;
+        var fails = false;
+        await tester.pumpWidget(
+          app(
+            clock: () => time,
+            hours: dryDays,
+            map: (request) => fails && request.url.path.contains('/wcs/')
+                ? http.Response('', 500)
+                : temperatures(request),
+            place: () async => place,
+            portalKey: 'a-key',
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('+24 h'));
+        await tester.pumpAndSettle();
+        await showTemperature(tester);
+        await pumpMap(tester);
+        final grid = find.descendant(
+          of: find.byType(TemperatureLayer),
+          matching: find.byType(CustomPaint),
+        );
+        const failed = 'The temperature is not available now.';
+        expect(grid, findsOneWidget);
+        expect(find.text(failed), findsNothing);
+
+        fails = true;
+        if (change == 'place') place = placeAt(44.84, -0.58);
+        if (change == 'time') time = now.add(const Duration(hours: 1));
+        await tester.pump(refreshPeriod);
+        await pumpMap(tester);
+        expect(find.text(failed), findsOneWidget);
+        expect(grid, findsNothing);
+
+        fails = false;
+        await tester.pump(refreshPeriod);
+        await pumpMap(tester);
+        expect(find.text(failed), findsNothing);
+        expect(grid, findsOneWidget);
+      });
+    }
+
     testWidgets('a forecast with no temperature: a sentence', (tester) async {
       await tester.pumpWidget(app(hours: dryDays, portalKey: 'a-key'));
       await tester.tap(find.text('+24 h'));

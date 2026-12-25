@@ -144,7 +144,8 @@ class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
   /// The map knows that it waits no more.
   var _told = false;
 
-  /// The grid on the map: an old one stays until the new one is drawn.
+  /// The grid on the map: an old one stays until the new one is drawn, or
+  /// failed.
   TemperatureGrid? _grid;
 
   /// The grid that the map asks for.
@@ -189,6 +190,8 @@ class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
     if (grid.error case final error?) {
       debugPrint('No temperature map: $error');
       _tell(failed: true);
+      // Only the last grid of this place and time can stay.
+      if (!grid.hasValue) _drop();
     }
     if (grid.value case final value? when !identical(value, _grid)) {
       _grid = value;
@@ -217,6 +220,16 @@ class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
   void dispose() {
     _shown?.image.dispose();
     super.dispose();
+  }
+
+  /// Takes the old grid off the map. In a build: its last frame still has the
+  /// image.
+  void _drop() {
+    final old = _shown;
+    _grid = null;
+    _shown = null;
+    if (old == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => old.image.dispose());
   }
 
   Future<void> _draw(TemperatureGrid grid) async {

@@ -181,5 +181,4 @@ The paths start at `apps/meteok/lib/src/`.
 
 | Bug | Where | When |
 |---|---|---|
-| If a new grid of the temperature fails, the old one stays under the new time, or for the old place, with no message | `_TemperatureLayerState` in `ui/temperature_map.dart` | After 4 |
 | After a change of place, the rain map of +24 h or +48 h can show with no rain before its new image: it looks like dry weather | `_images` in `ui/rain_map.dart` | After 4 |
