@@ -174,7 +174,6 @@ The paths start at `apps/podkast/lib/src/`.
 
 | Bug | Where | When |
 |---|---|---|
-| **The listening position is lost.** The user casts from 5:00, pauses the speaker at 30:00, then leaves the app: 5:00 is saved, the position of the phone | `saveProgress` in `playback/progress_tracking.dart` | First |
 | **The listening position is lost.** After a start of the app, ±10 s before play counts from 0:00, not from the saved position | `seekBy` in `playback/audio_handler.dart` | First |
 | During a cast, a tap on an episode in a list, or on a row of the queue, plays on the phone too | `ui/podcast/episode_tile.dart`, `ui/player/queue_screen.dart`. To decide: what a tap on another episode does during a cast | After 3 |
 | During a cast, the row, the grid and the artwork show a pause while the speaker plays | `ui/podcast/episode_tile.dart`, `ui/podcast_grid.dart`, `ui/player/player_screen.dart` | After 3 |

@@ -30,6 +30,9 @@ mixin ProgressTracking on BaseAudioHandler {
   /// The episode's length, while the player doesn't know it yet.
   Duration? get knownDuration;
 
+  /// Whether a Cast speaker plays: it has the position, and `CastSync` saves it.
+  bool get playsRemotely;
+
   /// The player state: progress is saved only while ready, without error.
   ValueListenable<PlaybackStatus> get status;
 
@@ -41,11 +44,12 @@ mixin ProgressTracking on BaseAudioHandler {
   bool get completionRecorded => _completionRecorded;
 
   /// Nothing to save with no episode, or with one that failed, still loads or
-  /// is finished.
+  /// is finished. During a cast, the player of the phone is at an old position.
   Future<void> saveProgress() async {
     final current = inPlayer;
     final status = this.status.value;
     if (current == null ||
+        playsRemotely ||
         status.error != null ||
         status.phase != PlayerPhase.ready) {
       return;
