@@ -341,8 +341,7 @@ class _PodcastTile extends ConsumerWidget {
         (now) => now?.podcast.feedUrl == podcast.feedUrl,
       ),
     );
-    final playing =
-        current && ref.watch(playbackStatusProvider.select((s) => s.playing));
+    final playing = current && ref.watch(isPlayingProvider);
     final counts = ref.watch(
       listeningCountsProvider.select((all) => all.value?[podcast.feedUrl]),
     );

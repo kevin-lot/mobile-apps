@@ -3,6 +3,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:podkast/src/cast/caster.dart';
 import 'package:podkast/src/library/cover_seeds.dart';
 import 'package:podkast/src/library/podcast_stats.dart';
 import 'package:podkast/src/models/addresses.dart';
@@ -330,6 +331,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          casterProvider.overrideWithValue(NoCaster()),
           playbackProvider.overrideWithValue(playback),
           listeningCountsProvider.overrideWith((_) => Stream.value({})),
         ],
@@ -506,6 +508,7 @@ void main() {
       ProviderScope(
         overrides: [
           artworksProvider.overrideWithValue(FakeArtworks()),
+          casterProvider.overrideWithValue(NoCaster()),
           playbackProvider.overrideWithValue(playback),
           listeningCountsProvider.overrideWith(
             (_) => Stream.value({

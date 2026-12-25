@@ -175,7 +175,6 @@ The paths start at `apps/podkast/lib/src/`.
 | Bug | Where | When |
 |---|---|---|
 | **The listening position is lost.** After a start of the app, ±10 s before play counts from 0:00, not from the saved position | `seekBy` in `playback/audio_handler.dart` | First |
-| During a cast, the row, the grid and the artwork show a pause while the speaker plays | `ui/podcast/episode_tile.dart`, `ui/podcast_grid.dart`, `ui/player/player_screen.dart` | After 3 |
 | During a cast, "Mark as played" on the current episode changes the player of the phone, but the speaker goes on with this episode, and its next save clears "Played" | `_leavePlayer` in `playback/audio_handler.dart` | After 3 |
 | A cast that ends from the speaker or another phone does not give its position to the player of the phone | `cast/google_caster.dart`: only the button of the app does it (`ui/player/cast_button.dart`) | After 3 |
 | In Storage, a selected download that ends gets another key: the bar still tells "1 selected", with no row | `ui/storage_screen.dart` | After 8 |

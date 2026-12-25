@@ -205,6 +205,14 @@ final episodeProgressProvider = Provider.autoDispose
 /// kept across runs.
 final hidePlayedProvider = NotifierProvider<HidePlayed, bool>(HidePlayed.new);
 
+/// Whether the episode in the player plays, on the phone or on the Cast speaker.
+final isPlayingProvider = Provider.autoDispose<bool>((ref) {
+  final cast = ref.watch(castStateProvider);
+  return cast.onSpeaker
+      ? cast.isPlaying
+      : ref.watch(playbackStatusProvider.select((status) => status.playing));
+});
+
 final isSubscribedProvider = Provider.autoDispose.family<bool, FeedUrl>(
   (ref, feedUrl) => ref
       .watch(subscribedPodcastsProvider)
