@@ -14,6 +14,8 @@ the commands of the episode, on the phone or on the speaker.
   the phone.
 - The volume keys and the system volume panel set the volume of the
   speaker.
+- The connection to a speaker can take 20 seconds. During this time, a skip or a
+  seek moves the phone, and the speaker goes to this position when it is ready.
 - An episode that ends on the speaker is marked as played.
 - The next queued episode plays on the same speaker.
 - An episode that the user marks as played leaves the speaker. The next one takes
@@ -33,5 +35,7 @@ the commands of the episode, on the phone or on the speaker.
   local file does not play on the speaker.
 - Good: during a cast, the user taps another episode in a list. The speaker
   plays it, and the first one waits in the queue at its position.
+- Good: the user casts an episode at 5:00 and skips 10 seconds while the speaker
+  connects. The speaker plays from 5:10.
 - Bad: the user presses a volume key while casting, and the volume of the
   phone changes, not the volume of the speaker.

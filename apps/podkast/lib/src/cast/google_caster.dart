@@ -132,7 +132,9 @@ class GoogleCaster extends Caster {
       if (from > Duration.zero) {
         _ignoreZeroUntil = DateTime.now().add(const Duration(seconds: 10));
       }
-      await _ensurePlaying(status, from, load);
+      // Now: a seek of the user goes to the speaker from here.
+      notifyListeners();
+      await _ensurePlaying(status, load);
       return const Ok(null);
     } on PlatformException catch (e) {
       return await _leave(e, load);
@@ -234,8 +236,14 @@ class GoogleCaster extends Caster {
   Future<void> play() => GoogleCastRemoteMediaClient.instance.play();
 
   @override
-  Future<void> seekTo(Duration position) => GoogleCastRemoteMediaClient.instance
-      .seek(GoogleCastMediaSeekOption(position: position));
+  Future<void> seekTo(Duration position) async {
+    // The speaker tells it later: a second seek counts from here.
+    _position = position;
+    notifyListeners();
+    await GoogleCastRemoteMediaClient.instance.seek(
+      GoogleCastMediaSeekOption(position: position),
+    );
+  }
 
   @override
   Future<void> setVolume(double volume) async {
@@ -267,7 +275,6 @@ class GoogleCaster extends Caster {
   /// `GoggleCast…` is the plugin's own spelling, not a typo.
   Future<void> _ensurePlaying(
     GoggleCastMediaStatus? status,
-    Duration from,
     Object load,
   ) async {
     bool playing(GoggleCastMediaStatus? s) =>
@@ -278,8 +285,9 @@ class GoogleCaster extends Caster {
         .firstWhere(playing)
         .timeout(const Duration(seconds: 4), onTimeout: () => null);
     if (started != null || !identical(_load, load)) return;
-    debugPrint('Cast: not playing after load, seeking to $from and playing');
-    if (from > Duration.zero) await seekTo(from);
+    final at = _position;
+    debugPrint('Cast: not playing after load, seeking to $at and playing');
+    if (at > Duration.zero) await seekTo(at);
     await play();
   }
 
