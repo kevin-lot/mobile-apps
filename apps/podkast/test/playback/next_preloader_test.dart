@@ -201,6 +201,29 @@ void main() {
       expect(files(), isEmpty);
     });
 
+    test('cancelled, then asked for again at once: the cut file is not the '
+        'episode', () async {
+      final next = slow();
+      next.prepare(_item('a'));
+      final cut = await reading('/a.MP3');
+      cut.add([1]);
+      final first = next.pending;
+      bodies.clear();
+
+      next.cancel();
+      next.prepare(_item('a'));
+      await first;
+      expect(next.fileFor(_item('a')), isNull);
+      expect(next.fetching, _item('a'));
+
+      final whole = await reading('/a.MP3');
+      whole.add([1, 2, 3]);
+      await whole.close();
+      await next.pending;
+      final url = next.fileFor(_item('a')) ?? fail('The file is fetched');
+      expect(File.fromUri(url.value).readAsBytesSync(), [1, 2, 3]);
+    });
+
     test('stops when another episode is asked for', () async {
       final next = slow();
       next.prepare(_item('a'));

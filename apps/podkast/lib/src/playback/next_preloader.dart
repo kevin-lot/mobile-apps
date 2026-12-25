@@ -115,5 +115,6 @@ class NextPreloader {
   File _fileOf(PodcastEpisode item) =>
       File('${directory.path}/${AudioFetch.nameOf(item)}');
 
-  bool _isNeeded(AudioFetch fetch) => fetching == fetch.item;
+  /// Not by its episode: a cancelled fetch can have the one of the next fetch.
+  bool _isNeeded(AudioFetch fetch) => identical(_fetch, fetch);
 }
