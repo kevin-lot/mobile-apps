@@ -15,6 +15,8 @@ phone. `CastSync` does this.
   speaker.
 - An episode that ends on the speaker is marked as played.
 - The next queued episode plays on the same speaker.
+- An episode that the user marks as played leaves the speaker. The next one takes
+  its place, in pause if the speaker was in pause.
 - An episode that the user starts (a list, the queue, the notification) plays
   on the speaker, never on the phone at the same time. The cast ends, and the
   phone plays it, when it is a file on the phone or when the speaker refuses it.

@@ -61,6 +61,17 @@ class CastSync implements RemotePlayer {
   void removeListener(VoidCallback listener) =>
       _caster.removeListener(listener);
 
+  /// See [RemotePlayer.replaceWith]. An episode that ended counts as played to
+  /// its end: the next one plays.
+  @override
+  Future<void> replaceWith(PodcastEpisode? next) async {
+    if (next == null) return _caster.stopCasting();
+    final paused = _caster.item != null && !_caster.isPlaying;
+    await _castOn(_caster.castingTo, next);
+    // Not another one, that the user started during the load.
+    if (paused && _caster.item == next) await _caster.pause();
+  }
+
   @override
   Future<void> setVolume(double volume) => _caster.setVolume(volume);
 
@@ -71,7 +82,11 @@ class CastSync implements RemotePlayer {
 
   void start() {
     _caster.addListener(_onChange);
-    _finished = _caster.finished.listen(_onFinished);
+    // Out of the phone's player too: the next one takes its place there, then
+    // on the speaker.
+    _finished = _caster.finished.listen(
+      (ended) => unawaited(_playback.markPlayed(ended)),
+    );
   }
 
   /// Plays [item] on [target], from where the user was. If not possible, the
@@ -123,6 +138,8 @@ class CastSync implements RemotePlayer {
       _wasPlaying = false;
       return;
     }
+    // Marked as played: it leaves the speaker, with nothing to save.
+    if (_playback.nowPlaying.value != item) return;
     final position = _caster.position;
     final paused = _wasPlaying && !playing;
     _wasPlaying = playing;
@@ -131,18 +148,6 @@ class CastSync implements RemotePlayer {
       return;
     }
     _save(item);
-  }
-
-  Future<void> _onFinished(PodcastEpisode ended) async {
-    final target = _caster.castingTo;
-    // Out of the phone's player too: the next one takes its place there.
-    await _playback.markPlayed(ended);
-    final next = _playback.nowPlaying.value;
-    if (next == null) {
-      await _caster.stopCasting();
-      return;
-    }
-    await _castOn(target, next);
   }
 
   /// Saves the position of the speaker, which has [item].

@@ -155,6 +155,64 @@ void main() {
     },
   );
 
+  group('marked as played during a cast:', () {
+    /// The speaker still reports [first] for a moment.
+    Future<void> mark() async {
+      final loading = caster.loading = Completer<void>();
+      final marked = f.handler.markPlayed(first);
+      caster.advanceTo(const Duration(minutes: 31));
+      await pumpEventQueue();
+      loading.complete();
+      await marked;
+      await pumpEventQueue();
+    }
+
+    test('the next episode plays on the speaker', () async {
+      await f.handler.addToQueue(other);
+      await mark();
+
+      expect(f.history.progressOf(first)?.isFinished, isTrue);
+      expect(f.handler.nowPlaying.value, other);
+      expect(caster.item, other);
+      expect(caster.isPlaying, isTrue);
+      expect(f.handler.status.value.playing, isFalse);
+    });
+
+    test('the next episode waits on a speaker in pause', () async {
+      await f.handler.addToQueue(other);
+      await caster.pause();
+      await mark();
+
+      expect(f.history.progressOf(first)?.isFinished, isTrue);
+      expect(caster.item, other);
+      expect(caster.isPlaying, isFalse);
+    });
+
+    test('an episode started meanwhile on a speaker in pause plays', () async {
+      final third = PodcastEpisode(podcast, anEpisode('c'));
+      await f.handler.addToQueue(other);
+      await caster.pause();
+      final loading = caster.loading = Completer<void>();
+      await f.handler.markPlayed(first);
+      final tap = f.handler.playEpisode(third);
+      await pumpEventQueue();
+      loading.complete();
+      await tap;
+      await pumpEventQueue();
+
+      expect(caster.item, third);
+      expect(caster.isPlaying, isTrue);
+    });
+
+    test('nothing in the queue: the cast ends', () async {
+      await mark();
+
+      expect(f.history.progressOf(first)?.isFinished, isTrue);
+      expect(f.handler.nowPlaying.value, isNull);
+      expect(caster.isCasting, isFalse);
+    });
+  });
+
   test('the cast ends from the speaker: the phone has its position', () async {
     caster.leave();
     await pumpEventQueue();

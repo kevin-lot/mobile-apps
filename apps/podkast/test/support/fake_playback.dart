@@ -80,6 +80,8 @@ class FakePlayback implements Playback {
       final queue = upNext.value;
       nowPlaying.value = queue.firstOrNull;
       upNext.value = queue.skip(1).toList();
+      await history.markPlayed(item);
+      return remotePlayer?.replaceWith(nowPlaying.value);
     }
     await history.markPlayed(item);
   }

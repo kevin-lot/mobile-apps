@@ -20,6 +20,9 @@ class _Speaker extends ChangeNotifier implements RemotePlayer {
   Future<void> playEpisode(PodcastEpisode item) async {}
 
   @override
+  Future<void> replaceWith(PodcastEpisode? next) async {}
+
+  @override
   Future<void> setVolume(double volume) async {
     this.volume = volume;
     notifyListeners();

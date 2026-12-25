@@ -91,6 +91,10 @@ abstract interface class RemotePlayer implements RemoteVolume {
   /// Plays [item], which is in the player of the phone, paused. Its position
   /// is the one of the listening history.
   Future<void> playEpisode(PodcastEpisode item);
+
+  /// The episode on the speaker is played, and [next] takes its place: it
+  /// plays if the one before played, paused if not. Null: nothing is next.
+  Future<void> replaceWith(PodcastEpisode? next);
 }
 
 /// A volume that isn't the phone's: a Cast speaker's, from 0 to 1.

@@ -207,6 +207,10 @@ class PodkastAudioHandler extends BaseAudioHandler
     // undo "played".
     await _leavePlayer();
     await history.markPlayed(item);
+    // Marked now: do not wait for the speaker.
+    if (remotePlayer case final speaker?) {
+      unawaited(speaker.replaceWith(_nowPlaying.value));
+    }
   }
 
   @override
@@ -472,7 +476,7 @@ class PodkastAudioHandler extends BaseAudioHandler
     if (_player.playing) return skipToNext();
     final next = upNext.value.first;
     if (playsRemotely) {
-      // Loaded, as in [switchTo]. `CastSync` tells the speaker.
+      // Loaded, as in [switchTo]. The speaker gets it from [markPlayed].
       final resumeAt = await _replaceLoading(next);
       unawaited(_load(next, resumeAt));
       return;
