@@ -14,11 +14,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../place.dart';
 import '../providers.dart';
-import '../rain/arome.dart';
 import '../rain/hourly_forecast.dart';
 import '../temperature/grib.dart';
 import '../temperature/temperature_client.dart';
+import 'arome_layer.dart';
 import 'color_scale.dart';
+import 'layer_state.dart';
 import 'place_map.dart';
 import 'rain_map.dart';
 import 'temperature_colors.dart';
@@ -37,29 +38,39 @@ const _opacity = 0.65;
 
 /// The temperatures of [model] at [time], on the part of the map that shows.
 /// Nothing while they load; a sentence when they fail.
-class TemperatureLayer extends ConsumerStatefulWidget {
+class TemperatureLayer extends StatelessWidget {
   const TemperatureLayer({
     super.key,
     required this.model,
-    required this.onReads,
-    required this.onShown,
+    required this.onState,
     required this.time,
   });
 
   final TemperatureModel model;
 
-  /// A grid loads: the same one again, or the one of a new place or time.
-  /// Never called in a build.
-  final VoidCallback onReads;
-
-  /// The grid is drawn, or it failed: the map waits no more. Never
-  /// called in a build.
-  final void Function({required bool failed}) onShown;
+  /// A grid loads: the same one again, or the one of a new place or time. Then
+  /// it is drawn, or it failed. Never called in a build.
+  final ValueChanged<LayerState> onState;
 
   final DateTime time;
 
   @override
-  ConsumerState<TemperatureLayer> createState() => _TemperatureLayerState();
+  Widget build(BuildContext context) => AromeZoneLayer(
+    builder: (context, zone) => _GridLayer(
+      onState: onState,
+      wanted: TemperatureGridRequest(
+        model: model,
+        time: time,
+        zone: GridZone(
+          east: Longitude(zone.east),
+          north: Latitude(zone.north),
+          south: Latitude(zone.south),
+          west: Longitude(zone.west),
+        ),
+      ),
+    ),
+    onState: onState,
+  );
 }
 
 /// The temperatures of [model] at [time] around [place].
@@ -111,39 +122,20 @@ class TemperatureScale extends StatelessWidget {
   );
 }
 
-class _GridPainter extends CustomPainter {
-  const _GridPainter(this.shown, this.camera);
+/// The grid of [wanted] on the map.
+class _GridLayer extends ConsumerStatefulWidget {
+  const _GridLayer({required this.onState, required this.wanted});
 
-  final MapCamera camera;
+  /// See [TemperatureLayer.onState].
+  final ValueChanged<LayerState> onState;
 
-  final _Shown shown;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final _Shown(:bounds, :image) = shown;
-    final rect = Rect.fromPoints(
-      camera.getOffsetFromOrigin(bounds.northWest),
-      camera.getOffsetFromOrigin(bounds.southEast),
-    );
-    canvas.drawImageRect(
-      image,
-      Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
-      rect,
-      Paint()
-        ..color = const Color(0xFFFFFFFF).withValues(alpha: _opacity)
-        ..filterQuality = FilterQuality.low,
-    );
-  }
+  final TemperatureGridRequest wanted;
 
   @override
-  bool shouldRepaint(_GridPainter old) =>
-      old.shown != shown || old.camera != camera;
+  ConsumerState<_GridLayer> createState() => _GridLayerState();
 }
 
-class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
-  /// The map knows that it waits no more.
-  var _told = false;
-
+class _GridLayerState extends ConsumerState<_GridLayer> {
   /// The grid on the map: an old one stays until the new one is drawn, or
   /// failed.
   TemperatureGrid? _grid;
@@ -156,27 +148,14 @@ class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
   @override
   Widget build(BuildContext context) {
     final camera = MapCamera.of(context);
-    final zone = aromeZone(camera.visibleBounds);
-    if (zone == null) {
-      _tell(failed: false);
-      return const SizedBox.shrink();
-    }
-    final wanted = TemperatureGridRequest(
-      model: widget.model,
-      time: widget.time,
-      zone: GridZone(
-        east: Longitude(zone.east),
-        north: Latitude(zone.north),
-        south: Latitude(zone.south),
-        west: Longitude(zone.west),
-      ),
-    );
-    final request = temperatureGridProvider(wanted);
+    final request = temperatureGridProvider(widget.wanted);
     final grid = ref.watch(request);
-    final isOther = _request != null && _request != request;
+    // The listener below tells only the changes of the same grid.
+    if (_request != request) {
+      if (grid.isLoading) _tell(.loads);
+      if (grid.hasError && !grid.isLoading) _tell(.failed);
+    }
     _request = request;
-    // The listener below tells only a new reading of the same grid.
-    if (isOther && grid.isLoading) _tellReads();
     // Each reading of the forecast reads the key again: a failed grid then
     // tries again.
     listenPortalKey(ref, () {
@@ -184,12 +163,11 @@ class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
     });
     // After the first answer: the map waits for the next one too.
     ref.listen(request, (old, next) {
-      if (next.isLoading) return widget.onReads();
-      if (next.hasError) widget.onShown(failed: true);
+      if (next.isLoading) return widget.onState(.loads);
+      if (next.hasError) widget.onState(.failed);
     });
     if (grid.error case final error?) {
       debugPrint('No temperature map: $error');
-      _tell(failed: true);
       // Only the last grid of this place and time can stay.
       if (!grid.hasValue) _drop();
     }
@@ -247,42 +225,57 @@ class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
       );
     });
     old?.image.dispose();
-    widget.onShown(failed: false);
+    widget.onState(.ready);
   }
 
-  /// After the build, once: the map waits no more.
-  void _tell({required bool failed}) {
-    if (_told) return;
-    _told = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) widget.onShown(failed: failed);
-    });
+  /// After the build.
+  void _tell(LayerState state) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onState(state);
+      });
+}
+
+class _GridPainter extends CustomPainter {
+  const _GridPainter(this.shown, this.camera);
+
+  final MapCamera camera;
+
+  final _Shown shown;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final _Shown(:bounds, :image) = shown;
+    final rect = Rect.fromPoints(
+      camera.getOffsetFromOrigin(bounds.northWest),
+      camera.getOffsetFromOrigin(bounds.southEast),
+    );
+    canvas.drawImageRect(
+      image,
+      Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
+      rect,
+      Paint()
+        ..color = const Color(0xFFFFFFFF).withValues(alpha: _opacity)
+        ..filterQuality = FilterQuality.low,
+    );
   }
 
-  void _tellReads() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (mounted) widget.onReads();
-  });
+  @override
+  bool shouldRepaint(_GridPainter old) =>
+      old.shown != shown || old.camera != camera;
 }
 
 class _TemperatureMapState extends State<TemperatureMap> {
-  var _failed = false;
-
-  var _ready = false;
+  var _state = LayerState.loads;
 
   @override
   Widget build(BuildContext context) => PlaceMap(
-    failed: _failed,
     label: widget.label,
     layers: [
       TemperatureLayer(
         model: widget.model,
-        onReads: () => setState(() => _ready = false),
-        onShown: ({required failed}) {
-          if (!mounted || _ready && _failed == failed) return;
-          setState(() {
-            _failed = failed;
-            _ready = true;
-          });
+        onState: (state) {
+          if (!mounted || _state == state) return;
+          setState(() => _state = state);
         },
         time: widget.time,
       ),
@@ -295,8 +288,8 @@ class _TemperatureMapState extends State<TemperatureMap> {
       ),
     ],
     place: widget.place,
-    ready: _ready,
     refresh: widget.refresh,
+    state: _state,
     under: const TemperatureScale(),
     zoom: widget.zoom,
   );

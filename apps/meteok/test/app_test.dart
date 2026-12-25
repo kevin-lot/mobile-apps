@@ -951,6 +951,140 @@ void main() {
       expect(mapLoader, findsNothing);
     });
 
+    testWidgets('out of the zone of AROME: a map with no grid, no problem', (
+      tester,
+    ) async {
+      var place = placeAt(40.71, -74.01);
+      var asked = 0;
+      await tester.pumpWidget(
+        app(
+          hours: dryDays,
+          map: (request) {
+            if (request.url.path.contains('/wcs/')) asked++;
+            return temperatures(request);
+          },
+          place: () async => place,
+          portalKey: 'a-key',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('+24 h'));
+      await tester.pumpAndSettle();
+      await showTemperature(tester);
+      await pumpMap(tester);
+      final grid = find.descendant(
+        of: find.byType(TemperatureLayer),
+        matching: find.byType(CustomPaint),
+      );
+      const failed = 'The temperature is not available now.';
+      expect(asked, 0);
+      expect(find.byType(TemperatureLayer), findsOneWidget);
+      expect(mapLoader, findsNothing);
+      expect(find.text(failed), findsNothing);
+      expect(grid, findsNothing);
+
+      place = placeAt(48.86, 2.35);
+      await tester.pump(refreshPeriod);
+      await pumpMap(tester);
+      await tester.pumpAndSettle();
+      expect(asked, 1);
+      expect(mapLoader, findsNothing);
+      expect(grid, findsOneWidget);
+    });
+
+    testWidgets('out of the zone two times: the loader ends', (tester) async {
+      final newYork = placeAt(40.71, -74.01);
+      var place = newYork;
+      var answer = Completer<void>()..complete();
+      await tester.pumpWidget(
+        app(
+          hours: dryDays,
+          map: (request) async {
+            // Not the test of the key.
+            if (request.url.path.contains('/wcs/')) await answer.future;
+            return temperatures(request);
+          },
+          place: () async => place,
+          portalKey: 'a-key',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('+24 h'));
+      await tester.pumpAndSettle();
+      await showTemperature(tester);
+      await pumpMap(tester);
+      expect(mapLoader, findsNothing);
+
+      place = placeAt(48.86, 2.35);
+      await tester.pump(refreshPeriod);
+      await pumpMap(tester);
+      expect(mapLoader, findsNothing);
+
+      // The grid of Paris does not come before the next place.
+      answer = Completer<void>();
+      await tester.fling(
+        find.byType(TemperatureMap),
+        const Offset(0, 400),
+        1000,
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      await pumpMap(tester);
+      expect(mapLoader, findsOneWidget);
+
+      place = newYork;
+      await tester.pump(refreshPeriod);
+      await pumpMap(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(mapLoader, findsNothing);
+      answer.complete();
+      await pumpMap(tester);
+    });
+
+    testWidgets('back in the zone after a pull: the loader waits', (
+      tester,
+    ) async {
+      var place = placeAt(40.71, -74.01);
+      var answer = Completer<void>()..complete();
+      await tester.pumpWidget(
+        app(
+          hours: dryDays,
+          map: (request) async {
+            if (request.url.path.contains('/wcs/')) await answer.future;
+            return temperatures(request);
+          },
+          place: () async => place,
+          portalKey: 'a-key',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('+24 h'));
+      await tester.pumpAndSettle();
+      await showTemperature(tester);
+      await pumpMap(tester);
+      expect(mapLoader, findsNothing);
+
+      place = placeAt(48.86, 2.35);
+      answer = Completer<void>();
+      await tester.fling(
+        find.byType(TemperatureMap),
+        const Offset(0, 400),
+        1000,
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      await pumpMap(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(mapLoader, findsOneWidget);
+
+      answer.complete();
+      await pumpMap(tester);
+      await tester.pumpAndSettle();
+      expect(mapLoader, findsNothing);
+    });
+
     testWidgets('a map that failed tries again with the forecast', (
       tester,
     ) async {
@@ -2084,8 +2218,8 @@ void main() {
     await pumpMap(tester);
     final frames = tester.widget<RainFrames>(find.byType(RainFrames)).frames;
     // The steps ahead have a new address: the old image is not on the map.
-    expect(frames.last.ready, isFalse);
-    expect(frames.first.ready, isTrue);
+    expect(frames.last.isReady, isFalse);
+    expect(frames.first.isReady, isTrue);
   });
 
   testWidgets('a map that comes back does not load the rain again', (
@@ -2358,7 +2492,7 @@ void main() {
           for (var i = 0; i < 7; i++)
             RainFrame(
               layer: const SizedBox(),
-              ready: loaded.contains(i),
+              state: loaded.contains(i) ? .ready : .loads,
               time: loopStep(i),
             ),
         ],
@@ -2452,6 +2586,44 @@ void main() {
       expect(MapCamera.of(map).zoom, zoom);
     });
   }
+
+  testWidgets('out of the zone of AROME: a map with no rain, no problem', (
+    tester,
+  ) async {
+    var place = placeAt(40.71, -74.01);
+    var asked = 0;
+    await tester.pumpWidget(
+      app(
+        hours: dryDays,
+        map: (request) {
+          // Not the small image that checks the key.
+          if (request.url.queryParameters['bbox'] != '46.0,2.0,46.01,2.01') {
+            asked++;
+          }
+          return blankRain(request);
+        },
+        place: () async => place,
+        portalKey: 'a-key',
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('+24 h'));
+    await pumpMap(tester);
+    await tester.pumpAndSettle();
+    const failed = 'The rain on the map is not available now.';
+    expect(asked, 0);
+    expect(mapLoader, findsNothing);
+    expect(rainTime, findsOneWidget);
+    expect(find.text(failed), findsNothing);
+
+    place = placeAt(48.86, 2.35);
+    await tester.pump(refreshPeriod);
+    await pumpMap(tester);
+    await tester.pumpAndSettle();
+    expect(asked, 1);
+    expect(mapLoader, findsNothing);
+    expect(rainTime, findsOneWidget);
+  });
 
   testWidgets('another view and back: the same map, with no new tile', (
     tester,

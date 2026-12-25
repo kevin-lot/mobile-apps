@@ -13,6 +13,7 @@ import 'package:shared_ui/motion.dart';
 
 import '../place.dart';
 import 'base_map.dart';
+import 'layer_state.dart';
 import 'long_wait.dart';
 import 'view_skeleton.dart';
 
@@ -38,16 +39,12 @@ class PlaceMap extends ConsumerStatefulWidget {
     required this.label,
     required this.layers,
     required this.place,
-    required this.ready,
+    required this.state,
     required this.zoom,
-    this.failed = false,
     this.overlays = const [],
     this.refresh = noRefresh,
     this.under,
   });
-
-  /// The layers have a problem to tell: nothing holds the loader over it.
-  final bool failed;
 
   /// What a screen reader says of the map.
   final String label;
@@ -60,11 +57,11 @@ class PlaceMap extends ConsumerStatefulWidget {
 
   final Place place;
 
-  /// The layers have their data, or failed: they wait no more.
-  final bool ready;
-
   /// The last refresh by hand: the loader covers the map again.
   final HandRefresh refresh;
+
+  /// The one of the layers. Nothing holds the loader over a problem.
+  final LayerState state;
 
   /// Under the map, if not null: a text or a scale.
   final Widget? under;
@@ -98,7 +95,7 @@ class _PlaceMapState extends ConsumerState<PlaceMap> {
     // With no style, the layers show with no base.
     final base = ref.watch(baseMapStyleProvider);
     final ready =
-        widget.ready &&
+        widget.state != .loads &&
         _moves == 0 &&
         !widget.refresh.runs &&
         (base.hasValue || base.hasError);
@@ -137,7 +134,9 @@ class _PlaceMapState extends ConsumerState<PlaceMap> {
                             context,
                             const Duration(milliseconds: 200),
                           ),
-                          child: (_shown |= !held || ready && widget.failed)
+                          child:
+                              (_shown |=
+                                  !held || ready && widget.state == .failed)
                               ? const SizedBox.shrink()
                               : const MapSkeleton(),
                         ),

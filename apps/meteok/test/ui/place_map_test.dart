@@ -9,6 +9,7 @@ import 'package:meteok/src/place.dart';
 import 'package:meteok/src/providers.dart';
 import 'package:meteok/src/slow_loading.dart';
 import 'package:meteok/src/ui/base_map.dart';
+import 'package:meteok/src/ui/layer_state.dart';
 import 'package:meteok/src/ui/place_map.dart';
 import 'package:meteok/src/ui/view_skeleton.dart';
 import 'package:shared_storage/settings.dart';
@@ -19,7 +20,7 @@ void main() {
   Widget map(
     Place place, {
     Future<vt.Style?> Function()? base,
-    bool ready = true,
+    LayerState state = .ready,
     double zoom = 9,
   }) => ProviderScope(
     overrides: [
@@ -33,7 +34,7 @@ void main() {
         label: 'A map',
         layers: const [SizedBox()],
         place: place,
-        ready: ready,
+        state: state,
         under: const Text('Under'),
         zoom: zoom,
       ),
@@ -79,7 +80,7 @@ void main() {
   testWidgets('the loader covers the map until its layers are ready', (
     tester,
   ) async {
-    await tester.pumpWidget(map(paris, ready: false));
+    await tester.pumpWidget(map(paris, state: .loads));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(MapSkeleton), findsOneWidget);
     // The layers load under it.
@@ -88,7 +89,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(MapSkeleton), findsNothing);
     // Then it stays away: new data replaces the old one on the map.
-    await tester.pumpWidget(map(paris, ready: false));
+    await tester.pumpWidget(map(paris, state: .loads));
     await tester.pumpAndSettle();
     expect(find.byType(MapSkeleton), findsNothing);
   });
