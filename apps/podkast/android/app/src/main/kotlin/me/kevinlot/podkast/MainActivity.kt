@@ -38,7 +38,8 @@ class MainActivity : AudioServiceActivity() {
                 result.notImplemented()
                 return@setMethodCallHandler
             }
-            pickFolder(RootFolder(call.argument<String>("current")!!), result)
+            val current = call.argument<String>("current") ?: error("AndroidFolderAccess.pick gives the current folder")
+            pickFolder(RootFolder(current), result)
         }
     }
 
@@ -78,7 +79,7 @@ class MainActivity : AudioServiceActivity() {
     // The folder may not exist yet: its parent is on the same disk.
     private fun existingParent(folder: File): File {
         var file = folder
-        while (!file.exists() && file.parentFile != null) file = file.parentFile!!
+        while (!file.exists()) file = file.parentFile ?: return file
         return file
     }
 
