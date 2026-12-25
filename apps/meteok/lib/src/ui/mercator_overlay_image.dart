@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_map/flutter_map.dart';
 
 import '../place.dart';
+import 'layer_state.dart';
 import 'rain_colors.dart';
 
 /// An image with its place: an old image keeps its own one.
@@ -30,23 +31,15 @@ class MercatorOverlayImage extends BaseOverlayImage {
     required this.bounds,
     required super.imageProvider,
     required this.program,
-    this.onError,
-    this.onLoaded,
-    this.onLoads,
+    this.onState,
     super.opacity,
   });
 
   final LatLngBounds bounds;
 
-  /// The image did not load, and no old one shows the same [bounds]. Never in a
-  /// build.
-  final VoidCallback? onError;
-
-  /// The image is there. Never in a build.
-  final VoidCallback? onLoaded;
-
-  /// The image loads, and no old one shows the same [bounds]. Never in a build.
-  final VoidCallback? onLoads;
+  /// The image loads, is there, or failed. Only [LayerState.ready] while an old
+  /// one shows the same [bounds]. Never in a build.
+  final ValueChanged<LayerState>? onState;
 
   final ui.FragmentProgram program;
 
@@ -128,10 +121,7 @@ class _PlacedImageState extends State<_PlacedImage> {
     // The image of another place: the rest of the map would look dry.
     placed?.image.dispose();
     _placed = null;
-    _tell(() {
-      setState(() {});
-      widget.overlay.onError?.call();
-    });
+    _tell(.failed);
   }
 
   void _load() {
@@ -145,15 +135,18 @@ class _PlacedImageState extends State<_PlacedImage> {
     _placed = _Placed(bounds: widget.overlay.bounds, image: image);
     // The image can be there already: then a build follows.
     if (!synchronousCall) setState(() {});
-    _tell(widget.overlay.onLoaded);
+    _tell(.ready);
   }
 
-  void _tell(VoidCallback? callback) => scheduleMicrotask(() {
-    if (mounted) callback?.call();
+  void _tell(LayerState state) => scheduleMicrotask(() {
+    if (!mounted) return;
+    // Without the image that failed.
+    if (state == .failed) setState(() {});
+    widget.overlay.onState?.call(state);
   });
 
   /// Not when the image was there already.
   void _tellLoads() {
-    if (_placed?.bounds != widget.overlay.bounds) _tell(widget.overlay.onLoads);
+    if (_placed?.bounds != widget.overlay.bounds) _tell(.loads);
   }
 }

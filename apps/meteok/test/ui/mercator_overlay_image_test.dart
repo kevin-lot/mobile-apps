@@ -6,6 +6,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:meteok/src/ui/layer_state.dart';
 import 'package:meteok/src/ui/mercator_overlay_image.dart';
 import 'package:meteok/src/ui/rain_colors.dart';
 import 'package:shared_testing/image_bytes.dart';
@@ -111,25 +112,24 @@ void main() {
   });
 
   testWidgets('it tells when its image is there, or not', (tester) async {
-    final told = <String>[];
+    final told = <LayerState>[];
     MercatorOverlayImage overlay(LatLngBounds bounds, ImageProvider image) =>
         MercatorOverlayImage(
           bounds: bounds,
           imageProvider: image,
-          onError: () => told.add('error'),
-          onLoaded: () => told.add('loaded'),
+          onState: told.add,
           program: program,
         );
     await shift(tester, (image) => overlay(_bounds, image));
-    expect(told, ['loaded']);
+    expect(told, [LayerState.loads, LayerState.ready]);
 
     // The old image of the same place is still right.
     await shift(tester, (_) => overlay(_bounds, MemoryImage(Uint8List(3))));
-    expect(told, ['loaded']);
+    expect(told, [LayerState.loads, LayerState.ready]);
 
     // At another place, the rest of the map would look dry.
     final other = LatLngBounds(const LatLng(41, -5), const LatLng(51, 5));
     await shift(tester, (_) => overlay(other, MemoryImage(Uint8List(4))));
-    expect(told, ['loaded', 'error']);
+    expect(told.skip(2), [LayerState.loads, LayerState.failed]);
   });
 }

@@ -17,7 +17,7 @@ The paths start at `apps/podkast/` (P) or `apps/meteok/` (M).
 | 1 | [The episode in a test](#1-the-episode-in-a-test) | Podkast, tests | Done |
 | 2 | [A wait in real time](#2-a-wait-in-real-time) | The two apps, tests | Done |
 | 3 | [What plays now](#3-what-plays-now) | Podkast | Done |
-| 4 | [The data of a map at one time](#4-the-data-of-a-map-at-one-time) | Meteok | To do |
+| 4 | [The data of a map at one time](#4-the-data-of-a-map-at-one-time) | Meteok | Done |
 | 5 | [The audio to fetch](#5-the-audio-to-fetch) | Podkast | To do |
 | 6 | [A source with a key](#6-a-source-with-a-key) | Meteok | To do |
 | 7 | [The hours of a graph](#7-the-hours-of-a-graph) | Meteok | To do |
@@ -51,14 +51,12 @@ The paths start at `apps/podkast/` (P) or `apps/meteok/` (M).
   in the phone and in the speaker: the notification seeks without the UI.
 
 ### 4. The data of a map at one time
-- **What it has:** a layer, its time, and its state: it loads, it is ready, it
-  failed.
-- **Copies:** in M `lib/src/ui/`: `RainFrame` with a map of booleans and
-  `_RainTiles` (`rain_map.dart`); `_ready` and `_failed` with their callbacks
-  (`temperature_map.dart`); "out of the zone of AROME" in `arome_layer.dart` and
-  `temperature_map.dart`.
-- **Type:** the frame of a map, with its state. The rain has many frames, the
-  temperature has one. The painters and the loaders stay apart.
+- **What it has:** the state of the data: they load, they are ready, or they
+  failed. A map with many steps has one state for all of them.
+- **Type:** `LayerState` in M `lib/src/ui/layer_state.dart`. Each layer tells it
+  with `onState`, and `PlaceMap` shows the loader, the layer or the problem.
+- **Apart:** the painters and the loaders. `RainFrame` is only for the rain: the
+  temperature has one image, so no list of times.
 
 ### 5. The audio to fetch
 - **What it has:** an episode and its part file. It gives the name of the file,

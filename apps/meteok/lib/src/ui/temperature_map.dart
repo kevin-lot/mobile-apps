@@ -19,6 +19,7 @@ import '../rain/hourly_forecast.dart';
 import '../temperature/grib.dart';
 import '../temperature/temperature_client.dart';
 import 'color_scale.dart';
+import 'layer_state.dart';
 import 'place_map.dart';
 import 'rain_map.dart';
 import 'temperature_colors.dart';
@@ -41,20 +42,15 @@ class TemperatureLayer extends ConsumerStatefulWidget {
   const TemperatureLayer({
     super.key,
     required this.model,
-    required this.onReads,
-    required this.onShown,
+    required this.onState,
     required this.time,
   });
 
   final TemperatureModel model;
 
-  /// A grid loads: the same one again, or the one of a new place or time.
-  /// Never called in a build.
-  final VoidCallback onReads;
-
-  /// The grid is drawn, or it failed: the map waits no more. Never
-  /// called in a build.
-  final void Function({required bool failed}) onShown;
+  /// A grid loads: the same one again, or the one of a new place or time. Then
+  /// it is drawn, or it failed. Never called in a build.
+  final ValueChanged<LayerState> onState;
 
   final DateTime time;
 
@@ -158,7 +154,7 @@ class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
     final camera = MapCamera.of(context);
     final zone = aromeZone(camera.visibleBounds);
     if (zone == null) {
-      _tell(failed: false);
+      _tell(.ready);
       return const SizedBox.shrink();
     }
     final wanted = TemperatureGridRequest(
@@ -184,12 +180,12 @@ class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
     });
     // After the first answer: the map waits for the next one too.
     ref.listen(request, (old, next) {
-      if (next.isLoading) return widget.onReads();
-      if (next.hasError) widget.onShown(failed: true);
+      if (next.isLoading) return widget.onState(.loads);
+      if (next.hasError) widget.onState(.failed);
     });
     if (grid.error case final error?) {
       debugPrint('No temperature map: $error');
-      _tell(failed: true);
+      _tell(.failed);
       // Only the last grid of this place and time can stay.
       if (!grid.hasValue) _drop();
     }
@@ -247,42 +243,35 @@ class _TemperatureLayerState extends ConsumerState<TemperatureLayer> {
       );
     });
     old?.image.dispose();
-    widget.onShown(failed: false);
+    widget.onState(.ready);
   }
 
   /// After the build, once: the map waits no more.
-  void _tell({required bool failed}) {
+  void _tell(LayerState state) {
     if (_told) return;
     _told = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) widget.onShown(failed: failed);
+      if (mounted) widget.onState(state);
     });
   }
 
   void _tellReads() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (mounted) widget.onReads();
+    if (mounted) widget.onState(.loads);
   });
 }
 
 class _TemperatureMapState extends State<TemperatureMap> {
-  var _failed = false;
-
-  var _ready = false;
+  var _state = LayerState.loads;
 
   @override
   Widget build(BuildContext context) => PlaceMap(
-    failed: _failed,
     label: widget.label,
     layers: [
       TemperatureLayer(
         model: widget.model,
-        onReads: () => setState(() => _ready = false),
-        onShown: ({required failed}) {
-          if (!mounted || _ready && _failed == failed) return;
-          setState(() {
-            _failed = failed;
-            _ready = true;
-          });
+        onState: (state) {
+          if (!mounted || _state == state) return;
+          setState(() => _state = state);
         },
         time: widget.time,
       ),
@@ -295,8 +284,8 @@ class _TemperatureMapState extends State<TemperatureMap> {
       ),
     ],
     place: widget.place,
-    ready: _ready,
     refresh: widget.refresh,
+    state: _state,
     under: const TemperatureScale(),
     zoom: widget.zoom,
   );

@@ -15,39 +15,30 @@ import '../rain/arome.dart';
 import '../rain/rainbow_client.dart';
 import 'arome_layer.dart';
 import 'color_scale.dart';
+import 'layer_state.dart';
 import 'place_map.dart';
 import 'rain_colors.dart';
 import 'rain_view.dart';
 import 'rain_words.dart';
 
-/// The [layer] of the rain at one time. It is [ready] with all its images: a
-/// part without its image would look like dry weather.
+/// The [layer] of the rain at one time. It is ready with all its images: a part
+/// without its image would look like dry weather.
 extension type const RainFrame._(
-  ({Widget layer, bool ready, DateTime time}) _value,
+  ({Widget layer, LayerState state, DateTime time}) _value,
 ) {
   const RainFrame({
     required Widget layer,
-    required bool ready,
+    required LayerState state,
     required DateTime time,
-  }) : this._((layer: layer, ready: ready, time: time));
+  }) : this._((layer: layer, state: state, time: time));
+
+  bool get isReady => state == .ready;
 
   Widget get layer => _value.layer;
 
-  bool get ready => _value.ready;
+  LayerState get state => _value.state;
 
   DateTime get time => _value.time;
-}
-
-/// The [frames] of a source. It [failed] when no image came.
-extension type const _MapFrames._(
-  ({bool failed, List<RainFrame> frames}) _value,
-) {
-  const _MapFrames({required bool failed, required List<RainFrame> frames})
-    : this._((failed: failed, frames: frames));
-
-  bool get failed => _value.failed;
-
-  List<RainFrame> get frames => _value.frames;
 }
 
 /// The time of the step on a map, at its top left.
@@ -208,13 +199,13 @@ class _RainFramesState extends State<RainFrames> {
   /// A timer, not a ticker: one build for each step, not for each frame.
   Timer? _timer;
 
-  bool get _isReady => widget.frames.any((frame) => frame.ready);
+  bool get _isReady => widget.frames.any((frame) => frame.isReady);
 
   int get _shown {
     final frames = widget.frames;
     var shown = _step % frames.length;
     // The image is late, or missing: the loop goes over its step.
-    for (var i = 0; i < frames.length && !frames[shown].ready; i++) {
+    for (var i = 0; i < frames.length && !frames[shown].isReady; i++) {
       shown = (shown + 1) % frames.length;
     }
     return shown;
@@ -232,7 +223,7 @@ class _RainFramesState extends State<RainFrames> {
           index: _isReady ? shown : null,
           sizing: .expand,
           children: [
-            for (final RainFrame(:layer, ready: _, :time) in frames)
+            for (final RainFrame(:layer, :time) in frames)
               // A new time does not keep the images of the old one.
               KeyedSubtree(key: ValueKey(time), child: layer),
           ],
@@ -300,9 +291,8 @@ class _RainFramesState extends State<RainFrames> {
 class _RainMapState extends ConsumerState<RainMap> {
   static const _opacity = 0.8;
 
-  /// The images of AROME that loaded for the place, by the time of their step.
-  /// False after an error.
-  final _images = <DateTime, bool>{};
+  /// The images of AROME for the place, by the time of their step.
+  final _images = <DateTime, LayerState>{};
 
   /// The number of readings of the forecast: the layers then ask again for the
   /// images that failed, or that are too old.
@@ -320,10 +310,10 @@ class _RainMapState extends ConsumerState<RainMap> {
     // The layers of AROME are gone: the next ones start again.
     if (!isNow && (arome == null || refused)) _images.clear();
     final steps = view.steps(ref.watch(clockProvider)());
-    final _MapFrames(:failed, :frames) = switch (isNow) {
+    final frames = switch (isNow) {
       true => _rainbow(steps),
       false when arome != null && !refused => _arome(arome, steps),
-      false => _MapFrames(failed: false, frames: const <RainFrame>[]),
+      false => const <RainFrame>[],
     };
     // Rainbow has no frame while the first data load.
     final snapshot = isNow ? ref.watch(snapshotProvider) : null;
@@ -332,20 +322,21 @@ class _RainMapState extends ConsumerState<RainMap> {
         ref.watch(rainbowKeyProvider) != null &&
         !snapshot.hasValue &&
         !snapshot.hasError;
+    final state = switch (frames.isEmpty) {
+      true => loading ? LayerState.loads : LayerState.ready,
+      false => LayerState.ofSteps(frames.map((frame) => frame.state)),
+    };
     final style = TextTheme.of(context).bodyMedium
         ?.copyWith(color: ColorScheme.of(context).onSurfaceVariant);
     return PlaceMap(
-      failed: failed,
       label: view.mapLabel,
       layers: [if (frames.isNotEmpty) RainFrames(frames: frames, view: view)],
       place: widget.place,
-      ready: frames.isEmpty
-          ? !loading
-          : failed || frames.any((frame) => frame.ready),
       refresh: widget.refresh,
+      state: state,
       // Without a word, a map with no rain looks like dry weather. The card
       // of the key is at the top of the screen.
-      under: failed || !isNow && (arome == null || refused)
+      under: state == .failed || !isNow && (arome == null || refused)
           ? Text('The rain on the map is not available now.', style: style)
           : const RainScale(),
       zoom: view.zoom,
@@ -353,35 +344,30 @@ class _RainMapState extends ConsumerState<RainMap> {
   }
 
   /// The images of AROME, a layer for each of [steps].
-  _MapFrames _arome(AromeClient client, List<DateTime> steps) {
+  List<RainFrame> _arome(AromeClient client, List<DateTime> steps) {
     // The key is read again with the forecast.
     listenPortalKey(ref, () => setState(() => _readings++));
     _images.removeWhere((time, _) => !steps.contains(time));
-    return _MapFrames(
-      failed: steps.every((time) => _images[time] == false),
-      frames: [
-        for (final time in steps)
-          RainFrame(
-            layer: AromeLayer(
-              cache: ref.watch(tileCacheProvider),
-              client: client,
-              onError: () => setState(() => _images[time] = false),
-              onLoaded: () => setState(() => _images[time] = true),
-              onLoads: () => setState(() => _images.remove(time)),
-              opacity: _opacity,
-              program: ref.watch(rainProgramProvider),
-              reading: _readings,
-              time: time,
-            ),
-            ready: _images[time] ?? false,
+    return [
+      for (final time in steps)
+        RainFrame(
+          layer: AromeLayer(
+            cache: ref.watch(tileCacheProvider),
+            client: client,
+            onState: (state) => setState(() => _images[time] = state),
+            opacity: _opacity,
+            program: ref.watch(rainProgramProvider),
+            reading: _readings,
             time: time,
           ),
-      ],
-    );
+          state: _images[time] ?? .loads,
+          time: time,
+        ),
+    ];
   }
 
   /// The tiles of Rainbow, a layer for each of [steps].
-  _MapFrames _rainbow(List<DateTime> next) {
+  List<RainFrame> _rainbow(List<DateTime> next) {
     ref.listen(snapshotProvider, (_, next) {
       if (next.hasValue && !next.isLoading) setState(() => _readings++);
     });
@@ -390,10 +376,7 @@ class _RainMapState extends ConsumerState<RainMap> {
     final snapshot = reading.value;
     // New steps wait for the new data: the old data would cost more requests.
     final steps = reading.isLoading ? _tiles.keys.toList() : next;
-    if (steps.isEmpty) return _MapFrames(failed: false, frames: const []);
-    if (key == null || snapshot == null) {
-      return _MapFrames(failed: false, frames: const []);
-    }
+    if (steps.isEmpty || key == null || snapshot == null) return const [];
     _tiles.removeWhere((time, _) => !steps.contains(time));
     _RainTiles tilesOf(DateTime time) => _tiles[time] ??= _RainTiles(
       cachingProvider: ref.watch(tileCacheProvider),
@@ -405,27 +388,24 @@ class _RainMapState extends ConsumerState<RainMap> {
     for (final time in steps) {
       tilesOf(time).headers[rainbowKeyHeader] = key.value;
     }
-    return _MapFrames(
-      failed: steps.every((time) => tilesOf(time).isFailed),
-      frames: [
-        for (final time in steps)
-          RainFrame(
-            layer: TileLayer(
-              // Another value loads the tiles again, and keeps the old ones.
-              additionalOptions: {'reading': '$_readings'},
-              maxNativeZoom: rainbowZoom,
-              panBuffer: 0,
-              tileBuilder: _rainTile,
-              tileDisplay: const TileDisplay.instantaneous(),
-              tileProvider: tilesOf(time),
-              urlTemplate: rainbowTiles(time, snapshot: snapshot),
-              userAgentPackageName: 'me.kevinlot.meteok',
-            ),
-            ready: tilesOf(time).isReady,
-            time: time,
+    return [
+      for (final time in steps)
+        RainFrame(
+          layer: TileLayer(
+            // Another value loads the tiles again, and keeps the old ones.
+            additionalOptions: {'reading': '$_readings'},
+            maxNativeZoom: rainbowZoom,
+            panBuffer: 0,
+            tileBuilder: _rainTile,
+            tileDisplay: const TileDisplay.instantaneous(),
+            tileProvider: tilesOf(time),
+            urlTemplate: rainbowTiles(time, snapshot: snapshot),
+            userAgentPackageName: 'me.kevinlot.meteok',
           ),
-      ],
-    );
+          state: tilesOf(time).state,
+          time: time,
+        ),
+    ];
   }
 
   /// A tile of Rainbow in the colors of the app, with no rain while it loads.
@@ -463,10 +443,11 @@ class _RainTiles extends NetworkTileProvider {
   /// Never called in a build.
   final VoidCallback onChange;
 
-  /// A tile is missing, with no old image.
-  bool get isFailed => !isReady && _failed.isNotEmpty;
-
-  bool get isReady => _asked.isNotEmpty && _loaded.containsAll(_asked.keys);
+  /// It failed when a tile is missing, with no old image.
+  LayerState get state {
+    if (_asked.isNotEmpty && _loaded.containsAll(_asked.keys)) return .ready;
+    return _failed.isEmpty ? .loads : .failed;
+  }
 
   @override
   ImageProvider getImageWithCancelLoadingSupport(
