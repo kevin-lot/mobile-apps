@@ -183,6 +183,41 @@ void main() {
     await tester.runAsync(() => body.close());
   });
 
+  testWidgets('a selected download that ends leaves the selection', (
+    tester,
+  ) async {
+    final body = StreamController<List<int>>();
+    final app = await pumpApp(
+      tester,
+      downloadClient: MockClient.streaming(
+        (_, _) async =>
+            http.StreamedResponse(body.stream, 200, contentLength: 1024),
+      ),
+      realFolder: true,
+    );
+    final item = PodcastEpisode(dartPodcast, nullSafetyEpisode);
+    await tester.runAsync(() async {
+      unawaited(app.downloads.download(item));
+    });
+    await openStorage(tester);
+    await tester.longPress(find.text('Null safety deep dive'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 selected'), findsOneWidget);
+
+    await tester.runAsync(() async {
+      body.add(List.filled(1024, 7));
+      await body.close();
+    });
+    await settleIo(tester, () => app.downloads.infoFor(item)?.isDone ?? false);
+
+    // Its row is now a file of the folder.
+    expect(find.text('Null safety deep dive'), findsOneWidget);
+    expect(find.textContaining('selected'), findsNothing);
+    await tester.longPress(find.text('Null safety deep dive'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 selected'), findsOneWidget);
+  });
+
   testWidgets('Delete all asks first, and deletes nothing on cancel', (
     tester,
   ) async {

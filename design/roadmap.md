@@ -174,7 +174,6 @@ The paths start at `apps/podkast/lib/src/`.
 
 | Bug | Where | When |
 |---|---|---|
-| In Storage, a selected download that ends gets another key: the bar still tells "1 selected", with no row | `ui/storage_screen.dart` | After 8 |
 | A cancelled download with a silent server keeps its slot until the next data, 30 seconds at most | `_fetch` in `library/downloads.dart`; the preloader stops at once | After 5 |
 | The search can show a podcast two times, with `http` and `https`, when it has no Apple id | `data/typeahead_directory.dart` compares the full addresses, `data/merged_directory.dart` does not | At any time |
 | One bad address in an answer of Podcast Index loses all its results | `Podcast.fromPodcastIndex` in `models/podcast.dart` | At any time |
