@@ -18,7 +18,7 @@ The paths start at `apps/podkast/` (P) or `apps/meteok/` (M).
 | 2 | [A wait in real time](#2-a-wait-in-real-time) | The two apps, tests | Done |
 | 3 | [What plays now](#3-what-plays-now) | Podkast | Done |
 | 4 | [The data of a map at one time](#4-the-data-of-a-map-at-one-time) | Meteok | Done |
-| 5 | [The audio to fetch](#5-the-audio-to-fetch) | Podkast | To do |
+| 5 | [The audio to fetch](#5-the-audio-to-fetch) | Podkast | Done |
 | 6 | [A source with a key](#6-a-source-with-a-key) | Meteok | To do |
 | 7 | [The hours of a graph](#7-the-hours-of-a-graph) | Meteok | To do |
 | 8 | [A selection of rows](#8-a-selection-of-rows) | Podkast | To do |
@@ -62,10 +62,10 @@ The paths start at `apps/podkast/` (P) or `apps/meteok/` (M).
 - **What it has:** an episode and its part file. It gives the name of the file,
   gets the audio with a size limit, tells its progress, stops, and deletes the
   part.
-- **Copies:** P `lib/src/library/downloads.dart` and
-  `lib/src/playback/next_preloader.dart`, with the same rule for the name.
-- **Type:** one transfer. The slots, the rows and the new tries stay in
-  `DownloadManager`.
+- **Type:** `AudioFetch` in P `lib/src/data/audio_fetch.dart`, one for each
+  transfer. `DownloadManager` and `NextPreloader` use it.
+- **Apart:** `DownloadManager` has the slots, the rows and the new tries.
+  `NextPreloader` has its two files and the failed episodes.
 
 ### 6. A source with a key
 - **What it has:** the name of a source, its stored key, its form, its line in the
