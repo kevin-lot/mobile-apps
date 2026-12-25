@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/ui/app_logo.dart';
 import 'package:shared_app/app_flavor.dart';
+import 'package:shared_testing/real_time.dart';
 import 'package:shared_ui/logo_layers.dart';
 
 /// The color of the DEV band.
@@ -143,19 +144,13 @@ Future<Color Function(int x, int y)> _render(
       ),
     ),
   );
-  // The SVGs load out of the fake time of the test, one by one.
-  for (var tries = 0; tries < 100; tries++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 50)),
-    );
-    await tester.pumpAndSettle();
-    final pixel = await _pixels(tester, key);
-    final background = pixel(36, 2).a == 1;
-    if (background &&
+  var pixel = await _pixels(tester, key);
+  // The SVGs load one by one.
+  await tester.waitUntil('each layer of the logo shows', () async {
+    pixel = await _pixels(tester, key);
+    return pixel(36, 2).a == 1 &&
         _drawn(pixel).isNotEmpty &&
-        (pixel(4, 60) == _band) == dev) {
-      return pixel;
-    }
-  }
-  throw TestFailure('A layer of the logo does not show');
+        (pixel(4, 60) == _band) == dev;
+  });
+  return pixel;
 }

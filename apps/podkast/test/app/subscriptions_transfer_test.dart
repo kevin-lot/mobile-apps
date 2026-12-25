@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/library/opml.dart';
 import 'package:shared_result/result.dart';
 import 'package:shared_result/testing.dart';
+import 'package:shared_testing/real_time.dart';
 
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
@@ -25,16 +26,6 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// File I/O only progresses in real time.
-  Future<void> settleIo(WidgetTester tester, Finder until) async {
-    for (var i = 0; i < 100 && until.evaluate().isEmpty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
-      await tester.pump();
-    }
-  }
-
   testWidgets('export writes the subscriptions into Download', (tester) async {
     await pumpApp(tester, exportFolder: () async => download);
     await openDartWeekly(tester); // Subscribes.
@@ -44,7 +35,7 @@ void main() {
     await openSettings(tester);
     await tester.tap(find.text('Export subscriptions'));
     final exported = find.textContaining('1 podcast exported to');
-    await settleIo(tester, exported);
+    await tester.waitFor(exported);
 
     expect(exported, findsOneWidget);
     final file = download.listSync().single as File;
@@ -63,7 +54,7 @@ void main() {
 
     await openSettings(tester);
     await tester.tap(find.text('Export subscriptions'));
-    await settleIo(tester, find.textContaining('exported to'));
+    await tester.waitFor(find.textContaining('exported to'));
 
     final folder = download.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
     final name = download.listSync().single.uri.pathSegments.last;

@@ -65,6 +65,8 @@ dev_dependencies:
     sdk: flutter
   just_audio_platform_interface: ^4.6.0
   riverpod_lint: ^3.2.0
+  shared_testing:
+    path: ../../packages/shared_testing
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

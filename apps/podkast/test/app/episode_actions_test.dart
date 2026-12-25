@@ -13,6 +13,7 @@ import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/player/queue_screen.dart';
+import 'package:shared_testing/real_time.dart';
 
 import '../support/app_harness.dart';
 import '../support/episode_on_screen.dart';
@@ -435,17 +436,12 @@ void main() {
       await tester.episode('Records and patterns').openMenu();
       await tester.tap(find.text('Download'));
       await tester.pump(); // Not settle: the progress bar animates.
-      // The download does real file I/O: let it run in real time.
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      final item = PodcastEpisode(dartPodcast, olderEpisode);
+      await tester.waitUntil(
+        'the download fails',
+        () => app.downloads.infoFor(item)?.status == DownloadStatus.failed,
       );
       await settle(tester);
-      expect(
-        app.downloads
-            .infoFor(PodcastEpisode(dartPodcast, olderEpisode))
-            ?.status,
-        DownloadStatus.failed,
-      );
       expect(find.byIcon(Icons.error_outline), findsOneWidget);
 
       await tester.episode('Records and patterns').openMenu();

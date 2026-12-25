@@ -15,7 +15,7 @@ The paths start at `apps/podkast/` (P) or `apps/meteok/` (M).
 | # | Concept | App | Status |
 |---|---|---|---|
 | 1 | [The episode in a test](#1-the-episode-in-a-test) | Podkast, tests | Done |
-| 2 | [A wait in real time](#2-a-wait-in-real-time) | The two apps, tests | To do |
+| 2 | [A wait in real time](#2-a-wait-in-real-time) | The two apps, tests | Done |
 | 3 | [What plays now](#3-what-plays-now) | Podkast | To do |
 | 4 | [The data of a map at one time](#4-the-data-of-a-map-at-one-time) | Meteok | To do |
 | 5 | [The audio to fetch](#5-the-audio-to-fetch) | Podkast | To do |
@@ -36,13 +36,10 @@ The paths start at `apps/podkast/` (P) or `apps/meteok/` (M).
 ### 2. A wait in real time
 - **What it has:** a condition and a limit. It lets the files and the images
   load, frame by frame, and fails with a message at the limit.
-- **Copies:** `settleIo` in P `test/app/backup_test.dart`,
-  `subscriptions_transfer_test.dart` and `downloads_test.dart`;
-  `loadInRealTime` in P `test/ui/artwork_test.dart`; a loop in
-  M `test/ui/arome_layer_test.dart`. Today, they stop at the limit and tell
-  nothing.
-- **Type:** one function with its condition. To decide: its place for the two
-  apps (there is no package for the tests).
+- **Type:** `waitUntil` and `waitFor` in `packages/shared_testing`
+  ([decision 0012](decision/0012-package-for-the-tests.md)).
+- **Apart:** `pumpMap` of Meteok, and the waits that check that nothing comes.
+  They have no condition.
 
 ### 3. What plays now
 - **What it has:** the state (plays, loads, position, length) and the commands

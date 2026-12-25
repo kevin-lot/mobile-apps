@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ui/artwork.dart';
+import 'package:shared_testing/real_time.dart';
 
 import '../support/fake_artworks.dart';
 
@@ -48,22 +49,15 @@ void main() {
 
   RawImage raw(WidgetTester tester) => tester.widget(find.byType(RawImage));
 
-  /// File decoding only progresses in real time.
-  Future<void> loadInRealTime(WidgetTester tester) async {
-    for (var i = 0; i < 50 && raw(tester).image == null; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump();
-    }
-  }
+  Future<void> waitForImage(WidgetTester tester) =>
+      tester.waitUntil('the image is decoded', () => raw(tester).image != null);
 
   testWidgets('fades in on first load only, not when reloaded after the '
       'image cache is emptied (app back from the background)', (tester) async {
     await tester.pumpWidget(app());
     // Loading: the placeholder under a transparent image.
     expect(find.byIcon(Icons.podcasts), findsOneWidget);
-    await loadInRealTime(tester);
+    await waitForImage(tester);
     expect(raw(tester).image, isNotNull);
     await tester.pumpAndSettle();
 
@@ -86,7 +80,7 @@ void main() {
         (tester.widget<Image>(find.byType(Image)).image as ResizeImage)
             .imageProvider;
     await tester.pumpWidget(app());
-    await loadInRealTime(tester);
+    await waitForImage(tester);
     expect(raw(tester).image, isNotNull);
     final before = shown();
 

@@ -15,6 +15,7 @@ import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/podcast/episode_tile.dart';
 import 'package:podkast/src/ui/progress_play_button.dart';
+import 'package:shared_testing/real_time.dart';
 import 'package:shared_ui/text_link.dart';
 
 import '../support/app_harness.dart';
@@ -28,18 +29,6 @@ void main() {
   final okServer = MockClient(
     (_) async => http.Response.bytes(List.filled(1024, 7), 200),
   );
-
-  /// File I/O only progresses in real time: alternate real time and frames
-  /// until [done].
-  Future<void> settleIo(WidgetTester tester, bool Function() done) async {
-    for (var i = 0; i < 100 && !done(); i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
-      await tester.pump();
-    }
-    await tester.pumpAndSettle();
-  }
 
   /// Downloads [episode] of Dart Weekly in real time.
   Future<void> download(
@@ -55,7 +44,8 @@ void main() {
             .whenComplete(() => finished = true),
       );
     });
-    await settleIo(tester, () => finished);
+    await tester.waitUntil('the download ends', () => finished);
+    await tester.pumpAndSettle();
   }
 
   Future<void> openStorage(WidgetTester tester) async {
@@ -84,10 +74,11 @@ void main() {
       unawaited(app.downloads.download(item));
     });
     await tester.runAsync(() async => body.add(List.filled(1024, 7)));
-    await settleIo(
-      tester,
+    await tester.waitUntil(
+      'the download has a part of its file',
       () => (app.downloads.infoFor(item)?.progress ?? 0) > 0,
     );
+    await tester.pumpAndSettle();
     final ring = tester.widget<ProgressRing>(
       find.descendant(
         matching: find.byType(ProgressRing),
@@ -101,7 +92,11 @@ void main() {
       body.add(List.filled(1024, 7));
       unawaited(body.close());
     });
-    await settleIo(tester, () => app.downloads.infoFor(item)?.isDone ?? false);
+    await tester.waitUntil(
+      'the download is done',
+      () => app.downloads.infoFor(item)?.isDone ?? false,
+    );
+    await tester.pumpAndSettle();
     expect(find.byIcon(Icons.download_done), findsOneWidget);
     expect(find.textContaining('20 Nov 2026 · 42 min'), findsOneWidget);
     // In the folder, under the name that the app gives.
@@ -145,7 +140,11 @@ void main() {
 
     // A swipe deletes the file.
     await tester.drag(find.text('Records and patterns'), const Offset(-500, 0));
-    await settleIo(tester, () => app.downloads.all.length == 1);
+    await tester.waitUntil(
+      'one download is left',
+      () => app.downloads.all.length == 1,
+    );
+    await tester.pumpAndSettle();
     expect(app.downloads.all, hasLength(1));
     expect(find.text('1 episode · 1 KB on this phone'), findsOneWidget);
     expect(
@@ -170,15 +169,20 @@ void main() {
       unawaited(app.downloads.download(item));
     });
     await tester.runAsync(() async => body.add(List.filled(1024, 7)));
-    await settleIo(
-      tester,
+    await tester.waitUntil(
+      'the download has a part of its file',
       () => (app.downloads.infoFor(item)?.progress ?? 0) > 0,
     );
+    await tester.pumpAndSettle();
     await openStorage(tester);
     expect(find.textContaining('Downloading · 50 %'), findsOneWidget);
 
     await tester.drag(find.text('Null safety deep dive'), const Offset(500, 0));
-    await settleIo(tester, () => app.downloads.all.isEmpty);
+    await tester.waitUntil(
+      'no download is left',
+      () => app.downloads.all.isEmpty,
+    );
+    await tester.pumpAndSettle();
     expect(app.downloads.all, isEmpty);
     expect(find.textContaining('Nothing on this phone.'), findsOneWidget);
     await tester.runAsync(() => body.close());
@@ -209,7 +213,11 @@ void main() {
       body.add(List.filled(1024, 7));
       await body.close();
     });
-    await settleIo(tester, () => app.downloads.infoFor(item)?.isDone ?? false);
+    await tester.waitUntil(
+      'the download is done',
+      () => app.downloads.infoFor(item)?.isDone ?? false,
+    );
+    await tester.pumpAndSettle();
 
     // Its row is now a file of the folder.
     expect(find.text('Null safety deep dive'), findsOneWidget);
@@ -250,7 +258,11 @@ void main() {
     await tester.tap(find.text('Delete all'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Delete all'));
-    await settleIo(tester, () => app.downloads.all.isEmpty);
+    await tester.waitUntil(
+      'no download is left',
+      () => app.downloads.all.isEmpty,
+    );
+    await tester.pumpAndSettle();
     expect(app.downloads.all, isEmpty);
     expect(find.textContaining('Nothing on this phone.'), findsOneWidget);
   });
@@ -270,10 +282,14 @@ void main() {
       File('${app.root}/A Show/mine.mp3').writeAsBytesSync([1, 2]);
       File('${app.root}/A Show/mine.mp3')
           .setLastModifiedSync(DateTime.now().add(const Duration(hours: 1)));
-      // Not awaited: the scan ends with frames, in settleIo.
+      // Not awaited: the scan ends with frames, in waitUntil.
       unawaited(app.library.rescan());
     });
-    await settleIo(tester, () => app.downloads.all.length == 2);
+    await tester.waitUntil(
+      'two downloads are there',
+      () => app.downloads.all.length == 2,
+    );
+    await tester.pumpAndSettle();
     await openStorage(tester);
 
     double top(String text) => tester.getTopLeft(find.text(text)).dy;
@@ -318,7 +334,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Delete from this phone?'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
-    await settleIo(tester, () => app.downloads.all.length == 1);
+    await tester.waitUntil(
+      'one download is left',
+      () => app.downloads.all.length == 1,
+    );
+    await tester.pumpAndSettle();
 
     expect(find.text('1 selected'), findsNothing);
     expect(find.text('Records and patterns'), findsNothing);
@@ -340,7 +360,11 @@ void main() {
 
     await tester.episode('Null safety deep dive').openMenu();
     await tester.tap(find.text('Delete from phone'));
-    await settleIo(tester, () => app.downloads.all.isEmpty);
+    await tester.waitUntil(
+      'no download is left',
+      () => app.downloads.all.isEmpty,
+    );
+    await tester.pumpAndSettle();
 
     expect(find.byIcon(Icons.download_done), findsNothing);
     expect(find.textContaining('offline'), findsNothing);
@@ -399,7 +423,11 @@ void main() {
     expect(find.text('Delete 1 episode?'), findsOneWidget);
     expect(find.text('Their files go from this phone.'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
-    await settleIo(tester, () => app.downloads.all.isEmpty);
+    await tester.waitUntil(
+      'no download is left',
+      () => app.downloads.all.isEmpty,
+    );
+    await tester.pumpAndSettle();
 
     expect(app.downloads.all, isEmpty);
     expect(find.text('1 episode deleted'), findsOneWidget);
@@ -418,7 +446,11 @@ void main() {
       File('${app.root}/Dart Weekly/old talk.mp3').writeAsBytesSync([1]);
       unawaited(app.library.rescan());
     });
-    await settleIo(tester, () => app.downloads.all.length == 2);
+    await tester.waitUntil(
+      'two downloads are there',
+      () => app.downloads.all.length == 2,
+    );
+    await tester.pumpAndSettle();
 
     expect(find.text('Other files on this phone'), findsOneWidget);
     await tester.dragUntilVisible(

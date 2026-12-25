@@ -83,6 +83,9 @@ app adds the package as a path dependency.
   memory for the tests: the settings (`settings.dart`), and the secrets of the
   user, encrypted (`secret_storage.dart`,
   [decision 0014](meteok/decision/0014-encrypted-keys.md)).
+- `shared_testing`: the tools of the tests, in the `dev_dependencies` of an app
+  ([decision 0012](decision/0012-package-for-the-tests.md)): `waitUntil` and
+  `waitFor` wait for a file or an image in real time (`real_time.dart`).
 - `shared_ui`: the design of the two apps, the same in each
   ([decision 0002](decision/0002-one-design-for-the-apps.md)): the theme,
   the sizes, the bar at the top, the settings with the sources and the form
