@@ -155,6 +155,16 @@ void main() {
     },
   );
 
+  test('the cast ends from the speaker: the phone has its position', () async {
+    caster.leave();
+    await pumpEventQueue();
+
+    const at = Duration(minutes: 30, seconds: 2);
+    expect(f.handler.position.value, around(at));
+    expect(f.handler.status.value.playing, isFalse);
+    expect(f.history.progressOf(first)?.position, around(at));
+  });
+
   test('a speaker has an episode when it no longer reports the one before', () {
     expect(hasLoaded(null, asked: 'b', before: 'a'), isFalse);
     expect(hasLoaded('a', asked: 'b', before: 'a'), isFalse);

@@ -97,6 +97,12 @@ class FakeCaster extends Caster {
     if (ended != null) reportFinished(ended);
   }
 
+  /// The cast ends from the speaker, or from another phone.
+  void leave() {
+    _castingTo = null;
+    notifyListeners();
+  }
+
   @override
   Future<void> pause() async {
     calls.add('pause');
@@ -134,14 +140,13 @@ class FakeCaster extends Caster {
   }
 
   @override
-  Future<Duration> stopCasting() async {
+  Future<void> stopCasting() async {
     calls.add('stopCasting');
     _loads++;
     _castingTo = null;
     _item = null;
     _playing = false;
     notifyListeners();
-    return _position;
   }
 
   @override

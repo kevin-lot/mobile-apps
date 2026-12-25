@@ -60,8 +60,8 @@ abstract class Caster extends ChangeNotifier implements RemoteVolume {
 
   Future<void> startDiscovery();
 
-  /// Ends casting; returns where the speaker was, to resume on the phone.
-  Future<Duration> stopCasting();
+  /// Ends casting. `CastSync` gives the position to the phone.
+  Future<void> stopCasting();
 
   Future<void> stopDiscovery();
 
@@ -166,7 +166,7 @@ class NoCaster extends Caster {
   Future<void> startDiscovery() async {}
 
   @override
-  Future<Duration> stopCasting() async => Duration.zero;
+  Future<void> stopCasting() async {}
 
   @override
   Future<void> stopDiscovery() async {}

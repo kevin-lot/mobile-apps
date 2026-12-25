@@ -175,7 +175,6 @@ The paths start at `apps/podkast/lib/src/`.
 | Bug | Where | When |
 |---|---|---|
 | During a cast, "Mark as played" on the current episode changes the player of the phone, but the speaker goes on with this episode, and its next save clears "Played" | `_leavePlayer` in `playback/audio_handler.dart` | After 3 |
-| A cast that ends from the speaker or another phone does not give its position to the player of the phone | `cast/google_caster.dart`: only the button of the app does it (`ui/player/cast_button.dart`) | After 3 |
 | In Storage, a selected download that ends gets another key: the bar still tells "1 selected", with no row | `ui/storage_screen.dart` | After 8 |
 | A cancelled download with a silent server keeps its slot until the next data, 30 seconds at most | `_fetch` in `library/downloads.dart`; the preloader stops at once | After 5 |
 | The search can show a podcast two times, with `http` and `https`, when it has no Apple id | `data/typeahead_directory.dart` compares the full addresses, `data/merged_directory.dart` does not | At any time |

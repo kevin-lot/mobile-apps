@@ -68,10 +68,8 @@ class CastButton extends ConsumerWidget {
       text: 'Stop casting and continue on this phone?',
       title: 'Playing on ${speaker.name}',
     );
-    if (!stop) return;
     // Back on the phone, paused where the speaker was.
-    final at = await caster.stopCasting();
-    await playback.seek(at);
+    if (stop) await caster.stopCasting();
   }
 
   Future<void> _pickSpeaker(BuildContext context, Caster caster) async {

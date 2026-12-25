@@ -10,6 +10,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/main.dart';
+import 'package:podkast/src/cast/cast_sync.dart';
 import 'package:podkast/src/cast/caster.dart';
 import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/backup.dart';
@@ -202,6 +203,8 @@ Future<TestApp> pumpApp(
   );
   await downloads.load();
   final speaker = caster ?? NoCaster();
+  final castSync = CastSync(caster: speaker, playback: playback)..start();
+  addTearDown(castSync.dispose);
   final chapters = PlayerChapters(
     audioUriFor: (item) => localLibrary.playableUrl(
       downloads.localFileFor(item) ?? item.episode.audioUrl,

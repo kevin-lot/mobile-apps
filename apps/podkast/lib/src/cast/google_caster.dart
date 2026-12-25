@@ -213,8 +213,11 @@ class GoogleCaster extends Caster {
       )
       ..add(
         GoogleCastRemoteMediaClient.instance.playerPositionStream.listen((p) {
-          // Of the episode before, during a load.
-          if (_item == null) return;
+          // Of the episode before, during a load; or the 0 of a speaker that
+          // someone stopped.
+          final media = GoogleCastRemoteMediaClient.instance.mediaStatus;
+          final state = media?.playerState ?? CastMediaPlayerState.idle;
+          if (_item == null || state == CastMediaPlayerState.idle) return;
           if (p == Duration.zero && DateTime.now().isBefore(_ignoreZeroUntil)) {
             return;
           }
@@ -247,15 +250,13 @@ class GoogleCaster extends Caster {
       GoogleCastDiscoveryManager.instance.startDiscovery();
 
   @override
-  Future<Duration> stopCasting() async {
-    final at = _position;
+  Future<void> stopCasting() async {
     _load = null;
     await GoogleCastSessionManager.instance.endSessionAndStopCasting();
     _castingTo = null;
     _item = null;
     _playing = false;
     notifyListeners();
-    return at;
   }
 
   @override

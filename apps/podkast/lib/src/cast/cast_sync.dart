@@ -27,6 +27,10 @@ class CastSync implements RemotePlayer {
   final Duration saveEvery;
   final Caster _caster;
   StreamSubscription<PodcastEpisode>? _finished;
+
+  /// The episode on the speaker at the last change.
+  PodcastEpisode? _last;
+
   final Playback _playback;
   Duration? _saved;
 
@@ -92,6 +96,16 @@ class CastSync implements RemotePlayer {
     return true;
   }
 
+  /// The cast ended, from the app, the speaker or another phone: the phone
+  /// has the position of the speaker, paused.
+  void _handBack() {
+    final last = _last;
+    if (last == null || _playback.nowPlaying.value != last) return;
+    // The player of the phone saves nothing while it loads.
+    _save(last);
+    unawaited(_playback.seek(_caster.position));
+  }
+
   void _onChange() {
     final starts = _caster.isCasting && !_wasCasting;
     _wasCasting = _caster.isCasting;
@@ -99,7 +113,11 @@ class CastSync implements RemotePlayer {
     if (starts) unawaited(_takeOver());
     final item = _caster.item;
     final playing = _caster.isPlaying;
-    if (!_wasCasting) _starting = null;
+    if (!_wasCasting) {
+      _starting = null;
+      _handBack();
+    }
+    _last = item;
     if (item == null) {
       _saved = null;
       _wasPlaying = false;

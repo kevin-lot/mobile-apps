@@ -18,6 +18,8 @@ phone. `CastSync` does this.
 - An episode that the user starts (a list, the queue, the notification) plays
   on the speaker, never on the phone at the same time. The cast ends, and the
   phone plays it, when it is a file on the phone or when the speaker refuses it.
+- A cast can end from the app, from the speaker or from another phone. In each
+  case, the phone gets the position of the speaker, paused.
 - Casting ends when the queue is empty. It also ends when the next episode
   is a file on the phone: a file on the phone cannot be cast.
 
