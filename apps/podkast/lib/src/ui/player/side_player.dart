@@ -5,8 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/podcast_episode.dart';
-import '../../playback/playback.dart';
-import '../../providers/services.dart';
 import '../../providers/state.dart';
 import '../layout.dart';
 import '../queue_flight.dart';
@@ -21,7 +19,6 @@ class SidePlayer extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final playback = ref.watch(playbackProvider);
     final nowPlaying = ref.watch(nowPlayingProvider);
     final idle = nowPlaying == null;
     return SizedBox(
@@ -37,7 +34,7 @@ class SidePlayer extends ConsumerWidget {
                 child: DragToOpen(
                   axis: Axis.horizontal,
                   enabled: !idle,
-                  child: _Column(nowPlaying: nowPlaying, playback: playback),
+                  child: _Column(nowPlaying: nowPlaying),
                 ),
               ),
             ),
@@ -55,10 +52,9 @@ class SidePlayer extends ConsumerWidget {
 
 /// The artwork, the titles and the buttons. A tap opens the full player.
 class _Column extends StatelessWidget {
-  const _Column({required this.nowPlaying, required this.playback});
+  const _Column({required this.nowPlaying});
 
   final PodcastEpisode? nowPlaying;
-  final Playback playback;
 
   @override
   Widget build(BuildContext context) {
@@ -86,7 +82,7 @@ class _Column extends StatelessWidget {
                 ? const IdleTitles()
                 : NowPlayingTitles(nowPlaying: nowPlaying),
             const SizedBox(height: 10),
-            TransportButtons(playback: playback),
+            const TransportButtons(),
           ],
         ),
       ),

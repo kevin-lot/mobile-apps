@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/layout.dart';
 
 import '../../models/podcast_episode.dart';
-import '../../providers/services.dart';
 import '../../providers/state.dart';
 import '../artwork.dart';
 import '../motion.dart';
@@ -28,7 +27,6 @@ class MiniPlayer extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final playback = ref.watch(playbackProvider);
     final nowPlaying = ref.watch(nowPlayingProvider);
     final colors = Theme.of(context).colorScheme;
     final idle = nowPlaying == null;
@@ -84,7 +82,7 @@ class MiniPlayer extends ConsumerWidget {
                           ),
                         ),
                       ),
-                      TransportButtons(playback: playback),
+                      const TransportButtons(),
                     ],
                   ),
                 ),

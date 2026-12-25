@@ -17,6 +17,7 @@ class FakeCaster extends Caster {
   bool failNextCast = false;
 
   final calls = <String>[];
+  bool _connecting = false;
   bool _discovering = false;
   bool _playing = false;
   Duration _position = Duration.zero;
@@ -41,7 +42,7 @@ class FakeCaster extends Caster {
   Duration? get duration => const Duration(minutes: 42);
 
   @override
-  bool get isConnecting => false;
+  bool get isConnecting => _connecting;
 
   @override
   bool get isPlaying => _playing;
@@ -78,7 +79,12 @@ class FakeCaster extends Caster {
     }
     final load = ++_loads;
     _item = null;
-    await loading?.future;
+    if (loading case final loading?) {
+      _connecting = true;
+      notifyListeners();
+      await loading.future;
+      _connecting = false;
+    }
     if (load != _loads) return const Err(EpisodeNotCast.cancelled());
     _castingTo = target;
     _item = item;

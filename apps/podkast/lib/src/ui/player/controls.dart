@@ -8,7 +8,6 @@ import '../../models/addresses.dart';
 import '../../models/podcast_episode.dart';
 import '../../playback/audio_player.dart'
     show fastForwardInterval, rewindInterval;
-import '../../playback/playback.dart';
 import '../../providers/services.dart';
 import '../../providers/state.dart';
 import '../artwork.dart';
@@ -126,7 +125,9 @@ class PlaybackProgressBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final bar = LinearProgressIndicator(
       minHeight: thickness,
-      value: ref.watch(playedFractionProvider),
+      value: ref.watch(
+        playStateProvider.select((state) => state.playedFraction),
+      ),
     );
     if (axis == Axis.horizontal) return bar;
     // A quarter turn clockwise: the start of the line goes to the top.
@@ -155,7 +156,9 @@ class PlayedOutline extends StatelessWidget {
     final artwork = builder(ProgressOutline.innerSide(size, strokeWidth));
     return Consumer(
       builder: (context, ref, artwork) => ProgressOutline(
-        fraction: ref.watch(playedFractionProvider),
+        fraction: ref.watch(
+          playStateProvider.select((state) => state.playedFraction),
+        ),
         size: size,
         strokeWidth: strokeWidth,
         child: artwork!,
@@ -166,23 +169,15 @@ class PlayedOutline extends StatelessWidget {
 }
 
 class PlayPauseButton extends ConsumerWidget {
-  const PlayPauseButton({
-    super.key,
-    required this.playback,
-    this.large = false,
-  });
+  const PlayPauseButton({super.key, this.large = false});
 
   final bool large;
-  final Playback playback;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Large: filled, a little larger than the 10 s skips.
     final size = large ? 36.0 : miniIconSize;
-    final cast = ref.watch(castStateProvider);
-    final status = ref.watch(playbackStatusProvider);
-    final loading = cast.onSpeaker ? cast.isConnecting : status.isLoading;
-    if (loading) {
+    if (ref.watch(playStateProvider.select((state) => state.isLoading))) {
       return SizedBox.square(
         // Same footprint as the IconButton it replaces (8 px padding).
         dimension: size + 16,
@@ -192,10 +187,12 @@ class PlayPauseButton extends ConsumerWidget {
         ),
       );
     }
-    final playing = ref.watch(isPlayingProvider);
+    final playing = ref.watch(
+      playStateProvider.select((state) => state.isPlaying),
+    );
     final icon = SwapIcon(playing ? Icons.pause : Icons.play_arrow);
     final tooltip = playing ? 'Pause' : 'Play';
-    void onPressed() => togglePlay(ref, playback);
+    final onPressed = ref.watch(episodePlayerProvider).toggle;
     return large
         ? IconButton.filled(
             icon: icon,
@@ -213,20 +210,16 @@ class PlayPauseButton extends ConsumerWidget {
 }
 
 /// Back 10 s, play/pause, forward 10 s: the full player's (large) and the
-/// side player's. Disabled with nothing loaded ([playback] has no episode).
+/// side player's. Disabled with no episode in the player.
 class TransportButtons extends ConsumerWidget {
-  const TransportButtons({
-    super.key,
-    required this.playback,
-    this.large = false,
-  });
+  const TransportButtons({super.key, this.large = false});
 
   final bool large;
-  final Playback playback;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final idle = ref.watch(nowPlayingProvider) == null;
+    final player = ref.watch(episodePlayerProvider);
     final gap = SizedBox(width: large ? 16 : 0);
     return Row(
       mainAxisAlignment: .center,
@@ -236,7 +229,7 @@ class TransportButtons extends ConsumerWidget {
           direction: AxisDirection.left,
           icon: Icons.replay_10,
           iconSize: miniIconSize,
-          onPressed: idle ? null : () => seekBy(ref, playback, -rewindInterval),
+          onPressed: idle ? null : () => player.seekBy(-rewindInterval),
           tooltip: 'Back ${rewindInterval.inSeconds} seconds',
         ),
         gap,
@@ -247,50 +240,15 @@ class TransportButtons extends ConsumerWidget {
                 onPressed: null,
                 tooltip: 'Nothing to play',
               )
-            : PlayPauseButton(large: large, playback: playback),
+            : PlayPauseButton(large: large),
         gap,
         NudgeIconButton(
           icon: Icons.forward_10,
           iconSize: miniIconSize,
-          onPressed: idle
-              ? null
-              : () => seekBy(ref, playback, fastForwardInterval),
+          onPressed: idle ? null : () => player.seekBy(fastForwardInterval),
           tooltip: 'Forward ${fastForwardInterval.inSeconds} seconds',
         ),
       ],
     );
   }
-}
-
-/// Pauses wherever the episode plays, as [seekBy].
-Future<void> pauseEpisode(WidgetRef ref, Playback playback) {
-  final caster = ref.read(casterProvider);
-  return caster.isCasting ? caster.pause() : playback.pause();
-}
-
-/// Seeks wherever the episode plays: on the Cast speaker while casting,
-/// on the phone when not.
-Future<void> seekBy(WidgetRef ref, Playback playback, Duration by) {
-  final caster = ref.read(casterProvider);
-  return caster.isCasting ? caster.seekBy(by) : playback.seekBy(by);
-}
-
-/// Seeks to [position] wherever the episode plays, as [seekBy].
-Future<void> seekTo(WidgetRef ref, Playback playback, Duration position) {
-  final caster = ref.read(casterProvider);
-  return caster.isCasting ? caster.seekTo(position) : playback.seek(position);
-}
-
-/// Plays or pauses wherever the episode plays: on the Cast speaker while
-/// casting, on the phone when not. Nothing while the episode loads.
-Future<void> togglePlay(WidgetRef ref, Playback playback) async {
-  final cast = ref.read(castStateProvider);
-  if (cast.onSpeaker) {
-    final caster = ref.read(casterProvider);
-    return cast.isPlaying ? caster.pause() : caster.play();
-  }
-  final status = ref.read(playbackStatusProvider);
-  if (status.isLoading) return;
-  if (status.playing) return playback.pause();
-  await playback.play();
 }

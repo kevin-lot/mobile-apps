@@ -5,7 +5,8 @@
 ## Context
 While casting, the speaker plays, not the phone. The user must not see a
 difference: the progress, the volume and the queue must work as on the
-phone. `CastSync` does this.
+phone. `CastSync` does this. `EpisodePlayer` gives the players the state and
+the commands of the episode, on the phone or on the speaker.
 
 ## Feature
 - The listening progress is saved while the speaker plays: every

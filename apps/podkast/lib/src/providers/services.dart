@@ -28,6 +28,7 @@ import '../local/folder_failure.dart';
 import '../local/local_library.dart';
 import '../models/addresses.dart';
 import '../models/paths.dart';
+import '../playback/episode_player.dart';
 import '../playback/listening_history.dart';
 import '../playback/playback.dart';
 import '../playback/player_chapters.dart';
@@ -77,6 +78,14 @@ final directoryProvider = Provider<PodcastDirectory>(
 
 final downloadsProvider = Provider<DownloadManager>(
   (ref) => _notOverridden('downloads'),
+);
+
+/// The episode that plays, on the phone or on the Cast speaker.
+final episodePlayerProvider = Provider<EpisodePlayer>(
+  (ref) => EpisodePlayer(
+    caster: ref.watch(casterProvider),
+    playback: ref.watch(playbackProvider),
+  ),
 );
 
 /// Where a podcast's episodes come from: its folder on the device, or its
