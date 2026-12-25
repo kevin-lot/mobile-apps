@@ -14,8 +14,12 @@ import 'package:shared_result/testing.dart';
 import '../support/fixtures.dart';
 
 final _credentials = PodcastIndexCredentials(
-  apiKey: PodcastIndexKey.tryParse('key')!,
-  apiSecret: PodcastIndexSecret.tryParse('secret')!,
+  apiKey:
+      PodcastIndexKey.tryParse('key') ??
+      (throw StateError('This key is correct')),
+  apiSecret:
+      PodcastIndexSecret.tryParse('secret') ??
+      (throw StateError('This secret is correct')),
 );
 final _now = DateTime.fromMillisecondsSinceEpoch(1700000000 * 1000);
 
@@ -195,9 +199,9 @@ void main() {
       'url': 'https://x/f.xml',
       'title': 'T',
       'itunesId': 42,
-    })!;
-    expect(podcast.itunesId, 42);
-    final copy = Podcast.decode(jsonEncode(podcast.toJson()));
+    });
+    expect(podcast?.itunesId, 42);
+    final copy = Podcast.decode(jsonEncode(podcast?.toJson()));
     expect(valueOf(copy).itunesId, 42);
   });
 }

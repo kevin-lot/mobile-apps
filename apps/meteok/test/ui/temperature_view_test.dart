@@ -5,6 +5,8 @@ import 'package:meteok/src/rain/hourly_forecast.dart';
 import 'package:meteok/src/ui/rain_parts.dart';
 import 'package:meteok/src/ui/temperature_colors.dart';
 import 'package:meteok/src/ui/temperature_view.dart';
+import 'package:shared_testing/image_bytes.dart';
+import 'package:shared_testing/real_time.dart';
 
 void main() {
   testWidgets('the line has the colors of the map: warmer, more orange', (
@@ -41,12 +43,12 @@ void main() {
     final boundary = tester.renderObject<RenderRepaintBoundary>(
       find.byKey(key),
     );
-    final pixels = (await tester.runAsync(() async {
+    final pixels = await tester.inRealTime(() async {
       final image = await boundary.toImage();
-      final bytes = await image.toByteData(format: .rawStraightRgba);
+      final bytes = await image.readBytes(format: .rawStraightRgba);
       image.dispose();
       return bytes;
-    }))!;
+    });
     Color at(Offset point) {
       final i = (point.dy.round() * 200 + point.dx.round()) * 4;
       return Color.fromARGB(

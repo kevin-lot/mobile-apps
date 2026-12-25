@@ -11,6 +11,7 @@ import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ui/artwork.dart';
 import 'package:podkast/src/ui/podcast_colors.dart';
 import 'package:shared_app/providers.dart';
+import 'package:shared_testing/real_time.dart';
 
 import '../support/fake_artworks.dart';
 
@@ -94,7 +95,7 @@ void main() {
   testWidgets('from the cover: the colours of fromImageProvider, stored', (
     tester,
   ) async {
-    final expected = (await tester.runAsync(
+    final expected = await tester.inRealTime(
       () => ColorScheme.fromImageProvider(
         dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
         provider: ResizeImage(
@@ -103,13 +104,13 @@ void main() {
           width: 48,
         ),
       ),
-    ))!;
+    );
 
     expect(await shownFor(tester, cover), expected.primary);
     expect(expected.primary, isNot(fromTitle().primary));
     final seed = container.read(coverSeedsProvider)[cover];
-    expect(seed, isNotNull);
-    expect(primaryOf(seed!), expected.primary);
+    if (seed == null) fail('The colour of the cover is stored');
+    expect(primaryOf(seed), expected.primary);
   });
 
   testWidgets('a stored colour: in the first frame, the cover not read', (

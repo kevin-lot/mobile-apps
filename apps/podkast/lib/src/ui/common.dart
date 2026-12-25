@@ -204,7 +204,7 @@ class _SideSheet extends StatelessWidget {
         borderRadius.topLeft,
       _ => Radius.zero,
     };
-    final handle = sheet.dragHandleSize ?? sheetTheme.dragHandleSize!;
+    final handle = sheet.dragHandleSize ?? sheetHandleSize;
     return SafeArea(
       bottom: false,
       left: false,
@@ -324,13 +324,14 @@ class _SlideInRoute extends PageRoute<void> {
 
   @override
   TickerFuture didPush() {
-    final controller = this.controller!;
+    final controller = this.controller;
+    if (controller == null) return super.didPush();
     final from = controller.value;
     final pushed = super.didPush();
     // Already open (no animations): nothing left to make linear.
     if (from == 0 || !controller.isAnimating) return pushed;
     _fromFinger = true;
-    navigator!.didStartUserGesture();
+    navigator?.didStartUserGesture();
     void ended(AnimationStatus status) {
       if (status.isAnimating) return;
       controller.removeStatusListener(ended);
@@ -352,7 +353,7 @@ class _SlideInRoute extends PageRoute<void> {
   void _drag(DragUpdateDetails details, double width) {
     // Closed by the app during the swipe: its exit animation goes on.
     if (!_dragging || !isCurrent) return;
-    controller!.value += details.primaryDelta! / width;
+    controller?.value += (details.primaryDelta ?? 0) / width;
   }
 
   Widget _frame(BuildContext context) {
@@ -372,11 +373,13 @@ class _SlideInRoute extends PageRoute<void> {
   void _grab() {
     // Already closing, or under "Up next": the swipe is not for this page.
     if (!isCurrent) return;
+    final controller = this.controller;
+    final navigator = this.navigator;
+    if (controller == null || navigator == null) return;
     _dragging = true;
-    final navigator = this.navigator!;
     // Where the curve put the page, so it does not jump while it opens.
     if (!navigator.userGestureInProgress) {
-      controller!.value = _curve.transform(controller!.value);
+      controller.value = _curve.transform(controller.value);
     }
     navigator.didStartUserGesture();
   }
@@ -384,8 +387,9 @@ class _SlideInRoute extends PageRoute<void> {
   void _release(DragEndDetails details) {
     if (!_dragging) return;
     _dragging = false;
-    final controller = this.controller!;
-    final navigator = this.navigator!;
+    final controller = this.controller;
+    final navigator = this.navigator;
+    if (controller == null || navigator == null) return;
     final velocity = details.primaryVelocity ?? 0;
     final closes = switch ((isCurrent, velocity.abs() >= _flingVelocity)) {
       // Closed by the app, or covered by a new route, during the swipe.
@@ -441,9 +445,10 @@ class _SlideUpRoute extends ModalBottomSheetRoute<void> {
 /// it: "Up next", a menu, a dialog.
 void closeSlideUps(BuildContext context) {
   final sheet = ModalRoute.of(context);
+  if (sheet == null) return;
   if (sheet is! _SlideUpRoute && sheet is! _SlideInRoute) return;
   // Already closing: popUntil would not meet it and would close more.
-  if (!sheet!.isActive) return;
+  if (!sheet.isActive) return;
   var closed = false;
   Navigator.of(context).popUntil((route) {
     if (closed) return true;

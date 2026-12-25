@@ -155,15 +155,14 @@ class PlayedOutline extends StatelessWidget {
     // Built once: the position changes only the outline.
     final artwork = builder(ProgressOutline.innerSide(size, strokeWidth));
     return Consumer(
-      builder: (context, ref, artwork) => ProgressOutline(
+      builder: (context, ref, _) => ProgressOutline(
         fraction: ref.watch(
           playStateProvider.select((state) => state.playedFraction),
         ),
         size: size,
         strokeWidth: strokeWidth,
-        child: artwork!,
+        child: artwork,
       ),
-      child: artwork,
     );
   }
 }

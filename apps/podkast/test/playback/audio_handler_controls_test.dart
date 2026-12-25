@@ -41,14 +41,14 @@ void main() {
 
         f.handler.sleepTick(const Duration(minutes: 3));
         expect(
-          f.handler.sleepTimer.value!.remaining,
+          f.handler.sleepTimer.value?.remaining,
           const Duration(minutes: 2),
         );
 
         await f.handler.pause();
         f.handler.sleepTick(const Duration(minutes: 10)); // Paused: no change.
         expect(
-          f.handler.sleepTimer.value!.remaining,
+          f.handler.sleepTimer.value?.remaining,
           const Duration(minutes: 2),
         );
 
@@ -68,9 +68,9 @@ void main() {
         await f.handler.seek(const Duration(minutes: 20)); // 30 min episode.
 
         f.handler.setSleepTimerToEndOfEpisode();
-        expect(f.handler.sleepTimer.value!.endOfEpisode, isTrue);
+        expect(f.handler.sleepTimer.value?.endOfEpisode, isTrue);
         expect(
-          f.handler.sleepTimer.value!.remaining,
+          f.handler.sleepTimer.value?.remaining,
           around(const Duration(minutes: 10)),
         );
 
@@ -79,7 +79,7 @@ void main() {
         f.handler.sleepTick(const Duration(seconds: 1));
         // 4 minutes left at 2x = 2 minutes of listening.
         expect(
-          f.handler.sleepTimer.value!.remaining,
+          f.handler.sleepTimer.value?.remaining,
           around(const Duration(minutes: 2)),
         );
       },

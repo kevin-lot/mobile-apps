@@ -148,7 +148,8 @@ void main() {
     final [opened, closed] = valueOf(await access.open([url, url]));
     expect(closed, isNull);
     final bytes = file.readAsBytesSync();
-    final reader = opened!.openSync();
+    if (opened == null) fail('The file has a descriptor');
+    final reader = opened.openSync();
     expect(reader.lengthSync(), bytes.length);
     expect(reader.readSync(10), bytes.sublist(0, 10));
     reader.setPositionSync(100);

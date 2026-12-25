@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/confirm.dart';
 
 import '../../library/download_plan.dart';
+import '../../models/byte_size.dart';
 import '../../models/episode.dart';
 import '../../models/podcast.dart';
 import '../../models/podcast_episode.dart';
@@ -37,10 +38,11 @@ Future<int> downloadEpisodes(
   final root = await podcastsFolderOrPick(context, ref);
   if (root == null) return 0;
 
-  final plan = DownloadPlan(wanted, freeBytes: await storage.freeBytes(root));
-  if (plan.needsConfirmation) {
+  final freeBytes = await storage.freeBytes(root);
+  final plan = DownloadPlan(wanted, freeBytes: freeBytes);
+  if (freeBytes != null && plan.needsConfirmation) {
     if (!context.mounted) return 0;
-    if (!await _confirmLowSpace(context, plan)) return 0;
+    if (!await _confirmLowSpace(context, plan, freeBytes)) return 0;
   }
   for (final episode in wanted) {
     // Each completes when its file is there: the badges show progress.
@@ -49,10 +51,13 @@ Future<int> downloadEpisodes(
   return wanted.length;
 }
 
-Future<bool> _confirmLowSpace(BuildContext context, DownloadPlan plan) {
+Future<bool> _confirmLowSpace(
+  BuildContext context,
+  DownloadPlan plan,
+  ByteSize freeBytes,
+) {
   final count = plan.episodes.length;
   final what = count == 1 ? 'This episode' : formatEpisodeCount(count);
-  final freeBytes = plan.freeBytes!;
   final size = formatBytes(plan.bytes);
   final free = formatBytes(freeBytes);
   final left = formatBytes(freeBytes.without(plan.bytes));

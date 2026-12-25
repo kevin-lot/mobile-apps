@@ -16,10 +16,13 @@ const pageTransitions = PageTransitionsTheme(
   },
 );
 
+/// The handle of [sheetTheme].
+const sheetHandleSize = Size(32, 4);
+
 /// The frame of the sheets, from the bottom and from the left: the corners
 /// and the handle. Their colours come from the colour scheme.
 const sheetTheme = BottomSheetThemeData(
-  dragHandleSize: Size(32, 4),
+  dragHandleSize: sheetHandleSize,
   shape: RoundedRectangleBorder(
     borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
   ),
@@ -55,7 +58,7 @@ class AppColors extends ThemeExtension<AppColors> {
   @override
   AppColors lerp(AppColors? other, double t) => other == null
       ? this
-      : AppColors(brand: Color.lerp(brand, other.brand, t)!);
+      : AppColors(brand: Color.lerp(brand, other.brand, t) ?? other.brand);
 
   @override
   bool operator ==(Object other) => other is AppColors && other.brand == brand;

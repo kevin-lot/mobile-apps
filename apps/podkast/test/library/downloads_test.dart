@@ -280,9 +280,9 @@ void main() {
     // The cache of the app keeps nothing.
     expect(filesIn('${dir.path}/temp'), isEmpty);
 
-    final info = downloads.infoFor(_item)!;
-    expect(info.isDone, isTrue);
-    expect(info.progress, 1);
+    final info = downloads.infoFor(_item);
+    expect(info?.isDone, isTrue);
+    expect(info?.progress, 1);
     expect(downloads.localFileFor(_item), Uri.file('$root/Show/Episode 1.mp3'));
     expect(downloads.all.single.filePath, '$root/Show/Episode 1.mp3');
     expect(downloads.totalBytesOnDisk, _bytes.length);
@@ -329,7 +329,7 @@ void main() {
 
       expect(Directory('$root/Show').existsSync(), isFalse);
       expect(filesIn('$root/Mine'), contains('Episode 2.mp3'));
-      expect(downloads.infoFor(_item)!.isDone, isTrue);
+      expect(downloads.infoFor(_item)?.isDone, isTrue);
     },
   );
 
@@ -395,16 +395,16 @@ void main() {
   test('marks HTTP errors as failed and allows a retry', () async {
     final failing = manager(server(status: 404));
     await failing.download(_item);
-    expect(failing.infoFor(_item)!.status, DownloadStatus.failed);
+    expect(failing.infoFor(_item)?.status, DownloadStatus.failed);
     expect(filesIn(root), isEmpty);
     expect(filesIn('${dir.path}/temp'), isEmpty);
     expect(failing.all.single.status, DownloadStatus.failed);
 
     final downloads = manager(server());
     await downloads.load();
-    expect(downloads.infoFor(_item)!.status, DownloadStatus.failed);
+    expect(downloads.infoFor(_item)?.status, DownloadStatus.failed);
     await downloads.download(_item);
-    expect(downloads.infoFor(_item)!.isDone, isTrue);
+    expect(downloads.infoFor(_item)?.isDone, isTrue);
   });
 
   test('without a folder, a download fails', () async {
@@ -413,7 +413,7 @@ void main() {
 
     await downloads.download(_item);
 
-    expect(downloads.infoFor(_item)!.status, DownloadStatus.failed);
+    expect(downloads.infoFor(_item)?.status, DownloadStatus.failed);
   });
 
   test('a server that sends more than it said: failed, no file', () async {
@@ -424,7 +424,7 @@ void main() {
     final downloads = manager(liar);
     await downloads.download(_item);
 
-    expect(downloads.infoFor(_item)!.status, DownloadStatus.failed);
+    expect(downloads.infoFor(_item)?.status, DownloadStatus.failed);
     expect(filesIn(root), isEmpty);
   });
 
@@ -434,7 +434,7 @@ void main() {
 
     final running = downloads.download(_item);
     await pumpEventQueue();
-    expect(downloads.infoFor(_item)!.isDownloading, isTrue);
+    expect(downloads.infoFor(_item)?.isDownloading, isTrue);
 
     await downloads.cancel(_item);
     gate.complete();
@@ -477,7 +477,7 @@ void main() {
 
     gate.complete();
     await Future.wait([...others, cancelled]);
-    expect(downloads.infoFor(_item)!.isDownloading, isTrue);
+    expect(downloads.infoFor(_item)?.isDownloading, isTrue);
     expect(keepAlive.calls.last, 'hold 1');
 
     await downloads.cancel(_item);
@@ -566,7 +566,8 @@ void main() {
     await IOOverrides.runWithIOOverrides(() async {
       final downloads = manager(server(gate: gate));
       final running = downloads.download(_item);
-      final part = downloads.infoFor(_item)!.filePath;
+      final part =
+          downloads.infoFor(_item)?.filePath ?? fail('The download has begun');
       while (!File(part.value).existsSync()) {
         await Future<void>.delayed(const Duration(milliseconds: 1));
       }
@@ -593,14 +594,14 @@ void main() {
     await pumpEventQueue();
     final downloads = manager(server());
     await downloads.load();
-    expect(downloads.infoFor(_item)!.isDownloading, isTrue);
+    expect(downloads.infoFor(_item)?.isDownloading, isTrue);
 
     await expectLater(
       downloads.resumeAfter(Future.error(StateError('a bug'))),
       throwsStateError,
     );
 
-    expect(downloads.infoFor(_item)!.isDone, isTrue);
+    expect(downloads.infoFor(_item)?.isDone, isTrue);
   });
 
   test('a cover that is a web page, or too large, is not saved', () async {
@@ -702,13 +703,13 @@ void main() {
 
     final downloads = manager(server());
     await downloads.load();
-    expect(downloads.infoFor(_item)!.isDownloading, isTrue);
-    expect(downloads.infoFor(_item)!.receivedBytes, 0);
+    expect(downloads.infoFor(_item)?.isDownloading, isTrue);
+    expect(downloads.infoFor(_item)?.receivedBytes, 0);
     fetched.clear();
     await downloads.resume();
 
     expect(fetched.first, _episode.audioUrl);
-    expect(downloads.infoFor(_item)!.isDone, isTrue);
+    expect(downloads.infoFor(_item)?.isDone, isTrue);
   });
 
   test('on load, a cut download whose file is there: the file wins', () async {
@@ -732,7 +733,7 @@ void main() {
 
     expect(fetched, isEmpty);
     expect(await db.select(db.downloads).get(), isEmpty);
-    expect(downloads.infoFor(_item)!.isDone, isTrue);
+    expect(downloads.infoFor(_item)?.isDone, isTrue);
   });
 
   test('on load: the rows of the old private downloads go', () async {
@@ -778,7 +779,7 @@ void main() {
     await Future.wait([scan, download]);
 
     expect(library.folderOf(_show.feedUrl), Uri.directory('$root/Show'));
-    expect(downloads.infoFor(_item)!.isDone, isTrue);
+    expect(downloads.infoFor(_item)?.isDone, isTrue);
   });
 
   test('a delete goes on when one file is gone already', () async {

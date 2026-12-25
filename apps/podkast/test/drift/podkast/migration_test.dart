@@ -313,12 +313,12 @@ void main() {
           for (final e in await newDb.select(newDb.episodes).get())
             e.episodeKey: e,
         };
-        expect(episodes['$feedUrl#a']!.title, 'Stored a');
-        expect(episodes['$feedUrl#b']!.title, 'Copy of b');
-        expect(episodes['$feedUrl#b']!.durationMs, 60000);
-        expect(episodes['$feedUrl#b']!.publishedAt, 1795176000);
+        expect(episodes['$feedUrl#a']?.title, 'Stored a');
+        expect(episodes['$feedUrl#b']?.title, 'Copy of b');
+        expect(episodes['$feedUrl#b']?.durationMs, 60000);
+        expect(episodes['$feedUrl#b']?.publishedAt, 1795176000);
         expect(episodes['$feedUrl#c'], isNotNull);
-        expect(episodes['https://other.org/feed#d']!.title, 'Copy of d');
+        expect(episodes['https://other.org/feed#d']?.title, 'Copy of d');
         final podcasts = await newDb.select(newDb.podcasts).get();
         expect(
           podcasts.map((p) => p.title),
@@ -404,10 +404,10 @@ void main() {
           for (final p in await newDb.select(newDb.podcasts).get())
             p.feedUrl: p,
         };
-        expect(podcasts[stored]!.title, 'From the feed');
-        expect(podcasts[stored]!.podcastIndexId, 7);
-        expect(podcasts[stored]!.artworkUrl, 'https://example.com/art.jpg');
-        expect(podcasts[missing]!.title, 'Imported');
+        expect(podcasts[stored]?.title, 'From the feed');
+        expect(podcasts[stored]?.podcastIndexId, 7);
+        expect(podcasts[stored]?.artworkUrl, 'https://example.com/art.jpg');
+        expect(podcasts[missing]?.title, 'Imported');
         expect(
           (await newDb.select(newDb.subscriptions).get()).map((s) => s.feedUrl),
           unorderedEquals([stored, missing]),

@@ -36,11 +36,13 @@ void main() {
     });
 
     test('unreadable: starts afresh', () async {
-      final settings = MemorySettings()
-        ..values[const SettingKey('playback.perPodcast')] = '{';
-      final sounds = PodcastSoundStore(settings);
-      await sounds.load();
-      expect(sounds.of(podcast.feedUrl), const PodcastSound());
+      for (final saved in ['{', '{"${podcast.feedUrl}":null}']) {
+        final settings = MemorySettings()
+          ..values[const SettingKey('playback.perPodcast')] = saved;
+        final sounds = PodcastSoundStore(settings);
+        await sounds.load();
+        expect(sounds.of(podcast.feedUrl), const PodcastSound());
+      }
     });
   });
 

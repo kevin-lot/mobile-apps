@@ -33,8 +33,8 @@ class TemperatureGraph extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = TextTheme.of(context).labelMedium!
-        .copyWith(color: ColorScheme.of(context).onSurface);
+    final style = TextTheme.of(context).labelMedium
+        ?.copyWith(color: ColorScheme.of(context).onSurface);
     return GraphFrame(
       graph: CustomPaint(
         painter: _LinePainter(
@@ -110,7 +110,7 @@ class _LinePainter extends CustomPainter {
 
   final DateTime end;
 
-  final TextStyle label;
+  final TextStyle? label;
 
   final DateTime start;
 
@@ -123,7 +123,7 @@ class _LinePainter extends CustomPainter {
     final lowest = values.reduce(math.min);
     final highest = values.reduce(math.max);
     // Room for the labels above the highest and under the lowest.
-    final labelHeight = (label.fontSize ?? 12) * 1.6;
+    final labelHeight = (label?.fontSize ?? 12) * 1.6;
     final top = labelHeight;
     final bottom = size.height - labelHeight;
     // A flat line is in the middle, and a small change stays small.

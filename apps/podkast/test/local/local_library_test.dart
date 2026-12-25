@@ -815,7 +815,9 @@ void main() {
       await library.loadFolder();
       expect(history.length, 5);
 
-      valueOf(await library.scanShow(localShow.podcast.feedUrl.folder!));
+      final folder =
+          localShow.podcast.feedUrl.folder ?? fail('The show has a folder');
+      valueOf(await library.scanShow(folder));
 
       expect(
         history.progressOf(PodcastEpisode(localShow.podcast, deleted)),

@@ -101,15 +101,15 @@ void main() {
     expect(await repo.read(dartPodcast.feedUrl), isNull);
 
     valueOf(await repo.refresh(dartPodcast));
-    final feed = (await repo.read(dartPodcast.feedUrl))!;
-    expect(feed.podcast.title, 'Dart Weekly');
-    expect(feed.episodes.map((e) => e.title), [
+    final feed = (await repo.read(dartPodcast.feedUrl));
+    expect(feed?.podcast.title, 'Dart Weekly');
+    expect(feed?.episodes.map((e) => e.title), [
       'Null safety deep dive',
       'Records and patterns',
     ]);
-    expect(feed.episodes.first.duration, const Duration(minutes: 42));
-    expect(feed.episodes.first.publishedAt, nullSafetyEpisode.publishedAt);
-    expect(feed.cachedAt!.toUtc(), now);
+    expect(feed?.episodes.first.duration, const Duration(minutes: 42));
+    expect(feed?.episodes.first.publishedAt, nullSafetyEpisode.publishedAt);
+    expect(feed?.cachedAt?.toUtc(), now);
   });
 
   test('each read checks the artwork, also after a 304', () async {
@@ -161,9 +161,9 @@ void main() {
     );
     final repo = repository();
     valueOf(await repo.refresh(dartPodcast));
-    final stored = (await repo.read(dartPodcast.feedUrl))!.episodes.single;
-    expect(stored.chapters, chapters);
-    expect(stored.chaptersUrl, Uri.parse('https://example.com/1.json'));
+    final stored = (await repo.read(dartPodcast.feedUrl))?.episodes.single;
+    expect(stored?.chapters, chapters);
+    expect(stored?.chaptersUrl, Uri.parse('https://example.com/1.json'));
 
     await db
         .update(db.episodes)
@@ -297,8 +297,9 @@ void main() {
       expect(network.requests.last.etag, '"v1"');
       expect(await rows(), before);
       final podcast = await db.select(db.podcasts).getSingle();
-      expect(podcast.fetchedAt!.toUtc(), now);
-      expect(podcast.changedAt!.toUtc(), isNot(now));
+      expect(podcast.fetchedAt?.toUtc(), now);
+      expect(podcast.changedAt, isNotNull);
+      expect(podcast.changedAt?.toUtc(), isNot(now));
     });
 
     test('offline: throws, what is stored stays', () async {
@@ -342,7 +343,7 @@ void main() {
         expect(rowOf(all, newEpisode).firstSeenAt.toUtc(), now);
         expect(rowOf(all, olderEpisode).firstSeenAt.toUtc(), firstRead);
         final podcast = await db.select(db.podcasts).getSingle();
-        expect(podcast.changedAt!.toUtc(), now);
+        expect(podcast.changedAt?.toUtc(), now);
       },
     );
 
@@ -383,11 +384,11 @@ void main() {
 
       final all = await rows();
       expect(all.map((r) => r.guid), unorderedEquals(['new', '0']));
-      expect(rowOf(all, olderEpisode).removedAt!.toUtc(), now);
+      expect(rowOf(all, olderEpisode).removedAt?.toUtc(), now);
       expect(rowOf(all, newEpisode).removedAt, isNull);
       // Still listed: it's in use.
-      final feed = (await repo.read(dartPodcast.feedUrl))!;
-      expect(feed.episodes.map((e) => e.guid), ['new', '0']);
+      final feed = (await repo.read(dartPodcast.feedUrl));
+      expect(feed?.episodes.map((e) => e.guid), ['new', '0']);
 
       // Back in the feed: no longer marked.
       serve([newEpisode, olderEpisode]);
@@ -463,9 +464,9 @@ void main() {
         ),
       );
       valueOf(await repo.refresh(dartPodcast, force: true));
-      final feed = (await repo.read(dartPodcast.feedUrl))!;
-      expect(feed.podcast.id, 7);
-      expect(feed.podcast.itunesId, 42);
+      final feed = (await repo.read(dartPodcast.feedUrl));
+      expect(feed?.podcast.id, 7);
+      expect(feed?.podcast.itunesId, 42);
     });
   });
 
@@ -513,7 +514,8 @@ void main() {
 
     final latest = await repo.watchLatest().first;
     expect(latest.map((i) => i.podcast.feedUrl).toSet(), {dartPodcast.feedUrl});
-    final dates = [for (final i in latest) i.episode.publishedAt!];
+    final dates = [for (final i in latest) ?i.episode.publishedAt];
+    expect(dates, hasLength(latest.length));
     expect(dates, [...dates]..sort((a, b) => b.compareTo(a)));
   });
 

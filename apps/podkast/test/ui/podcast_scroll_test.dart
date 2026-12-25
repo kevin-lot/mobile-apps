@@ -65,10 +65,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  double offset(WidgetTester tester) => tester
-      .widget<CustomScrollView>(find.byType(CustomScrollView).last)
-      .controller!
-      .offset;
+  double offset(WidgetTester tester) =>
+      tester
+          .widget<CustomScrollView>(find.byType(CustomScrollView).last)
+          .controller
+          ?.offset ??
+      fail('The page has a controller');
 
   for (final reduceMotion in [false, true]) {
     for (final index in [20, 150, 299]) {

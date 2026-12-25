@@ -107,14 +107,14 @@ void main() {
   testWidgets('a bar has the color of its rain on the map; paler in the past', (
     tester,
   ) async {
-    Color fill(bool past) {
+    Color? fill(bool past) {
       final boxes = find.descendant(
         matching: find.byType(DecoratedBox),
         of: find.byWidgetPredicate((w) => w is RainBar && w.past == past),
       );
       return (tester.widget<DecoratedBox>(boxes.last).decoration
               as BoxDecoration)
-          .color!;
+          .color;
     }
 
     await tester.pumpWidget(
@@ -132,6 +132,6 @@ void main() {
       ),
     );
     expect(fill(false), rainLevelColor(RainLevel.moderate));
-    expect(fill(true).a, lessThan(fill(false).a));
+    expect(fill(true)?.a, lessThan(rainLevelColor(RainLevel.moderate).a));
   });
 }

@@ -148,9 +148,10 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   /// The folder of each feed that a folder names: the first by path.
   Map<FeedUrl, FolderUrl> get linkedFolders => _linked ??= () {
     final linked = <FeedUrl, FolderUrl>{};
-    final folders = _links.keys.toList()..sort((a, b) => '$a'.compareTo('$b'));
-    for (final folder in folders) {
-      linked.putIfAbsent(_links[folder]!, () => folder);
+    final links = _links.entries.toList()
+      ..sort((a, b) => '${a.key}'.compareTo('${b.key}'));
+    for (final MapEntry(key: folder, value: feedUrl) in links) {
+      linked.putIfAbsent(feedUrl, () => folder);
     }
     return linked;
   }();

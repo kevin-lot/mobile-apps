@@ -8,7 +8,7 @@ void main() {
   final theme = appTheme(brightness: .light, seed: Colors.teal);
   final colors = theme.colorScheme;
 
-  Future<TextStyle> pump(WidgetTester tester, TextLink link) async {
+  Future<TextStyle?> pump(WidgetTester tester, TextLink link) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(body: Center(child: link)),
@@ -23,7 +23,7 @@ void main() {
           ),
         )
         .text
-        .style!;
+        .style;
   }
 
   testWidgets('underlined, in the primary color; a tap runs it', (
@@ -31,8 +31,8 @@ void main() {
   ) async {
     var taps = 0;
     final style = await pump(tester, TextLink('Hide', onPressed: () => taps++));
-    expect(style.color, colors.primary);
-    expect(style.decoration, TextDecoration.underline);
+    expect(style?.color, colors.primary);
+    expect(style?.decoration, TextDecoration.underline);
 
     await tester.tap(find.text('Hide'));
     expect(taps, 1);
@@ -70,9 +70,9 @@ void main() {
           ),
         )
         .text
-        .style!;
-    expect(style.color, colors.primary);
-    expect(style.decoration, TextDecoration.underline);
+        .style;
+    expect(style?.color, colors.primary);
+    expect(style?.decoration, TextDecoration.underline);
   });
 
   testWidgets('grey and off with no action', (tester) async {
@@ -80,7 +80,7 @@ void main() {
       tester,
       const TextLink('Delete all', brand: true, onPressed: null),
     );
-    expect(style.color, colors.onSurface.withValues(alpha: 0.38));
+    expect(style?.color, colors.onSurface.withValues(alpha: 0.38));
     expect(
       tester.getSemantics(find.byType(TextLink)),
       matchesSemantics(hasEnabledState: true, isButton: true),

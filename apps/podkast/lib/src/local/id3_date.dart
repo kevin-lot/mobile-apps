@@ -66,6 +66,6 @@ DateTime? parseTagDate(String? text) {
 
 /// ID3v2.3 has the year in `TYER`, and the day and the month in `TDAT`: `DDMM`.
 String? _yearAndDay(String? year, String? day) =>
-    year?.length == 4 && day?.length == 4
-    ? '$year-${day!.substring(2)}-${day.substring(0, 2)}'
+    year?.length == 4 && day != null && day.length == 4
+    ? '$year-${day.substring(2)}-${day.substring(0, 2)}'
     : null;

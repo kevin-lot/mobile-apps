@@ -14,11 +14,11 @@ import 'package:material_ui/material_ui.dart'
         AppBar,
         AppLifecycleState,
         BoxDecoration,
+        Brightness,
         Builder,
         Color,
-        ColorScheme,
-        Brightness,
         ColorFiltered,
+        ColorScheme,
         Column,
         CustomPaint,
         DecoratedBox,
@@ -30,6 +30,7 @@ import 'package:material_ui/material_ui.dart'
         MediaQuery,
         NavigationBar,
         Offset,
+        PageController,
         PageView,
         Scaffold,
         SegmentedButton,
@@ -40,9 +41,9 @@ import 'package:material_ui/material_ui.dart'
         TextField,
         TickerMode,
         Tooltip,
+        ValueKey,
         Widget,
-        imageCache,
-        ValueKey;
+        imageCache;
 import 'package:meteok/main.dart';
 import 'package:meteok/src/api_key.dart';
 import 'package:meteok/src/place.dart';
@@ -74,6 +75,7 @@ import 'package:meteok/src/ui/view_skeleton.dart';
 import 'package:shared_app/providers.dart';
 import 'package:shared_storage/secret_storage.dart';
 import 'package:shared_storage/settings.dart';
+import 'package:shared_testing/real_time.dart';
 import 'package:shared_ui/app_theme.dart';
 import 'package:shared_ui/key_form.dart';
 import 'package:shared_ui/layout.dart';
@@ -141,19 +143,23 @@ void main() {
       ..clear()
       ..clearLiveImages();
     // A phone in portrait: the map is under the graph. A test can change it.
-    TestWidgetsFlutterBinding.instance.platformDispatcher.implicitView!
-      ..devicePixelRatio = 1
+    TestWidgetsFlutterBinding.instance.platformDispatcher.implicitView
+      ?..devicePixelRatio = 1
       ..physicalSize = const Size(412, 915);
   });
 
   tearDown(() {
-    TestWidgetsFlutterBinding.instance.platformDispatcher.implicitView!
-      ..resetDevicePixelRatio()
+    TestWidgetsFlutterBinding.instance.platformDispatcher.implicitView
+      ?..resetDevicePixelRatio()
       ..resetPhysicalSize();
   });
 
   /// The pages of the views, from left to right.
   final views = find.byKey(RainScreen.viewsKey);
+
+  PageController pagesOf(WidgetTester tester) =>
+      tester.widget<PageView>(views).controller ??
+      fail('The views have a controller');
 
   /// Reads the forecast, then the images of the map. No time passes: the map
   /// shows its first step.
@@ -229,7 +235,8 @@ void main() {
               snapshot?.call() ??
                   http.Response(jsonEncode(snapshotJson(firstStep)), 200),
             ['tiles', ...] => await tiles(request),
-            ['weather', ...] => await hours!(),
+            ['weather', ...] =>
+              await (hours ?? fail('This test gives no hours'))(),
             _ => await map(request),
           },
         ),
@@ -311,8 +318,8 @@ void main() {
     await tester.pumpAndSettle();
     final root = tester.widget<MaterialApp>(find.byType(MaterialApp));
     for (final (theme, brightness) in [
-      (root.theme!, Brightness.light),
-      (root.darkTheme!, Brightness.dark),
+      (root.theme, Brightness.light),
+      (root.darkTheme, Brightness.dark),
     ]) {
       expect(theme, appTheme(brightness: brightness, seed: AppLogo.color));
     }
@@ -327,7 +334,7 @@ void main() {
     // The label, then the tooltip above it.
     final words = find.text('+24 h');
     expect(words, findsNWidgets(2));
-    final above = center.dy - tooltips.verticalOffset!;
+    final above = center.dy - (tooltips.verticalOffset ?? 0);
     expect(
       tester.getBottomLeft(words.last).dy,
       inInclusiveRange(above - 8, above),
@@ -433,13 +440,13 @@ void main() {
   ) async {
     await tester.pumpWidget(app(animations: true, hours: dryDays));
     await pumpMoving(tester);
-    final pages = tester.widget<PageView>(views).controller!;
+    final pages = pagesOf(tester);
     await tester.tap(find.text('+48 h'));
     // The page of +24 h passes by, while the bar stays on +48 h.
-    final passed = <int>{};
+    final passed = <int?>{};
     for (var i = 0; i < 30; i++) {
       await tester.pump(const Duration(milliseconds: 16));
-      passed.add(pages.page!.round());
+      passed.add(pages.page?.round());
       expect(
         tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
         RainView.plus48.index,
@@ -455,9 +462,9 @@ void main() {
   ) async {
     await tester.pumpWidget(app(animations: true, hours: dryDays));
     await pumpMoving(tester);
-    final pages = tester.widget<PageView>(views).controller!;
+    final pages = pagesOf(tester);
     await tester.tap(find.text('+48 h'));
-    while (pages.page! < 0.8) {
+    while ((pages.page ?? 0) < 0.8) {
       await tester.pump(const Duration(milliseconds: 16));
     }
     // The finger holds the pages near +24 h, then goes.
@@ -508,7 +515,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('+48 h'));
     await tester.pump();
-    final pages = tester.widget<PageView>(views).controller!;
+    final pages = pagesOf(tester);
     expect(pages.page, RainView.plus48.index);
   });
 
@@ -517,7 +524,7 @@ void main() {
   ) async {
     await tester.pumpWidget(app(hours: dryDays));
     await tester.pumpAndSettle();
-    final pages = tester.widget<PageView>(views).controller!;
+    final pages = pagesOf(tester);
     for (final (button, page) in [
       ('+24 h', 1),
       // The period stays.
@@ -610,7 +617,10 @@ void main() {
       ];
       // The graph asks for a few cells around the place, the map for more.
       bool small(Uri ask) =>
-          ask.queryParametersAll['subset']!.any((part) => part.contains('.88'));
+          ask.queryParametersAll['subset']?.any(
+            (part) => part.contains('.88'),
+          ) ??
+          false;
       expect(wcs.where(small), hasLength(5));
       expect(wcs, hasLength(6));
       expect(wcs.map((ask) => ask.path).toSet(), {
@@ -730,7 +740,7 @@ void main() {
         for (var i = 0; i < 5; i++) {
           await tester.pump(const Duration(milliseconds: 200));
         }
-        final pages = tester.widget<PageView>(views).controller!;
+        final pages = pagesOf(tester);
         expect(pages.page, 3 + period.index);
         // The map waits for its own grid.
         expect(mapLoader, findsOneWidget);
@@ -948,9 +958,10 @@ void main() {
       // The map only: without a graph, the page shows no map.
       bool isMap(http.Request request) =>
           request.url.path.contains('/wcs/') &&
-          !request.url.queryParametersAll['subset']!.any(
-            (part) => part.contains('.88'),
-          );
+          !(request.url.queryParametersAll['subset']?.any(
+                (part) => part.contains('.88'),
+              ) ??
+              false);
       await tester.pumpWidget(
         app(
           hours: dryDays,
@@ -2295,7 +2306,7 @@ void main() {
             of: find.byType(RainProgress),
           ),
         ))
-          (line.decoration as BoxDecoration).color!,
+          (line.decoration as BoxDecoration).color,
       ];
       expect(lines, hasLength(7));
       final now = lines.removeAt(3);
@@ -2328,7 +2339,7 @@ void main() {
           ),
         ))
           Color.alphaBlend(
-            (line.decoration as BoxDecoration).color!,
+            (line.decoration as BoxDecoration).color ?? fail('No color'),
             const Color(0xFFFFFFFF),
           ).computeLuminance(),
       ];
@@ -2425,7 +2436,7 @@ void main() {
       expect(
         {
           for (final ask in images)
-            DateTime.parse(ask.queryParameters['time']!),
+            DateTime.parse(ask.queryParameters['time'] ?? ''),
         },
         {time},
       );
@@ -2899,7 +2910,7 @@ void main() {
     testWidgets('the chosen place removed, then saved again: still Here', (
       tester,
     ) async {
-      final store = (await tester.runAsync(() => saved([home])))!;
+      final store = await tester.inRealTime(() => saved([home]));
       await tester.pumpWidget(
         app(
           places: store,
@@ -2943,7 +2954,7 @@ void main() {
     testWidgets('the settings rename, remove and add the places', (
       tester,
     ) async {
-      final store = (await tester.runAsync(() => saved([home])))!;
+      final store = await tester.inRealTime(() => saved([home]));
       await tester.pumpWidget(app(places: store));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Settings'));

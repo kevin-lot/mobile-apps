@@ -574,11 +574,13 @@ class DownloadManager extends ChangeNotifier {
         final now = DateTime.now();
         if (now.difference(lastNotified) >= _progressInterval) {
           lastNotified = now;
-          _byKey[key] = _byKey[key]!.copyWith(
-            receivedBytes: ByteSize(received),
-            totalBytes: total,
-          );
-          notifyListeners();
+          if (_byKey[key] case final download?) {
+            _byKey[key] = download.copyWith(
+              receivedBytes: ByteSize(received),
+              totalBytes: total,
+            );
+            notifyListeners();
+          }
         }
       }
     } finally {

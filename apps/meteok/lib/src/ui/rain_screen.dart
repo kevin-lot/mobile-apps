@@ -303,13 +303,14 @@ class _Notices extends ConsumerWidget {
     };
     final what = temperature ? 'the temperature' : 'the rain on the map';
     final notices = [
-      if (location case _LocationAction(:final label, :final onAction))
-        SetupCard(
-          action: label,
-          icon: Icons.location_on_outlined,
-          onAction: onAction,
-          text: problem(place!),
-        ),
+      if (place != null)
+        if (location case _LocationAction(:final label, :final onAction))
+          SetupCard(
+            action: label,
+            icon: Icons.location_on_outlined,
+            onAction: onAction,
+            text: problem(place),
+          ),
       // A saved place needs no location.
       if (place is LocationFailure)
         SetupCard(

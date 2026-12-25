@@ -93,20 +93,25 @@ class _FrameHeader {
     };
     final bitrateIndex = b[at + 2] >> 4;
     final sampleRateIndex = (b[at + 2] >> 2) & 0x3;
+    final bitrates = (version == _Version.mpeg1
+        ? _bitratesV1
+        : _bitratesV2)[layer];
+    final sampleRates = _sampleRates[version];
     if (version == null ||
         layer == null ||
+        bitrates == null ||
+        sampleRates == null ||
         bitrateIndex == 0 ||
         bitrateIndex == 15 ||
         sampleRateIndex == 3) {
       return null;
     }
-    final table = version == _Version.mpeg1 ? _bitratesV1 : _bitratesV2;
     return _FrameHeader(
-      bitrate: table[layer]![bitrateIndex] * 1000,
+      bitrate: bitrates[bitrateIndex] * 1000,
       layer: layer,
       mono: (b[at + 3] >> 6) == 3,
       padding: (b[at + 2] >> 1) & 0x1 == 1,
-      sampleRate: _sampleRates[version]![sampleRateIndex],
+      sampleRate: sampleRates[sampleRateIndex],
       version: version,
     );
   }

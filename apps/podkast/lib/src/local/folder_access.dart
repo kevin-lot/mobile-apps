@@ -128,6 +128,24 @@ class AndroidFolderAccess implements FolderAccess {
     }
   }
 
+  /// Null when Android gives a path that is not the path of a file.
+  static FolderFile? _fileOf(Map<Object?, Object?> file) {
+    if (file case {
+      'modified': final int modified,
+      'path': final String path,
+      'size': final int size,
+    }) {
+      final filePath = FilePath.tryParse(path);
+      if (filePath == null) return null;
+      return FolderFile(
+        modified: DateTime.fromMillisecondsSinceEpoch(modified),
+        path: filePath,
+        sizeInBytes: ByteSize.tryParse(size) ?? ByteSize.zero,
+      );
+    }
+    throw StateError('PodcastsFolder.kt gives a date, a path and a size');
+  }
+
   static String _idOf(String path) =>
       Uri.encodeComponent('primary:${path.replaceFirst(_storage, '')}');
 
@@ -167,15 +185,7 @@ class AndroidFolderAccess implements FolderAccess {
     return found.map(
       (files) => [
         for (final file in files ?? const <Map<Object?, Object?>>[])
-          if (FilePath.tryParse(file['path']! as String) case final path?)
-            FolderFile(
-              modified: DateTime.fromMillisecondsSinceEpoch(
-                file['modified']! as int,
-              ),
-              path: path,
-              sizeInBytes:
-                  ByteSize.tryParse(file['size']! as int) ?? ByteSize.zero,
-            ),
+          ?_fileOf(file),
       ],
     );
   }
@@ -214,16 +224,19 @@ class AndroidFolderAccess implements FolderAccess {
       path: '',
     );
     return opened.map(
-      (opened) => [
-        for (final (i, descriptor) in opened!.indexed)
-          switch (FileDescriptor.tryParse(descriptor)) {
-            final descriptor? => OpenedFile(
-              '${urls[i]}',
-              descriptor: descriptor,
-            ),
-            null => null,
-          },
-      ],
+      (opened) => switch (opened) {
+        final opened? => [
+          for (final (i, descriptor) in opened.indexed)
+            switch (FileDescriptor.tryParse(descriptor)) {
+              final descriptor? => OpenedFile(
+                '${urls[i]}',
+                descriptor: descriptor,
+              ),
+              null => null,
+            },
+        ],
+        null => throw StateError('PodcastsFolder.kt gives a list'),
+      },
     );
   }
 
@@ -259,7 +272,12 @@ class AndroidFolderAccess implements FolderAccess {
       }),
       path: path.value,
     );
-    return read.map((read) => read!['bytes']! as Uint8List);
+    return read.map(
+      (read) => switch (read) {
+        {'bytes': final Uint8List bytes} => bytes,
+        _ => throw StateError('PodcastsFolder.kt gives the bytes'),
+      },
+    );
   }
 
   @override
@@ -276,10 +294,16 @@ class AndroidFolderAccess implements FolderAccess {
       path: '$image',
     );
     return read.map(
-      (read) => FolderImageRead(
-        bytes: read!['bytes'] as Uint8List?,
-        version: ImageVersion(read['version']! as String),
-      ),
+      (read) => switch (read) {
+        {'bytes': final Uint8List bytes, 'version': final String version} =>
+          FolderImageRead(bytes: bytes, version: ImageVersion(version)),
+        // The known version: Android does not read the bytes.
+        {'version': final String version} => FolderImageRead(
+          bytes: null,
+          version: ImageVersion(version),
+        ),
+        _ => throw StateError('PodcastsFolder.kt gives a version'),
+      },
     );
   }
 

@@ -157,6 +157,7 @@ void main() {
     await tester.pump(placeTimeout - const Duration(seconds: 1));
     expect(place, isNull);
     await tester.pump(const Duration(seconds: 1));
-    expect(failureOf(place!), isA<NoPosition>());
+    expect(place, isA<Err<Place, LocationFailure>>());
+    if (place case final place?) expect(failureOf(place), isA<NoPosition>());
   });
 }

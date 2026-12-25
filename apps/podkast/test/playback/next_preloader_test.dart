@@ -47,7 +47,8 @@ void main() {
     next.prepare(_item('a')); // Being fetched: not again.
     await next.pending;
 
-    final file = File.fromUri(next.fileFor(_item('a'))!.value);
+    final url = next.fileFor(_item('a')) ?? fail('The file is fetched');
+    final file = File.fromUri(url.value);
     expect(file.readAsStringSync(), '/a.MP3');
     expect(file.path, endsWith('.mp3'));
     next.prepare(_item('a')); // Fetched: not again.
@@ -101,10 +102,11 @@ void main() {
 
     /// Waits for the fetch of [path] to read its body (files are real IO).
     Future<StreamController<List<int>>> reading(String path) async {
-      while (!(bodies[path]?.hasListener ?? false)) {
+      while (true) {
+        final body = bodies[path];
+        if (body != null && body.hasListener) return body;
         await Future<void>.delayed(const Duration(milliseconds: 5));
       }
-      return bodies[path]!;
     }
 
     test('stops when cancelled, keeps no file, and can start again', () async {

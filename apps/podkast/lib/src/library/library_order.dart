@@ -44,9 +44,11 @@ class LibraryOrderStore extends ChangeNotifier {
     if (from == to) return;
     final order = [for (final podcast in shown) podcast.feedUrl];
     order.insert(to, order.removeAt(from));
-    final others = _positions.keys.where((url) => !order.contains(url)).toList()
-      ..sort((a, b) => _positions[a]!.compareTo(_positions[b]!));
-    final urls = [...order, ...others];
+    final others = [
+      for (final place in _positions.entries)
+        if (!order.contains(place.key)) place,
+    ]..sort((a, b) => a.value.compareTo(b.value));
+    final urls = [...order, for (final place in others) place.key];
     _positions
       ..clear()
       ..addEntries([for (final (i, url) in urls.indexed) MapEntry(url, i)]);

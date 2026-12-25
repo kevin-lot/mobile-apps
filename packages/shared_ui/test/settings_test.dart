@@ -53,15 +53,16 @@ void main() {
         tester.getTopLeft(sources).dx,
         tester.getTopLeft(find.text('Saved')).dx,
       );
-      TextStyle styleOf(Finder text) => tester
+      TextStyle? styleOf(Finder text) => tester
           .renderObject<RenderParagraph>(
             find.descendant(matching: find.byType(RichText), of: text),
           )
           .text
-          .style!;
+          .style;
       final line = styleOf(sources);
       final second = styleOf(find.text('Saved'));
-      expect((line.color, line.fontSize), (second.color, second.fontSize));
+      expect(line?.color, isNotNull);
+      expect((line?.color, line?.fontSize), (second?.color, second?.fontSize));
     },
   );
 
@@ -74,7 +75,7 @@ void main() {
             builder: (context, child) => MediaQuery(
               data: MediaQuery.of(context)
                   .copyWith(disableAnimations: reduceMotion),
-              child: child!,
+              child: child ?? const SizedBox(),
             ),
             home: SettingsPage(
               app: 'Podmeteo',
@@ -87,14 +88,19 @@ void main() {
           ),
         );
 
-    double alpha(WidgetTester tester) => tester
-        .widget<Material>(
-          find
-              .ancestor(matching: find.byType(Material), of: find.byKey(key))
-              .first,
-        )
-        .color!
-        .a;
+    double alpha(WidgetTester tester) =>
+        tester
+            .widget<Material>(
+              find
+                  .ancestor(
+                    matching: find.byType(Material),
+                    of: find.byKey(key),
+                  )
+                  .first,
+            )
+            .color
+            ?.a ??
+        fail('The line has a color');
 
     testWidgets('the page scrolls to it, and it blinks three times', (
       tester,

@@ -96,9 +96,8 @@ class PodcastSoundStore extends ChangeNotifier {
         ..clear()
         ..addAll({
           for (final MapEntry(:key, :value) in json.entries)
-            ?FeedUrl.tryParse(key): PodcastSound.fromJson(
-              value! as Map<String, Object?>,
-            ),
+            if (value case final Map<String, Object?> sound)
+              ?FeedUrl.tryParse(key): PodcastSound.fromJson(sound),
         });
     } on FormatException catch (e) {
       debugPrint('Podcast sounds unreadable, reset: $e');

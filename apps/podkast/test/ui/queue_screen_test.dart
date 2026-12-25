@@ -61,7 +61,7 @@ void main() {
           of: find.text(title),
         ),
       );
-      return ((strip.decoration as BoxDecoration).border! as Border).left.color;
+      return ((strip.decoration as BoxDecoration).border as Border).left.color;
     }
 
     expect(stripOf('A1'), stripOf('A2'));
@@ -150,7 +150,7 @@ void main() {
             builder: (context, child) => MediaQuery(
               data: MediaQuery.of(context)
                   .copyWith(disableAnimations: reduceMotion),
-              child: child!,
+              child: child ?? const SizedBox(),
             ),
             home: Builder(
               builder: (context) => TextButton(

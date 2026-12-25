@@ -60,7 +60,7 @@ void main() {
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context)
                 .copyWith(disableAnimations: reduceMotion),
-            child: child!,
+            child: child ?? const SizedBox(),
           ),
           home: Builder(
             builder: (context) => TextButton(

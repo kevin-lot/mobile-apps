@@ -260,8 +260,8 @@ class LocalScanner {
 /// Compares strings with embedded numbers by value: `ep2` < `ep10`.
 int compareNatural(String a, String b) {
   final chunk = RegExp(r'\d+|\D+');
-  final ca = chunk.allMatches(a.toLowerCase()).map((m) => m[0]!).toList();
-  final cb = chunk.allMatches(b.toLowerCase()).map((m) => m[0]!).toList();
+  final ca = [for (final m in chunk.allMatches(a.toLowerCase())) ?m[0]];
+  final cb = [for (final m in chunk.allMatches(b.toLowerCase())) ?m[0]];
   for (var i = 0; i < ca.length && i < cb.length; i++) {
     final na = BigInt.tryParse(ca[i]), nb = BigInt.tryParse(cb[i]);
     final result = na != null && nb != null
@@ -280,8 +280,9 @@ File savedCoverFile(Directory covers, ShowFolder folder) =>
 DateTime? _dateOf(RegExpMatch? dated) {
   if (dated == null) return null;
   final [y, m, d] = [
-    for (final g in ['y', 'm', 'd']) int.parse(dated.namedGroup(g)!),
+    for (final g in ['y', 'm', 'd']) int.tryParse(dated.namedGroup(g) ?? ''),
   ];
+  if (y == null || m == null || d == null) return null;
   if (m < 1 || m > 12 || d < 1 || d > 31) return null;
   return DateTime(y, m, d);
 }

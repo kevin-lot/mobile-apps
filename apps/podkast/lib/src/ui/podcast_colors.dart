@@ -145,7 +145,7 @@ extension ListeningColors on ColorScheme {
 
   /// Episodes not finished at all: the same hue, softer (towards the
   /// scheme's grey).
-  Color get unplayed => Color.lerp(primary, onSurfaceVariant, 0.35)!;
+  Color get unplayed => Color.lerp(primary, onSurfaceVariant, 0.35) ?? primary;
 }
 
 /// [podcast]'s colours, from its cover's dominant colour. Without a readable

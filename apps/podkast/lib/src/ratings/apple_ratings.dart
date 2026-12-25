@@ -157,8 +157,8 @@ AppleRating? parseAppleRating(String html, ItunesId itunesId) {
     '"totalNumberOfRatings":([0-9]+)',
   ).firstMatch(html);
   if (match == null) return null;
-  final average = double.tryParse(match[1]!);
-  final count = int.tryParse(match[2]!);
+  final average = double.tryParse(match[1] ?? '');
+  final count = int.tryParse(match[2] ?? '');
   if (average == null || count == null || count == 0) return null;
   return AppleRating(average: average, count: count);
 }

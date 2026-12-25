@@ -12,6 +12,8 @@ import 'package:shared_result/testing.dart';
 import '../places.dart';
 
 final _grib = File('test/temperature/small.grib').readAsBytesSync();
+final _key =
+    PortalKey.tryParse('a-key') ?? (throw StateError('This key is correct'));
 final _now = DateTime.utc(2026, 12, 17, 14, 5);
 final _place = placeAt(44.84, -0.58);
 
@@ -53,16 +55,14 @@ void main() {
     final client = TemperatureClient(
       MockClient((request) async {
         expect(request.headers['apikey'], 'a-key');
-        final run = request.url.queryParameters['coverageid']!
-            .split('___')
-            .last;
+        final run = _runOf(request);
         runs.add(run);
         return run == '2026-12-17T12.00.00Z'
             ? http.Response.bytes(_grib, 200)
             : http.Response('no such data', 404);
       }),
       clock: () => _now,
-      key: PortalKey.tryParse('a-key')!,
+      key: _key,
     );
 
     final temperatures = await client.at(
@@ -86,11 +86,11 @@ void main() {
     final runs = <String>[];
     final client = TemperatureClient(
       MockClient((request) async {
-        runs.add(request.url.queryParameters['coverageid']!.split('___').last);
+        runs.add(_runOf(request));
         return http.Response.bytes(_grib, 200);
       }),
       clock: () => now,
-      key: PortalKey.tryParse('a-key')!,
+      key: _key,
     );
     Future<void> read() async =>
         valueOf(await client.at(TemperatureModel.aromePi, _place, [now]));
@@ -118,7 +118,7 @@ void main() {
         return http.Response('refused', 401);
       }),
       clock: () => _now,
-      key: PortalKey.tryParse('a-key')!,
+      key: _key,
     );
     final read = await client.at(TemperatureModel.arome, _place, [_now]);
     expect(failureOf(read), isA<BadStatus>());
@@ -129,9 +129,14 @@ void main() {
     final client = TemperatureClient(
       MockClient((_) async => http.Response('no', 404)),
       clock: () => _now,
-      key: PortalKey.tryParse('a-key')!,
+      key: _key,
     );
     final read = await client.at(TemperatureModel.arome, _place, [_now]);
     expect(failureOf(read), isA<BadStatus>());
   });
 }
+
+String _runOf(http.Request request) => switch (request.url.queryParameters) {
+  {'coverageid': final id} => id.split('___').last,
+  _ => fail('No coverage in ${request.url}'),
+};

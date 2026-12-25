@@ -9,7 +9,8 @@ void main() {
     const rect = Rect.fromLTWH(0, 0, 100, 100);
     final metric = outlinePath(rect, 10).computeMetrics().single;
     Offset at(double share) =>
-        metric.getTangentForOffset(metric.length * share)!.position;
+        metric.getTangentForOffset(metric.length * share)?.position ??
+        fail('$share is not on the outline');
 
     expect(at(0), const Offset(50, 0));
     expect(at(0.25).dx, moreOrLessEquals(100));
@@ -52,7 +53,7 @@ void main() {
                     of: find.byType(ProgressOutline),
                   ),
                 )
-                .foregroundPainter!
+                .foregroundPainter
             as OutlinePainter;
     expect(painter.fraction, 0.3);
     expect(

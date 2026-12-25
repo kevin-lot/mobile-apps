@@ -83,8 +83,8 @@ void main() {
       final (weak, strong) = (levels[i - 1], levels[i]);
       expect(dropsOf(strong), greaterThan(dropsOf(weak)));
       expect(
-        loopOf(HeadlineSign.rainNow, strong)!,
-        lessThan(loopOf(HeadlineSign.rainNow, weak)!),
+        loopOf(HeadlineSign.rainNow, strong),
+        lessThan(loopOf(HeadlineSign.rainNow, weak) ?? fail('The rain moves')),
       );
     }
   });

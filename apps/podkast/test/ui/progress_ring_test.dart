@@ -18,7 +18,7 @@ void main() {
                       of: find.byType(ProgressRing),
                     ),
                   )
-                  .painter!
+                  .painter
               as RingPainter)
           .fraction;
 
