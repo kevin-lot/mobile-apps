@@ -16,6 +16,7 @@ the commands of the episode, on the phone or on the speaker.
   speaker.
 - The connection to a speaker can take 20 seconds. During this time, a skip or a
   seek moves the phone, and the speaker goes to this position when it is ready.
+  Play and pause do nothing.
 - An episode that ends on the speaker is marked as played.
 - The next queued episode plays on the same speaker.
 - An episode that the user marks as played leaves the speaker. The next one takes

@@ -90,11 +90,11 @@ class EpisodePlayer {
   Future<void> seekBy(Duration offset) =>
       _caster.isCasting ? _caster.seekBy(offset) : _playback.seekBy(offset);
 
-  /// Plays or pauses. Nothing while the phone loads the episode.
+  /// Plays or pauses. Nothing while the phone or the speaker loads the episode.
   Future<void> toggle() async {
     final PlayState(:isLoading, :isPlaying) = state;
-    if (_onSpeaker) return isPlaying ? _caster.pause() : _caster.play();
     if (isLoading) return;
+    if (_onSpeaker) return isPlaying ? _caster.pause() : _caster.play();
     if (isPlaying) return _playback.pause();
     await _playback.play();
   }
