@@ -1,21 +1,26 @@
-/// The system's volume controls sent to a remote speaker: see
-/// [RemoteVolumeRouting].
+/// The speaker that plays in place of the phone, with the system's volume
+/// controls: see [RemoteVolumeRouting].
 library;
 
 import 'package:audio_service/audio_service.dart';
+import 'package:flutter/foundation.dart';
 
 import 'playback.dart';
 
-/// Routes the volume keys and panel to a [RemoteVolume] while one is set.
+/// Routes the volume keys and panel to a [RemotePlayer] while one is set.
 /// Android then shows and changes that volume, not the phone's.
 mixin RemoteVolumeRouting on BaseAudioHandler {
   /// Steps of the system volume panel's slider for a remote volume.
   static const _remoteSteps = 20;
 
   /// The volume the system controls: the phone's, or [_remote]'s.
-  RemoteVolume? _remote;
+  RemotePlayer? _remote;
 
   int? _remoteStep;
+
+  /// The speaker that plays in place of the phone, if any.
+  @protected
+  RemotePlayer? get remotePlayer => _remote;
 
   /// Whether a remote speaker plays (its volume is the system's).
   bool get playsRemotely => _remote != null;
@@ -36,8 +41,8 @@ mixin RemoteVolumeRouting on BaseAudioHandler {
   Future<void> androidSetRemoteVolume(int volumeIndex) async =>
       _remote?.setVolume(volumeIndex / _remoteSteps);
 
-  /// See `Playback.routeVolumeTo`.
-  void routeVolumeTo(RemoteVolume? remote) {
+  /// See `Playback.routeTo`.
+  void routeTo(RemotePlayer? remote) {
     if (identical(remote, _remote)) return;
     _remote?.removeListener(_publishRemoteVolume);
     _remote = remote;

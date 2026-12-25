@@ -28,6 +28,10 @@ class GoogleCaster extends Caster {
   CastTarget? _castingTo;
   Duration? _duration;
   PodcastEpisode? _item;
+
+  /// The last load, until the cast stops: an older one has nothing to change.
+  Object? _load;
+
   CastTarget? _pending;
   double? _volume;
 
@@ -67,7 +71,11 @@ class GoogleCaster extends Caster {
     if (!canCast(item)) {
       throw ArgumentError('Not castable: a file on the phone');
     }
+    final load = _load = Object();
     _pending = target;
+    // The one before leaves the speaker: the next positions are not its own.
+    _item = null;
+    _position = from;
     notifyListeners();
     try {
       final sessions = GoogleCastSessionManager.instance;
@@ -81,16 +89,25 @@ class GoogleCaster extends Caster {
             )
             .timeout(_connectTimeout);
       }
+      if (!identical(_load, load)) return const Err(.cancelled());
       final media = GoogleCastRemoteMediaClient.instance;
-      // The load itself reports nothing: the speaker's first status with
-      // media in it confirms it took the episode.
-      final loaded = media.mediaStatusStream
-          .firstWhere((s) => s?.mediaInformation != null)
-          .timeout(_connectTimeout);
       final PodcastEpisode(:episode, :podcast) = item;
+      final contentId = episode.audioUrl.toString();
+      final before = media.mediaStatus?.mediaInformation?.contentId;
+      // The load itself reports nothing: the speaker's first status with the
+      // new media confirms it took the episode.
+      final loaded = media.mediaStatusStream
+          .firstWhere(
+            (s) => hasLoaded(
+              s?.mediaInformation?.contentId,
+              asked: contentId,
+              before: before,
+            ),
+          )
+          .timeout(_connectTimeout);
       await media.loadMedia(
         GoogleCastMediaInformationAndroid(
-          contentId: episode.audioUrl.toString(),
+          contentId: contentId,
           contentType: episode.mimeType ?? 'audio/mpeg',
           contentUrl: episode.audioUrl.value,
           duration: episode.duration,
@@ -107,6 +124,7 @@ class GoogleCaster extends Caster {
         playPosition: from,
       );
       final status = await loaded;
+      if (!identical(_load, load)) return const Err(.cancelled());
       _castingTo = target;
       _item = item;
       _position = from;
@@ -114,15 +132,18 @@ class GoogleCaster extends Caster {
       if (from > Duration.zero) {
         _ignoreZeroUntil = DateTime.now().add(const Duration(seconds: 10));
       }
-      await _ensurePlaying(status, from);
+      await _ensurePlaying(status, from, load);
       return const Ok(null);
     } on PlatformException catch (e) {
-      return await _leave(e);
+      return await _leave(e, load);
     } on TimeoutException catch (e) {
-      return await _leave(e);
+      return await _leave(e, load);
     } finally {
-      _pending = null;
-      notifyListeners();
+      // The answer of an older load: the last one is still pending.
+      if (_load == null || identical(_load, load)) {
+        _pending = null;
+        notifyListeners();
+      }
     }
   }
 
@@ -166,6 +187,7 @@ class GoogleCaster extends Caster {
           _volume = s?.currentDeviceVolume ?? _volume;
           if (s == null && _castingTo != null) {
             _castingTo = null; // Ended from the speaker or another phone.
+            _load = null;
           }
           notifyListeners();
         }),
@@ -191,6 +213,8 @@ class GoogleCaster extends Caster {
       )
       ..add(
         GoogleCastRemoteMediaClient.instance.playerPositionStream.listen((p) {
+          // Of the episode before, during a load.
+          if (_item == null) return;
           if (p == Duration.zero && DateTime.now().isBefore(_ignoreZeroUntil)) {
             return;
           }
@@ -225,6 +249,7 @@ class GoogleCaster extends Caster {
   @override
   Future<Duration> stopCasting() async {
     final at = _position;
+    _load = null;
     await GoogleCastSessionManager.instance.endSessionAndStopCasting();
     _castingTo = null;
     _item = null;
@@ -242,6 +267,7 @@ class GoogleCaster extends Caster {
   Future<void> _ensurePlaying(
     GoggleCastMediaStatus? status,
     Duration from,
+    Object load,
   ) async {
     bool playing(GoggleCastMediaStatus? s) =>
         s?.playerState == CastMediaPlayerState.playing;
@@ -250,15 +276,22 @@ class GoogleCaster extends Caster {
     final started = await media.mediaStatusStream
         .firstWhere(playing)
         .timeout(const Duration(seconds: 4), onTimeout: () => null);
-    if (started != null) return;
+    if (started != null || !identical(_load, load)) return;
     debugPrint('Cast: not playing after load, seeking to $from and playing');
     if (from > Duration.zero) await seekTo(from);
     await play();
   }
 
-  /// Leaves the speaker as it was, after [exception].
-  Future<Result<void, EpisodeNotCast>> _leave(Exception exception) async {
+  /// Leaves the speaker as it was, after [exception] in [load].
+  Future<Result<void, EpisodeNotCast>> _leave(
+    Exception exception,
+    Object load,
+  ) async {
+    if (!identical(_load, load)) return const Err(.cancelled());
     await GoogleCastSessionManager.instance.endSessionAndStopCasting();
+    _castingTo = null;
+    _item = null;
+    _playing = false;
     return Err(EpisodeNotCast('$exception'));
   }
 }

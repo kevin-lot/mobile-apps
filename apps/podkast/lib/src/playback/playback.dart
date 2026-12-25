@@ -62,9 +62,9 @@ abstract interface class Playback {
 
   Future<void> removeFromQueue(int index);
 
-  /// Sends the volume keys and panel to [remote], a Cast speaker. Null: back to
-  /// the phone.
-  void routeVolumeTo(RemoteVolume? remote);
+  /// [remote], a Cast speaker, plays in place of the phone: it gets each start
+  /// of an episode, and the volume keys and panel. Null: back to the phone.
+  void routeTo(RemotePlayer? remote);
 
   Future<void> seek(Duration position);
 
@@ -84,6 +84,13 @@ abstract interface class Playback {
   Future<void> skipToNext();
 
   Future<void> stop();
+}
+
+/// A Cast speaker that plays in place of the phone.
+abstract interface class RemotePlayer implements RemoteVolume {
+  /// Plays [item], which is in the player of the phone, paused. Its position
+  /// is the one of the listening history.
+  Future<void> playEpisode(PodcastEpisode item);
 }
 
 /// A volume that isn't the phone's: a Cast speaker's, from 0 to 1.

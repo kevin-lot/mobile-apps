@@ -22,6 +22,11 @@ class FakeCaster extends Caster {
   Duration _position = Duration.zero;
   double? _volume = 0.5;
 
+  /// When set, the load of [cast] ends with it.
+  Completer<void>? loading;
+
+  int _loads = 0;
+
   /// When set, [startDiscovery] ends with it.
   Completer<void>? discoveryStart;
 
@@ -71,6 +76,10 @@ class FakeCaster extends Caster {
       failNextCast = false;
       return const Err(EpisodeNotCast('speaker unreachable'));
     }
+    final load = ++_loads;
+    _item = null;
+    await loading?.future;
+    if (load != _loads) return const Err(EpisodeNotCast.cancelled());
     _castingTo = target;
     _item = item;
     _playing = true;
@@ -127,6 +136,7 @@ class FakeCaster extends Caster {
   @override
   Future<Duration> stopCasting() async {
     calls.add('stopCasting');
+    _loads++;
     _castingTo = null;
     _item = null;
     _playing = false;

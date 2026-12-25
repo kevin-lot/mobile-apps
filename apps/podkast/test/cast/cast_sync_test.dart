@@ -53,11 +53,11 @@ void main() {
   });
 
   test('while casting, the volume keys go to the speaker', () async {
-    expect(playback.remoteVolume, isNull);
+    expect(playback.remotePlayer, isNull);
     valueOf(await caster.cast(kitchen, item(nullSafetyEpisode), Duration.zero));
-    expect(playback.remoteVolume, same(caster));
+    expect(playback.remotePlayer, same(sync));
     await caster.stopCasting();
-    expect(playback.remoteVolume, isNull);
+    expect(playback.remotePlayer, isNull);
   });
 
   test('an episode ending on the speaker: played, the next one plays '
