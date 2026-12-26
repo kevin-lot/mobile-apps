@@ -36,7 +36,6 @@ class MiniPlayer extends ConsumerWidget {
       child: SafeArea(
         top: false,
         child: DragToOpen(
-          axis: Axis.vertical,
           enabled: !idle,
           child: InkWell(
             onTap: idle

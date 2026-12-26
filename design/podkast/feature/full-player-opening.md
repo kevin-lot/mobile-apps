@@ -12,8 +12,7 @@ back.
 ## Feature
 
 ### Portrait
-- The full player is a sheet that slides up from the mini player
-  (`slideUpRoute`).
+- The full player is a sheet that slides up from the mini player.
 - A swipe up on the mini player opens it, and the sheet follows the finger.
 - A swipe down on the sheet, or the back button, closes it.
 - The artwork grows from 40 % to its full size while the sheet rises.
@@ -21,11 +20,9 @@ back.
 
 ### Landscape
 - A tap on the side player opens the full player as a sheet that slides in
-  from the left edge (`slideInRoute`).
+  from the left edge.
 - A swipe to the right on the side player opens it too, and the sheet
-  follows the finger (`DragToOpen`). Before the route opens, a preview
-  draws the sheet (`slideInPreview`): a push cancels the drag. When the
-  finger lets go, the route goes on from the same place.
+  follows the finger.
 
 | Release of the swipe on the side player | Result |
 | --- | --- |
@@ -58,6 +55,9 @@ back.
 - The sheet closes when nothing is left to play, as the bottom sheet does.
 
 ### Both
+- `PlayerSheet` gives the sheet of a screen: its route, and its preview. A
+  drag (`DragToOpen`) shows the preview first, because a push cancels the
+  drag. When the finger lets go, the route goes on from the same place.
 - One theme (`sheetTheme`) gives the corners and the size of the handle to
   the two sheets. The barrier is the default of a bottom sheet route.
 - The colours of the sheet and of the handle come from the colour scheme of

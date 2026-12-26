@@ -32,7 +32,6 @@ class SidePlayer extends ConsumerWidget {
               child: SafeArea(
                 right: false,
                 child: DragToOpen(
-                  axis: Axis.horizontal,
                   enabled: !idle,
                   child: _Column(nowPlaying: nowPlaying),
                 ),

@@ -1267,6 +1267,55 @@ void main() {
       );
     });
 
+    testWidgets('the strip of the handle has the colours of the podcast from '
+        'the start of a drag', (tester) async {
+      await pumpApp(tester);
+      await openDartWeekly(tester);
+      await tester.episode('Null safety deep dive').tap();
+      await settle(tester);
+      final podcast = Theme.of(
+        tester.element(find.byType(ProgressOutline).last),
+      ).colorScheme;
+      final screen = Theme.of(tester.element(find.byType(PodcastScreen)))
+          .colorScheme;
+      expect(podcast.surface, isNot(screen.surface));
+
+      void expectPodcastColors() {
+        final sheet = find.ancestor(
+          matching: find.byType(BottomSheet),
+          of: find.byType(PlayerScreen),
+        );
+        final frame = find
+            .descendant(matching: find.byType(Material), of: sheet)
+            .first;
+        expect(tester.widget<Material>(frame).color, podcast.surface);
+        // The handle: 32 wide, 4 high.
+        final colors = [
+          for (final box in tester.widgetList<DecoratedBox>(
+            find.descendant(matching: find.byType(DecoratedBox), of: sheet),
+          ))
+            if (box.decoration case BoxDecoration(:final color?)) color,
+        ];
+        expect(colors, contains(podcast.onSurfaceVariant));
+        expect(colors, isNot(contains(screen.onSurfaceVariant)));
+      }
+
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byType(MiniPlayer)),
+      );
+      for (var moved = 0; moved < 400; moved += 20) {
+        await finger.moveBy(const Offset(0, -20));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expectPodcastColors();
+      await tester.pump(const Duration(milliseconds: 300));
+      await finger.up();
+      await tester.pump();
+      expectPodcastColors();
+      await settle(tester);
+      expectPodcastColors();
+    });
+
     testWidgets('back while the player rises after a drag: it goes down from '
         'there', (tester) async {
       await pumpApp(tester);
@@ -1295,6 +1344,72 @@ void main() {
       expect(tester.getTopLeft(player).dy, greaterThan(rising - 10));
       await settle(tester);
       expect(player, findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a drag of the mini player without animations: the player '
+        'opens, and takes taps', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await pumpApp(tester);
+      await openDartWeekly(tester);
+      await tester.episode('Null safety deep dive').tap();
+
+      await tester.timedDrag(
+        find.byType(MiniPlayer),
+        const Offset(0, -400),
+        Durations.long4,
+      );
+      await settle(tester);
+      final player = find.byType(PlayerScreen);
+      expect(player, findsOneWidget);
+      await tester.tap(
+        find.descendant(matching: find.byType(QueueButton), of: player),
+      );
+      await settle(tester);
+      expect(find.byType(QueueScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the player empties during a drag of the mini player: no '
+        'sheet stays', (tester) async {
+      final app = await pumpApp(tester);
+      await openDartWeekly(tester);
+      await tester.episode('Null safety deep dive').tap();
+
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byType(MiniPlayer)),
+      );
+      for (var moved = 0; moved < 200; moved += 20) {
+        await finger.moveBy(const Offset(0, -20));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(barrierIn(tester), greaterThan(0));
+      app.playback.nowPlaying.value = null;
+      await tester.pump();
+      await finger.up();
+      await settle(tester);
+      expect(find.byType(PlayerScreen), findsNothing);
+      expect(barrierIn(tester), 0);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('two quick drags of the mini player leave no sheet behind', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await openDartWeekly(tester);
+      await tester.episode('Null safety deep dive').tap();
+
+      // The second drag starts while the first sheet goes back.
+      await tester.drag(find.byType(MiniPlayer), const Offset(0, -100));
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.drag(find.byType(MiniPlayer), const Offset(0, -100));
+      await settle(tester);
+      expect(find.byType(PlayerScreen), findsNothing);
       expect(tester.takeException(), isNull);
     });
 

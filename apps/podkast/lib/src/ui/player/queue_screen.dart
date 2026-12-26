@@ -14,26 +14,19 @@ import '../../providers/state.dart';
 import '../common.dart';
 import '../episode_row.dart';
 import '../layout.dart';
-import '../podcast_colors.dart';
 import '../swipe_to_remove.dart';
+import 'player_sheet.dart';
 
 /// The "up next" queue, in the colours of each episode's podcast, so the
 /// episodes of one podcast stand out together.
 class QueueScreen extends ConsumerStatefulWidget {
   const QueueScreen({super.key});
 
-  /// From where the player came: the left in landscape, the bottom if not.
-  static Route<void> route(BuildContext context) =>
-      PlayerDock.of(context) == PlayerDock.side
-      ? slideInRoute(
-          context,
-          (_) => const QueueScreen(),
-          colors: (child) => NowPlayingColors(child: child),
-        )
-      : slideUpRoute(
-          context,
-          (_) => const NowPlayingColors(child: QueueScreen()),
-        );
+  /// From where the player came.
+  static Route<void> route(BuildContext context) => PlayerSheet(
+    dock: PlayerDock.of(context),
+    screen: const QueueScreen(),
+  ).route(context);
 
   @override
   ConsumerState<QueueScreen> createState() => _QueueScreenState();
