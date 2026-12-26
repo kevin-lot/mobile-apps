@@ -15,6 +15,7 @@ import 'package:podkast/src/local/local_library.dart';
 import 'package:podkast/src/local/local_scanner.dart';
 import 'package:podkast/src/local/podcast_folders.dart';
 import 'package:podkast/src/models/addresses.dart';
+import 'package:podkast/src/models/byte_size.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/paths.dart';
@@ -426,6 +427,26 @@ void main() {
 
     expect(downloads.infoFor(_item)?.status, DownloadStatus.failed);
     expect(filesIn(root), isEmpty);
+  });
+
+  test('a running download tells its bytes and the size', () async {
+    final gate = Completer<void>();
+    final downloads = manager(server(gate: gate));
+    final progress = Completer<DownloadInfo>();
+    downloads.addListener(() {
+      final info = downloads.infoFor(_item);
+      if (info == null || info.receivedBytes == ByteSize.zero) return;
+      if (!progress.isCompleted) progress.complete(info);
+    });
+
+    final running = downloads.download(_item);
+    final info = await progress.future.timeout(const Duration(seconds: 5));
+    expect(info.isDownloading, isTrue);
+    expect(info.receivedBytes, ByteSize(1000));
+    expect(info.totalBytes, ByteSize(_bytes.length));
+
+    gate.complete();
+    await running;
   });
 
   test('cancel stops the transfer and removes everything', () async {

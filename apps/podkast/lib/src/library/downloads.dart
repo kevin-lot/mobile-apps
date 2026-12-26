@@ -1,17 +1,14 @@
 import 'dart:async';
 import 'dart:collection';
-import 'dart:convert';
 import 'dart:io';
 
-import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_http/http_client.dart';
 import 'package:shared_result/result.dart';
 
-import '../data/podcast_index_client.dart' show PodcastIndexClient;
-import '../data/size_limits.dart';
+import '../data/audio_fetch.dart';
 import '../data/source_failure.dart';
 import '../db/database.dart';
 import '../local/folder_failure.dart';
@@ -19,7 +16,6 @@ import '../local/local_library.dart';
 import '../local/podcast_folders.dart';
 import '../models/addresses.dart';
 import '../models/byte_size.dart';
-import '../models/episode.dart';
 import '../models/paths.dart';
 import '../models/podcast_episode.dart';
 import 'download_keep_alive.dart';
@@ -143,15 +139,12 @@ class DownloadManager extends ChangeNotifier {
   /// The downloads that the end of the app cut: [resume] starts them again.
   final _interrupted = <EpisodeKey>[];
 
-  final Map<EpisodeKey, _Transfer> _transfers = {};
+  final Map<EpisodeKey, AudioFetch> _fetches = {};
 
   /// The count [_keepAlive] knows: the downloads running or waiting.
   int _heldFor = 0;
 
   int _running = 0;
-
-  /// The number of downloads started: it names their part files.
-  int _started = 0;
 
   final _waiting = Queue<Completer<void>>();
 
@@ -192,25 +185,9 @@ class DownloadManager extends ChangeNotifier {
   ByteSize get totalBytesOnDisk =>
       _library.files.fold(ByteSize.zero, (sum, file) => sum + file.sizeInBytes);
 
-  static Future<void> _deleteIfExists(File file) async {
-    try {
-      await file.delete();
-    } on PathNotFoundException {
-      // Already gone: a cancel and the end of its transfer both delete it.
-    }
-  }
-
-  /// Unique, filesystem-safe name; keeps the audio extension.
-  static String _fileName(EpisodeKey key, Episode episode) {
-    final hash = sha1.convert(utf8.encode(key.value)).toString();
-    final segment = episode.audioUrl.value.pathSegments.lastOrNull ?? '';
-    final match = RegExp(r'\.([A-Za-z0-9]{2,4})$').firstMatch(segment);
-    return '$hash.${match?.group(1)?.toLowerCase() ?? 'mp3'}';
-  }
-
   /// Stops a download in progress, or forgets a failed one.
   Future<void> cancel(PodcastEpisode item) async {
-    _transfers.remove(item.key)?.cancel();
+    _fetches.remove(item.key)?.stop();
     _updateKeepAlive();
     await _forget(item.key);
   }
@@ -245,8 +222,8 @@ class DownloadManager extends ChangeNotifier {
   @override
   void dispose() {
     _library.removeListener(notifyListeners);
-    for (final transfer in _transfers.values) {
-      transfer.cancel();
+    for (final fetch in _fetches.values) {
+      fetch.stop();
     }
     if (_heldFor > 0) unawaited(_keepAlive.release());
     _http.close();
@@ -256,33 +233,29 @@ class DownloadManager extends ChangeNotifier {
   /// Starts (or retries) downloading [item] into the folder. Completes when
   /// it ends.
   Future<void> download(PodcastEpisode item) async {
-    final PodcastEpisode(:episode, :key) = item;
-    if (episode.audioUrl.isFile || hasFile(item)) return;
+    final key = item.key;
+    if (hasFile(item)) return;
     if (_byKey[key]?.isDownloading ?? false) return;
 
-    // Its own file: a cancelled transfer of the same episode can still write.
-    final part = File(
-      '${_tempDirectory.path}/${_started++}-${_fileName(key, episode)}.part',
-    );
+    final fetch = AudioFetch(item, client: _http, directory: _tempDirectory);
     final createdAt = _clock();
-    final transfer = _Transfer();
     _byKey[key] = DownloadInfo(
       createdAt: createdAt,
-      filePath: FilePath(part.path),
+      filePath: FilePath(fetch.part.path),
       item: item,
       status: DownloadStatus.downloading,
     );
     // Before the first await: a cancel must find it.
-    _transfers[key] = transfer;
+    _fetches[key] = fetch;
     _updateKeepAlive();
     notifyListeners();
     try {
-      await _runToEnd(item, part, transfer, createdAt);
+      await _runToEnd(fetch, createdAt);
     } finally {
       // After a cancel, a new download can have this key.
-      if (identical(_transfers[key], transfer)) _transfers.remove(key);
+      if (identical(_fetches[key], fetch)) _fetches.remove(key);
       _updateKeepAlive();
-      await _deleteIfExists(part);
+      await fetch.part.deleteIfThere();
     }
   }
 
@@ -409,40 +382,30 @@ class DownloadManager extends ChangeNotifier {
     _db.downloads,
   )..where((d) => d.episodeKey.equals(key.value))).go();
 
-  /// Fetches the audio of [item] into [part], with the progress.
-  Future<Result<void, SourceFailure>> _fetch(
-    PodcastEpisode item,
-    File part,
-    _Transfer transfer,
-  ) async {
-    // Aborted: a silent server does not keep the slot of a cancelled download.
-    final request = http.AbortableRequest(
-      'GET',
-      item.episode.audioUrl.value,
-      abortTrigger: transfer.stopped,
-    )..headers['User-Agent'] = PodcastIndexClient.userAgent;
-    // The library looks at the abort only once connected.
-    final opened = openedOf(_http.send(request));
-    await Future.any([opened, transfer.stopped]);
-    if (transfer.cancelled) return const Ok(null);
-    switch (await opened) {
-      case Err(:final failure):
-        return Err(failure);
-      case Ok(value: final response):
-        final written = await answerOf(
-          _write(response, part, transfer, item.key),
-        );
-        return written.mapFailure(AnswerNotRead.new);
-    }
-  }
-
   Future<void> _forget(EpisodeKey key) async {
     final info = _byKey.remove(key);
     _interrupted.remove(key);
     notifyListeners();
     // First: a new download of the same episode can write its row just after.
     await _deleteRow(key);
-    if (info != null) await _deleteIfExists(File(info.filePath.value));
+    if (info != null) await File(info.filePath.value).deleteIfThere();
+  }
+
+  /// Shows the bytes of the download of [key], from time to time.
+  OnBytes _progressOf(EpisodeKey key) {
+    var lastNotified = DateTime.fromMillisecondsSinceEpoch(0);
+    return (received, total) {
+      final now = DateTime.now();
+      if (now.difference(lastNotified) < _progressInterval) return;
+      lastNotified = now;
+      final download = _byKey[key];
+      if (download == null) return;
+      _byKey[key] = download.copyWith(
+        receivedBytes: received,
+        totalBytes: total,
+      );
+      notifyListeners();
+    };
   }
 
   /// Hands the slot to the next waiting download, or frees it.
@@ -456,14 +419,13 @@ class DownloadManager extends ChangeNotifier {
 
   /// The steps of [download], from its row to its file in the folder.
   Future<Result<void, DownloadFailure>> _run(
-    PodcastEpisode item,
-    File part,
-    _Transfer transfer,
+    AudioFetch fetch,
     DateTime createdAt,
   ) async {
+    final AudioFetch(:item, :part) = fetch;
     await _stored.keep(item);
     // cancel() deletes the row: nothing writes it after.
-    if (transfer.cancelled) return const Ok(null);
+    if (fetch.isStopped) return const Ok(null);
     await _db
         .into(_db.downloads)
         .insertOnConflictUpdate(
@@ -476,27 +438,22 @@ class DownloadManager extends ChangeNotifier {
         );
     await _acquire();
     try {
-      return await _transfer(item, part, transfer);
+      return await _transfer(fetch);
     } finally {
       _release();
     }
   }
 
-  /// [_run], then the status of [item] when it failed.
-  Future<void> _runToEnd(
-    PodcastEpisode item,
-    File part,
-    _Transfer transfer,
-    DateTime createdAt,
-  ) async {
+  /// [_run], then the status of the download when it failed.
+  Future<void> _runToEnd(AudioFetch fetch, DateTime createdAt) async {
     Result<void, DownloadFailure>? result;
     try {
-      result = await _run(item, part, transfer, createdAt);
+      result = await _run(fetch, createdAt);
     } finally {
       // With no result, a bug stopped it: the user can try again too.
-      if (result is! Ok && !transfer.cancelled) {
-        _showFailed(item, result);
-        await _setStatus(item.key, DownloadStatus.failed);
+      if (result is! Ok && !fetch.isStopped) {
+        _showFailed(fetch.item, result);
+        await _setStatus(fetch.item.key, DownloadStatus.failed);
       }
     }
   }
@@ -516,30 +473,28 @@ class DownloadManager extends ChangeNotifier {
     }
   }
 
-  /// Fetches [item] into [part], then copies it into the folder.
-  Future<Result<void, DownloadFailure>> _transfer(
-    PodcastEpisode item,
-    File part,
-    _Transfer transfer,
-  ) async {
-    // Cancelled while waiting its turn.
-    if (transfer.cancelled) return const Ok(null);
-    if (await _fetch(item, part, transfer) case Err(:final failure)) {
+  /// Fetches the audio, then copies it into the folder.
+  Future<Result<void, DownloadFailure>> _transfer(AudioFetch fetch) async {
+    final AudioFetch(:item, :part) = fetch;
+    if (await fetch.run(onBytes: _progressOf(item.key)) case Err(
+      :final failure,
+    )) {
       return Err(AudioNotFetched(failure));
     }
-    if (transfer.cancelled) return const Ok(null);
+    if (fetch.isStopped) return const Ok(null);
     final root = _library.folder;
     if (root == null) return const Err(AudioNotSaved(FolderMissing('')));
     final saved = switch (await _folders.save(root, item, part)) {
       Err(:final failure) => Err<void, FolderFailure>(failure),
       // Cancelled during the copy: the file must not stay.
-      Ok(value: final path) when transfer.cancelled =>
-        await _library.deleteFiles([path]),
+      Ok(value: final path) when fetch.isStopped => await _library.deleteFiles([
+        path,
+      ]),
       // The file is the truth now: the row goes once the scan has it.
       Ok(value: final path) => await _library.scanChanged([?root.showOf(path)]),
     };
     if (saved case Err(:final failure)) return Err(AudioNotSaved(failure));
-    if (transfer.cancelled) return const Ok(null);
+    if (fetch.isStopped) return const Ok(null);
     _byKey.remove(item.key);
     await _deleteRow(item.key);
     notifyListeners();
@@ -548,56 +503,9 @@ class DownloadManager extends ChangeNotifier {
 
   /// Tells [_keepAlive] how many downloads run or wait, when it changed.
   void _updateKeepAlive() {
-    final count = _transfers.length;
+    final count = _fetches.length;
     if (count == _heldFor) return;
     _heldFor = count;
     unawaited(count == 0 ? _keepAlive.release() : _keepAlive.hold(count));
-  }
-
-  /// Writes the body of [response] into [part], with the progress of [key].
-  Future<void> _write(
-    http.StreamedResponse response,
-    File part,
-    _Transfer transfer,
-    EpisodeKey key,
-  ) async {
-    await part.parent.create(recursive: true);
-    final total = ByteSize.tryParse(response.contentLength);
-    var received = 0;
-    var lastNotified = DateTime.fromMillisecondsSinceEpoch(0);
-    final sink = part.openWrite();
-    try {
-      await for (final chunk in response.limitedTo(maxAudioBytes.value)) {
-        if (transfer.cancelled) break;
-        sink.add(chunk);
-        received += chunk.length;
-        final now = DateTime.now();
-        if (now.difference(lastNotified) >= _progressInterval) {
-          lastNotified = now;
-          if (_byKey[key] case final download?) {
-            _byKey[key] = download.copyWith(
-              receivedBytes: ByteSize(received),
-              totalBytes: total,
-            );
-            notifyListeners();
-          }
-        }
-      }
-    } finally {
-      await sink.close();
-    }
-  }
-}
-
-class _Transfer {
-  final _stop = Completer<void>();
-
-  bool get cancelled => _stop.isCompleted;
-
-  /// Ends when the download is cancelled.
-  Future<void> get stopped => _stop.future;
-
-  void cancel() {
-    if (!cancelled) _stop.complete();
   }
 }

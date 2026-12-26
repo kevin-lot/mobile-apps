@@ -86,6 +86,63 @@ void main() {
     expect(fetched, hasLength(1));
   });
 
+  test('a server that sends more than it said: no file, not tried '
+      'again', () async {
+    final next = NextPreloader(
+      directory: Directory(temp.path),
+      httpClient: MockClient.streaming((request, _) async {
+        fetched.add(request.url);
+        return http.StreamedResponse(
+          Stream.value([1, 2, 3]),
+          200,
+          contentLength: 2,
+        );
+      }),
+    );
+    next.prepare(_item('a'));
+    await next.pending;
+
+    expect(files(), isEmpty);
+    next.prepare(_item('a'));
+    expect(next.fetching, isNull);
+    expect(fetched, hasLength(1));
+  });
+
+  test('the part file of a killed app goes', () async {
+    File('${temp.path}/old.mp3.part').writeAsBytesSync([1]);
+    final next = preloader();
+    next.prepare(_item('a'));
+    await next.pending;
+
+    expect(files(), [endsWith('.mp3')]);
+  });
+
+  test('it names the app, and the file of an address with no extension is an '
+      'mp3', () async {
+    final agents = <String?>[];
+    final next = NextPreloader(
+      directory: Directory(temp.path),
+      httpClient: MockClient((request) async {
+        agents.add(request.headers['User-Agent']);
+        return http.Response('audio', 200);
+      }),
+    );
+    next.prepare(
+      PodcastEpisode(
+        _podcast,
+        Episode(
+          audioUrl: AudioUrl(Uri.parse('https://cdn.example.com/play/12')),
+          guid: EpisodeId('12'),
+          title: 'Episode 12',
+        ),
+      ),
+    );
+    await next.pending;
+
+    expect(agents, [startsWith('Podkast/')]);
+    expect(files(), [endsWith('.mp3')]);
+  });
+
   group('a fetch no longer needed', () {
     /// The body of each episode, filled by the test chunk by chunk.
     late Map<String, StreamController<List<int>>> bodies;
@@ -126,6 +183,45 @@ void main() {
       expect(body.hasListener, isFalse); // The connection is closed.
       next.prepare(_item('a'));
       expect(next.fetching, _item('a')); // Not seen as failed.
+    });
+
+    test('stops at once when the server does not connect', () async {
+      final never = Completer<http.StreamedResponse>();
+      final next = NextPreloader(
+        directory: Directory(temp.path),
+        httpClient: MockClient.streaming((_, _) => never.future),
+      );
+      next.prepare(_item('a'));
+      final fetch = next.pending ?? fail('The fetch has begun');
+      await pumpEventQueue();
+
+      next.cancel();
+      // Well before the 30 s of the client.
+      await fetch.timeout(const Duration(seconds: 5));
+      expect(files(), isEmpty);
+    });
+
+    test('cancelled, then asked for again at once: the cut file is not the '
+        'episode', () async {
+      final next = slow();
+      next.prepare(_item('a'));
+      final cut = await reading('/a.MP3');
+      cut.add([1]);
+      final first = next.pending;
+      bodies.clear();
+
+      next.cancel();
+      next.prepare(_item('a'));
+      await first;
+      expect(next.fileFor(_item('a')), isNull);
+      expect(next.fetching, _item('a'));
+
+      final whole = await reading('/a.MP3');
+      whole.add([1, 2, 3]);
+      await whole.close();
+      await next.pending;
+      final url = next.fileFor(_item('a')) ?? fail('The file is fetched');
+      expect(File.fromUri(url.value).readAsBytesSync(), [1, 2, 3]);
     });
 
     test('stops when another episode is asked for', () async {

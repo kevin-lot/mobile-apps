@@ -2,17 +2,14 @@
 library;
 
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
-import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_http/http_client.dart';
 import 'package:shared_result/result.dart';
 
-import '../data/podcast_index_client.dart' show PodcastIndexClient;
-import '../data/size_limits.dart';
+import '../data/audio_fetch.dart';
 import '../data/source_failure.dart';
 import '../models/addresses.dart';
 import '../models/paths.dart';
@@ -28,30 +25,26 @@ class NextPreloader {
   final _failed = <PodcastEpisode>{};
 
   final Directory directory;
-  Future<void>? _fetch;
 
-  /// The episode being fetched, and its end.
-  PodcastEpisode? _fetching;
+  /// The fetch that the queue needs.
+  AudioFetch? _fetch;
 
   final http.Client _http;
 
-  /// Stops the fetch of [_fetching] at once: closes its connection.
-  void Function()? _stop;
+  Future<void>? _pending;
 
   /// The episode being fetched, if any.
-  PodcastEpisode? get fetching => _fetching;
+  PodcastEpisode? get fetching => _fetch?.item;
 
   /// The fetch in progress, if any: tests wait for it.
   @visibleForTesting
-  Future<void>? get pending => _fetch;
+  Future<void>? get pending => _pending;
 
   /// Stops the fetch in progress (the queue changed): its file is not
   /// kept, and it can be fetched again later.
   void cancel() {
-    _fetching = null;
-    final stop = _stop;
-    _stop = null;
-    stop?.call();
+    _fetch?.stop();
+    _fetch = null;
   }
 
   /// The fetched file of [item], when whole.
@@ -63,124 +56,65 @@ class NextPreloader {
   /// Fetches [next], unless done, on its way, or failed. Deletes the files of
   /// other episodes than [next] and [keep].
   void prepare(PodcastEpisode next, {PodcastEpisode? keep}) {
-    if (next == _fetching || _failed.contains(next)) return;
+    if (next == fetching || _failed.contains(next)) return;
     if (fileFor(next) != null) return;
     cancel();
-    _fetching = next;
-    _fetch = _fetchFile(next, keep: keep);
+    final fetch = AudioFetch(next, client: _http, directory: directory);
+    _fetch = fetch;
+    _pending = _fetchFile(fetch, keep: keep);
   }
 
-  /// Deletes [file], which another fetch may have deleted first.
-  Future<void> _deleteIfThere(File file) async {
-    try {
-      await file.delete();
-    } on PathNotFoundException {
-      // Already gone.
-    }
-  }
-
-  /// Deletes every file but [keepPaths], with `.part` files of cut fetches. An
-  /// older fetch still running then fails to rename, and is not kept.
+  /// Deletes every file but [keepPaths], with the `.part` files of cut
+  /// fetches.
   Future<void> _deleteOthers({required Set<FilePath> keepPaths}) async {
     if (!directory.existsSync()) return;
     await for (final entry in directory.list()) {
       if (entry is! File || keepPaths.contains(FilePath(entry.path))) continue;
-      await _deleteIfThere(entry);
+      await entry.deleteIfThere();
     }
   }
 
   Future<Result<void, SourceFailure>> _fetched(
-    PodcastEpisode next,
-    File part,
+    AudioFetch fetch,
     File file, {
     required Set<FilePath> keepPaths,
   }) async {
-    if (await answerOf(_makeRoom(part, keepPaths)) case Err(:final failure)) {
+    if (await answerOf(_deleteOthers(keepPaths: keepPaths)) case Err(
+      :final failure,
+    )) {
       return Err(AnswerNotRead(failure));
     }
-    final request = http.Request('GET', next.episode.audioUrl.value)
-      ..headers['User-Agent'] = PodcastIndexClient.userAgent;
-    switch (await openedOf(_http.send(request))) {
-      case Err(:final failure):
-        return Err(failure);
-      case Ok(value: final response):
-        final written = await answerOf(_write(response, next, part, file));
-        return written.mapFailure(AnswerNotRead.new);
-    }
+    if (await fetch.run() case Err(:final failure)) return Err(failure);
+    // Cancelled, or another episode asked for: this one is not needed.
+    if (!_isNeeded(fetch)) return const Ok(null);
+    final named = await answerOf(fetch.part.rename(file.path));
+    return named.mapFailure(AnswerNotRead.new).map((_) {});
   }
 
-  Future<void> _fetchFile(PodcastEpisode next, {PodcastEpisode? keep}) async {
+  Future<void> _fetchFile(AudioFetch fetch, {PodcastEpisode? keep}) async {
+    final next = fetch.item;
     final file = _fileOf(next);
-    final part = File('${file.path}.part');
     try {
       final keepPaths = {
         FilePath(file.path),
         if (keep != null) FilePath(_fileOf(keep).path),
       };
-      if (await _fetched(next, part, file, keepPaths: keepPaths) case Err(
+      if (await _fetched(fetch, file, keepPaths: keepPaths) case Err(
         :final failure,
       )) {
         // Streamed then, as without the preloader.
         debugPrint('Next episode not fetched: $failure');
-        if (_fetching == next) _failed.add(next);
+        if (_isNeeded(fetch)) _failed.add(next);
       }
     } finally {
-      await _deleteIfThere(part);
-      if (_fetching == next) {
-        _fetching = null;
-        _stop = null;
-      }
+      await fetch.part.deleteIfThere();
+      if (_isNeeded(fetch)) _fetch = null;
     }
   }
 
-  /// One name per episode; the audio extension is kept for the players.
-  File _fileOf(PodcastEpisode item) {
-    final key = item.key;
-    final hash = sha1.convert(utf8.encode(key.value)).toString();
-    final segment = item.episode.audioUrl.value.pathSegments.lastOrNull ?? '';
-    final match = RegExp(r'\.([A-Za-z0-9]{2,4})$').firstMatch(segment);
-    final extension = match?.group(1)?.toLowerCase() ?? 'mp3';
-    return File('${directory.path}/$hash.$extension');
-  }
+  File _fileOf(PodcastEpisode item) =>
+      File('${directory.path}/${AudioFetch.nameOf(item)}');
 
-  Future<void> _makeRoom(File part, Set<FilePath> keepPaths) async {
-    await _deleteOthers(keepPaths: keepPaths);
-    await part.parent.create(recursive: true);
-  }
-
-  /// Writes the body of [response] into [part], then names it [file], unless
-  /// [cancel] stops it.
-  Future<void> _write(
-    http.StreamedResponse response,
-    PodcastEpisode next,
-    File part,
-    File file,
-  ) async {
-    final sink = part.openWrite();
-    final done = Completer<void>();
-    final body = response
-        .limitedTo(maxAudioBytes.value)
-        .listen(
-          sink.add,
-          cancelOnError: true,
-          onDone: done.complete,
-          onError: done.completeError,
-        );
-    // Cancelled while connecting.
-    if (_fetching != next) {
-      await body.cancel();
-      return await sink.close();
-    }
-    _stop = () {
-      unawaited(body.cancel());
-      if (!done.isCompleted) done.complete();
-    };
-    try {
-      await done.future;
-    } finally {
-      await sink.close();
-    }
-    // Cancelled, or another episode asked for: this one is not needed.
-    if (_fetching == next) await part.rename(file.path);
-  }
+  /// Not by its episode: a cancelled fetch can have the one of the next fetch.
+  bool _isNeeded(AudioFetch fetch) => identical(_fetch, fetch);
 }
