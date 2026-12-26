@@ -345,6 +345,34 @@ void main() {
     expect(find.text('Null safety deep dive'), findsOneWidget);
   });
 
+  testWidgets('Back, the cross, or unselecting all ends selecting in Storage', (
+    tester,
+  ) async {
+    final app = await pumpApp(
+      tester,
+      downloadClient: okServer,
+      realFolder: true,
+    );
+    await download(tester, app, olderEpisode);
+    await openStorage(tester);
+    final row = find.text('Records and patterns');
+    for (final end in [
+      () => tester.tap(row),
+      () => tester.tap(find.byTooltip('End selection')),
+      () => tester.binding.handlePopRoute(),
+    ]) {
+      await tester.longPress(row);
+      await tester.pumpAndSettle();
+      expect(find.text('1 selected'), findsOneWidget);
+      await end();
+      await tester.pumpAndSettle();
+      expect(find.textContaining('selected'), findsNothing);
+      // Still in Storage, and nothing is deleted.
+      expect(find.text('Storage'), findsOneWidget);
+      expect(row, findsOneWidget);
+    }
+  });
+
   testWidgets('"Delete from phone" in the menu of a downloaded episode', (
     tester,
   ) async {

@@ -21,7 +21,7 @@ The paths start at `apps/podkast/` (P) or `apps/meteok/` (M).
 | 5 | [The audio to fetch](#5-the-audio-to-fetch) | Podkast | Done |
 | 6 | [A source with a key](#6-a-source-with-a-key) | Meteok | Done |
 | 7 | [The hours of a graph](#7-the-hours-of-a-graph) | Meteok | Done |
-| 8 | [A selection of rows](#8-a-selection-of-rows) | Podkast | To do |
+| 8 | [A selection of rows](#8-a-selection-of-rows) | Podkast | Done |
 | 9 | [A sheet of the player](#9-a-sheet-of-the-player) | Podkast | To do |
 | 10 | [A message in place of the content](#10-a-message-in-place-of-the-content) | The two apps | To do |
 | 11 | [One run at a time](#11-one-run-at-a-time) | Podkast | To do |
@@ -87,10 +87,10 @@ The paths start at `apps/podkast/` (P) or `apps/meteok/` (M).
 ### 8. A selection of rows
 - **What it has:** the selected keys. It starts, adds, removes, ends when it is
   empty, forgets the rows that left the list, and Back ends it.
-- **Copies:** P `lib/src/ui/podcast/podcast_screen.dart` with
-  `selection_bar.dart`, and `ui/storage_screen.dart`.
-- **Type:** a value for the selection, and one bar that takes its actions. The
-  range by a long press stays in the page of a podcast only.
+- **Type:** `RowSelection` in P `lib/src/ui/row_selection.dart`, and one
+  `SelectionBar` (`ui/selection_bar.dart`) that takes its actions.
+- **Apart:** the range by a long press is only in the page of a podcast. Each
+  screen asks its own question before an action, and draws its own rows.
 
 ### 9. A sheet of the player
 - **What it has:** a screen that comes from the left or from the bottom, by

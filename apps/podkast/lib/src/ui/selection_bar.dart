@@ -1,0 +1,35 @@
+/// The bar of a list while rows are selected: see [SelectionBar].
+library;
+
+import 'package:material_ui/material_ui.dart';
+
+/// The [count] of the selected rows, a cross that ends the selection
+/// ([onEnd]), and the [actions] on it.
+class SelectionBar extends StatelessWidget implements PreferredSizeWidget {
+  const SelectionBar({
+    super.key,
+    required this.actions,
+    required this.count,
+    required this.onEnd,
+  });
+
+  final List<Widget> actions;
+
+  final int count;
+
+  final VoidCallback onEnd;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+
+  @override
+  Widget build(BuildContext context) => AppBar(
+    actions: actions,
+    leading: IconButton(
+      icon: const Icon(Icons.close),
+      onPressed: onEnd,
+      tooltip: 'End selection',
+    ),
+    title: Text('$count selected'),
+  );
+}
