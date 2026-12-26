@@ -291,10 +291,8 @@ class PodkastAudioHandler extends BaseAudioHandler
     await super.stop();
   }
 
-  /// Loads and plays [next]. The queue keeps its order: its own chaining, "next"
-  /// and the resume at the start need it. During a cast, the speaker plays it,
-  /// and the player of the phone waits, paused: with no episode loaded, Android
-  /// takes away the notification and the volume keys.
+  /// Loads and plays [next], on the speaker during a cast. The queue keeps its
+  /// order: its own chaining, "next" and the resume at the start need it.
   @override
   Future<void> switchTo(PodcastEpisode next) async {
     final speaker = remotePlayer;
@@ -306,7 +304,8 @@ class PodkastAudioHandler extends BaseAudioHandler
     }
     final resumeAt = await _replaceLoading(next);
     if (speaker != null) {
-      // At the same time: the speaker does not wait for the phone.
+      // Not awaited: the speaker does not wait. With no episode loaded on the
+      // phone, Android takes away the notification and the volume keys.
       unawaited(_load(next, resumeAt));
       return speaker.playEpisode(next);
     }
