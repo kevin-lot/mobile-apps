@@ -24,12 +24,13 @@ import '../formatting.dart';
 import '../motion.dart';
 import '../player/player_frame.dart';
 import '../podcast_colors.dart';
+import '../row_selection.dart';
+import 'episode_selection_bar.dart';
 import 'episode_tile.dart';
 import 'feed_sources.dart';
 import 'podcast_header.dart';
 import 'podcast_stats.dart';
 import 'scroll_to_row.dart';
-import 'selection_bar.dart';
 
 /// A podcast's details and episodes. Opened from Find podcasts it is
 /// [readOnly]: no play, queue, download or selection.
@@ -93,11 +94,7 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
   /// The first list is on the screen: no more scroll after it.
   var _opened = false;
 
-  /// The episode touched last while selecting: where a range starts.
-  Episode? _anchor;
-
-  /// The selected episodes; null when not selecting.
-  Set<Episode>? _selection;
+  var _selection = const RowSelection<Episode>();
 
   FeedRefresh get _refresher =>
       ref.read(feedRefreshProvider(widget.podcast).notifier);
@@ -121,7 +118,7 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
               if (!played.contains(e.guid)) e,
           ]
         : all;
-    final selection = _selectionIn(items);
+    final selection = _selection.among(items);
     if (!_opened && items.isNotEmpty) {
       _opened = true;
       final index = items.indexWhere((e) => e.guid == _opening?.episode.guid);
@@ -181,14 +178,14 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
               item: PodcastEpisode(podcast, episode),
               onLongPress: widget.readOnly
                   ? null
-                  : () => _select(items, episode),
+                  : () => _toggle(items, episode),
               readOnly: widget.readOnly,
-              selection: selection == null
+              selection: selection.isEmpty
                   ? null
                   : EpisodeSelection(
                       selected: selection.contains(episode),
-                      onToggle: () => _select(items, episode),
-                      onRange: () => _selectRange(items, episode),
+                      onToggle: () => _toggle(items, episode),
+                      onRange: () => _extend(items, episode),
                     ),
             ),
           );
@@ -202,23 +199,23 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
     return PlayerFrame(
       builder: (context, bottomBar) => PopScope(
         // Back ends selecting first.
-        canPop: selection == null,
+        canPop: selection.isEmpty,
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop) _endSelection();
         },
         child: Scaffold(
           appBar: SwitchingAppBar(
-            child: selection == null
+            child: selection.isEmpty
                 ? AppBar(
                     key: const ValueKey('podcast-bar'),
                     title: Text(widget.podcast.title),
                   )
-                : SelectionBar(
+                : EpisodeSelectionBar(
                     inOrder: items,
                     key: const ValueKey('selection-bar'),
                     onDone: _endSelection,
                     podcast: podcast,
-                    selected: selection,
+                    selection: selection,
                   ),
           ),
           body: SpinningRefresh(
@@ -315,10 +312,11 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
     });
   }
 
-  void _endSelection() => setState(() {
-    _selection = null;
-    _anchor = null;
-  });
+  void _endSelection() => setState(() => _selection = const RowSelection());
+
+  void _extend(List<Episode> listed, Episode episode) => setState(
+    () => _selection = _selection.extendedTo(episode, listed: listed),
+  );
 
   /// After a failure with nothing to show: watch again, and refresh.
   void _retry() {
@@ -333,32 +331,8 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
         unawaited(_scroll.show(context, count: count, index: index));
       });
 
-  void _select(List<Episode> listed, Episode episode) => setState(() {
-    _anchor = episode;
-    final selection = {...?_selectionIn(listed)};
-    if (!selection.remove(episode)) selection.add(episode);
-    // Nothing left selected: back to the plain list.
-    _selection = selection.isEmpty ? null : selection;
-  });
-
-  /// The selection without the episodes that left [listed], for example hidden
-  /// as played: an action must not count them. Null when nothing is left.
-  Set<Episode>? _selectionIn(List<Episode> listed) {
-    final shown = {...?_selection}.intersection(listed.toSet());
-    return shown.isEmpty ? null : shown;
-  }
-
-  /// Selects [listed] from the anchor to [episode], both included: the
-  /// episodes as shown, played ones left out while they're hidden.
-  void _selectRange(List<Episode> listed, Episode episode) => setState(() {
-    final from = listed.indexOf(_anchor ?? episode);
-    final to = listed.indexOf(episode);
-    _anchor = episode;
-    // The anchor no longer shown (played, now hidden): this one only.
-    final start = from < 0 ? to : from;
-    final (first, last) = start <= to ? (start, to) : (to, start);
-    _selection = {...?_selectionIn(listed), ...listed.sublist(first, last + 1)};
-  });
+  void _toggle(List<Episode> listed, Episode episode) =>
+      setState(() => _selection = _selection.toggled(episode, listed: listed));
 }
 
 /// In the read-only page (from "Find podcasts"): where to act on episodes.

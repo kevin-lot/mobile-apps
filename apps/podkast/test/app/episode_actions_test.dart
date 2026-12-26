@@ -186,7 +186,15 @@ void main() {
       );
     });
 
-    Future<void> pumpTen(WidgetTester tester) async {
+    Episode numbered(int i) => Episode(
+      audioUrl: AudioUrl(Uri.parse('https://example.com/m$i.mp3')),
+      guid: EpisodeId('m$i'),
+      title: 'Episode $i',
+    );
+
+    /// The page of a podcast with 10 episodes, the one of number [played]
+    /// finished.
+    Future<void> pumpTen(WidgetTester tester, {int? played}) async {
       // Tall enough for every episode: no scrolling.
       tester.view.physicalSize = const Size(800, 3000);
       tester.view.devicePixelRatio = 1;
@@ -195,17 +203,16 @@ void main() {
         tester,
         feedFetcher: FakeFeedFetcher(
           feed: PodcastFeed(
-            episodes: [
-              for (var i = 1; i <= 10; i++)
-                Episode(
-                  audioUrl: AudioUrl(Uri.parse('https://example.com/m$i.mp3')),
-                  guid: EpisodeId('m$i'),
-                  title: 'Episode $i',
-                ),
-            ],
+            episodes: [for (var i = 1; i <= 10; i++) numbered(i)],
             podcast: dartPodcast,
           ),
         ),
+        seedProgress: (history) async {
+          if (played == null) return;
+          await history.markPlayed(
+            PodcastEpisode(dartPodcast, numbered(played)),
+          );
+        },
       );
       await openDartWeekly(tester);
     }
@@ -236,6 +243,23 @@ void main() {
       await longPress(1);
       expect(selectedNumbers(tester), List.generate(10, (i) => i + 1));
       expect(find.text('10 selected'), findsOneWidget);
+    });
+
+    testWidgets('a range whose first episode is hidden: only the one of the '
+        'long press', (tester) async {
+      await pumpTen(tester, played: 5);
+      await tester.episode('Episode 3').longPress();
+      await tester.episode('Episode 5').tap();
+      await tester.tap(find.text('Hide played'));
+      await settle(tester);
+      expect(find.text('Episode 5'), findsNothing);
+      expect(find.text('1 selected'), findsOneWidget);
+
+      await tester.episode('Episode 8').longPress();
+      expect(find.text('2 selected'), findsOneWidget);
+      for (final (number, selected) in [(3, true), (6, false), (8, true)]) {
+        expect(tester.episode('Episode $number').isHighlighted, selected);
+      }
     });
 
     testWidgets('a selected row paints its own background, to stretch with '

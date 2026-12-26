@@ -17,6 +17,8 @@ import 'episode_row.dart';
 import 'formatting.dart';
 import 'motion.dart';
 import 'podcast/episode_tile.dart';
+import 'row_selection.dart';
+import 'selection_bar.dart';
 import 'swipe_to_remove.dart';
 
 /// Every episode on the phone and every download, to free up space:
@@ -68,8 +70,7 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
   /// "By podcast"; at each opening, the newest first.
   var _byPodcast = false;
 
-  /// The selected rows; null when not selecting.
-  Set<EpisodeKey>? _selection;
+  var _selection = const RowSelection<EpisodeKey>();
 
   @override
   Widget build(BuildContext context) {
@@ -84,17 +85,20 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
             ref.read(localLibraryProvider),
           )
         : newest;
-    final selection = _selectionIn(items);
+    // A download that ends becomes a file of the folder, with its own key: it
+    // leaves the selection.
+    final keys = [for (final info in items) info.item.key];
+    final selection = _selection.among(keys);
     // No compact player, as in the settings it comes from.
     return PopScope(
       // Back ends selecting first.
-      canPop: selection == null,
+      canPop: selection.isEmpty,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) setState(() => _selection = null);
+        if (!didPop) _endSelection();
       },
       child: Scaffold(
         appBar: SwitchingAppBar(
-          child: selection == null
+          child: selection.isEmpty
               ? AppBar(
                   actions: [
                     IconButton(
@@ -108,21 +112,20 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
                   key: const ValueKey('storage-bar'),
                   title: const Text('Storage'),
                 )
-              : AppBar(
+              : SelectionBar(
                   actions: [
                     IconButton(
                       icon: const Icon(Icons.delete_outline),
-                      onPressed: () => _deleteSelected(downloads, items),
+                      onPressed: () => _confirmDelete(downloads, [
+                        for (final info in items)
+                          if (selection.contains(info.item.key)) info,
+                      ], all: false),
                       tooltip: 'Delete from phone',
                     ),
                   ],
+                  count: selection.count,
                   key: const ValueKey('storage-selection-bar'),
-                  leading: IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => setState(() => _selection = null),
-                    tooltip: 'End selection',
-                  ),
-                  title: Text('${selection.length} selected'),
+                  onEnd: _endSelection,
                 ),
         ),
         body: items.isEmpty
@@ -154,11 +157,11 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
                   final key = info.item.key;
                   final row = _DownloadRow(
                     info: info,
-                    onLongPress: () => _toggle(items, key),
+                    onLongPress: () => _toggle(keys, key),
                     // A tap does nothing outside a selection: the list does
                     // not play.
-                    onTap: selection == null ? null : () => _toggle(items, key),
-                    selected: selection?.contains(key) ?? false,
+                    onTap: selection.isEmpty ? null : () => _toggle(keys, key),
+                    selected: selection.contains(key),
                   );
                   final separated = Column(
                     mainAxisSize: .min,
@@ -168,7 +171,7 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
                       if (index < items.length) const ListDivider(),
                     ],
                   );
-                  if (selection != null) {
+                  if (!selection.isEmpty) {
                     return KeyedSubtree(key: ValueKey(key), child: separated);
                   }
                   return SwipeToRemove(
@@ -206,40 +209,14 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
       title: all ? 'Delete all from this phone?' : 'Delete from this phone?',
     );
     if (!confirmed) return;
-    if (mounted) setState(() => _selection = null);
+    if (mounted) _endSelection();
     await downloads.deleteAll([for (final DownloadInfo(:item) in items) item]);
   }
 
-  Future<void> _deleteSelected(
-    DownloadManager downloads,
-    List<DownloadInfo> items,
-  ) {
-    final selected = _selection ?? const {};
-    return _confirmDelete(downloads, [
-      for (final info in items)
-        if (selected.contains(info.item.key)) info,
-    ], all: false);
-  }
+  void _endSelection() => setState(() => _selection = const RowSelection());
 
-  /// The selection without the rows that left [items]: a download that ends
-  /// becomes a file of the folder, with its own key. Null when nothing is left.
-  Set<EpisodeKey>? _selectionIn(List<DownloadInfo> items) {
-    final selection = _selection;
-    if (selection == null) return null;
-    final shown = {
-      for (final info in items)
-        if (selection.contains(info.item.key)) info.item.key,
-    };
-    return shown.isEmpty ? null : shown;
-  }
-
-  /// Selects or unselects the row of [key]; the first starts a selection,
-  /// the last ends it.
-  void _toggle(List<DownloadInfo> items, EpisodeKey key) => setState(() {
-    final selection = {...?_selectionIn(items)};
-    if (!selection.remove(key)) selection.add(key);
-    _selection = selection.isEmpty ? null : selection;
-  });
+  void _toggle(List<EpisodeKey> listed, EpisodeKey key) =>
+      setState(() => _selection = _selection.toggled(key, listed: listed));
 }
 
 /// [items] with the podcasts in the order of the grid ([positions]), the

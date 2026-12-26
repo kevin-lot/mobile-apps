@@ -1,5 +1,5 @@
 /// The bar of a podcast's page while episodes are selected: see
-/// [SelectionBar].
+/// [EpisodeSelectionBar].
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +12,8 @@ import '../../models/podcast.dart';
 import '../../models/podcast_episode.dart';
 import '../../providers/services.dart';
 import '../formatting.dart';
+import '../row_selection.dart';
+import '../selection_bar.dart';
 import 'download_episodes.dart';
 
 typedef _Action = Future<String> Function(
@@ -20,15 +22,16 @@ typedef _Action = Future<String> Function(
   List<Episode> episodes,
 );
 
-/// The count, a cross, and the actions on the selection. An action ends
-/// selecting ([onDone]); past [askAbove] episodes, it asks first.
-class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
-  const SelectionBar({
+/// The actions on the selected episodes. An action ends selecting ([onDone]);
+/// past [askAbove] episodes, it asks first.
+class EpisodeSelectionBar extends ConsumerWidget
+    implements PreferredSizeWidget {
+  const EpisodeSelectionBar({
     super.key,
     required this.inOrder,
     required this.onDone,
     required this.podcast,
-    required this.selected,
+    required this.selection,
   });
 
   /// Selections larger than this ask first.
@@ -40,7 +43,7 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
 
   final VoidCallback onDone;
   final Podcast podcast;
-  final Set<Episode> selected;
+  final RowSelection<Episode> selection;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -61,7 +64,7 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
     final local = podcast.feedUrl.isFolder;
     Future<void> run(String what, _Action action, {bool ask = false}) =>
         _run(context, ref, what, action, ask: ask);
-    return AppBar(
+    return SelectionBar(
       actions: [
         if (!local)
           IconButton(
@@ -86,12 +89,8 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
           tooltip: 'Mark as unplayed',
         ),
       ],
-      leading: IconButton(
-        icon: const Icon(Icons.close),
-        onPressed: onDone,
-        tooltip: 'End selection',
-      ),
-      title: Text('${selected.length} selected'),
+      count: selection.count,
+      onEnd: onDone,
     );
   }
 
@@ -162,7 +161,7 @@ class SelectionBar extends ConsumerWidget implements PreferredSizeWidget {
   }) async {
     final episodes = [
       for (final e in inOrder)
-        if (selected.contains(e)) e,
+        if (selection.contains(e)) e,
     ];
     if ((ask || episodes.length > askAbove) &&
         !await _confirm(context, what, episodes.length)) {
