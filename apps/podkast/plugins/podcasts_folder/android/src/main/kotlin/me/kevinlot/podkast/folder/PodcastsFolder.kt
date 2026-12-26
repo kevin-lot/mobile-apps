@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Environment
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
+import android.util.Log
 import android.webkit.MimeTypeMap
 import java.io.File
 import java.io.FileNotFoundException
@@ -21,14 +22,16 @@ class PodcastsFolder(
         const val ACCESS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
         const val AUTHORITY = "com.android.externalstorage.documents"
         const val COPY_BUFFER = 1024 * 1024
+        const val NO_DESCRIPTOR = -1
         const val PRIMARY = "primary:"
+        const val TAG = "PodcastsFolder"
     }
 
     private val storage = Environment
         .getExternalStorageDirectory()
         .path
 
-    fun delete(file: Uri): Boolean = DocumentsContract.deleteDocument(resolver, file)
+    fun delete(file: Uri): Outcome<Boolean, FolderFailure> = asked("$file") { DocumentsContract.deleteDocument(resolver, file) }
 
     // The files directly in the folder at path and, when recursive, in all its
     // folders. The folder is the root, or is in it.
@@ -36,14 +39,14 @@ class PodcastsFolder(
         root: RootFolder,
         path: FilePath,
         recursive: Boolean,
-    ): List<Map<String, Any>> {
-        val tree = treeOf(root) ?: throw FileNotFoundException(path.value)
-        val id = idOf(path.value) ?: throw FileNotFoundException(path.value)
+    ): Outcome<List<Map<String, Any>>, FolderFailure> {
+        val tree = treeOf(root) ?: return Outcome.Err(FolderFailure.Missing(path.value))
+        val id = idOf(path.value) ?: return Outcome.Err(FolderFailure.Missing(path.value))
         val found = mutableListOf<Map<String, Any>>()
         val folders = ArrayDeque(listOf(id to path))
         while (folders.isNotEmpty()) {
             val (folderId, folder) = folders.removeFirst()
-            for (entry in children(tree, folderId)) {
+            for (entry in children(tree, folderId).valueOr { return it }) {
                 val entryPath = FilePath("${folder.value}/${entry.name}")
                 if (entry.isFolder) {
                     if (recursive) folders += entry.id to entryPath
@@ -52,7 +55,7 @@ class PodcastsFolder(
                 found += mapOf("modified" to entry.modified, "path" to entryPath.value, "size" to entry.size)
             }
         }
-        return found
+        return Outcome.Ok(found)
     }
 
     // The path of the folder that the app has the access to, if any: keep()
@@ -73,29 +76,22 @@ class PodcastsFolder(
 
     // Keeps the access to the picked folder, in place of the one before, and
     // gives its path.
-    fun keep(tree: Uri): RootFolder {
-        val path = pathOf(tree) ?: throw IllegalArgumentException("It is not in the main storage of the phone.")
-        resolver.takePersistableUriPermission(tree, ACCESS)
-        releaseAllBut(tree)
-        return path
+    fun keep(tree: Uri): Outcome<RootFolder, FolderFailure> {
+        val path = pathOf(tree) ?: return Outcome.Err(FolderFailure.Unsupported)
+        return asked(path.value) {
+            resolver.takePersistableUriPermission(tree, ACCESS)
+            releaseAllBut(tree)
+            path
+        }
     }
 
-    // A descriptor for each file, that the caller closes; -1 for a file that
-    // does not open.
+    // A descriptor for each file, that the caller closes, or NO_DESCRIPTOR for
+    // a file that does not open.
     fun open(files: List<Uri>): List<Int> {
-        return files.map {
-            try {
-                resolver
-                    .openFileDescriptor(it, "r")
-                    ?.detachFd()
-                    ?: -1
-            } catch (_: IOException) {
-                -1
-            } catch (_: IllegalArgumentException) {
-                -1
-            } catch (_: SecurityException) {
-                // The access was taken back.
-                -1
+        return files.map { file ->
+            when (val opened = asked("$file") { resolver.openFileDescriptor(file, "r")?.detachFd() }) {
+                is Outcome.Err -> NO_DESCRIPTOR
+                is Outcome.Ok -> opened.value ?: NO_DESCRIPTOR
             }
         }
     }
@@ -112,22 +108,20 @@ class PodcastsFolder(
     fun read(
         image: Uri,
         known: String?,
-    ): Map<String, Any?> {
+    ): Outcome<Map<String, Any?>, FolderFailure> {
         val columns = arrayOf(Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED)
-        val version = resolver
-            .query(image, columns, null, null, null)
-            ?.use { it.takeIf(Cursor::moveToFirst)?.run { "${getLong(0)}-${getLong(1)}" } }
-            ?: throw FileNotFoundException("No image at $image")
-        if (version == known) return mapOf("version" to version)
-        val bytes = resolver
-            .openInputStream(image)
-            ?.use { it.readBytes() }
-            ?: throw FileNotFoundException("No image at $image")
-        return mapOf("bytes" to bytes, "version" to version)
+        val row = asked("$image") { resolver.query(image, columns, null, null, null) }.valueOr { return it }
+        val version = row?.use { it.takeIf(Cursor::moveToFirst)?.run { "${getLong(0)}-${getLong(1)}" } }
+            ?: return Outcome.Err(FolderFailure.Missing("$image"))
+        if (version == known) return Outcome.Ok(mapOf("version" to version))
+        val bytes = asked("$image") { resolver.openInputStream(image)?.use { it.readBytes() } }
+            .valueOr { return it }
+            ?: return Outcome.Err(FolderFailure.Missing("$image"))
+        return Outcome.Ok(mapOf("bytes" to bytes, "version" to version))
     }
 
     // Gives every access back to Android.
-    fun release() = releaseAllBut(null)
+    fun release(): Outcome<Unit, FolderFailure> = asked(storage) { releaseAllBut(null) }
 
     // Copies source to the new file at path, through the file named part: a
     // copy cut short never has the final name.
@@ -136,30 +130,54 @@ class PodcastsFolder(
         source: File,
         path: FilePath,
         part: String,
-    ) {
-        val tree = treeOf(root) ?: throw FileNotFoundException(root.value)
+    ): Outcome<Unit, FolderFailure> {
+        val tree = treeOf(root) ?: return Outcome.Err(FolderFailure.Missing(root.value))
         val name = path.name
-        val folder = makeFolder(tree, root, FilePath(path.value.substringBeforeLast('/')))
+        val folder = makeFolder(tree, root, FilePath(path.value.substringBeforeLast('/'))).valueOr { return it }
+        val entries = children(tree, folder).valueOr { return it }
         // Android would give the copy another name, for example "name (1)".
-        if (children(tree, folder).any { it.name.equals(name, ignoreCase = true) }) {
-            throw IOException("$name is there already")
-        }
-        var copy = create(document(tree, folder), typeOf(part), part)
+        if (entries.any { it.name.equals(name, ignoreCase = true) }) return Outcome.Err(FolderFailure.NotDone("$name is there already"))
+        var copy = create(document(tree, folder), typeOf(part), part).valueOr { return it }
+        var isSaved = false
         try {
-            val output = resolver.openOutputStream(copy, "wt") ?: throw IOException("$part does not open")
-            output.use { to -> source.inputStream().use { it.copyTo(to, COPY_BUFFER) } }
-            copy = DocumentsContract.renameDocument(resolver, copy, name) ?: throw IOException("$name refused")
-            check(nameOf(copy) == name) { "$name was saved as ${nameOf(copy)}" }
-        } catch (e: Exception) {
-            deleteQuietly(copy)
-            throw e
+            write(source, copy).valueOr { return it }
+            copy = rename(copy, name).valueOr { return it }
+            if (nameOf(copy) != name) return Outcome.Err(FolderFailure.NotDone("$name was saved as ${nameOf(copy)}"))
+            isSaved = true
+            return Outcome.Ok(Unit)
+        } finally {
+            if (!isSaved) deleteQuietly(copy)
+        }
+    }
+
+    // The answer of Android to call, for the file or the folder at place. Its
+    // documents provider tells some failures with the types of a bug.
+    @Suppress("hardening:catch_only_exception")
+    private fun <T> asked(
+        place: String,
+        call: () -> T,
+    ): Outcome<T, FolderFailure> {
+        return try {
+            Outcome.Ok(call())
+        } catch (_: FileNotFoundException) {
+            Outcome.Err(FolderFailure.Missing(place))
+        } catch (e: IOException) {
+            Outcome.Err(FolderFailure.NotDone(e.message ?: "$e"))
+        } catch (_: IllegalArgumentException) {
+            // The folder is gone.
+            Outcome.Err(FolderFailure.Missing(place))
+        } catch (e: IllegalStateException) {
+            // The disk refuses to make, to rename or to delete.
+            Outcome.Err(FolderFailure.NotDone(e.message ?: "$e"))
+        } catch (e: SecurityException) {
+            Outcome.Err(FolderFailure.Refused(e.message ?: "$e"))
         }
     }
 
     private fun children(
         tree: Uri,
         id: DocumentId,
-    ): List<Entry> {
+    ): Outcome<List<Entry>, FolderFailure> {
         val columns = arrayOf(
             Document.COLUMN_DOCUMENT_ID,
             Document.COLUMN_DISPLAY_NAME,
@@ -168,8 +186,10 @@ class PodcastsFolder(
             Document.COLUMN_LAST_MODIFIED,
         )
         val address = DocumentsContract.buildChildDocumentsUriUsingTree(tree, id.value)
-        val cursor = resolver.query(address, columns, null, null, null) ?: throw FileNotFoundException(id.value)
-        return cursor.use {
+        val cursor = asked(id.value) { resolver.query(address, columns, null, null, null) }
+            .valueOr { return it }
+            ?: return Outcome.Err(FolderFailure.Missing(id.value))
+        val entries = cursor.use {
             buildList {
                 while (it.moveToNext()) {
                     val isFolder = it.getString(2) == Document.MIME_TYPE_DIR
@@ -177,19 +197,25 @@ class PodcastsFolder(
                 }
             }
         }
+        return Outcome.Ok(entries)
     }
 
     private fun create(
         folder: Uri,
         type: String,
         name: String,
-    ): Uri = DocumentsContract.createDocument(resolver, folder, type, name) ?: throw IOException("$name refused")
+    ): Outcome<Uri, FolderFailure> {
+        val created = asked(name) { DocumentsContract.createDocument(resolver, folder, type, name) }
+            .valueOr { return it }
+            ?: return Outcome.Err(FolderFailure.NotDone("$name refused"))
+        return Outcome.Ok(created)
+    }
 
     private fun deleteQuietly(file: Uri) {
-        try {
-            delete(file)
-        } catch (_: Exception) {
+        when (val deleted = delete(file)) {
             // The next download into this folder deletes it.
+            is Outcome.Err -> Log.w(TAG, deleted.failure.message)
+            is Outcome.Ok -> return
         }
     }
 
@@ -209,14 +235,15 @@ class PodcastsFolder(
         tree: Uri,
         root: RootFolder,
         path: FilePath,
-    ): DocumentId {
-        var id = idOf(root.value) ?: throw FileNotFoundException(root.value)
+    ): Outcome<DocumentId, FolderFailure> {
+        var id = idOf(root.value) ?: return Outcome.Err(FolderFailure.Missing(root.value))
         for (name in path.value.removePrefix(root.value).split('/').filter { it.isNotEmpty() }) {
-            val existing = children(tree, id).firstOrNull { it.isFolder && it.name.equals(name, ignoreCase = true) }
+            val entries = children(tree, id).valueOr { return it }
+            val existing = entries.firstOrNull { it.isFolder && it.name.equals(name, ignoreCase = true) }
             id = existing?.id
-                ?: DocumentId(DocumentsContract.getDocumentId(create(document(tree, id), Document.MIME_TYPE_DIR, name)))
+                ?: DocumentId(DocumentsContract.getDocumentId(create(document(tree, id), Document.MIME_TYPE_DIR, name).valueOr { return it }))
         }
-        return id
+        return Outcome.Ok(id)
     }
 
     private fun nameOf(file: Uri): String = DocumentsContract.getDocumentId(file).substringAfterLast('/')
@@ -237,6 +264,16 @@ class PodcastsFolder(
         }
     }
 
+    private fun rename(
+        file: Uri,
+        name: String,
+    ): Outcome<Uri, FolderFailure> {
+        val renamed = asked("$file") { DocumentsContract.renameDocument(resolver, file, name) }
+            .valueOr { return it }
+            ?: return Outcome.Err(FolderFailure.NotDone("$name refused"))
+        return Outcome.Ok(renamed)
+    }
+
     private fun treeOf(folder: RootFolder): Uri? = idOf(folder.value)?.let { DocumentsContract.buildTreeDocumentUri(AUTHORITY, it.value) }
 
     // Android adds an extension to a name that does not match its type.
@@ -245,6 +282,21 @@ class PodcastsFolder(
             .getSingleton()
             .getMimeTypeFromExtension(name.substringAfterLast('.').lowercase())
             ?: "application/octet-stream"
+    }
+
+    private fun write(
+        source: File,
+        copy: Uri,
+    ): Outcome<Unit, FolderFailure> {
+        val size = asked(
+            "$source",
+        ) {
+            resolver
+                .openOutputStream(copy, "wt")
+                ?.use { to -> source.inputStream().use { it.copyTo(to, COPY_BUFFER) } }
+        }.valueOr { return it }
+        if (size == null) return Outcome.Err(FolderFailure.NotDone("$copy does not open"))
+        return Outcome.Ok(Unit)
     }
 
     private class Entry(
