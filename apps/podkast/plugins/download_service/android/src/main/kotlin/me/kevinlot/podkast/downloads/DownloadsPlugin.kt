@@ -29,7 +29,11 @@ class DownloadsPlugin : FlutterPlugin {
         channel = null
     }
 
-    private fun hold(context: android.content.Context, count: Int, result: MethodChannel.Result) {
+    private fun hold(
+        context: android.content.Context,
+        count: Int,
+        result: MethodChannel.Result,
+    ) {
         try {
             DownloadService.hold(context, count)
             result.success(null)

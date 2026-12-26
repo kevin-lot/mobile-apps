@@ -15,6 +15,14 @@ import java.io.File
 // Shares the FlutterEngine with audio_service so playback survives
 // the activity being destroyed.
 class MainActivity : AudioServiceActivity() {
+    private companion object {
+        const val PICK_FOLDER = 4201
+
+        // Waits for the folder that the user picks. Not in the activity: Android
+        // can make another one behind the picker, and the engine stays.
+        var picking: MethodChannel.Result? = null
+    }
+
     private val folder by lazy { PodcastsFolder(applicationContext.contentResolver) }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -26,7 +34,10 @@ class MainActivity : AudioServiceActivity() {
                 return@setMethodCallHandler
             }
             try {
-                val folder = call.argument<String>("path")?.let(::File) ?: filesDir
+                val folder = call
+                    .argument<String>("path")
+                    ?.let(::File)
+                    ?: filesDir
                 result.success(StatFs(existingParent(folder).path).availableBytes)
             } catch (e: IllegalArgumentException) {
                 result.error("unavailable", e.message, null)
@@ -43,17 +54,12 @@ class MainActivity : AudioServiceActivity() {
         }
     }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        // Back on the first page sends the app to the background: the engine stays (decision 0008).
-        // Before Flutter: its callback, more recent, has Back while a page can go back.
-        onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) {
-            moveTaskToBack(true)
-        }
-        super.onCreate(savedInstanceState)
-    }
-
     @Deprecated("Deprecated in Java")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?,
+    ) {
         if (requestCode != PICK_FOLDER) {
             super.onActivityResult(requestCode, resultCode, data)
             return
@@ -76,6 +82,13 @@ class MainActivity : AudioServiceActivity() {
         }
     }
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Back on the first page sends the app to the background: the engine stays (decision 0008).
+        // Before Flutter: its callback, more recent, has Back while a page can go back.
+        onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { moveTaskToBack(true) }
+        super.onCreate(savedInstanceState)
+    }
+
     // The folder may not exist yet: its parent is on the same disk.
     private fun existingParent(folder: File): File {
         var file = folder
@@ -83,7 +96,10 @@ class MainActivity : AudioServiceActivity() {
         return file
     }
 
-    private fun pickFolder(current: RootFolder, result: MethodChannel.Result) {
+    private fun pickFolder(
+        current: RootFolder,
+        result: MethodChannel.Result,
+    ) {
         // A picker that never answered.
         picking?.success(null)
         picking = result
@@ -94,13 +110,5 @@ class MainActivity : AudioServiceActivity() {
             picking = null
             result.error("unavailable", e.message, null)
         }
-    }
-
-    private companion object {
-        const val PICK_FOLDER = 4201
-
-        // Waits for the folder that the user picks. Not in the activity: Android
-        // can make another one behind the picker, and the engine stays.
-        var picking: MethodChannel.Result? = null
     }
 }

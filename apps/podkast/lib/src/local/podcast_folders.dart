@@ -90,6 +90,24 @@ class PodcastFolders {
     }
   }
 
+  /// The image of [artwork], from its server.
+  Future<Result<Uint8List, SourceFailure>> _fetchCover(
+    ArtworkUrl artwork,
+  ) async {
+    final request = http.Request('GET', artwork.value)
+      ..headers['User-Agent'] = PodcastIndexClient.userAgent;
+    switch (await openedOf(_httpClient.send(request))) {
+      case Err(:final failure):
+        return Err(failure);
+      case Ok(value: final response) when response.isWebPage:
+        await response.stream.listen(null).cancel();
+        return const Err(UnreadableAnswer('A web page, not an image'));
+      case Ok(value: final response):
+        final image = await answerOf(response.bytesUpTo(maxCoverBytes.value));
+        return image.mapFailure(AnswerNotRead.new);
+    }
+  }
+
   Future<Result<ShowFolder, FolderFailure>> _find(
     RootFolder root,
     Podcast podcast,
@@ -123,24 +141,6 @@ class PodcastFolders {
         Err() => null,
         Ok(value: final link) => linkedFeed(link),
       };
-
-  /// The image of [artwork], from its server.
-  Future<Result<Uint8List, SourceFailure>> _fetchCover(
-    ArtworkUrl artwork,
-  ) async {
-    final request = http.Request('GET', artwork.value)
-      ..headers['User-Agent'] = PodcastIndexClient.userAgent;
-    switch (await openedOf(_httpClient.send(request))) {
-      case Err(:final failure):
-        return Err(failure);
-      case Ok(value: final response) when response.isWebPage:
-        await response.stream.listen(null).cancel();
-        return const Err(UnreadableAnswer('A web page, not an image'));
-      case Ok(value: final response):
-        final image = await answerOf(response.bytesUpTo(maxCoverBytes.value));
-        return image.mapFailure(AnswerNotRead.new);
-    }
-  }
 
   /// `cover.jpg` (or `.png`, `.webp`), unless the folder has one; in the app
   /// when the folder refuses it. A failure is fine: file covers show.

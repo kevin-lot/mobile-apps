@@ -200,16 +200,6 @@ class _GridLayerState extends ConsumerState<_GridLayer> {
     super.dispose();
   }
 
-  /// Takes the old grid off the map. In a build: its last frame still has the
-  /// image.
-  void _drop() {
-    final old = _shown;
-    _grid = null;
-    _shown = null;
-    if (old == null) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) => old.image.dispose());
-  }
-
   Future<void> _draw(TemperatureGrid grid) async {
     final image = await temperatureImage(grid);
     if (!mounted || !identical(grid, _grid)) return image.dispose();
@@ -226,6 +216,16 @@ class _GridLayerState extends ConsumerState<_GridLayer> {
     });
     old?.image.dispose();
     widget.onState(.ready);
+  }
+
+  /// Takes the old grid off the map. In a build: its last frame still has the
+  /// image.
+  void _drop() {
+    final old = _shown;
+    _grid = null;
+    _shown = null;
+    if (old == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => old.image.dispose());
   }
 
   /// After the build.

@@ -1,7 +1,5 @@
 // The Android library of the plugin. The app gives the Gradle plugins.
-plugins {
-    id("com.android.library")
-}
+plugins { id("com.android.library") }
 
 android {
     namespace = "me.kevinlot.podkast.downloads"
@@ -18,8 +16,4 @@ android {
     }
 }
 
-kotlin {
-    compilerOptions {
-        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
-    }
-}
+kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }

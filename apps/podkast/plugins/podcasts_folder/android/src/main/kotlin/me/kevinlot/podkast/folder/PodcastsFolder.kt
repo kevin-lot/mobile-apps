@@ -14,43 +14,29 @@ import java.io.IOException
 
 // The podcasts folder, read and written with the access that the user gives
 // when they pick it: design/podkast/feature/device-folder.md.
-class PodcastsFolder(private val resolver: ContentResolver) {
-    private val storage = Environment.getExternalStorageDirectory().path
-
-    fun pickIntent(current: RootFolder): Intent =
-        Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
-            addFlags(ACCESS or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-            val id = idOf(current.value) ?: return@apply
-            putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri(AUTHORITY, id.value))
-        }
-
-    // Keeps the access to the picked folder, in place of the one before, and
-    // gives its path.
-    fun keep(tree: Uri): RootFolder {
-        val path = pathOf(tree) ?: throw IllegalArgumentException("It is not in the main storage of the phone.")
-        resolver.takePersistableUriPermission(tree, ACCESS)
-        releaseAllBut(tree)
-        return path
+class PodcastsFolder(
+    private val resolver: ContentResolver,
+) {
+    private companion object {
+        const val ACCESS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        const val AUTHORITY = "com.android.externalstorage.documents"
+        const val COPY_BUFFER = 1024 * 1024
+        const val PRIMARY = "primary:"
     }
 
-    // The path of the folder that the app has the access to, if any: keep()
-    // leaves one only.
-    fun granted(): RootFolder? =
-        resolver.persistedUriPermissions
-            .filter { it.isReadPermission && it.isWritePermission && DocumentsContract.isTreeUri(it.uri) }
-            .firstNotNullOfOrNull { pathOf(it.uri) }
+    private val storage = Environment
+        .getExternalStorageDirectory()
+        .path
 
-    fun hasAccess(folder: RootFolder): Boolean {
-        val tree = treeOf(folder) ?: return false
-        return resolver.persistedUriPermissions.any { it.uri == tree && it.isReadPermission && it.isWritePermission }
-    }
-
-    // Gives every access back to Android.
-    fun release() = releaseAllBut(null)
+    fun delete(file: Uri): Boolean = DocumentsContract.deleteDocument(resolver, file)
 
     // The files directly in the folder at path and, when recursive, in all its
     // folders. The folder is the root, or is in it.
-    fun files(root: RootFolder, path: FilePath, recursive: Boolean): List<Map<String, Any>> {
+    fun files(
+        root: RootFolder,
+        path: FilePath,
+        recursive: Boolean,
+    ): List<Map<String, Any>> {
         val tree = treeOf(root) ?: throw FileNotFoundException(path.value)
         val id = idOf(path.value) ?: throw FileNotFoundException(path.value)
         val found = mutableListOf<Map<String, Any>>()
@@ -69,36 +55,88 @@ class PodcastsFolder(private val resolver: ContentResolver) {
         return found
     }
 
+    // The path of the folder that the app has the access to, if any: keep()
+    // leaves one only.
+    fun granted(): RootFolder? {
+        return resolver
+            .persistedUriPermissions
+            .filter { it.isReadPermission && it.isWritePermission && DocumentsContract.isTreeUri(it.uri) }
+            .firstNotNullOfOrNull { pathOf(it.uri) }
+    }
+
+    fun hasAccess(folder: RootFolder): Boolean {
+        val tree = treeOf(folder) ?: return false
+        return resolver
+            .persistedUriPermissions
+            .any { it.uri == tree && it.isReadPermission && it.isWritePermission }
+    }
+
+    // Keeps the access to the picked folder, in place of the one before, and
+    // gives its path.
+    fun keep(tree: Uri): RootFolder {
+        val path = pathOf(tree) ?: throw IllegalArgumentException("It is not in the main storage of the phone.")
+        resolver.takePersistableUriPermission(tree, ACCESS)
+        releaseAllBut(tree)
+        return path
+    }
+
     // A descriptor for each file, that the caller closes; -1 for a file that
     // does not open.
-    fun open(files: List<Uri>): List<Int> = files.map {
-        try {
-            resolver.openFileDescriptor(it, "r")?.detachFd() ?: -1
-        } catch (_: IOException) {
-            -1
-        } catch (_: IllegalArgumentException) {
-            -1
-        } catch (_: SecurityException) {
-            // The access was taken back.
-            -1
+    fun open(files: List<Uri>): List<Int> {
+        return files.map {
+            try {
+                resolver
+                    .openFileDescriptor(it, "r")
+                    ?.detachFd()
+                    ?: -1
+            } catch (_: IOException) {
+                -1
+            } catch (_: IllegalArgumentException) {
+                -1
+            } catch (_: SecurityException) {
+                // The access was taken back.
+                -1
+            }
+        }
+    }
+
+    fun pickIntent(current: RootFolder): Intent {
+        return Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+            addFlags(ACCESS or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+            val id = idOf(current.value) ?: return@apply
+            putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri(AUTHORITY, id.value))
         }
     }
 
     // The version of an image, and its bytes when it is not the known version.
-    fun read(image: Uri, known: String?): Map<String, Any?> {
+    fun read(
+        image: Uri,
+        known: String?,
+    ): Map<String, Any?> {
         val columns = arrayOf(Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED)
-        val version = resolver.query(image, columns, null, null, null)?.use {
-            it.takeIf(Cursor::moveToFirst)?.run { "${getLong(0)}-${getLong(1)}" }
-        } ?: throw FileNotFoundException("No image at $image")
+        val version = resolver
+            .query(image, columns, null, null, null)
+            ?.use { it.takeIf(Cursor::moveToFirst)?.run { "${getLong(0)}-${getLong(1)}" } }
+            ?: throw FileNotFoundException("No image at $image")
         if (version == known) return mapOf("version" to version)
-        val bytes = resolver.openInputStream(image)?.use { it.readBytes() }
+        val bytes = resolver
+            .openInputStream(image)
+            ?.use { it.readBytes() }
             ?: throw FileNotFoundException("No image at $image")
         return mapOf("bytes" to bytes, "version" to version)
     }
 
+    // Gives every access back to Android.
+    fun release() = releaseAllBut(null)
+
     // Copies source to the new file at path, through the file named part: a
     // copy cut short never has the final name.
-    fun save(root: RootFolder, source: File, path: FilePath, part: String) {
+    fun save(
+        root: RootFolder,
+        source: File,
+        path: FilePath,
+        part: String,
+    ) {
         val tree = treeOf(root) ?: throw FileNotFoundException(root.value)
         val name = path.name
         val folder = makeFolder(tree, root, FilePath(path.value.substringBeforeLast('/')))
@@ -118,9 +156,10 @@ class PodcastsFolder(private val resolver: ContentResolver) {
         }
     }
 
-    fun delete(file: Uri): Boolean = DocumentsContract.deleteDocument(resolver, file)
-
-    private fun children(tree: Uri, id: DocumentId): List<Entry> {
+    private fun children(
+        tree: Uri,
+        id: DocumentId,
+    ): List<Entry> {
         val columns = arrayOf(
             Document.COLUMN_DOCUMENT_ID,
             Document.COLUMN_DISPLAY_NAME,
@@ -140,8 +179,11 @@ class PodcastsFolder(private val resolver: ContentResolver) {
         }
     }
 
-    private fun create(folder: Uri, type: String, name: String): Uri =
-        DocumentsContract.createDocument(resolver, folder, type, name) ?: throw IOException("$name refused")
+    private fun create(
+        folder: Uri,
+        type: String,
+        name: String,
+    ): Uri = DocumentsContract.createDocument(resolver, folder, type, name) ?: throw IOException("$name refused")
 
     private fun deleteQuietly(file: Uri) {
         try {
@@ -151,8 +193,10 @@ class PodcastsFolder(private val resolver: ContentResolver) {
         }
     }
 
-    private fun document(tree: Uri, id: DocumentId): Uri =
-        DocumentsContract.buildDocumentUriUsingTree(tree, id.value)
+    private fun document(
+        tree: Uri,
+        id: DocumentId,
+    ): Uri = DocumentsContract.buildDocumentUriUsingTree(tree, id.value)
 
     // `primary:Podcasts` for `/storage/emulated/0/Podcasts`.
     private fun idOf(path: String): DocumentId? {
@@ -161,7 +205,11 @@ class PodcastsFolder(private val resolver: ContentResolver) {
     }
 
     // The id of the folder at path, created with its parents when missing.
-    private fun makeFolder(tree: Uri, root: RootFolder, path: FilePath): DocumentId {
+    private fun makeFolder(
+        tree: Uri,
+        root: RootFolder,
+        path: FilePath,
+    ): DocumentId {
         var id = idOf(root.value) ?: throw FileNotFoundException(root.value)
         for (name in path.value.removePrefix(root.value).split('/').filter { it.isNotEmpty() }) {
             val existing = children(tree, id).firstOrNull { it.isFolder && it.name.equals(name, ignoreCase = true) }
@@ -189,20 +237,21 @@ class PodcastsFolder(private val resolver: ContentResolver) {
         }
     }
 
-    private fun treeOf(folder: RootFolder): Uri? =
-        idOf(folder.value)?.let { DocumentsContract.buildTreeDocumentUri(AUTHORITY, it.value) }
+    private fun treeOf(folder: RootFolder): Uri? = idOf(folder.value)?.let { DocumentsContract.buildTreeDocumentUri(AUTHORITY, it.value) }
 
     // Android adds an extension to a name that does not match its type.
-    private fun typeOf(name: String): String =
-        MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.').lowercase())
+    private fun typeOf(name: String): String {
+        return MimeTypeMap
+            .getSingleton()
+            .getMimeTypeFromExtension(name.substringAfterLast('.').lowercase())
             ?: "application/octet-stream"
-
-    private class Entry(val id: DocumentId, val name: String, val isFolder: Boolean, val size: Long, val modified: Long)
-
-    private companion object {
-        const val ACCESS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-        const val AUTHORITY = "com.android.externalstorage.documents"
-        const val COPY_BUFFER = 1024 * 1024
-        const val PRIMARY = "primary:"
     }
+
+    private class Entry(
+        val id: DocumentId,
+        val name: String,
+        val isFolder: Boolean,
+        val size: Long,
+        val modified: Long,
+    )
 }

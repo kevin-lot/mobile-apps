@@ -147,11 +147,11 @@ class _FittedState extends State<_Fitted> {
         final fit = map == null
             ? null
             : LayoutBuilder(
-                key: _mapKey,
                 builder: (context, space) => Offstage(
                   offstage: top == null || space.maxHeight < _smallestMap,
                   child: map,
                 ),
+                key: _mapKey,
               );
         final text = Column(
           crossAxisAlignment: .start,

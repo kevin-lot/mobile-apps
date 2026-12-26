@@ -4,6 +4,9 @@ import 'addresses.dart';
 import 'ids.dart';
 import 'stored_copy.dart';
 
+/// The last second that a [DateTime] can have.
+const _lastSecond = 8640000000000;
+
 /// A podcast directory a search result came from.
 enum DirectorySource {
   apple('Apple'),
@@ -168,9 +171,6 @@ String? _nonEmpty(Object? value) {
   final trimmed = value.trim();
   return trimmed.isEmpty ? null : trimmed;
 }
-
-/// The last second that a [DateTime] can have.
-const _lastSecond = 8640000000000;
 
 int? _number(Object? value) => value is int ? value : null;
 

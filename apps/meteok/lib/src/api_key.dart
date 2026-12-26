@@ -76,10 +76,9 @@ final class RainbowKey extends ApiKey {
 class ApiKeyStore<K extends ApiKey> extends ChangeNotifier {
   ApiKeyStore._(this._storage, this.source, this._parse);
 
-  K? _key;
-
   final KeySource source;
 
+  K? _key;
   final K? Function(String text) _parse;
 
   final SecretStorage _storage;
