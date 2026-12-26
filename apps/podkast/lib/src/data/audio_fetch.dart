@@ -23,7 +23,7 @@ typedef OnBytes = void Function(ByteSize received, ByteSize? total);
 /// Fetches the audio of [item] into [part], one time. The caller then moves
 /// the file, and deletes what stays.
 class AudioFetch {
-  AudioFetch(this.item, {required this._client, required Directory directory})
+  AudioFetch(this.item, {required Directory directory, required this._client})
     : part = File('${directory.path}/${_count++}-${nameOf(item)}.part');
 
   /// Each fetch has its own file: a stopped one of the same episode can still
@@ -32,11 +32,10 @@ class AudioFetch {
 
   final _stop = Completer<void>();
 
-  final http.Client _client;
-
   final PodcastEpisode item;
 
   final File part;
+  final http.Client _client;
 
   bool get isStopped => _stop.isCompleted;
 

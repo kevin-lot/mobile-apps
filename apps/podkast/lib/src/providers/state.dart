@@ -210,14 +210,6 @@ final nowPlayingProvider = Provider.autoDispose<PodcastEpisode?>(
   (ref) => _value(ref, ref.watch(playbackProvider).nowPlaying),
 );
 
-/// What the players show of the episode, on the phone or on the Cast speaker:
-/// updated several times a second.
-final playStateProvider = Provider.autoDispose<PlayState>((ref) {
-  final player = ref.watch(episodePlayerProvider);
-  follow(ref, player.changes);
-  return player.state;
-});
-
 final playbackStatusProvider = Provider.autoDispose<PlaybackStatus>(
   (ref) => _value(ref, ref.watch(playbackProvider).status),
 );
@@ -225,6 +217,14 @@ final playbackStatusProvider = Provider.autoDispose<PlaybackStatus>(
 /// The guids of the finished episodes of a podcast, live: see [PlayedEpisodes].
 final playedEpisodesProvider = NotifierProvider.autoDispose
     .family<PlayedEpisodes, Set<EpisodeId>, Podcast>(PlayedEpisodes.new);
+
+/// What the players show of the episode, on the phone or on the Cast speaker:
+/// updated several times a second.
+final playStateProvider = Provider.autoDispose<PlayState>((ref) {
+  final player = ref.watch(episodePlayerProvider);
+  follow(ref, player.changes);
+  return player.state;
+});
 
 /// The user's Podcast Index key; null when not set.
 final podcastIndexCredentialsProvider =

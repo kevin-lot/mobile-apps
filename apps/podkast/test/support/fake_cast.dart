@@ -22,14 +22,13 @@ class FakeCaster extends Caster {
   bool _playing = false;
   Duration _position = Duration.zero;
   double? _volume = 0.5;
-
-  /// When set, the load of [cast] ends with it.
-  Completer<void>? loading;
-
   int _loads = 0;
 
   /// When set, [startDiscovery] ends with it.
   Completer<void>? discoveryStart;
+
+  /// When set, the load of [cast] ends with it.
+  Completer<void>? loading;
 
   final List<CastTarget> speakers;
   CastTarget? _castingTo;

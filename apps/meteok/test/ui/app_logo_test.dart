@@ -29,10 +29,10 @@ void main() {
     expect(read('pubspec.yaml'), contains('\n  default-flavor: dev\n'));
     // A phone with the two apps needs two ids: the name of the app is not enough.
     final gradle = read('android/app/build.gradle.kts');
-    final dev = RegExp(r'create\("dev"\) \{([^}]*)\}').firstMatch(gradle)?[1];
+    final dev = _flavorIn(gradle, 'dev');
     expect(dev, contains('applicationIdSuffix = ".dev"'));
     expect(dev, contains('"Meteok Dev"'));
-    final prod = RegExp(r'create\("prod"\) \{([^}]*)\}').firstMatch(gradle)?[1];
+    final prod = _flavorIn(gradle, 'prod');
     expect(prod, isNotNull);
     expect(prod, isNot(contains('applicationIdSuffix')));
     // The tests run with the default flavor.
@@ -109,6 +109,11 @@ List<int> _drawn(Color Function(int x, int y) pixel) => [
         .any((light) => light > 0.7))
       y,
 ];
+
+/// The block of the flavor [name], also with the name on its own line.
+String? _flavorIn(String gradle, String name) =>
+    RegExp('create\\(\\s*"$name",?\\s*\\) \\{([^}]*)\\}')
+        .firstMatch(gradle)?[1];
 
 Future<Color Function(int x, int y)> _pixels(
   WidgetTester tester,

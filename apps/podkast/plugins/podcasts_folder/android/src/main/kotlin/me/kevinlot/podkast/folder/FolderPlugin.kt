@@ -18,8 +18,12 @@ class FolderPlugin : FlutterPlugin {
         val folder = PodcastsFolder(binding.applicationContext.contentResolver)
         // On other threads, more than one at a time: a long copy does not
         // hold the other calls.
-        val options = BinaryMessenger.TaskQueueOptions().setIsSerial(false)
-        val queue = binding.binaryMessenger.makeBackgroundTaskQueue(options)
+        val options = BinaryMessenger
+            .TaskQueueOptions()
+            .setIsSerial(false)
+        val queue = binding
+            .binaryMessenger
+            .makeBackgroundTaskQueue(options)
         channel = MethodChannel(binding.binaryMessenger, "podkast/folder", StandardMethodCodec.INSTANCE, queue).apply {
             setMethodCallHandler { call, result -> answer(folder, call, result) }
         }
@@ -30,7 +34,11 @@ class FolderPlugin : FlutterPlugin {
         channel = null
     }
 
-    private fun answer(folder: PodcastsFolder, call: MethodCall, result: MethodChannel.Result) {
+    private fun answer(
+        folder: PodcastsFolder,
+        call: MethodCall,
+        result: MethodChannel.Result,
+    ) {
         fun <T : Any> required(name: String): T = call.argument<T>(name) ?: error("AndroidFolderAccess gives $name to ${call.method}")
 
         fun text(name: String) = required<String>(name)

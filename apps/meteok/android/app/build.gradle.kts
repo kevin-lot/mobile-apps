@@ -27,7 +27,9 @@ android {
     // Two apps on the phone: design/decision/0005-dev-and-official-apps.md.
     flavorDimensions += "app"
     productFlavors {
-        create("dev") {
+        create(
+            "dev",
+        ) {
             applicationIdSuffix = ".dev"
             dimension = "app"
             manifestPlaceholders["appLabel"] = "Meteok Dev"
@@ -48,15 +50,9 @@ android {
     }
 }
 
-kotlin {
-    compilerOptions {
-        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
-    }
-}
+kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }
 
 // Makes the layers of the launcher icon from assets/icon/.
 apply(from = "../../../../packages/shared_ui/gradle/logo.gradle.kts")
 
-flutter {
-    source = "../.."
-}
+flutter { source = "../.." }

@@ -315,60 +315,6 @@ class PodkastAudioHandler extends BaseAudioHandler
     await recordStart(next, position: resumeAt ?? Duration.zero);
   }
 
-  /// Puts [next] in the player in place of the current episode, for [_load].
-  /// Returns where it starts.
-  Future<Duration?> _replaceLoading(PodcastEpisode next) async {
-    final PodcastEpisode(:episode, :podcast) = next;
-    final seeked = _nowPlaying.value == next ? _seekedBeforeLoad : null;
-    _needsLoad = false;
-    _seekedBeforeLoad = null;
-
-    await saveProgress(); // The episode being replaced, if any.
-    if (upNext.value.contains(next)) {
-      await setQueue([...upNext.value]..remove(next));
-    }
-
-    final resumeAt = seeked ?? history.progressOf(next)?.resumePosition;
-    _nowPlaying.value = next;
-    unawaited(queueStore.saveCurrent(next));
-    clearCompletion();
-    _position.value = resumeAt ?? Duration.zero;
-    _seek = null;
-    _status.value = PlaybackStatus(
-      duration: episode.duration,
-      phase: PlayerPhase.loading,
-      speed: sounds.of(podcast.feedUrl).speed,
-    );
-    mediaItem.add(mediaItemFor(next));
-    unawaited(_addFolderArtwork(next));
-    return resumeAt;
-  }
-
-  /// Loads [next], shown by [_replaceLoading]. False when it did not load, or
-  /// when another episode took its place.
-  Future<bool> _load(PodcastEpisode next, Duration? resumeAt) async {
-    final uri = _uriOf(next);
-    try {
-      await _player.setAudioSource(
-        AudioSource.uri(uri.value, tag: mediaItemFor(next)),
-        initialPosition: resumeAt,
-      );
-      // Once loaded: the episode before is still "completed". A speed change
-      // would look like a second end, and chain the queue twice.
-      await _applySound(next.podcast);
-      return true;
-    } on PlayerInterruptedException {
-      return false; // Another episode was requested while this one was loading.
-    } on PlayerException catch (e) {
-      onPlayerError(e);
-      return false;
-    } on PlatformException {
-      // From the player of Android.
-      fail('Playback failed');
-      return false;
-    }
-  }
-
   /// Gives the system the image of [shown] when it is in the podcasts folder.
   /// The play does not wait for it.
   Future<void> _addFolderArtwork(PodcastEpisode shown) async {
@@ -490,6 +436,31 @@ class PodkastAudioHandler extends BaseAudioHandler
     _showPaused(next);
   }
 
+  /// Loads [next], shown by [_replaceLoading]. False when it did not load, or
+  /// when another episode took its place.
+  Future<bool> _load(PodcastEpisode next, Duration? resumeAt) async {
+    final uri = _uriOf(next);
+    try {
+      await _player.setAudioSource(
+        AudioSource.uri(uri.value, tag: mediaItemFor(next)),
+        initialPosition: resumeAt,
+      );
+      // Once loaded: the episode before is still "completed". A speed change
+      // would look like a second end, and chain the queue twice.
+      await _applySound(next.podcast);
+      return true;
+    } on PlayerInterruptedException {
+      return false; // Another episode was requested while this one was loading.
+    } on PlayerException catch (e) {
+      onPlayerError(e);
+      return false;
+    } on PlatformException {
+      // From the player of Android.
+      fail('Playback failed');
+      return false;
+    }
+  }
+
   /// At the end of an episode, marks it played, then stops or chains the next
   /// one. Why it stays "playing": design/podkast/feature/playback-service.md.
   Future<void> _onCompleted() async {
@@ -542,6 +513,35 @@ class PodkastAudioHandler extends BaseAudioHandler
       return;
     }
     preloader.prepare(next, keep: _nowPlaying.value);
+  }
+
+  /// Puts [next] in the player in place of the current episode, for [_load].
+  /// Returns where it starts.
+  Future<Duration?> _replaceLoading(PodcastEpisode next) async {
+    final PodcastEpisode(:episode, :podcast) = next;
+    final seeked = _nowPlaying.value == next ? _seekedBeforeLoad : null;
+    _needsLoad = false;
+    _seekedBeforeLoad = null;
+
+    await saveProgress(); // The episode being replaced, if any.
+    if (upNext.value.contains(next)) {
+      await setQueue([...upNext.value]..remove(next));
+    }
+
+    final resumeAt = seeked ?? history.progressOf(next)?.resumePosition;
+    _nowPlaying.value = next;
+    unawaited(queueStore.saveCurrent(next));
+    clearCompletion();
+    _position.value = resumeAt ?? Duration.zero;
+    _seek = null;
+    _status.value = PlaybackStatus(
+      duration: episode.duration,
+      phase: PlayerPhase.loading,
+      speed: sounds.of(podcast.feedUrl).speed,
+    );
+    mediaItem.add(mediaItemFor(next));
+    unawaited(_addFolderArtwork(next));
+    return resumeAt;
   }
 
   /// Not loaded yet (restored at startup): play starts at [position], kept

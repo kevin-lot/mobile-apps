@@ -172,11 +172,11 @@ class NoCaster extends Caster {
   Future<void> stopDiscovery() async {}
 }
 
+/// Whether [item] can be cast: online episodes only.
+bool canCast(PodcastEpisode item) => !item.episode.audioUrl.isFile;
+
 /// Whether a speaker that reports the media [reported] has the one [asked]. It
 /// still reports the one [before] for a moment. It can give its own name to the
 /// new one.
 bool hasLoaded(String? reported, {required String asked, String? before}) =>
     reported != null && (reported == asked || reported != before);
-
-/// Whether [item] can be cast: online episodes only.
-bool canCast(PodcastEpisode item) => !item.episode.audioUrl.isFile;

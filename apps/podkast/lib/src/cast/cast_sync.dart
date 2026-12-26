@@ -49,6 +49,11 @@ class CastSync implements RemotePlayer {
   @override
   void addListener(VoidCallback listener) => _caster.addListener(listener);
 
+  void dispose() {
+    _caster.removeListener(_onChange);
+    unawaited(_finished?.cancel());
+  }
+
   /// Plays [item] on the speaker. The phone plays what the speaker cannot: a
   /// file on the phone, or an episode that it refuses.
   @override
@@ -80,11 +85,6 @@ class CastSync implements RemotePlayer {
 
   @override
   Future<void> setVolume(double volume) => _caster.setVolume(volume);
-
-  void dispose() {
-    _caster.removeListener(_onChange);
-    unawaited(_finished?.cancel());
-  }
 
   void start() {
     _caster.addListener(_onChange);

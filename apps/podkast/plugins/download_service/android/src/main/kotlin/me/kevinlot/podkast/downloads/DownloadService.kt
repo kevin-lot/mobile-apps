@@ -36,7 +36,9 @@ class DownloadService : Service() {
         ) {
             released = false
             if (running) {
-                context.getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(context, count))
+                context
+                    .getSystemService(NotificationManager::class.java)
+                    .notify(NOTIFICATION_ID, notification(context, count))
                 return
             }
             val intent = Intent(context, DownloadService::class.java).putExtra(EXTRA_COUNT, count)
@@ -58,7 +60,9 @@ class DownloadService : Service() {
             val channel = NotificationChannel(CHANNEL_ID, "Downloads", NotificationManager.IMPORTANCE_DEFAULT)
             channel.enableVibration(false)
             channel.setSound(null, null)
-            context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+            context
+                .getSystemService(NotificationManager::class.java)
+                .createNotificationChannel(channel)
         }
 
         private fun notification(
@@ -66,7 +70,9 @@ class DownloadService : Service() {
             count: Int,
         ): Notification {
             // The screen of the app: the plugin does not know MainActivity.
-            val screen = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            val screen = context
+                .packageManager
+                .getLaunchIntentForPackage(context.packageName)
             val open = PendingIntent.getActivity(context, 0, screen, PendingIntent.FLAG_IMMUTABLE)
             createChannel(context)
             return Notification

@@ -18,12 +18,12 @@ mixin RemoteVolumeRouting on BaseAudioHandler {
 
   int? _remoteStep;
 
+  /// Whether a remote speaker plays (its volume is the system's).
+  bool get playsRemotely => _remote != null;
+
   /// The speaker that plays in place of the phone, if any.
   @protected
   RemotePlayer? get remotePlayer => _remote;
-
-  /// Whether a remote speaker plays (its volume is the system's).
-  bool get playsRemotely => _remote != null;
 
   /// The phone's volume keys.
   @override
