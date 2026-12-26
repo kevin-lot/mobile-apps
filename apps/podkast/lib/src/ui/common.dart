@@ -426,6 +426,7 @@ class _SlideUpRoute extends ModalBottomSheetRoute<void> {
     required super.builder,
     required super.isScrollControlled,
     super.backgroundColor,
+    super.capturedThemes,
     super.constraints,
     super.enableDrag,
     super.sheetAnimationStyle,
@@ -474,7 +475,7 @@ OverlayEntry slideInPreview(
   Widget Function(Widget child)? colors,
 }) {
   final barrier = _barrierColor(context);
-  final themes = _themesOf(context);
+  final themes = sheetThemesOf(context);
   final frame = Builder(
     builder: (context) => _SideSheet(onClose: () {}, child: builder(context)),
   );
@@ -522,7 +523,7 @@ Route<void> slideInRoute(
   barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
   builder: builder,
   colors: colors,
-  themes: _themesOf(context),
+  themes: sheetThemesOf(context),
   transitionController: controller,
   transitionDuration: motionDuration(context, _SlideInRoute.duration),
 );
@@ -538,6 +539,7 @@ Route<void> slideUpRoute(
   backgroundColor: Theme.of(context).colorScheme.surface,
   builder: (context) =>
       _ClosesOnTurn(child: PullDownToClose(child: builder(context))),
+  capturedThemes: sheetThemesOf(context),
   // Full width on wide windows too (sheets cap it at 640 by default).
   constraints: const BoxConstraints(),
   enableDrag: true,
@@ -564,5 +566,5 @@ AnimationStyle? _restOfTheWay(AnimationController? controller) {
 }
 
 /// The colours of the caller, as a bottom sheet keeps them.
-CapturedThemes _themesOf(BuildContext context) =>
+CapturedThemes sheetThemesOf(BuildContext context) =>
     InheritedTheme.capture(from: context, to: Navigator.of(context).context);

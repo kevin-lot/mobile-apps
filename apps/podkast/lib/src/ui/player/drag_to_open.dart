@@ -135,9 +135,7 @@ class _DragToOpenState extends State<DragToOpen> {
         colors: (child) => NowPlayingColors(child: child),
         sheet: sheet,
       ),
-      Axis.vertical => OverlayEntry(
-        builder: (_) => _SheetPreview(sheet: sheet),
-      ),
+      Axis.vertical => _slideUpPreview(sheet),
     };
     Overlay.of(context).insert(preview);
   }
@@ -153,6 +151,13 @@ class _DragToOpenState extends State<DragToOpen> {
           const Duration(milliseconds: 200),
         ),
   };
+
+  OverlayEntry _slideUpPreview(Animation<double> sheet) {
+    final themes = sheetThemesOf(context);
+    return OverlayEntry(
+      builder: (_) => themes.wrap(_SheetPreview(sheet: sheet)),
+    );
+  }
 
   void _removePreview() {
     _preview?.remove();

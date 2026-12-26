@@ -1267,6 +1267,55 @@ void main() {
       );
     });
 
+    testWidgets('the strip of the handle has the colours of the podcast from '
+        'the start of a drag', (tester) async {
+      await pumpApp(tester);
+      await openDartWeekly(tester);
+      await tester.episode('Null safety deep dive').tap();
+      await settle(tester);
+      final podcast = Theme.of(
+        tester.element(find.byType(ProgressOutline).last),
+      ).colorScheme;
+      final screen = Theme.of(tester.element(find.byType(PodcastScreen)))
+          .colorScheme;
+      expect(podcast.surface, isNot(screen.surface));
+
+      void expectPodcastColors() {
+        final sheet = find.ancestor(
+          matching: find.byType(BottomSheet),
+          of: find.byType(PlayerScreen),
+        );
+        final frame = find
+            .descendant(matching: find.byType(Material), of: sheet)
+            .first;
+        expect(tester.widget<Material>(frame).color, podcast.surface);
+        // The handle: 32 wide, 4 high.
+        final colors = [
+          for (final box in tester.widgetList<DecoratedBox>(
+            find.descendant(matching: find.byType(DecoratedBox), of: sheet),
+          ))
+            if (box.decoration case BoxDecoration(:final color?)) color,
+        ];
+        expect(colors, contains(podcast.onSurfaceVariant));
+        expect(colors, isNot(contains(screen.onSurfaceVariant)));
+      }
+
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byType(MiniPlayer)),
+      );
+      for (var moved = 0; moved < 400; moved += 20) {
+        await finger.moveBy(const Offset(0, -20));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expectPodcastColors();
+      await tester.pump(const Duration(milliseconds: 300));
+      await finger.up();
+      await tester.pump();
+      expectPodcastColors();
+      await settle(tester);
+      expectPodcastColors();
+    });
+
     testWidgets('back while the player rises after a drag: it goes down from '
         'there', (tester) async {
       await pumpApp(tester);
