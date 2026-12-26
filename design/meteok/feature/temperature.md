@@ -35,7 +35,8 @@ The six views are in one row, from left to right:
 | +24 h | The lowest and the highest | Each hour, from Rainbow | 12 hours after the hour of now, from AROME |
 | +48 h | The lowest and the highest | Each hour, from Rainbow | 36 hours after the hour of now, from AROME |
 
-- The graph is a line, with the time under it, as the graph of the rain.
+- The graph is a line, with the times under it, each at its place, as the graph
+  of the rain.
 - The map has the same base, size and zoom as the rain map of its period.
 - The map is at the same place as the rain map of its period: the place line,
   the headline and the graph have the same heights and gaps as the rain.

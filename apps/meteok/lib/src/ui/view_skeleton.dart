@@ -52,7 +52,7 @@ class ViewSkeleton extends StatelessWidget {
               time: time,
             ),
           ),
-          times: const [],
+          hours: null,
           words: null,
         ),
         headline: const Headline(

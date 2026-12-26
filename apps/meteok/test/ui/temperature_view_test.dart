@@ -74,4 +74,49 @@ void main() {
     final y = RainGraph.barHeight / 2 - (RainGraph.barHeight - 2 * labels) / 4;
     near(at(Offset(150, y)), temperatureColor(const Celsius(22.5)));
   });
+
+  testWidgets('each time is under its point, also with a point missing', (
+    tester,
+  ) async {
+    final start = DateTime.utc(2026, 12, 19, 12);
+    DateTime quarter(int i) => start.add(Duration(minutes: 15 * i));
+    final day = RainPeriod.plus24.hours(start);
+    final quarters = [quarter(0), quarter(2), quarter(3), quarter(4)];
+    for (final hours in [
+      day,
+      GraphHours(end: quarters.last, start: start, times: quarters),
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: SizedBox(
+              width: 380,
+              child: TemperatureGraph(
+                hours: hours,
+                steps: [
+                  for (final time in hours.times)
+                    Temperature(time: time, value: const Celsius(8)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      final graph = tester.getRect(find.byType(TemperatureGraph));
+      Rect text(int i) => tester.getRect(find.byType(Text).at(i));
+      final last = hours.times.length - 1;
+      expect(text(0).left, moreOrLessEquals(graph.left));
+      expect(text(last).right, moreOrLessEquals(graph.right));
+      for (var i = 1; i < last; i++) {
+        expect(
+          text(i).center.dx,
+          moreOrLessEquals(
+            graph.left + graph.width * hours.placeOf(hours.times[i]),
+            epsilon: 1,
+          ),
+          reason: '${hours.times[i]}',
+        );
+      }
+    }
+  });
 }

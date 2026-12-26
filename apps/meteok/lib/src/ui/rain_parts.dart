@@ -20,7 +20,7 @@ class GraphFrame extends StatelessWidget {
   const GraphFrame({
     super.key,
     required this.graph,
-    required this.times,
+    required this.hours,
     required this.words,
   });
 
@@ -28,7 +28,8 @@ class GraphFrame extends StatelessWidget {
 
   final Widget graph;
 
-  final List<Widget> times;
+  /// Null while the forecast loads: no time under the graph.
+  final GraphHours? hours;
 
   final String? words;
 
@@ -48,7 +49,10 @@ class GraphFrame extends StatelessWidget {
               height: lineHeight(context, style),
               child: DefaultTextStyle.merge(
                 style: style,
-                child: Row(mainAxisAlignment: .spaceBetween, children: times),
+                child: switch (hours) {
+                  final hours? => _Times(hours),
+                  null => const SizedBox.shrink(),
+                },
               ),
             ),
           ],
@@ -234,7 +238,7 @@ class RainGraph extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GraphFrame(
     graph: Row(crossAxisAlignment: .stretch, children: _bars()),
-    times: [Expanded(child: _Times(hours))],
+    hours: hours,
     words: steps.isEmpty ? null : timelineWords(steps),
   );
 

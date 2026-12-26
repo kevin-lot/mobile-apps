@@ -31,10 +31,7 @@ class TemperatureGraph extends StatelessWidget {
         painter: _LinePainter(hours: hours, label: style, steps: steps),
         size: Size.infinite,
       ),
-      times: [
-        for (final time in hours.times)
-          FittedBox(fit: .scaleDown, child: Text(clock(time))),
-      ],
+      hours: hours,
       words: steps.isEmpty ? null : temperatureWords(steps),
     );
   }
