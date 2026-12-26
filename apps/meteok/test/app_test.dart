@@ -1393,6 +1393,34 @@ void main() {
     expect(find.text('Rain in 8 min'), findsOneWidget);
   });
 
+  testWidgets('no position at a new reading: a new try above the forecast', (
+    tester,
+  ) async {
+    var calls = 0;
+    await tester.pumpWidget(
+      app(
+        place: () async {
+          calls++;
+          if (calls == 2) throw const NoPosition();
+          return placeAt(48.86, 2.35);
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.pump(refreshPeriod);
+    await tester.pumpAndSettle();
+    final problem = find.textContaining("Can't find where you are");
+    final forecast = find.text('Rain in 8 min');
+    expect(
+      tester.getBottomLeft(find.text('Try again')).dy,
+      lessThan(tester.getTopLeft(forecast).dy),
+    );
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(problem, findsNothing);
+    expect(forecast, findsOneWidget);
+  });
+
   testWidgets('the reading of each 5 minutes: the loader, over the forecast', (
     tester,
   ) async {
