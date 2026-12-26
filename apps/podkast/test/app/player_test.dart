@@ -1298,6 +1298,72 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('a drag of the mini player without animations: the player '
+        'opens, and takes taps', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await pumpApp(tester);
+      await openDartWeekly(tester);
+      await tester.episode('Null safety deep dive').tap();
+
+      await tester.timedDrag(
+        find.byType(MiniPlayer),
+        const Offset(0, -400),
+        Durations.long4,
+      );
+      await settle(tester);
+      final player = find.byType(PlayerScreen);
+      expect(player, findsOneWidget);
+      await tester.tap(
+        find.descendant(matching: find.byType(QueueButton), of: player),
+      );
+      await settle(tester);
+      expect(find.byType(QueueScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the player empties during a drag of the mini player: no '
+        'sheet stays', (tester) async {
+      final app = await pumpApp(tester);
+      await openDartWeekly(tester);
+      await tester.episode('Null safety deep dive').tap();
+
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byType(MiniPlayer)),
+      );
+      for (var moved = 0; moved < 200; moved += 20) {
+        await finger.moveBy(const Offset(0, -20));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(barrierIn(tester), greaterThan(0));
+      app.playback.nowPlaying.value = null;
+      await tester.pump();
+      await finger.up();
+      await settle(tester);
+      expect(find.byType(PlayerScreen), findsNothing);
+      expect(barrierIn(tester), 0);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('two quick drags of the mini player leave no sheet behind', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await openDartWeekly(tester);
+      await tester.episode('Null safety deep dive').tap();
+
+      // The second drag starts while the first sheet goes back.
+      await tester.drag(find.byType(MiniPlayer), const Offset(0, -100));
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.drag(find.byType(MiniPlayer), const Offset(0, -100));
+      await settle(tester);
+      expect(find.byType(PlayerScreen), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('without animations, the player opens at once', (tester) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(disableAnimations: true);
