@@ -13,6 +13,12 @@ enum PlayerDock {
   /// Width of the side column.
   static const sideWidth = 280.0;
 
+  /// The way a finger opens the player: -1 up, 1 to the right.
+  double get opening => switch (this) {
+    bottom => -1,
+    side => 1,
+  };
+
   static PlayerDock of(BuildContext context) =>
       isLandscape(context) ? side : bottom;
 }

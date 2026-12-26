@@ -13,14 +13,13 @@ import '../../playback/playback.dart';
 import '../../providers/services.dart';
 import '../../providers/state.dart';
 import '../artwork.dart';
-import '../common.dart';
 import '../layout.dart';
 import '../motion.dart';
-import '../podcast_colors.dart';
 import 'cast_button.dart';
 import 'chapters_sheet.dart';
 import 'controls.dart';
 import 'player_actions.dart';
+import 'player_sheet.dart';
 import 'seek_bar.dart';
 
 /// The space around the artwork in the full player.
@@ -38,23 +37,14 @@ class PlayerScreen extends ConsumerStatefulWidget {
   /// route: the mini player shows it so while it is dragged up.
   final Animation<double>? sheet;
 
-  /// The sheet of the player, from the compact player: on the left in
-  /// landscape. A [controller] moves it.
+  /// The sheet of the player. A finger moved it to [position].
   static Route<void> route(
     BuildContext context, {
-    AnimationController? controller,
-  }) => PlayerDock.of(context) == PlayerDock.side
-      ? slideInRoute(
-          context,
-          (_) => const PlayerScreen(),
-          colors: (child) => NowPlayingColors(child: child),
-          controller: controller,
-        )
-      : slideUpRoute(
-          context,
-          (_) => const NowPlayingColors(child: PlayerScreen()),
-          controller: controller,
-        );
+    AnimationController? position,
+  }) => PlayerSheet(
+    dock: PlayerDock.of(context),
+    screen: const PlayerScreen(),
+  ).route(context, position: position);
 
   @override
   ConsumerState<PlayerScreen> createState() => _PlayerScreenState();
@@ -244,7 +234,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     if (sheet == null) {
       ref.listen(nowPlayingProvider, (before, now) {
         if (before == null || now != null) return;
-        closeSlideUps(context);
+        PlayerSheet.close(context);
       });
     }
     return Scaffold(

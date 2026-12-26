@@ -22,7 +22,7 @@ The paths start at `apps/podkast/` (P) or `apps/meteok/` (M).
 | 6 | [A source with a key](#6-a-source-with-a-key) | Meteok | Done |
 | 7 | [The hours of a graph](#7-the-hours-of-a-graph) | Meteok | Done |
 | 8 | [A selection of rows](#8-a-selection-of-rows) | Podkast | Done |
-| 9 | [A sheet of the player](#9-a-sheet-of-the-player) | Podkast | To do |
+| 9 | [A sheet of the player](#9-a-sheet-of-the-player) | Podkast | Done |
 | 10 | [A message in place of the content](#10-a-message-in-place-of-the-content) | The two apps | To do |
 | 11 | [One run at a time](#11-one-run-at-a-time) | Podkast | To do |
 
@@ -95,11 +95,11 @@ The paths start at `apps/podkast/` (P) or `apps/meteok/` (M).
 ### 9. A sheet of the player
 - **What it has:** a screen that comes from the left or from the bottom, by
   `PlayerDock`, in the colors of the podcast.
-- **Copies:** in P `lib/src/ui/`: `PlayerScreen.route` and `QueueScreen.route`;
-  the same choice two times in `player/drag_to_open.dart`; the preview under the
-  finger in `player/drag_to_open.dart` and `common.dart`.
-- **Type:** the choice and the preview go with `PlayerDock`. The two routes stay
-  apart ([full player opening](podkast/feature/full-player-opening.md)).
+- **Type:** `PlayerSheet` in P `lib/src/ui/player/player_sheet.dart`: the route,
+  and one preview under the finger.
+- **Apart:** the two routes
+  ([full player opening](podkast/feature/full-player-opening.md)). The one from
+  the bottom is the one of Flutter.
 
 ### 10. A message in place of the content
 - **What it has:** a text, with an icon and one action if necessary.
