@@ -77,3 +77,7 @@ String plainText(String html) {
   _entities.forEach((entity, char) => text = text.replaceAll(entity, char));
   return text.replaceAll(_whitespace, ' ').trim();
 }
+
+/// Where the user finds [file]: `Download/podkast-backup-2026-12-10.sqlite`.
+String savedAt(Directory folder, File file) =>
+    '${folderName(folder)}/${file.uri.pathSegments.last}';
