@@ -5,8 +5,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/content_message.dart';
 import 'package:shared_ui/layout.dart';
-import 'package:shared_ui/load_failed.dart';
 import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/spinning_refresh.dart';
 import 'package:shared_ui/text_link.dart';
@@ -144,27 +144,29 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
     };
 
     Widget episodes() {
-      Widget fill(Widget child) => SliverFillRemaining(
-        hasScrollBody: false,
-        child: Center(child: child),
-      );
+      Widget fill(ContentMessage message) =>
+          SliverFillRemaining(hasScrollBody: false, child: message);
       if (feed == null && failed) {
-        return fill(LoadFailed(onRetry: _retry, text: 'Can’t load episodes.'));
+        return fill(
+          ContentMessage.failed(onRetry: _retry, text: 'Can’t load episodes.'),
+        );
       }
       // Never read yet: the loader shows the first refresh.
       if (feed == null) return const SliverToBoxAdapter();
-      if (all.isEmpty) return fill(const Text('No episodes yet.'));
+      if (all.isEmpty) {
+        return fill(
+          const ContentMessage(icon: Icons.podcasts, text: 'No episodes yet.'),
+        );
+      }
       if (items.isEmpty) {
         return fill(
-          Column(
-            mainAxisSize: .min,
-            children: [
-              const Text('Every episode is played.'),
-              TextLink(
-                'Show $playedCount played',
-                onPressed: ref.read(hidePlayedProvider.notifier).toggle,
-              ),
-            ],
+          ContentMessage(
+            action: TextLink(
+              'Show $playedCount played',
+              onPressed: ref.read(hidePlayedProvider.notifier).toggle,
+            ),
+            icon: Icons.done_all,
+            text: 'Every episode is played.',
           ),
         );
       }

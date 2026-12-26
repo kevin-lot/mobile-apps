@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_result/result.dart';
+import 'package:shared_ui/content_message.dart';
 
 import '../place_name.dart';
 import '../providers.dart';
@@ -26,27 +27,6 @@ class PlaceSearchScreen extends ConsumerStatefulWidget {
 
   @override
   ConsumerState<PlaceSearchScreen> createState() => _PlaceSearchScreenState();
-}
-
-/// A [text] in place of the towns, with an [action] if one can help.
-class _Message extends StatelessWidget {
-  const _Message({required this.text, this.action});
-
-  final Widget? action;
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const .all(24),
-    child: Column(
-      crossAxisAlignment: .start,
-      children: [
-        Text(text, style: TextTheme.of(context).titleMedium),
-        if (action case final action?) ...[const SizedBox(height: 16), action],
-      ],
-    ),
-  );
 }
 
 class _PlaceSearchScreenState extends ConsumerState<PlaceSearchScreen> {
@@ -85,15 +65,15 @@ class _PlaceSearchScreenState extends ConsumerState<PlaceSearchScreen> {
       ),
     ),
     body: switch (_towns) {
-      Err() => _Message(
-        action: FilledButton.tonal(
-          onPressed: () => unawaited(_search(_asked)),
-          child: const Text('Try again'),
-        ),
+      Err() => ContentMessage.failed(
+        onRetry: () => unawaited(_search(_asked)),
         text: "Can't search the towns. Check the connection, then try again.",
       ),
       Ok(:final value) when value.isEmpty && _asked.isNotEmpty =>
-        const _Message(text: 'No town in France with this name.'),
+        const ContentMessage(
+          icon: Icons.search_off,
+          text: 'No town in France with this name.',
+        ),
       Ok(:final value) => ListView(
         children: [
           for (final town in value)

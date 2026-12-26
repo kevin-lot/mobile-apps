@@ -78,6 +78,7 @@ import 'package:shared_storage/secret_storage.dart';
 import 'package:shared_storage/settings.dart';
 import 'package:shared_testing/real_time.dart';
 import 'package:shared_ui/app_theme.dart';
+import 'package:shared_ui/content_message.dart';
 import 'package:shared_ui/key_form.dart';
 import 'package:shared_ui/layout.dart';
 import 'package:shared_ui/settings.dart';
@@ -1393,6 +1394,34 @@ void main() {
     expect(find.text('Rain in 8 min'), findsOneWidget);
   });
 
+  testWidgets('no position at a new reading: a new try above the forecast', (
+    tester,
+  ) async {
+    var calls = 0;
+    await tester.pumpWidget(
+      app(
+        place: () async {
+          calls++;
+          if (calls == 2) throw const NoPosition();
+          return placeAt(48.86, 2.35);
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.pump(refreshPeriod);
+    await tester.pumpAndSettle();
+    final problem = find.textContaining("Can't find where you are");
+    final forecast = find.text('Rain in 8 min');
+    expect(
+      tester.getBottomLeft(find.text('Try again')).dy,
+      lessThan(tester.getTopLeft(forecast).dy),
+    );
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(problem, findsNothing);
+    expect(forecast, findsOneWidget);
+  });
+
   testWidgets('the reading of each 5 minutes: the loader, over the forecast', (
     tester,
   ) async {
@@ -1421,6 +1450,74 @@ void main() {
     expect(loader, findsNothing);
   });
 
+  testWidgets('on its side: the problem beside the cards, with its button', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 412);
+    await tester.pumpWidget(
+      app(hours: dryDays, place: () async => throw const NoPosition()),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('+24 h'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SetupCard), findsNWidgets(2));
+    expect(find.text('Try again').hitTestable(), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byType(ContentMessage)).dx,
+      greaterThanOrEqualTo(tester.getTopRight(find.byType(SetupCard).first).dx),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('on its side, with a large text: a pull on the problem reads '
+      'again', (tester) async {
+    tester.view.physicalSize = const Size(900, 412);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    var fails = true;
+    await tester.pumpWidget(
+      app(
+        minutes: () => fails
+            ? http.Response('', 500)
+            : http.Response(jsonEncode(minutesJson([0, 0, 5])), 200),
+      ),
+    );
+    await tester.pumpAndSettle();
+    fails = false;
+    final problem = find.textContaining("Can't get the forecast");
+    await tester.fling(problem, const Offset(0, 300), 1000);
+    await tester.pumpAndSettle();
+    expect(problem, findsNothing);
+  });
+
+  testWidgets('on its side: the problem in the middle, and the map keeps its '
+      'tiles', (tester) async {
+    tester.view.physicalSize = const Size(900, 412);
+    var fails = true;
+    await tester.pumpWidget(
+      app(
+        minutes: () => fails
+            ? http.Response('', 500)
+            : http.Response(jsonEncode(minutesJson([0, 0, 5])), 200),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final problem = find.textContaining("Can't get the forecast");
+    expect(tester.getCenter(problem).dx, 450);
+    expect(find.text('Try again').hitTestable(), findsOneWidget);
+    expect(find.byType(RainMap), findsNothing);
+    final map = find.byType(RainMap, skipOffstage: false);
+    final before = tester.element(map);
+
+    fails = false;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(problem, findsNothing);
+    expect(find.text('Rain in 8 min'), findsOneWidget);
+    expect(tester.element(map), same(before));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('try again after a problem: the wait shows', (tester) async {
     var calls = 0;
     final second = Completer<Place>();
@@ -1436,9 +1533,13 @@ void main() {
     );
     await pumpMoving(tester);
     expect(loader, findsNothing);
+    expect(find.byIcon(Icons.location_off_outlined), findsOneWidget);
     await tester.tap(find.text('Try again'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
+    // The wait takes the place of the problem.
+    expect(find.byType(ContentMessage), findsNothing);
+    expect(find.byType(ViewSkeleton), findsOneWidget);
     expect(loader, findsOneWidget);
     expect(find.bySemanticsLabel('Updating'), findsOneWidget);
     second.complete(placeAt(48.86, 2.35));

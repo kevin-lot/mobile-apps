@@ -4,6 +4,7 @@ library;
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:podkast/src/data/rss_feed.dart';
 import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/ids.dart';
@@ -289,6 +290,22 @@ void main() {
       await playback.clearQueue();
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.queue_music), findsNothing);
+    });
+
+    testWidgets('a first reading that fails says so, and a new try reads '
+        'again: no episode yet', (tester) async {
+      final network = FakeFeedFetcher(
+        feed: PodcastFeed(episodes: const [], podcast: dartPodcast),
+      )..offline = true;
+      await pumpApp(tester, feedFetcher: network);
+      await openDartWeekly(tester, subscribe: false);
+      expect(find.text('Can’t load episodes.'), findsOneWidget);
+
+      network.offline = false;
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text('Can’t load episodes.'), findsNothing);
+      expect(find.text('No episodes yet.'), findsOneWidget);
     });
 
     testWidgets('shows an offline banner for a saved copy of the feed', (

@@ -4,7 +4,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_ui/load_failed.dart';
+import 'package:shared_ui/content_message.dart';
 
 import '../providers/feeds.dart';
 import 'app_logo.dart';
@@ -31,23 +31,17 @@ class LatestEpisodesScreen extends ConsumerWidget {
         body: LogoRefresh(
           refreshing: latest.value == null && !latest.hasError,
           child: switch (latest.value) {
-            null when latest.hasError => Center(
-              child: LoadFailed(
-                onRetry: () => ref.invalidate(latestEpisodesProvider),
-                text: 'Can’t load episodes.',
-              ),
+            null when latest.hasError => ContentMessage.failed(
+              onRetry: () => ref.invalidate(latestEpisodesProvider),
+              text: 'Can’t load episodes.',
             ),
             // The loader is above.
             null => const SizedBox.expand(),
-            [] => const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
+            [] => const ContentMessage(
+              icon: Icons.crisis_alert_outlined,
+              text:
                   'No episodes yet. Subscribe to podcasts to see their '
                   'latest episodes here.',
-                  textAlign: TextAlign.center,
-                ),
-              ),
             ),
             final items => EntranceStagger(
               child: ListView.separated(

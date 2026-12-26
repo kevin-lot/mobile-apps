@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/confirm.dart';
+import 'package:shared_ui/content_message.dart';
 import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/text_link.dart';
 
@@ -129,15 +130,11 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
                 ),
         ),
         body: items.isEmpty
-            ? const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(32),
-                  child: Text(
+            ? const ContentMessage(
+                icon: Icons.smartphone,
+                text:
                     'Nothing on this phone.\n\nDownload episodes from a '
                     'podcast’s menu (⋮), or select them with a long press.',
-                    textAlign: .center,
-                  ),
-                ),
               )
             : ListView.builder(
                 itemBuilder: (context, index) {

@@ -32,7 +32,7 @@ This decision replaces the rule of decision 0001 about the shared packages.
 ### What goes in a package
 - Code that the two apps need.
 - A component that names nothing of its app, also before the second app needs
-  it: `confirm`, `Messages` and `LoadFailed`.
+  it: `confirm`, `Messages` and `ContentMessage`.
 - Code about the subject of one app (podcasts, weather) stays in this app.
 
 ### The HTTP client

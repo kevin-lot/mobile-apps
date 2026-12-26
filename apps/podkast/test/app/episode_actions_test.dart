@@ -319,6 +319,28 @@ void main() {
       expect(find.text('Hide played'), findsOneWidget);
     });
 
+    testWidgets('every episode played and hidden: a link shows them', (
+      tester,
+    ) async {
+      final app = await pumpApp(tester);
+      await openDartWeekly(tester);
+      for (final episode in [nullSafetyEpisode, olderEpisode]) {
+        await app.playback.history.markPlayed(
+          PodcastEpisode(dartPodcast, episode),
+        );
+      }
+      await settle(tester);
+      await tester.tap(find.text('Hide played'));
+      await settle(tester);
+      expect(find.text('Records and patterns'), findsNothing);
+      expect(find.text('Every episode is played.'), findsOneWidget);
+
+      await tester.tap(find.text('Show 2 played'));
+      await settle(tester);
+      expect(find.text('Every episode is played.'), findsNothing);
+      expect(find.text('Records and patterns'), findsOneWidget);
+    });
+
     testWidgets('the players take the colours of the podcast playing', (
       tester,
     ) async {

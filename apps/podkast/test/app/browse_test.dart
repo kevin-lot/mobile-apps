@@ -124,7 +124,7 @@ void main() {
     expect(directory.trendingCalls, 1);
   });
 
-  testWidgets('Trending that fails says so, and Retry asks again', (
+  testWidgets('Trending that fails says so, and a new try asks again', (
     tester,
   ) async {
     final directory = FakeDirectory()..offline = true;
@@ -134,7 +134,7 @@ void main() {
     expect(find.byIcon(Icons.cloud_off), findsOneWidget);
 
     directory.offline = false;
-    await tester.tap(find.text('Retry'));
+    await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(find.text('Trending Show'), findsOneWidget);
     expect(directory.trendingCalls, 2);
@@ -202,7 +202,7 @@ void main() {
   });
 
   group('search', () {
-    testWidgets('a failed search tells why, and Retry searches again', (
+    testWidgets('a failed search tells why, and a new try searches again', (
       tester,
     ) async {
       final directory = _FailingSearch(
@@ -215,13 +215,13 @@ void main() {
       expect(find.text('Podcast Index refused your key.'), findsOneWidget);
 
       directory.failure = const RequestRejected('No key.');
-      await tester.tap(find.text('Retry'));
+      await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(find.text('No key.'), findsOneWidget);
       expect(directory.searches, ['dart', 'dart']);
 
       directory.failure = null;
-      await tester.tap(find.text('Retry'));
+      await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(find.text('Dart Weekly'), findsOneWidget);
     });
