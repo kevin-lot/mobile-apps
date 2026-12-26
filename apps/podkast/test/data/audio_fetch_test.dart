@@ -73,8 +73,7 @@ void main() {
       }),
     )..stop();
 
-    await fetch.run();
-
+    expect(await fetch.run(), isA<Ok<void, SourceFailure>>());
     expect(asked, 0);
     expect(fetch.part.existsSync(), isFalse);
   });

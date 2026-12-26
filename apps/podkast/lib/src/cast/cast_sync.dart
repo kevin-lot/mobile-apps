@@ -11,9 +11,8 @@ import '../models/podcast_episode.dart';
 import '../playback/playback.dart';
 import 'caster.dart';
 
-/// While casting, the speaker plays: this saves progress, routes the volume
-/// and each start of an episode, and chains the queue there
-/// (design/podkast/feature/cast.md).
+/// While casting, the speaker plays: this saves progress, and routes there the
+/// volume, each start and the queue (design/podkast/feature/cast.md).
 class CastSync implements RemotePlayer {
   CastSync({
     required this._caster,
@@ -96,8 +95,7 @@ class CastSync implements RemotePlayer {
   }
 
   /// Plays [item] on [target], from where the user was. If not possible, the
-  /// cast ends, and the answer is false. A load that the user cancelled has
-  /// nothing left to do.
+  /// cast ends, and the answer is false.
   Future<bool> _castOn(CastTarget? target, PodcastEpisode item) async {
     if (target == null || !canCast(item)) {
       await _caster.stopCasting();
@@ -109,6 +107,7 @@ class CastSync implements RemotePlayer {
     final result = await _caster.cast(target, item, from);
     if (_starting == item) _starting = null;
     if (result case Err(:final failure)) {
+      // By the user: nothing is left to do.
       if (failure.isCancelled) return true;
       debugPrint('Cast of another episode failed: $failure');
       await _caster.stopCasting();
