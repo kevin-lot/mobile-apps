@@ -9,6 +9,7 @@ import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/setup_card.dart';
 
 import '../data/source_failure.dart';
+import '../library/trending_store.dart';
 import '../models/podcast.dart';
 import '../providers/feeds.dart';
 import '../providers/state.dart';
@@ -268,17 +269,21 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
         ) =>
           _nothing,
         (null, AsyncError(:final error)) => _error(error),
-        (null, _) => _nothing,
-        ([], _) => _fill(
+        ([], _) || (null, AsyncData(value: TrendingAnswer.empty)) => _fill(
           const ContentMessage(
             icon: Icons.search_off,
             text: 'Nothing trending right now.',
           ),
         ),
+        (null, _) => _nothing,
         (final podcasts?, _) => _list('Trending', podcasts),
       },
-      // Never fetched: the first refresh is on its way, or failed.
-      refreshing: podcasts == null && refresh is! AsyncError,
+      // Never fetched: the first refresh is on its way, or it ended with
+      // nothing to list.
+      refreshing: switch (refresh) {
+        AsyncError() || AsyncData(value: TrendingAnswer.empty) => false,
+        _ => podcasts == null,
+      },
     );
   }
 }

@@ -127,6 +127,9 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
     // The colours of the podcast's tile.
     final look = widget.podcast.artworkUrl == null ? podcast : widget.podcast;
     final local = podcast.feedUrl.isFolder;
+    // A subscription is stored before its first read, a folder after it.
+    final neverRead =
+        feed == null || !local && feed.cachedAt == null && all.isEmpty;
     // The files of its folder that are no episode of the feed: renamed, or
     // gone from it. They keep the show of the folder.
     final folder = ref.watch(localFolderProvider);
@@ -146,13 +149,13 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
     Widget episodes() {
       Widget fill(ContentMessage message) =>
           SliverFillRemaining(hasScrollBody: false, child: message);
-      if (feed == null && failed) {
+      if (neverRead && failed) {
         return fill(
           ContentMessage.failed(onRetry: _retry, text: 'Can’t load episodes.'),
         );
       }
-      // Never read yet: the loader shows the first refresh.
-      if (feed == null) return const SliverToBoxAdapter();
+      // The loader shows the first refresh.
+      if (neverRead) return const SliverToBoxAdapter();
       if (all.isEmpty) {
         return fill(
           const ContentMessage(icon: Icons.podcasts, text: 'No episodes yet.'),
@@ -227,7 +230,7 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
               url: podcast.artworkUrl,
             ),
             onRefresh: _refresher.refresh,
-            refreshing: feed == null && !failed,
+            refreshing: neverRead && !failed,
             child: PodcastColors(
               podcast: look,
               child: EntranceStagger(

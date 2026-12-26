@@ -29,13 +29,13 @@ class _SlowSource implements EpisodeSource {
 
 /// Each refresh waits for its own completer in [calls].
 class _SlowTrending implements TrendingStore {
-  final calls = <Completer<Result<void, SourceFailure>>>[];
+  final calls = <Completer<Result<TrendingAnswer, SourceFailure>>>[];
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 
   @override
-  Future<Result<void, SourceFailure>> refresh({bool force = false}) =>
+  Future<Result<TrendingAnswer, SourceFailure>> refresh({bool force = false}) =>
       (calls..add(Completer())).last.future;
 }
 
@@ -87,7 +87,7 @@ void main() {
       page.close();
       await container.pump();
 
-      trending.calls.single.complete(const Ok(null));
+      trending.calls.single.complete(const Ok(.listed));
       await expectLater(refreshing, completes);
     },
   );
@@ -130,8 +130,11 @@ void main() {
 
     newerCall.complete(const Err(offlineFailure));
     await newer;
-    olderCall.complete(const Ok(null));
+    olderCall.complete(const Ok(.listed));
     await older;
-    expect(container.read(trendingRefreshProvider), isA<AsyncError<void>>());
+    expect(
+      container.read(trendingRefreshProvider),
+      isA<AsyncError<TrendingAnswer>>(),
+    );
   });
 }

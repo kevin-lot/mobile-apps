@@ -12,6 +12,14 @@ import '../db/database.dart';
 import '../models/podcast.dart';
 import 'freshness.dart';
 
+/// What a refresh of "Trending" leaves in the database.
+enum TrendingAnswer {
+  /// Podcast Index lists nothing: no row, as before the first fetch.
+  empty,
+
+  listed,
+}
+
 /// The last "Trending" list: shown at once (even offline) by Find podcasts,
 /// then refreshed when older than [maxAge].
 class TrendingStore {
@@ -29,19 +37,21 @@ class TrendingStore {
 
   /// Fetches the list again when it's stale (or [force]), and replaces the
   /// stored one. After a failure, the stored list stays.
-  Future<Result<void, SourceFailure>> refresh({bool force = false}) async {
-    if (!force && !await _isStale()) return const Ok(null);
+  Future<Result<TrendingAnswer, SourceFailure>> refresh({
+    bool force = false,
+  }) async {
+    if (!force && !await _isStale()) return const Ok(.listed);
     switch (await _directory.trending()) {
       case Err(:final failure):
         return Err(failure);
       case Ok(value: final podcasts):
         await _store(podcasts);
-        return const Ok(null);
+        return Ok(podcasts.isEmpty ? .empty : .listed);
     }
   }
 
   /// The stored list, in order, then again after each refresh. Null when
-  /// never fetched.
+  /// never fetched, or after the answer [TrendingAnswer.empty].
   Stream<List<Podcast>?> watch() =>
       (_db.select(
         _db.trendingPodcasts,

@@ -1,6 +1,8 @@
 /// A podcast's page: summary, rating, episodes and their progress.
 library;
 
+import 'dart:async';
+
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -306,6 +308,41 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Can’t load episodes.'), findsNothing);
       expect(find.text('No episodes yet.'), findsOneWidget);
+    });
+
+    testWidgets('a subscription never read shows the loader, not an empty '
+        'list', (tester) async {
+      final slow = Completer<void>();
+      final network = FakeFeedFetcher()..offline = true;
+      await pumpApp(tester, feedFetcher: network);
+      await openDartWeekly(tester);
+      network
+        ..offline = false
+        ..slow = slow.future;
+      await tester.tap(find.text('Try again'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('No episodes yet.'), findsNothing);
+      expect(find.text('Can’t load episodes.'), findsNothing);
+      expect(find.bySemanticsLabel('Updating'), findsOneWidget);
+
+      slow.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Null safety deep dive'), findsOneWidget);
+    });
+
+    testWidgets('a subscription never read says that its episodes cannot '
+        'load', (tester) async {
+      final network = FakeFeedFetcher()..offline = true;
+      await pumpApp(tester, feedFetcher: network);
+      await openDartWeekly(tester);
+      expect(find.text('No episodes yet.'), findsNothing);
+      expect(find.text('Can’t load episodes.'), findsOneWidget);
+
+      network.offline = false;
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text('Null safety deep dive'), findsOneWidget);
     });
 
     testWidgets('shows an offline banner for a saved copy of the feed', (
