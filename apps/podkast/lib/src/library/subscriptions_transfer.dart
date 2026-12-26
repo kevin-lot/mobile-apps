@@ -8,11 +8,9 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:shared_result/result.dart';
 
-import '../models/addresses.dart';
 import '../models/podcast.dart';
 import 'export_name.dart';
 import 'feed_repository.dart';
-import 'library_order.dart';
 import 'opml.dart';
 import 'subscriptions.dart';
 
@@ -39,19 +37,38 @@ final class ExportNotWritten implements Failure {
   String toString() => message;
 }
 
-/// Writes the subscriptions, in the order of the library ([positions]), to
-/// `podkast-subscriptions-<yyyy-mm-dd>.opml` in [folder]. No folder show.
-Future<Result<File, ExportNotWritten>> exportSubscriptions(
+/// Subscribes to the new ones of [podcasts], in their order, then reads their
+/// feeds for artwork and episodes.
+Future<ImportCount> addPodcasts(
+  List<Podcast> podcasts,
   SubscriptionStore subscriptions,
+  FeedRepository feeds,
+) async {
+  final added = [
+    for (final podcast in podcasts)
+      if (!subscriptions.isSubscribed(podcast.feedUrl)) podcast,
+  ];
+  for (final podcast in added) {
+    await subscriptions.subscribe(podcast);
+  }
+  unawaited(_completeFromFeeds(added, feeds));
+  return ImportCount(
+    added: added.length,
+    already: podcasts.length - added.length,
+  );
+}
+
+/// Writes [podcasts], in the order given, to
+/// `podkast-subscriptions-<yyyy-mm-dd>.opml` in [folder].
+Future<Result<File, ExportNotWritten>> exportSubscriptions(
+  List<Podcast> podcasts,
   Directory folder, {
-  required Map<FeedUrl, int> positions,
   DateTime? now,
 }) async {
   final at = now ?? DateTime.now();
   final file = File(
     '${folder.path}/${exportName('subscriptions', 'opml', at)}',
   );
-  final podcasts = inLibraryOrder(subscriptions.podcasts, positions);
   try {
     await file.parent.create(recursive: true);
     return Ok(await file.writeAsString(writeOpml(podcasts, now: at)));
@@ -60,34 +77,17 @@ Future<Result<File, ExportNotWritten>> exportSubscriptions(
   }
 }
 
-/// Subscribes to the new feeds of [opml], in its order, then reads them for
-/// artwork and episodes.
+/// Subscribes to the new feeds of [opml], as [addPodcasts].
 Future<Result<ImportCount, NotOpml>> importSubscriptions(
   String opml,
   SubscriptionStore subscriptions,
   FeedRepository feeds,
-) async {
-  final List<Podcast> listed;
-  switch (readOpml(opml)) {
-    case Err(:final failure):
-      return Err(failure);
-    case Ok(:final value):
-      listed = value;
-  }
-  final added = [
-    for (final podcast in listed)
-      if (!subscriptions.isSubscribed(podcast.feedUrl)) podcast,
-  ];
-  for (final podcast in added) {
-    await subscriptions.subscribe(podcast);
-  }
-  unawaited(_completeFromFeeds(added, feeds));
-  return Ok(
-    ImportCount(added: added.length, already: listed.length - added.length),
-  );
-}
+) async => switch (readOpml(opml)) {
+  Err(:final failure) => Err(failure),
+  Ok(:final value) => Ok(await addPodcasts(value, subscriptions, feeds)),
+};
 
-/// An OPML file names only a feed and a title. Reading the feed fills the
+/// An OPML file or a link names only a feed and a title. Reading the feed fills the
 /// podcast's row, which the subscription shows.
 Future<void> _completeFromFeeds(
   List<Podcast> added,

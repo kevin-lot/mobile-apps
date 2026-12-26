@@ -28,20 +28,6 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('the page tells what the file has and does not have', (
-    tester,
-  ) async {
-    await pumpApp(tester);
-    await openTransfer(tester);
-
-    expect(
-      find.text('The podcasts that you subscribe to, in your order'),
-      findsOneWidget,
-    );
-    expect(find.textContaining('Backup and restore keeps'), findsOne);
-    expect(find.textContaining('nothing is removed'), findsOneWidget);
-  });
-
   testWidgets('export writes the subscriptions into Download', (tester) async {
     await pumpApp(tester, exportFolder: () async => download);
     await openDartWeekly(tester); // Subscribes.
@@ -49,6 +35,8 @@ void main() {
     await tester.pumpAndSettle();
 
     await openTransfer(tester);
+    await tester.tap(find.text('Export'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Export now'));
     final exported = find.textContaining('1 podcast exported to');
     await tester.waitFor(exported);
@@ -69,6 +57,8 @@ void main() {
     await tester.pumpAndSettle();
 
     await openTransfer(tester);
+    await tester.tap(find.text('Export'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Export now'));
     await tester.waitFor(find.textContaining('exported to'));
 
@@ -80,7 +70,7 @@ void main() {
   testWidgets('nothing to export without subscriptions', (tester) async {
     await pumpApp(tester, exportFolder: () async => download);
     await openTransfer(tester);
-    await tester.tap(find.text('Export now'));
+    await tester.tap(find.text('Export'));
     await tester.pumpAndSettle();
     expect(find.text('No subscriptions to export.'), findsOneWidget);
     expect(download.listSync(), isEmpty);

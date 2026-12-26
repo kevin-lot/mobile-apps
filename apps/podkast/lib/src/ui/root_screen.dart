@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/home_bar.dart';
 
+import '../providers/services.dart';
 import 'app_logo.dart';
 import 'common.dart';
 import 'discover_screen.dart';
@@ -9,13 +12,22 @@ import 'latest_episodes_screen.dart';
 import 'library_screen.dart';
 import 'player/player_frame.dart';
 import 'settings_screen.dart';
+import 'shared_podcasts_screen.dart';
 
 /// The first screen: every podcast in one grid. The logo opens the settings.
-class RootScreen extends ConsumerWidget {
+class RootScreen extends ConsumerStatefulWidget {
   const RootScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RootScreen> createState() => _RootScreenState();
+}
+
+class _RootScreenState extends ConsumerState<RootScreen> {
+  /// A link brings the app to the front, or starts it.
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  Widget build(BuildContext context) {
     return PlayerFrame(
       builder: (context, bottomBar) => Scaffold(
         appBar: homeBar(
@@ -48,5 +60,23 @@ class RootScreen extends ConsumerWidget {
         bottomNavigationBar: bottomBar,
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _openLink);
+    unawaited(_openLink());
+  }
+
+  Future<void> _openLink() async {
+    final link = await ref.read(openedLinkProvider).take();
+    if (link != null && mounted) openShareLink(context, link);
   }
 }

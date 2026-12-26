@@ -12,11 +12,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:podkast/main.dart';
 import 'package:podkast/src/cast/cast_sync.dart';
 import 'package:podkast/src/cast/caster.dart';
+import 'package:podkast/src/data/podcast_index_client.dart';
 import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/backup.dart';
 import 'package:podkast/src/library/downloads.dart';
 import 'package:podkast/src/library/feed_repository.dart';
 import 'package:podkast/src/library/library_order.dart';
+import 'package:podkast/src/library/opened_link.dart';
 import 'package:podkast/src/library/podcast_index_key.dart';
 import 'package:podkast/src/library/storage_space.dart';
 import 'package:podkast/src/library/subscriptions.dart';
@@ -112,9 +114,11 @@ Future<TestApp> pumpApp(
   AppExit? exitApp,
   ExportFolder? exportFolder,
   FakeFeedFetcher? feedFetcher,
+  FeedLookup? feedLookup,
   FakeFolderAccess? folderAccess,
   ListeningHistory? history,
   LocalLibrary Function(AppDatabase db)? library,
+  OpenedLink? openedLink,
   FilePicker? pickFile,
   FolderPicker? pickFolder,
   TextFilePicker? pickTextFile,
@@ -208,6 +212,8 @@ Future<TestApp> pumpApp(
         ),
         subscriptionsProvider.overrideWithValue(subscriptions),
         downloadsProvider.overrideWithValue(downloads),
+        feedLookupProvider.overrideWithValue(feedLookup ?? FakeFeedLookup()),
+        openedLinkProvider.overrideWithValue(openedLink ?? FakeOpenedLink()),
         feedsProvider.overrideWithValue(
           FeedRepository(db: db, fetcher: feedFetcher ?? FakeFeedFetcher()),
         ),

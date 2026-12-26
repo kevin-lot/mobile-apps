@@ -8,6 +8,7 @@ import 'package:shared_app/app_version.dart';
 import 'package:shared_http/http_client.dart';
 import 'package:shared_result/result.dart';
 
+import '../models/addresses.dart';
 import '../models/ids.dart';
 import '../models/podcast.dart';
 import 'podcast_index_credentials.dart';
@@ -38,6 +39,11 @@ extension type const _ShowKey._(
 /// most, measured: see design/podkast/feature/search.md.
 const searchSize = 60;
 
+/// Tells if a directory lists a feed.
+abstract interface class FeedLookup {
+  Future<Result<bool, SourceFailure>> lists(FeedUrl feed);
+}
+
 /// Finds a podcast's Apple Podcasts id.
 abstract interface class ItunesIdLookup {
   Future<Result<ItunesId?, SourceFailure>> itunesIdFor(Podcast podcast);
@@ -57,7 +63,8 @@ class PartialResults extends UnmodifiableListView<Podcast> {
 
 /// Minimal client for the Podcast Index API (v1.0).
 /// Docs: https://podcastindex-org.github.io/docs-api/
-class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
+class PodcastIndexClient
+    implements PodcastDirectory, FeedLookup, ItunesIdLookup {
   /// [credentials] gives the key and secret of the moment: the user can
   /// enter or change them while the app runs.
   PodcastIndexClient({
@@ -137,6 +144,18 @@ class PodcastIndexClient implements PodcastDirectory, ItunesIdLookup {
       (body) => switch (body['feed']) {
         {'itunesId': final int id} => ItunesId.tryParse(id),
         _ => null,
+      },
+    );
+  }
+
+  @override
+  Future<Result<bool, SourceFailure>> lists(FeedUrl feed) async {
+    final body = await _get('podcasts/byfeedurl', {'url': '$feed'});
+    return body.map(
+      (body) => switch (body['feed']) {
+        // With no feed, the answer has an empty list here.
+        {'id': final int id} => PodcastIndexId.tryParse(id) != null,
+        _ => false,
       },
     );
   }

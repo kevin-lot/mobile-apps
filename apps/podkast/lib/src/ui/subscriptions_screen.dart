@@ -1,16 +1,22 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_result/result.dart';
 import 'package:shared_ui/messages.dart';
 
+import '../library/library_order.dart';
 import '../library/opml.dart';
 import '../library/picked_file.dart';
 import '../library/subscriptions_transfer.dart';
+import '../models/podcast.dart';
 import '../providers/services.dart';
-import 'file_actions_page.dart';
+import 'actions_page.dart';
 import 'formatting.dart';
+import 'podcast_choice_page.dart';
+import 'share_podcasts_screen.dart';
+import 'shared_podcasts_screen.dart';
 
-/// What an OPML file is for, then the import and the export:
+/// The import and the export of podcasts, with a link or a file:
 /// design/podkast/feature/subscriptions-transfer.md.
 class SubscriptionsScreen extends ConsumerWidget {
   const SubscriptionsScreen({super.key});
@@ -19,56 +25,88 @@ class SubscriptionsScreen extends ConsumerWidget {
       MaterialPageRoute(builder: (_) => const SubscriptionsScreen());
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => FileActionsPage(
-    fileName: 'file',
-    first: FileAction(
-      button: 'Choose a file',
-      icon: Icons.file_open_outlined,
-      onPressed: () => _import(context, ref),
-      text:
-          'Choose an OPML file from another app. Its podcasts are added to '
-          'yours: nothing is removed.',
-      title: 'Import',
-    ),
-    inFile: 'The podcasts that you subscribe to, in your order',
-    notInFile:
-        'Audio files, progress, queue and settings. Backup and restore keeps '
-        'the last three.',
-    purpose:
-        'An OPML file is a list of podcasts that any podcast app can read. Use '
-        'it to change apps, or to share your list.',
-    second: FileAction(
-      button: 'Export now',
-      icon: Icons.upload_file,
-      onPressed: () => _export(context, ref),
-      text:
-          'Podkast writes the file in the Download folder. Open it in the '
-          'other app.',
-      title: 'Export',
-    ),
+  Widget build(BuildContext context, WidgetRef ref) => ActionsPage(
+    sections: [
+      ActionSection(
+        actions: [
+          PageAction(
+            icon: Icons.content_paste,
+            label: 'Paste the link',
+            onPressed: () => _paste(context),
+          ),
+          PageAction(
+            icon: Icons.checklist,
+            label: 'Choose podcasts',
+            main: true,
+            onPressed: () => _share(context, ref),
+          ),
+        ],
+        text:
+            'Share podcasts with a friend who has Podkast. The link has the '
+            'podcasts that you choose, and nothing else.',
+        title: 'With a link',
+      ),
+      ActionSection(
+        actions: [
+          PageAction(
+            icon: Icons.file_open_outlined,
+            label: 'Choose a file',
+            onPressed: () => _import(context, ref),
+          ),
+          PageAction(
+            icon: Icons.upload_file,
+            label: 'Export',
+            onPressed: () => _chooseExport(context, ref),
+          ),
+        ],
+        text:
+            'An OPML file is a list of podcasts that any podcast app can read. '
+            'Use it to change apps. An import adds podcasts and removes none. '
+            'An export goes in the Download folder.',
+        title: 'With a file',
+      ),
+    ],
     title: 'Import and export',
   );
 }
 
-Future<void> _export(BuildContext context, WidgetRef ref) async {
-  final messenger = ScaffoldMessenger.of(context);
-  final libraryOrder = ref.read(libraryOrderProvider);
-  final subscriptions = ref.read(subscriptionsProvider);
-  final count = subscriptions.podcasts.length;
-  if (count == 0) {
-    messenger.say('No subscriptions to export.');
+/// The user chooses the podcasts of the file.
+void _chooseExport(BuildContext context, WidgetRef ref) {
+  final subscribed = ref.read(subscriptionsProvider).podcasts;
+  if (subscribed.isEmpty) {
+    ScaffoldMessenger.of(context).say('No subscriptions to export.');
     return;
   }
-  final folder = await ref.read(exportFolderProvider)();
-  final export = await exportSubscriptions(
-    subscriptions,
-    folder,
-    positions: libraryOrder.positions,
+  final exportFolder = ref.read(exportFolderProvider);
+  final podcasts = inLibraryOrder(
+    subscribed,
+    ref.read(libraryOrderProvider).positions,
   );
-  messenger.say(switch (export) {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (context) => PodcastChoicePage(
+        icon: Icons.upload_file,
+        label: (_) => 'Export now',
+        onAction: (chosen) => _export(context, chosen, exportFolder),
+        podcasts: podcasts,
+        title: 'Export podcasts',
+      ),
+    ),
+  );
+}
+
+Future<void> _export(
+  BuildContext context,
+  List<Podcast> podcasts,
+  ExportFolder exportFolder,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final folder = await exportFolder();
+  messenger.sayNow(switch (await exportSubscriptions(podcasts, folder)) {
     Err(failure: ExportNotWritten(:final cause)) => 'Export failed: $cause',
     Ok(value: final file) =>
-      '${_podcasts(count)} exported to ${savedAt(folder, file)}.',
+      '${formatPodcastCount(podcasts.length)} exported to '
+          '${savedAt(folder, file)}.',
   });
 }
 
@@ -89,12 +127,23 @@ Future<void> _import(BuildContext context, WidgetRef ref) async {
     Err(failure: NotOpml()) => 'Not an OPML file.',
     Ok(value: ImportCount(added: 0, already: 0)) => 'No podcasts in this file.',
     Ok(value: ImportCount(added: 0, :final already)) =>
-      'Already subscribed to all ${_podcasts(already)}.',
+      'Already subscribed to all ${formatPodcastCount(already)}.',
     Ok(value: ImportCount(:final added, already: 0)) =>
-      '${_podcasts(added)} added.',
+      '${formatPodcastCount(added)} added.',
     Ok(value: ImportCount(:final added, :final already)) =>
-      '${_podcasts(added)} added, $already already subscribed.',
+      '${formatPodcastCount(added)} added, $already already subscribed.',
   });
 }
 
-String _podcasts(int n) => n == 1 ? '1 podcast' : '$n podcasts';
+Future<void> _paste(BuildContext context) async {
+  final copied = await Clipboard.getData(Clipboard.kTextPlain);
+  if (context.mounted) openShareLink(context, copied?.text ?? '');
+}
+
+void _share(BuildContext context, WidgetRef ref) {
+  if (ref.read(subscriptionsProvider).podcasts.isEmpty) {
+    ScaffoldMessenger.of(context).say('No subscriptions to share.');
+    return;
+  }
+  Navigator.of(context).push(SharePodcastsScreen.route());
+}

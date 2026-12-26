@@ -18,6 +18,7 @@ import '../library/cover_seeds.dart';
 import '../library/downloads.dart';
 import '../library/feed_repository.dart';
 import '../library/library_order.dart';
+import '../library/opened_link.dart';
 import '../library/picked_file.dart';
 import '../library/podcast_index_key.dart';
 import '../library/storage_space.dart';
@@ -101,6 +102,11 @@ final exportFolderProvider = Provider<ExportFolder>(
       () async => Directory('/storage/emulated/0/Download'),
 );
 
+/// Tells the public podcasts from the private ones.
+final feedLookupProvider = Provider<FeedLookup>(
+  (ref) => _notOverridden('feedLookup'),
+);
+
 /// Online feeds, stored in the database.
 final feedsProvider = Provider<FeedRepository>(
   (ref) => _notOverridden('feeds'),
@@ -136,6 +142,11 @@ final libraryOrderProvider = Provider<LibraryOrderStore>(
 /// The podcasts folder on the device.
 final localLibraryProvider = Provider<LocalLibrary>(
   (ref) => _notOverridden('localLibrary'),
+);
+
+/// The link that opened the app: Android, but tests.
+final openedLinkProvider = Provider<OpenedLink>(
+  (ref) => const AndroidOpenedLink(),
 );
 
 final playbackProvider = Provider<Playback>(

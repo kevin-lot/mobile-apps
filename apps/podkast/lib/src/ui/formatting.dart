@@ -62,6 +62,10 @@ String formatFileDate(DateTime date) {
       : formatDate(local);
 }
 
+/// `1 podcast`, `12 podcasts`.
+String formatPodcastCount(int count) =>
+    count == 1 ? '1 podcast' : '$count podcasts';
+
 /// Clock-style position: `1:02:03` or `2:03`.
 String formatPosition(Duration position) {
   final hours = position.inHours;
