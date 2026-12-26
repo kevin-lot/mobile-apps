@@ -74,7 +74,9 @@ class MainActivity : AudioServiceActivity() {
             return
         }
         try {
-            result?.success(folder.keep(tree).value)
+            // Outside of the call: with no result, Kotlin does not run its arguments.
+            val kept = folder.keep(tree)
+            result?.success(kept.value)
         } catch (e: IllegalArgumentException) {
             result?.error("unsupported", e.message, null)
         } catch (e: SecurityException) {
