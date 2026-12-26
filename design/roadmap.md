@@ -23,7 +23,7 @@ The paths start at `apps/podkast/` (P) or `apps/meteok/` (M).
 | 7 | [The hours of a graph](#7-the-hours-of-a-graph) | Meteok | Done |
 | 8 | [A selection of rows](#8-a-selection-of-rows) | Podkast | Done |
 | 9 | [A sheet of the player](#9-a-sheet-of-the-player) | Podkast | Done |
-| 10 | [A message in place of the content](#10-a-message-in-place-of-the-content) | The two apps | To do |
+| 10 | [A message in place of the content](#10-a-message-in-place-of-the-content) | The two apps | Done |
 | 11 | [One run at a time](#11-one-run-at-a-time) | Podkast | To do |
 
 ### 1. The episode in a test
@@ -103,13 +103,10 @@ The paths start at `apps/podkast/` (P) or `apps/meteok/` (M).
 
 ### 10. A message in place of the content
 - **What it has:** a text, with an icon and one action if necessary.
-- **Copies:** `LoadFailed` (`shared_ui`); `_Message` in
-  P `lib/src/ui/discover_screen.dart`; `_Empty` in `library_screen.dart`; the
-  empty lists of `latest_episodes_screen.dart`, `storage_screen.dart` and
-  `podcast/podcast_screen.dart`; `_Message` in
-  M `lib/src/ui/place_search_screen.dart`; `_Problem` in `ui/rain_screen.dart`.
-- **Type:** `LoadFailed` becomes this widget. To decide: "Retry" or "Try again",
-  and one style of the text. This is a visible change.
+- **Type:** `ContentMessage` in `packages/shared_ui/lib/content_message.dart`,
+  in the middle of the place, with "Try again" after a failure.
+- **Apart:** `SetupCard`, which asks for a setting at the top of a screen; the
+  problem of Meteok above an old forecast or a map; the help under "Up next".
 
 ### 11. One run at a time
 - **What it has:** the work that runs for a key. A second call joins it, and its

@@ -96,7 +96,7 @@ app adds the package as a path dependency.
   pull to refresh, and the wait of a screen with nothing to show yet), the logo
   (`logo_layers.dart`, and `logo.gradle.kts` for the launcher), the question
   before an action (`confirm.dart`), the short messages (`messages.dart`), the
-  data that did not load (`load_failed.dart`), and the system setting that
+  data that did not load (`content_message.dart`), and the system setting that
   removes the animations (`motion.dart`).
 
 The rules of the common design:

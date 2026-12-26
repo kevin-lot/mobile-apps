@@ -302,7 +302,7 @@ void main() {
       expect(find.text('Can’t load episodes.'), findsOneWidget);
 
       network.offline = false;
-      await tester.tap(find.byType(FilledButton).last);
+      await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(find.text('Can’t load episodes.'), findsNothing);
       expect(find.text('No episodes yet.'), findsOneWidget);

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_http/status_code.dart';
+import 'package:shared_ui/content_message.dart';
 import 'package:shared_ui/layout.dart';
 import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/setup_card.dart';
@@ -142,14 +143,19 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     );
   }
 
-  Widget _error(Object error) => _Message(
-    icon: Icons.cloud_off,
-    onRetry: _retry,
-    text: switch (error) {
-      final SourceFailure failure => _problem(failure),
-      _ => _notReached,
-    },
+  Widget _error(Object error) => _fill(
+    ContentMessage.failed(
+      onRetry: _retry,
+      text: switch (error) {
+        final SourceFailure failure => _problem(failure),
+        _ => _notReached,
+      },
+    ),
   );
+
+  /// A sliver: [message] in the place that is left.
+  Widget _fill(ContentMessage message) =>
+      SliverFillRemaining(hasScrollBody: false, child: message);
 
   /// What the user must do about the key, or null. A list read before does not
   /// hide it.
@@ -233,9 +239,11 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     final results = ref.watch(searchResultsProvider(_query));
     return _body(
       content: switch (results) {
-        AsyncData(value: final podcasts) when podcasts.isEmpty => _Message(
-          icon: Icons.search_off,
-          text: 'No podcasts found for “$_query”.',
+        AsyncData(value: final podcasts) when podcasts.isEmpty => _fill(
+          ContentMessage(
+            icon: Icons.search_off,
+            text: 'No podcasts found for “$_query”.',
+          ),
         ),
         AsyncData(value: final podcasts) => _list('Results', podcasts),
         AsyncError(:final error) => _error(error),
@@ -261,50 +269,16 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
           _nothing,
         (null, AsyncError(:final error)) => _error(error),
         (null, _) => _nothing,
-        ([], _) => const _Message(
-          icon: Icons.search_off,
-          text: 'Nothing trending right now.',
+        ([], _) => _fill(
+          const ContentMessage(
+            icon: Icons.search_off,
+            text: 'Nothing trending right now.',
+          ),
         ),
         (final podcasts?, _) => _list('Trending', podcasts),
       },
       // Never fetched: the first refresh is on its way, or failed.
       refreshing: podcasts == null && refresh is! AsyncError,
-    );
-  }
-}
-
-/// A sliver: a text in the middle of the place that is left.
-class _Message extends StatelessWidget {
-  const _Message({required this.icon, required this.text, this.onRetry});
-
-  final IconData icon;
-  final VoidCallback? onRetry;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return SliverFillRemaining(
-      hasScrollBody: false,
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: .min,
-            children: [
-              Icon(icon, size: 48),
-              const SizedBox(height: 16),
-              Text(text, textAlign: .center),
-              if (onRetry != null) ...[
-                const SizedBox(height: 16),
-                FilledButton.tonal(
-                  onPressed: onRetry,
-                  child: const Text('Retry'),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

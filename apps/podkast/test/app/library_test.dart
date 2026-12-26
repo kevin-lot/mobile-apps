@@ -370,7 +370,7 @@ void main() {
     expect(find.textContaining('Dart Weekly ·'), findsNWidgets(2));
   });
 
-  testWidgets('Latest episodes that cannot be read say so, with a Retry and '
+  testWidgets('Latest episodes that cannot be read say so, with a new try and '
       'no endless loader', (tester) async {
     final app = await pumpApp(tester);
     await app.db.customStatement('DROP TABLE episodes');
@@ -379,9 +379,9 @@ void main() {
     expect(find.text('Can’t load episodes.'), findsOneWidget);
     expect(find.bySemanticsLabel('Updating'), findsNothing);
 
-    // Retry reads again: the table is back.
+    // A new try reads again: the table is back.
     await app.db.createMigrator().createTable(app.db.episodes);
-    await tester.tap(find.text('Retry'));
+    await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(find.textContaining('No episodes yet'), findsOneWidget);
   });

@@ -101,7 +101,7 @@ void main() {
         await tester.tap(find.byTooltip('Find podcasts'));
         await tester.pumpAndSettle();
         expect(find.textContaining(text), findsOneWidget);
-        expect(find.text('Retry'), findsNothing);
+        expect(find.text('Try again'), findsNothing);
 
         await tester.tap(find.text('Enter the key'));
         await tester.pumpAndSettle();

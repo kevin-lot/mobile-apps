@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/content_message.dart';
 import 'package:shared_ui/home_bar.dart';
 import 'package:shared_ui/layout.dart';
 import 'package:shared_ui/motion.dart';
@@ -101,10 +102,18 @@ class _Destination extends StatelessWidget {
 /// A page with no scroll: the [notices], the [top], then the [map] in the
 /// space left. In landscape, the map is at the right.
 class _Fitted extends StatefulWidget {
-  const _Fitted({required this.map, required this.notices, required this.top});
+  const _Fitted({
+    required this.map,
+    required this.message,
+    required this.notices,
+    required this.top,
+  });
 
   /// Shown with the [top] only: without it, the map would take its place.
   final Widget? map;
+
+  /// In place of the [top] and of the map.
+  final Widget? message;
 
   final Widget notices;
 
@@ -122,18 +131,23 @@ class _FittedState extends State<_Fitted> {
   /// one, and it would load its layers two times.
   var _started = false;
 
+  /// The map keeps its tiles when a message comes or goes.
+  final _mapKey = GlobalKey();
+
   @override
   Widget build(BuildContext context) => Padding(
     padding: const .fromLTRB(screenMargin, 16, screenMargin, 16),
     child: LayoutBuilder(
       builder: (context, box) {
-        final wide = box.maxWidth > box.maxHeight * 1.2;
+        final message = widget.message;
+        final wide = message == null && box.maxWidth > box.maxHeight * 1.2;
         final top = widget.top;
         final map = (_started |= top != null) ? widget.map : null;
         // Hidden, not removed: the map keeps its tiles.
         final fit = map == null
             ? null
             : LayoutBuilder(
+                key: _mapKey,
                 builder: (context, space) => Offstage(
                   offstage: top == null || space.maxHeight < _smallestMap,
                   child: map,
@@ -165,7 +179,11 @@ class _FittedState extends State<_Fitted> {
           children: [
             text,
             const SizedBox(height: 24),
-            Expanded(child: fit ?? const SizedBox.shrink()),
+            Expanded(
+              child: message == null
+                  ? fit ?? const SizedBox.shrink()
+                  : Stack(fit: .expand, children: [?fit, message]),
+            ),
           ],
         );
       },
@@ -235,11 +253,12 @@ class _KeyCard extends StatelessWidget {
   );
 }
 
-/// What the user must set, all together, then the problem of [error] if a card
-/// does not tell it.
+/// What the user must set, all together, then the problem of [error] above
+/// what still shows, if a card does not tell it.
 class _Notices extends ConsumerWidget {
   const _Notices({
     required this.error,
+    required this.hasContent,
     required this.hasTop,
     required this.onReload,
     required this.view,
@@ -247,6 +266,9 @@ class _Notices extends ConsumerWidget {
   });
 
   final Object? error;
+
+  /// An old forecast or the map shows. If not, the problem takes their place.
+  final bool hasContent;
 
   /// A graph shows under the notices: a space keeps them apart.
   final bool hasTop;
@@ -327,7 +349,7 @@ class _Notices extends ConsumerWidget {
             _ => 'Enter the Météo-France API key to see $what.',
           },
         ),
-      if (error != null && !needsUser(error))
+      if (hasContent && error != null && !needsUser(error))
         _Problem(error: error, onRetry: onReload),
     ];
     return Column(
@@ -349,7 +371,8 @@ class _Notices extends ConsumerWidget {
   }
 }
 
-/// A problem that the user cannot set: only a new try can help.
+/// A problem that the user cannot set, above what still shows: only a new try
+/// can help.
 class _Problem extends StatelessWidget {
   const _Problem({required this.error, required this.onRetry});
 
@@ -363,7 +386,7 @@ class _Problem extends StatelessWidget {
     children: [
       Text(problem(error), style: TextTheme.of(context).titleMedium),
       const SizedBox(height: 16),
-      FilledButton.tonal(onPressed: onRetry, child: const Text('Try again')),
+      TryAgainButton(onPressed: onRetry),
     ],
   );
 }
@@ -612,8 +635,22 @@ class _ViewPageState extends ConsumerState<_ViewPage>
                         waits || held && top != null && !_last.hasError;
                     return _Fitted(
                       map: map,
+                      message: switch (_last.error) {
+                        final error?
+                            when top == null && !moves && !needsUser(error) =>
+                          ContentMessage.failed(
+                            icon: switch (error) {
+                              LocationFailure() => Icons.location_off_outlined,
+                              _ => Icons.cloud_off,
+                            },
+                            onRetry: _refreshByHand,
+                            text: problem(error),
+                          ),
+                        _ => null,
+                      },
                       notices: _Notices(
                         error: _last.error,
+                        hasContent: top != null,
                         hasTop: moves || top != null,
                         onReload: _refreshByHand,
                         temperature: widget.kind == ViewKind.temperature,

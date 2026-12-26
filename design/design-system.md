@@ -44,7 +44,7 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 | `SetupCard` | `setup_card.dart` | A card that asks for a setup step |
 | `confirm` | `confirm.dart` | The question before an action |
 | `Messages` | `messages.dart` | A short message at the bottom of the screen |
-| `LoadFailed` | `load_failed.dart` | Data that did not load, with "Retry" |
+| `ContentMessage` | `content_message.dart` | In place of the content: an icon, a text, and an action if one can help. `.failed` has "Try again" |
 
 ### Podkast (`apps/podkast/lib/src/ui`)
 

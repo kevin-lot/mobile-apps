@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/content_message.dart';
 import 'package:shared_ui/layout.dart';
 import 'package:shared_ui/setup_card.dart';
 
@@ -121,22 +122,11 @@ class _Empty extends StatelessWidget {
   final RootFolder? folder;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(32),
-      child: Column(
-        mainAxisSize: .min,
-        children: [
-          const Icon(Icons.podcasts, size: 48),
-          const SizedBox(height: 16),
-          Text(
-            'No podcasts yet.\n\nTap the search icon to find podcasts and '
-            'subscribe from their page, or ${_ownFiles(folder)}',
-            textAlign: .center,
-          ),
-        ],
-      ),
-    ),
+  Widget build(BuildContext context) => ContentMessage(
+    icon: Icons.podcasts,
+    text:
+        'No podcasts yet.\n\nTap the search icon to find podcasts and '
+        'subscribe from their page, or ${_ownFiles(folder)}',
   );
 }
 
