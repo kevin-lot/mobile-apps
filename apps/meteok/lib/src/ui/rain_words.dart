@@ -82,12 +82,7 @@ String levelName(RainLevel level) => switch (level) {
 
 /// Only the user can end [error]: a card asks for a permission or a key.
 bool needsUser(Object error) => switch (error) {
-  LocationOff() ||
-  LocationRefused() ||
-  NoRainbowKey() ||
-  BadStatus(
-    statusCode: StatusCode.unauthorized || StatusCode.forbidden,
-  ) => true,
+  LocationOff() || LocationRefused() || KeyRefused() || NoKey() => true,
   _ => false,
 };
 
@@ -139,16 +134,13 @@ String _minutes(Duration duration) {
 }
 
 String _sourceProblem(SourceFailure failure) => switch (failure) {
-  BadStatus(statusCode: StatusCode.unauthorized || StatusCode.forbidden) =>
-    'Rainbow refused the API key.',
   BadStatus(statusCode: StatusCode.tooManyRequests) =>
     'The free requests are used for now. Try again later.',
-  NoRainbowKey() => 'Enter the Rainbow API key to see the forecast.',
+  KeyRefused(:final source) => '${source.label} refused the API key.',
+  NoKey(:final source) =>
+    'Enter the ${source.label} API key to see the forecast.',
   NoRainForecastHere() => 'Rainbow has no rain forecast here.',
-  BadStatus() ||
-  NoPortalKey() ||
-  SourceUnreachable() ||
-  UnreadableAnswer() => _noForecast,
+  BadStatus() || SourceUnreachable() || UnreadableAnswer() => _noForecast,
 };
 
 String _twoDigits(int value) => value.toString().padLeft(2, '0');

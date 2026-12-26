@@ -15,9 +15,6 @@ import 'source_failure.dart';
 /// A set of data of Rainbow: the API names it by its [time].
 extension type const RainbowSnapshot(DateTime time) implements Object {}
 
-/// The header of the key. Never in the address: an error shows the address.
-const rainbowKeyHeader = 'Ocp-Apim-Subscription-Key';
-
 /// The time between two images of the map, and between two snapshots.
 const rainbowStep = Duration(minutes: 10);
 
@@ -84,9 +81,7 @@ class RainbowClient {
   }
 
   Future<Result<Object?, SourceFailure>> _json(Uri address) async {
-    final body = await bodyOf(
-      _http.get(address, headers: {rainbowKeyHeader: _key.value}),
-    );
+    final body = await bodyWithKey(_key, _http, address);
     return switch (body) {
       Err(failure: BadStatus(statusCode: StatusCode.notFound)) => const Err(
         NoRainForecastHere(),

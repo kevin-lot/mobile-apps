@@ -6,13 +6,13 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_http/status_code.dart';
 import 'package:shared_ui/home_bar.dart';
 import 'package:shared_ui/layout.dart';
 import 'package:shared_ui/motion.dart';
 import 'package:shared_ui/setup_card.dart';
 import 'package:shared_ui/spinning_refresh.dart';
 
+import '../key_source.dart';
 import '../place.dart';
 import '../providers.dart';
 import '../rain/hourly_forecast.dart';
@@ -237,6 +237,25 @@ class _Forecast extends StatelessWidget {
   }
 }
 
+/// The key of [source] is missing or refused: opens its line in the settings.
+class _KeyCard extends StatelessWidget {
+  const _KeyCard({required this.source, required this.text});
+
+  final KeySource source;
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => SetupCard(
+    action: 'Enter the key',
+    icon: Icons.key,
+    onAction: () =>
+        Navigator.of(context)
+            .push(SettingsScreen.route(target: SettingsScreen.keyLine(source))),
+    text: text,
+  );
+}
+
 /// What the user must set, all together, then the problem of [error] if a card
 /// does not tell it.
 class _Notices extends ConsumerWidget {
@@ -286,19 +305,16 @@ class _Notices extends ConsumerWidget {
     // The temperature of the next hour is from Météo-France, all the other
     // forecasts are from Rainbow.
     final fromPortal = temperature && view.period == null;
-    final keyRefused = switch (error) {
-      BadStatus(statusCode: StatusCode.unauthorized || StatusCode.forbidden) =>
-        true,
+    // A key can open AROME and not AROME-PI: only this forecast tells it.
+    final noAromePi = switch (error) {
+      KeyRefused(source: .portal) => true,
       _ => false,
     };
-    // A key can open AROME and not AROME-PI: only this forecast tells it.
-    final noAromePi = fromPortal && keyRefused;
     final refused = needsPortal && isPortalKeyRefused(ref);
     final noPortalKey = needsPortal && ref.watch(portalKeyProvider) == null;
     final keyProblem = switch (error) {
-      NoPortalKey() => null,
-      _ when !hasKey && !fromPortal => const NoRainbowKey(),
-      _ when keyRefused && !fromPortal => error,
+      _ when !hasKey && !fromPortal => const NoKey(.rainbow),
+      KeyRefused(source: .rainbow) => error,
       _ => null,
     };
     final what = temperature ? 'the temperature' : 'the rain on the map';
@@ -320,29 +336,19 @@ class _Notices extends ConsumerWidget {
           text: 'Or see the weather of a saved place.',
         ),
       if (keyProblem != null)
-        SetupCard(
-          action: 'Enter the key',
-          icon: Icons.key,
-          onAction: () => Navigator.of(
-            context,
-          ).push(SettingsScreen.route(target: SettingsScreen.rainbowKeyLine)),
-          text: problem(keyProblem),
-        ),
+        _KeyCard(source: .rainbow, text: problem(keyProblem)),
       // The maps of AROME, and the temperature of the next hour, need the key
       // of the API portal.
       if (noPortalKey || noAromePi || refused)
-        SetupCard(
-          action: 'Enter the key',
-          icon: Icons.key,
-          onAction: () => Navigator.of(context)
-              .push(SettingsScreen.route(target: SettingsScreen.portalKeyLine)),
+        _KeyCard(
+          source: .portal,
           text: switch ((noAromePi, refused)) {
             (true, _) => 'Météo-France refused the API key for AROME-PI.',
             (_, true) => 'Météo-France refused the API key for AROME.',
             _ => 'Enter the Météo-France API key to see $what.',
           },
         ),
-      if (error != null && !needsUser(error) && error is! NoPortalKey)
+      if (error != null && !needsUser(error))
         _Problem(error: error, onRetry: onReload),
     ];
     return Column(

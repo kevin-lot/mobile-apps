@@ -10,6 +10,9 @@ import 'package:shared_http/http_client.dart';
 import 'package:shared_http/status_code.dart';
 import 'package:shared_result/result.dart';
 
+import '../api_key.dart';
+import '../key_source.dart';
+
 /// The longest wait for an answer, with its new tries.
 const sourceTimeout = Duration(seconds: 20);
 
@@ -31,20 +34,24 @@ final class BadStatus extends SourceFailure {
   String get message => 'HTTP $statusCode';
 }
 
-/// The user has not entered the key of the API portal: no data of AROME.
-final class NoPortalKey extends SourceFailure {
-  const NoPortalKey();
+/// The [source] refuses the key of the user, for all its data or for this one.
+final class KeyRefused extends SourceFailure {
+  const KeyRefused(this.source);
+
+  final KeySource source;
 
   @override
-  String get message => 'No key of the API portal';
+  String get message => 'Key refused by ${source.label}';
 }
 
-/// The user has not entered the key of Rainbow: there is no forecast.
-final class NoRainbowKey extends SourceFailure {
-  const NoRainbowKey();
+/// The user has not entered the key of [source]: no request is sent.
+final class NoKey extends SourceFailure {
+  const NoKey(this.source);
+
+  final KeySource source;
 
   @override
-  String get message => 'No key of Rainbow';
+  String get message => 'No key of ${source.label}';
 }
 
 /// The source has no forecast at this place.
@@ -82,6 +89,21 @@ Future<Result<Uint8List, SourceFailure>> bodyOf(
   Ok(value: http.Response(:final statusCode)) => Err(
     BadStatus(StatusCode(statusCode)),
   ),
+};
+
+/// The body at [address], for the user of [key].
+Future<Result<Uint8List, SourceFailure>> bodyWithKey(
+  ApiKey key,
+  http.Client client,
+  Uri address,
+) async => switch (await bodyOf(client.get(address, headers: key.headers))) {
+  Err(
+    failure: BadStatus(
+      statusCode: StatusCode.unauthorized || StatusCode.forbidden,
+    ),
+  ) =>
+    Err(KeyRefused(key.source)),
+  final body => body,
 };
 
 Result<Object?, SourceFailure> jsonOf(Uint8List body) {

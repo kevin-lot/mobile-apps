@@ -120,7 +120,7 @@ void main() {
   });
 
   test('no key, or no free request left: their own words', () {
-    expect(problem(const NoRainbowKey()), contains('Enter the Rainbow'));
+    expect(problem(const NoKey(.rainbow)), contains('Enter the Rainbow'));
     expect(
       problem(const BadStatus(StatusCode.tooManyRequests)),
       contains('free requests'),
@@ -128,12 +128,7 @@ void main() {
   });
 
   test('a refused key is not a problem of connection', () {
-    for (final code in [401, 403]) {
-      expect(
-        problem(BadStatus(StatusCode(code))),
-        contains('refused the API key'),
-      );
-    }
+    expect(problem(const KeyRefused(.rainbow)), 'Rainbow refused the API key.');
   });
 
   test('a rate of rain: one decimal under 1 mm/h, or a whole number', () {

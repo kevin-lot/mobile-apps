@@ -8,15 +8,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
-import 'package:shared_http/status_code.dart';
 import 'package:shared_result/result.dart';
 
 import '../api_key.dart';
 import 'source_failure.dart';
-
-/// The header of the key of the API portal. Never in the address: an error
-/// shows the address.
-const portalKeyHeader = 'apikey';
 
 /// The data has a value each 0.01 degree.
 const _pixelsForDegree = 100;
@@ -64,16 +59,14 @@ class AromeClient {
       ),
     );
     return switch (body) {
-      Err(failure: BadStatus(:final statusCode)) => Ok(
-        statusCode == StatusCode.unauthorized ||
-            statusCode == StatusCode.forbidden,
-      ),
+      Err(failure: KeyRefused()) => const Ok(true),
+      Err(failure: BadStatus()) => const Ok(false),
       _ => body.map((_) => false),
     };
   }
 
   Future<Result<Uint8List, SourceFailure>> _body(Uri address) =>
-      bodyOf(_http.get(address, headers: {portalKeyHeader: _key.value}));
+      bodyWithKey(_key, _http, address);
 }
 
 /// The rain at [time] in [zone]. No run in the address: the WMS gives the last

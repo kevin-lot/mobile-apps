@@ -51,6 +51,13 @@ void main() {
     expect(store.key?.value, 'a-key');
   });
 
+  test('the stored key of Rainbow is read by its name', () async {
+    storage.values[const SecretName('rainbow_key')] = 'a-key';
+    final store = ApiKeyStore.rainbow(storage);
+    await store.load();
+    expect(store.key?.value, 'a-key');
+  });
+
   test('each source has its own key', () async {
     await ApiKeyStore.portal(storage).save('a-portal-key');
     final rainbow = ApiKeyStore.rainbow(storage);

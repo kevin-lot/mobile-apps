@@ -386,7 +386,7 @@ class _RainMapState extends ConsumerState<RainMap> {
       },
     );
     for (final time in steps) {
-      tilesOf(time).headers[rainbowKeyHeader] = key.value;
+      tilesOf(time).headers.addAll(key.headers);
     }
     return [
       for (final time in steps)

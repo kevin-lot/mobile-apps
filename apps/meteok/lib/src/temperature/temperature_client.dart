@@ -11,7 +11,7 @@ import 'package:shared_result/result.dart';
 
 import '../api_key.dart';
 import '../place.dart';
-import '../rain/arome.dart' show portalKeyHeader, portalTime;
+import '../rain/arome.dart' show portalTime;
 import '../rain/hourly_forecast.dart';
 import '../rain/source_failure.dart';
 import 'grib.dart';
@@ -181,11 +181,10 @@ class TemperatureClient {
     final first = fresh ? kept.run : model.runOf(now);
     for (var i = 0; i < _runsTried; i++) {
       final run = first.before(model.runEach * i);
-      final body = await bodyOf(
-        _http.get(
-          temperatureCoverage(model, run: run, time: time, zone: zone),
-          headers: {portalKeyHeader: _key.value},
-        ),
+      final body = await bodyWithKey(
+        _key,
+        _http,
+        temperatureCoverage(model, run: run, time: time, zone: zone),
       );
       switch (body) {
         // This run does not exist yet, or does not have this time.

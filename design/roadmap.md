@@ -19,7 +19,7 @@ The paths start at `apps/podkast/` (P) or `apps/meteok/` (M).
 | 3 | [What plays now](#3-what-plays-now) | Podkast | Done |
 | 4 | [The data of a map at one time](#4-the-data-of-a-map-at-one-time) | Meteok | Done |
 | 5 | [The audio to fetch](#5-the-audio-to-fetch) | Podkast | Done |
-| 6 | [A source with a key](#6-a-source-with-a-key) | Meteok | To do |
+| 6 | [A source with a key](#6-a-source-with-a-key) | Meteok | Done |
 | 7 | [The hours of a graph](#7-the-hours-of-a-graph) | Meteok | To do |
 | 8 | [A selection of rows](#8-a-selection-of-rows) | Podkast | To do |
 | 9 | [A sheet of the player](#9-a-sheet-of-the-player) | Podkast | To do |
@@ -70,13 +70,11 @@ The paths start at `apps/podkast/` (P) or `apps/meteok/` (M).
 ### 6. A source with a key
 - **What it has:** the name of a source, its stored key, its form, its line in the
   settings, and the words for "no key" and "key refused".
-- **Copies:** in M `lib/src/`: a pair for Rainbow and the portal in
-  `api_key.dart`, `providers.dart`, `ui/key_forms.dart`,
-  `ui/settings_screen.dart` and `ui/rain_screen.dart`. The test "401 or 403" is
-  in 4 places: `rain/arome.dart`, `ui/rain_screen.dart`, and two times in
-  `ui/rain_words.dart`.
-- **Type:** the source, and a `SourceError` that knows if the key is refused. The
-  portal has two rights, AROME and AROME-PI: the type must tell them apart.
+- **Type:** `KeySource` in M `lib/src/key_source.dart`, with the failures `NoKey`
+  and `KeyRefused` (`rain/source_failure.dart`), that tell the source.
+- **Apart:** `PortalKey` and `RainbowKey`: the compiler refuses the key of another
+  source. AROME and AROME-PI: the request that fails tells the missing right. The
+  key of Podkast has two fields.
 
 ### 7. The hours of a graph
 - **What it has:** a start, an end and the times to write. It gives the place of
