@@ -46,6 +46,16 @@ void main() {
     expect(directory.trendingCalls, 3);
   });
 
+  test('an empty answer is told, and takes the place of the list', () async {
+    expect(valueOf(await store().refresh()), TrendingAnswer.listed);
+    directory = FakeDirectory(trends: const []);
+    final trending = store();
+    expect(valueOf(await trending.refresh()), TrendingAnswer.listed);
+    expect(await trending.watch().first, hasLength(2));
+    expect(valueOf(await trending.refresh(force: true)), TrendingAnswer.empty);
+    expect(await trending.watch().first, isNull);
+  });
+
   test('offline: throws, and the stored list stays', () async {
     final trending = store();
     valueOf(await trending.refresh());

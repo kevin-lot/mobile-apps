@@ -8,6 +8,7 @@ import 'package:shared_result/result.dart';
 
 import '../data/rss_feed.dart';
 import '../library/podcast_stats.dart';
+import '../library/trending_store.dart';
 import '../models/addresses.dart';
 import '../models/podcast.dart';
 import '../models/podcast_episode.dart';
@@ -81,12 +82,12 @@ final trendingPodcastsProvider = StreamProvider.autoDispose<List<Podcast>?>(
 
 /// The last refresh of "Trending" (see [feedRefreshProvider]).
 final trendingRefreshProvider =
-    NotifierProvider.autoDispose<TrendingRefresh, AsyncValue<void>?>(
+    NotifierProvider.autoDispose<TrendingRefresh, AsyncValue<TrendingAnswer>?>(
       TrendingRefresh.new,
     );
 
 /// The refresh of [podcast]: see [feedRefreshProvider].
-class FeedRefresh extends Notifier<AsyncValue<void>?> with _LastRefresh {
+class FeedRefresh extends Notifier<AsyncValue<void>?> with _LastRefresh<void> {
   FeedRefresh(this.podcast);
 
   final Podcast podcast;
@@ -103,26 +104,27 @@ class FeedRefresh extends Notifier<AsyncValue<void>?> with _LastRefresh {
 }
 
 /// The refresh of "Trending": see [trendingRefreshProvider].
-class TrendingRefresh extends Notifier<AsyncValue<void>?> with _LastRefresh {
+class TrendingRefresh extends Notifier<AsyncValue<TrendingAnswer>?>
+    with _LastRefresh<TrendingAnswer> {
   @override
-  AsyncValue<void>? build() => null;
+  AsyncValue<TrendingAnswer>? build() => null;
 
   Future<void> refresh({bool force = true}) =>
       _run(() => ref.read(trendingProvider).refresh(force: force));
 }
 
 /// The state of a refresh: only the newest one gives the result.
-mixin _LastRefresh {
+mixin _LastRefresh<T> {
   /// The number of refreshes started.
   var _started = 0;
 
   Ref get ref;
 
-  AsyncValue<void>? get state;
+  AsyncValue<T>? get state;
 
-  set state(AsyncValue<void>? value);
+  set state(AsyncValue<T>? value);
 
-  Future<void> _run(Future<Result<void, Failure>> Function() read) async {
+  Future<void> _run(Future<Result<T, Failure>> Function() read) async {
     final run = ++_started;
     state = const AsyncLoading();
     final result = await AsyncValue.guard(

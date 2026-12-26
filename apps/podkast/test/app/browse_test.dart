@@ -140,6 +140,14 @@ void main() {
     expect(directory.trendingCalls, 2);
   });
 
+  testWidgets('Trending with no podcast says so', (tester) async {
+    await pumpApp(tester, directory: FakeDirectory(trends: const []));
+    await tester.tap(find.byTooltip('Find podcasts'));
+    await settle(tester);
+    expect(find.text('Nothing trending right now.'), findsOneWidget);
+    expect(find.byType(AppLogo).hitTestable(), findsNothing);
+  });
+
   /// The loader is down at its place, with [mark] in it.
   void expectLoader(WidgetTester tester, Type mark) {
     expect(find.bySemanticsLabel('Updating'), findsOneWidget);

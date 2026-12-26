@@ -54,7 +54,7 @@ class FakeChaptersFetcher implements ChaptersFileFetcher {
 }
 
 class FakeDirectory implements PodcastDirectory {
-  FakeDirectory({this.results});
+  FakeDirectory({this.results, this.trends});
 
   final searches = <String>[];
   var trendingCalls = 0;
@@ -70,6 +70,9 @@ class FakeDirectory implements PodcastDirectory {
 
   /// What Trending answers with while it is set, for example no key.
   SourceFailure? trendingFailure;
+
+  /// What Trending lists; by default, [trendingPodcast] and [dartPodcast].
+  final List<Podcast>? trends;
 
   @override
   Future<Result<List<Podcast>, SourceFailure>> search(
@@ -88,7 +91,7 @@ class FakeDirectory implements PodcastDirectory {
     await slow;
     if (trendingFailure case final failure?) return Err(failure);
     if (offline) return const Err(offlineFailure);
-    return Ok([trendingPodcast, dartPodcast]);
+    return Ok(trends ?? [trendingPodcast, dartPodcast]);
   }
 }
 
