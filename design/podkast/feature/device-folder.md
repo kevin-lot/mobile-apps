@@ -18,9 +18,10 @@ podcasts, in the same screens as the online podcasts. `LocalLibrary` and
 - The app has one access only. Another folder takes the place of the one
   before.
 - Android can close the app while its picker shows, and the answer of the pick
-  then has no one to go to. Android keeps the access all the same. At start,
-  and on each return to the app, an app with no folder takes the folder of
-  this access (`LocalLibrary.findPicked`).
+  then has no one to go to. `MainActivity` takes the access all the same:
+  without this step, Android forgets it. At start, and on each return to the
+  app, an app with no folder takes the folder of this access
+  (`LocalLibrary.findPicked`).
 - Android can take the access back, in the settings of the app. Then the
   podcasts leave the list, and a card leads to the line of the folder, which
   blinks. The same folder again gives everything back.
