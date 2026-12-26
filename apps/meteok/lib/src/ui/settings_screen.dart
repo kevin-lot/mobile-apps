@@ -12,6 +12,7 @@ import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/settings.dart';
 
 import '../api_key.dart';
+import '../key_source.dart';
 import '../providers.dart';
 import '../slow_loading.dart';
 import 'key_forms.dart';
@@ -21,11 +22,11 @@ import 'places_screen.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, this.target});
 
-  static const portalKeyLine = ValueKey('portal-key');
-  static const rainbowKeyLine = ValueKey('rainbow-key');
-
   /// The line that blinks: see [SettingsPage.target].
   final Key? target;
+
+  /// The line of the key of [source], for [target].
+  static ValueKey<KeySource> keyLine(KeySource source) => ValueKey(source);
 
   static Route<void> route({Key? target}) =>
       MaterialPageRoute(builder: (_) => SettingsScreen(target: target));
@@ -39,22 +40,14 @@ class SettingsScreen extends StatelessWidget {
       const _PlacesTile(),
       const SectionHeading('Online'),
       _KeyTile(
-        form: rainbowKeyForm,
-        key: rainbowKeyLine,
+        key: keyLine(.rainbow),
         store: rainbowKeyStoreProvider,
-        title: rainbowKeyTitle,
         value: rainbowKeyProvider,
-        without: 'no forecast',
       ),
       _KeyTile(
-        form: portalKeyForm,
-        key: portalKeyLine,
+        key: keyLine(.portal),
         store: portalKeyStoreProvider,
-        title: portalKeyTitle,
         value: portalKeyProvider,
-        without:
-            'no rain on the maps of +24 h and +48 h, no temperature now, '
-            'no temperature map',
       ),
       const SectionHeading('Display'),
       const _SlowLoadingTile(),
@@ -72,32 +65,22 @@ class SettingsScreen extends StatelessWidget {
 }
 
 class _KeyTile<K extends ApiKey> extends ConsumerWidget {
-  const _KeyTile({
-    super.key,
-    required this.form,
-    required this.store,
-    required this.title,
-    required this.value,
-    required this.without,
-  });
-
-  final KeyDialog Function(ApiKeyStore<K> store) form;
+  const _KeyTile({super.key, required this.store, required this.value});
 
   final Provider<ApiKeyStore<K>> store;
 
-  final String title;
-
   final Provider<K?> value;
 
-  /// What is missing without the key.
-  final String without;
-
   @override
-  Widget build(BuildContext context, WidgetRef ref) => KeyTile(
-    form: () => form(ref.read(store)),
-    status: ref.watch(value) == null ? 'Not set: $without' : 'Set',
-    title: title,
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final keys = ref.watch(store);
+    final KeySource(:title, :without) = keys.source;
+    return KeyTile(
+      form: () => keyForm(keys),
+      status: ref.watch(value) == null ? 'Not set: $without' : 'Set',
+      title: title,
+    );
+  }
 }
 
 class _PlacesTile extends ConsumerWidget {

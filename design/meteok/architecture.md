@@ -7,6 +7,7 @@ at a saved place.
 lib/
   main.dart            Entry point: reads the stored keys, places and shader, then shows the app
   src/api_key.dart     The keys of the sources, entered in the settings
+  src/key_source.dart  The sources that ask for a key: Rainbow and the portal
   src/place.dart       The place: from the location service
   src/place_name.dart  The name of the town of a place, and the search of a town
   src/saved_places.dart  The saved places, and the one that the user chose
@@ -82,6 +83,9 @@ The sources, with one client each
   (`src/rain/source_failure.dart`): new tries after a closed connection, and the
   whole answer in 20 seconds. The names of the towns use `wholeAnswers`: the
   same wait, with no new try. The tiles stop after 20 seconds of silence.
+- A client of a source with a key asks with `bodyWithKey`, in the same file. A
+  401 or a 403 is then `KeyRefused`, with its `KeySource`. Without a key, the
+  failure is `NoKey`.
 - Rainbow publishes its format as an OpenAPI file, from its docs
   (doc.rainbow.ai).
 - `snapshotProvider` is the time of the last data of Rainbow. The graph and

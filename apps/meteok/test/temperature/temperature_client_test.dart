@@ -121,7 +121,7 @@ void main() {
       key: _key,
     );
     final read = await client.at(TemperatureModel.arome, _place, [_now]);
-    expect(failureOf(read), isA<BadStatus>());
+    expect(failureOf(read), isA<KeyRefused>());
     expect(requests, 1);
   });
 

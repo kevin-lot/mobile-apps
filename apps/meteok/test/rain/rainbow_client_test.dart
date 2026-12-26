@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:meteok/src/api_key.dart';
+import 'package:meteok/src/key_source.dart';
 import 'package:meteok/src/rain/rain_forecast.dart';
 import 'package:meteok/src/rain/rainbow_client.dart';
 import 'package:meteok/src/rain/source_failure.dart';
@@ -91,9 +92,10 @@ void main() {
       'https://api.rainbow.ai/nowcast/v1/precip-global/2.35/48.86',
       'https://api.rainbow.ai/weather/v1/forecast/2.35/48.86?forecast_hours=49',
     ]);
-    expect(asked.map((request) => request.headers[rainbowKeyHeader]).toSet(), {
-      'a-key',
-    });
+    expect(
+      asked.map((request) => request.headers[KeySource.rainbow.header]).toSet(),
+      {'a-key'},
+    );
   });
 
   test('the tiles: what Rainbow saw, then its forecast', () {

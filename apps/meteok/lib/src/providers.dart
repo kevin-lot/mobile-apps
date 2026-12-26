@@ -307,7 +307,7 @@ T _listened<S extends ChangeNotifier, T>(
 RainbowClient _rainbow(Ref ref) =>
     valueOrThrow(switch (ref.watch(rainbowProvider)) {
       final client? => Ok<RainbowClient, SourceFailure>(client),
-      null => const Err(NoRainbowKey()),
+      null => const Err(NoKey(.rainbow)),
     });
 
 /// The saved place of the forecasts, without its name: a new name reads
@@ -318,5 +318,5 @@ Place? _saved(Ref ref) =>
 TemperatureClient _temperatures(Ref ref) =>
     valueOrThrow(switch (ref.watch(temperatureProvider)) {
       final client? => Ok<TemperatureClient, SourceFailure>(client),
-      null => const Err(NoPortalKey()),
+      null => const Err(NoKey(.portal)),
     });
