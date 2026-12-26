@@ -131,13 +131,14 @@ What the podcast app does, screen by screen.
 
 ## Settings
 
-- Back up all the data in one file in `Download/`, and restore a backup.
-  The backup keeps the subscriptions, the feeds, the progress, the queue
-  and the choices. It does not keep the audio files or the Podcast Index
-  key. A restore replaces all the data on this phone. Podkast closes:
-  open it again to finish. A backup from a newer Podkast is refused.
-  When the podcasts folder of the backup does not exist on this phone,
-  the folder of this phone stays.
+- Backup and restore: one page explains the backup, writes it as one
+  file in `Download/`, and restores one. The backup keeps the
+  subscriptions, the feeds, the progress, the queue and the choices. It
+  does not keep the audio files or the Podcast Index key. A restore
+  replaces all the data on this phone. Podkast closes: open it again to
+  finish. A backup from a newer Podkast is refused. When the podcasts
+  folder of the backup does not exist on this phone, the folder of this
+  phone stays.
 - Storage: every audio file of the folder and the running downloads, with
   the space used. The newest first at each opening; a button sorts them by
   podcast. Swipe to delete one, or long press to select many, then Delete.
