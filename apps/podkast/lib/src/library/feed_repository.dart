@@ -16,6 +16,7 @@ import '../models/addresses.dart';
 import '../models/podcast.dart';
 import '../models/podcast_episode.dart';
 import '../models/versions.dart';
+import '../shared_run.dart';
 import 'artworks.dart';
 import 'freshness.dart';
 import 'podcast_stats.dart';
@@ -37,7 +38,7 @@ class FeedRepository with StoredSource {
        stored = StoredFeeds(_db);
 
   /// Refreshes in flight, shared by concurrent callers.
-  final _inFlight = <FeedUrl, Future<Result<void, SourceFailure>>>{};
+  final _inFlight = SharedRuns<FeedUrl, Result<void, SourceFailure>>();
 
   @override
   final Artworks? artworks;
@@ -277,15 +278,8 @@ class FeedRepository with StoredSource {
     });
   }
 
-  Future<Result<void, SourceFailure>> _refresh(Podcast podcast) {
-    final url = podcast.feedUrl;
-    return _inFlight[url] ??= _fetchAndMerge(podcast).whenComplete(() {
-      // A block: `whenComplete` would wait for this very future, that `remove`
-      // gives. Its callers read it.
-      // ignore: hardening/no_ignored_result
-      _inFlight.remove(url);
-    });
-  }
+  Future<Result<void, SourceFailure>> _refresh(Podcast podcast) =>
+      _inFlight.run(podcast.feedUrl, () => _fetchAndMerge(podcast));
 
   Future<void> _refreshEach(
     List<Podcast> podcasts, {

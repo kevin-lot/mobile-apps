@@ -18,6 +18,7 @@ import '../models/addresses.dart';
 import '../models/paths.dart';
 import '../models/podcast.dart';
 import '../models/podcast_episode.dart';
+import '../shared_run.dart';
 import 'folder_access.dart';
 import 'folder_failure.dart';
 import 'folder_names.dart';
@@ -45,7 +46,7 @@ class PodcastFolders {
   final _covers = <ShowFolder>{};
 
   /// The folder of each podcast being found: two downloads make one folder.
-  final _finding = <FeedUrl, Future<Result<ShowFolder, FolderFailure>>>{};
+  final _finding = SharedRuns<FeedUrl, Result<ShowFolder, FolderFailure>>();
 
   /// Where a cover goes when the folder refuses images: see `savedCoverFile`.
   final Directory _coversDirectory;
@@ -63,15 +64,7 @@ class PodcastFolders {
   Future<Result<ShowFolder, FolderFailure>> folderFor(
     RootFolder root,
     Podcast podcast,
-  ) {
-    final feed = podcast.feedUrl;
-    return _finding[feed] ??= _find(root, podcast).whenComplete(() {
-      // A block: `whenComplete` would wait for this very future, that `remove`
-      // gives. Its callers read it.
-      // ignore: hardening/no_ignored_result
-      _finding.remove(feed);
-    });
-  }
+  ) => _finding.run(podcast.feedUrl, () => _find(root, podcast));
 
   /// Copies the downloaded [source] of [item] into the folder [root], in place
   /// of a file of the same name. Returns the path of the file.

@@ -17,6 +17,7 @@ import '../models/paths.dart';
 import '../models/podcast.dart';
 import '../models/podcast_episode.dart';
 import '../playback/listening_history.dart';
+import '../shared_run.dart';
 import 'folder_access.dart';
 import 'folder_failure.dart';
 import 'folder_names.dart';
@@ -75,6 +76,12 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   /// Single-show scans in flight, shared by concurrent callers.
   final _inFlight = <FolderUrl, Future<Result<void, FolderFailure>>>{};
 
+  /// The rescan of the whole folder.
+  final _rescanning = SharedRun<void>();
+
+  /// The stop of [stopUsingFolder].
+  final _stopping = SharedRun<void>();
+
   /// What the scans read of each file: its date and size.
   KnownFiles _known = const KnownFiles.none();
 
@@ -116,9 +123,6 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   /// from the queue).
   final Future<void> Function(Set<AudioUrl> audioUrls)? _onFilesGone;
 
-  /// The rescan of the whole folder that runs.
-  Future<void>? _rescanning;
-
   final LocalShowStore _rows;
 
   /// When the whole folder was last scanned: a new show has no date yet.
@@ -126,9 +130,6 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
 
   final LocalScanner _scanner;
   List<PodcastFeed>? _shows;
-
-  /// The stop of [stopUsingFolder] that runs, shared by concurrent callers.
-  Future<void>? _stopping;
 
   LocalAccess get access => _access;
 
@@ -235,7 +236,7 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   /// Takes the folder of the access that Android keeps, when the app has none:
   /// the answer of a pick can go with the engine that asked for it.
   Future<void> findPicked() async {
-    if (_folder != null || _stopping != null) return;
+    if (_folder != null || _stopping.running != null) return;
     final stops = _stops;
     switch (await _folderAccess.grantedFolder()) {
       case Err(:final failure):
@@ -314,15 +315,13 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   /// Rescans the whole folder, or joins the rescan that runs.
   Future<void> rescan() async {
     if (_folder == null) return;
-    await (_rescanning ??= _rescan().whenComplete(() {
-      _rescanning = null;
-    }));
+    await _rescanning.run(_rescan);
   }
 
   /// Rescans the whole folder after the scan that runs: it can have missed the
   /// last change.
   Future<void> rescanAfterChange() async {
-    await _settled([?_rescanning]);
+    await _settled([?_rescanning.running]);
     await rescan();
   }
 
@@ -345,7 +344,7 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   ) async {
     for (final folder in folders) {
       final show = FolderUrl.ofShow(folder);
-      await _settled([?_rescanning, ?_inFlight[show]]);
+      await _settled([?_rescanning.running, ?_inFlight[show]]);
       if (await scanShow(show) case Err(:final failure)) return Err(failure);
     }
     return const Ok(null);
@@ -361,7 +360,7 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     if (running != null && !force) return running;
     final scan = _scanShow(
       show,
-      after: [?running, if (force) ?_rescanning],
+      after: [?running, if (force) ?_rescanning.running],
       force: force,
     );
     _inFlight[show] = scan;
@@ -375,8 +374,7 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
 
   /// Gives the access to the folder back to Android, and takes its podcasts out
   /// of the app. The files and the progress stay.
-  Future<void> stopUsingFolder() =>
-      _stopping ??= _stop().whenComplete(() => _stopping = null);
+  Future<void> stopUsingFolder() => _stopping.run(_stop);
 
   Future<bool> _checkAccess(RootFolder folder) async {
     final hasAccess = switch (await _folderAccess.hasAccess(folder)) {

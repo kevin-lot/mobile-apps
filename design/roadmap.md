@@ -24,7 +24,7 @@ The paths start at `apps/podkast/` (P) or `apps/meteok/` (M).
 | 8 | [A selection of rows](#8-a-selection-of-rows) | Podkast | Done |
 | 9 | [A sheet of the player](#9-a-sheet-of-the-player) | Podkast | Done |
 | 10 | [A message in place of the content](#10-a-message-in-place-of-the-content) | The two apps | Done |
-| 11 | [One run at a time](#11-one-run-at-a-time) | Podkast | To do |
+| 11 | [One run at a time](#11-one-run-at-a-time) | Podkast | Done |
 
 ### 1. The episode in a test
 - **What it has:** the title of an episode. It finds its row, plays it, opens its
@@ -111,13 +111,11 @@ The paths start at `apps/podkast/` (P) or `apps/meteok/` (M).
 ### 11. One run at a time
 - **What it has:** the work that runs for a key. A second call joins it, and its
   end forgets it.
-- **Copies:** in P `lib/src/`: `library/artworks.dart` (two times),
-  `library/feed_repository.dart`, `playback/player_chapters.dart`,
-  `local/podcast_folders.dart`; with no key in `library/feed_refresher.dart` and
-  `local/local_library.dart`. Three of them have the same comment on the same
-  trap.
-- **Type:** a small class. `scanShow` stays apart: with `force`, it waits for the
-  run and starts another one.
+- **Type:** `SharedRun` in P `lib/src/shared_run.dart`, and `SharedRuns` with one
+  run for each key.
+- **Apart:** `scanShow` of `local/local_library.dart`: with `force`, it waits for
+  the run and starts another one. The question for the location in M
+  `lib/src/place.dart`: one copy of 3 lines, too small for a package.
 
 ## What stays apart
 
