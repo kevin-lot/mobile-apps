@@ -140,9 +140,7 @@ class _SpinningRefreshState extends State<SpinningRefresh>
     return Stack(
       children: [
         RefreshIndicator.noSpinner(
-          notificationPredicate: onRefresh == null
-              ? (_) => false
-              : defaultScrollNotificationPredicate,
+          notificationPredicate: onRefresh == null ? (_) => false : _pulls,
           onRefresh: onRefresh ?? () async {},
           onStatusChange: _onStatus,
           child: NotificationListener<ScrollNotification>(
@@ -255,7 +253,7 @@ class _SpinningRefreshState extends State<SpinningRefresh>
       };
 
   bool _onScroll(ScrollNotification notification) {
-    if (notification.depth != 0 || !_pulling) return false;
+    if (!_pulls(notification) || !_pulling) return false;
     final more = switch (notification) {
       // Clamping (Android): the list stays, the finger goes on.
       OverscrollNotification(:final overscroll) => -overscroll,
@@ -292,6 +290,11 @@ class _SpinningRefreshState extends State<SpinningRefresh>
     if (busy) _drop.value = 1;
     _turn();
   }
+
+  /// Also a scroll view in [SpinningRefresh.child], for example a message that
+  /// is too high: it takes the finger, not the page.
+  bool _pulls(ScrollNotification notification) =>
+      notification.metrics.axis == .vertical;
 
   /// Spins while a refresh runs.
   void _turn() {

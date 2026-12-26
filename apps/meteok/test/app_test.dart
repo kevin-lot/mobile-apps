@@ -1450,6 +1450,46 @@ void main() {
     expect(loader, findsNothing);
   });
 
+  testWidgets('on its side: the problem beside the cards, with its button', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 412);
+    await tester.pumpWidget(
+      app(hours: dryDays, place: () async => throw const NoPosition()),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('+24 h'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SetupCard), findsNWidgets(2));
+    expect(find.text('Try again').hitTestable(), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byType(ContentMessage)).dx,
+      greaterThanOrEqualTo(tester.getTopRight(find.byType(SetupCard).first).dx),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('on its side, with a large text: a pull on the problem reads '
+      'again', (tester) async {
+    tester.view.physicalSize = const Size(900, 412);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    var fails = true;
+    await tester.pumpWidget(
+      app(
+        minutes: () => fails
+            ? http.Response('', 500)
+            : http.Response(jsonEncode(minutesJson([0, 0, 5])), 200),
+      ),
+    );
+    await tester.pumpAndSettle();
+    fails = false;
+    final problem = find.textContaining("Can't get the forecast");
+    await tester.fling(problem, const Offset(0, 300), 1000);
+    await tester.pumpAndSettle();
+    expect(problem, findsNothing);
+  });
+
   testWidgets('on its side: the problem in the middle, and the map keeps its '
       'tiles', (tester) async {
     tester.view.physicalSize = const Size(900, 412);

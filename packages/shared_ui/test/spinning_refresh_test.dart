@@ -76,6 +76,37 @@ void main() {
     expect(find.byKey(const ValueKey('mark')), findsNothing);
   });
 
+  testWidgets('a pull in a scroll view of the page refreshes too', (
+    tester,
+  ) async {
+    var refreshes = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SpinningRefresh(
+          mark: const SizedBox.shrink(),
+          onRefresh: () async => refreshes++,
+          child: SingleChildScrollView(
+            primary: false,
+            child: SizedBox(
+              height: 600,
+              child: ListView(
+                primary: false,
+                children: [
+                  for (var i = 0; i < 30; i++)
+                    SizedBox(height: 50, child: Text('Row $i')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.fling(find.text('Row 1'), const Offset(0, 300), 1000);
+    await tester.pumpAndSettle();
+    expect(refreshes, 1);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a pull does not turn the mark, the refresh does', (
     tester,
   ) async {

@@ -100,7 +100,7 @@ class _Destination extends StatelessWidget {
 }
 
 /// A page with no scroll: the [notices], the [top], then the [map] in the
-/// space left. In landscape, the map is at the right.
+/// space left. In landscape, the map or the [message] is at the right.
 class _Fitted extends StatefulWidget {
   const _Fitted({
     required this.map,
@@ -140,7 +140,7 @@ class _FittedState extends State<_Fitted> {
     child: LayoutBuilder(
       builder: (context, box) {
         final message = widget.message;
-        final wide = message == null && box.maxWidth > box.maxHeight * 1.2;
+        final wide = box.maxWidth > box.maxHeight * 1.2;
         final top = widget.top;
         final map = (_started |= top != null) ? widget.map : null;
         // Hidden, not removed: the map keeps its tiles.
@@ -158,19 +158,28 @@ class _FittedState extends State<_Fitted> {
           mainAxisSize: .min,
           children: [widget.notices, ?top],
         );
+        final rest = message == null
+            ? fit ?? const SizedBox.shrink()
+            : Stack(fit: .expand, children: [?fit, message]);
         if (wide) {
+          final half = (box.maxWidth - 24) / 2;
           return Row(
             crossAxisAlignment: .stretch,
             children: [
-              Expanded(
+              ConstrainedBox(
+                // With no card, a message is in the middle of the page.
+                constraints: BoxConstraints(
+                  maxWidth: half,
+                  minWidth: message == null ? half : 0,
+                ),
                 child: SingleChildScrollView(
                   // Never moves: a long text is cut, not scrolled.
                   physics: const NeverScrollableScrollPhysics(),
                   child: text,
                 ),
               ),
-              const SizedBox(width: 24),
-              Expanded(child: fit ?? const SizedBox.shrink()),
+              if (message == null) const SizedBox(width: 24),
+              Expanded(child: rest),
             ],
           );
         }
@@ -179,11 +188,7 @@ class _FittedState extends State<_Fitted> {
           children: [
             text,
             const SizedBox(height: 24),
-            Expanded(
-              child: message == null
-                  ? fit ?? const SizedBox.shrink()
-                  : Stack(fit: .expand, children: [?fit, message]),
-            ),
+            Expanded(child: rest),
           ],
         );
       },
