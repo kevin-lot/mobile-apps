@@ -9,68 +9,6 @@ import 'rain_icons.dart';
 import 'rain_parts.dart';
 import 'rain_words.dart';
 
-/// The graph of the 24 hours of [day].
-class DayTimeline extends StatelessWidget {
-  const DayTimeline({super.key, required this.day});
-
-  final DayForecast day;
-
-  @override
-  Widget build(BuildContext context) => RainGraph(
-    bars: _bars(),
-    times: _times(),
-    words: day.steps.isEmpty ? null : timelineWords(day.steps),
-  );
-
-  /// A bar for each step. The hours that the source does not give keep
-  /// their place.
-  List<Widget> _bars() {
-    final bars = <Widget>[];
-    var known = day.start;
-    void gapTo(DateTime time) {
-      final gap = time.difference(known).inMinutes;
-      if (gap > 0) bars.add(Spacer(flex: gap));
-    }
-
-    for (final step in day.steps) {
-      gapTo(step.start);
-      bars.add(
-        Expanded(
-          flex: step.length.inMinutes,
-          child: RainBar(level: step.level, past: false),
-        ),
-      );
-      known = step.end;
-    }
-    gapTo(day.end);
-    return bars;
-  }
-
-  /// A time each 6 hours, under its bar: its part of the width goes to the
-  /// middle of the time before the next one.
-  List<Widget> _times() {
-    const last = 4;
-    return [
-      for (var i = 0; i <= last; i++)
-        Expanded(
-          flex: i == 0 || i == last ? 1 : 2,
-          child: Align(
-            alignment: switch (i) {
-              0 => .topLeft,
-              last => .topRight,
-              _ => .topCenter,
-            },
-            // A large text must not go over its neighbours.
-            child: FittedBox(
-              fit: .scaleDown,
-              child: Text(clock(day.start.add(Duration(hours: 6 * i)))),
-            ),
-          ),
-        ),
-    ];
-  }
-}
-
 /// The rain of [day]: a sentence, then the graph.
 class DayView extends StatelessWidget {
   const DayView({
@@ -100,7 +38,7 @@ class DayView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ViewTop(
-      graph: DayTimeline(day: day),
+      graph: RainGraph(hours: day.hours, now: now, steps: day.steps),
       headline: Headline(
         chip: switch (day.range) {
           final range? => InfoChip(

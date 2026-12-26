@@ -20,7 +20,7 @@ The paths start at `apps/podkast/` (P) or `apps/meteok/` (M).
 | 4 | [The data of a map at one time](#4-the-data-of-a-map-at-one-time) | Meteok | Done |
 | 5 | [The audio to fetch](#5-the-audio-to-fetch) | Podkast | Done |
 | 6 | [A source with a key](#6-a-source-with-a-key) | Meteok | Done |
-| 7 | [The hours of a graph](#7-the-hours-of-a-graph) | Meteok | To do |
+| 7 | [The hours of a graph](#7-the-hours-of-a-graph) | Meteok | Done |
 | 8 | [A selection of rows](#8-a-selection-of-rows) | Podkast | To do |
 | 9 | [A sheet of the player](#9-a-sheet-of-the-player) | Podkast | To do |
 | 10 | [A message in place of the content](#10-a-message-in-place-of-the-content) | The two apps | To do |
@@ -79,12 +79,10 @@ The paths start at `apps/podkast/` (P) or `apps/meteok/` (M).
 ### 7. The hours of a graph
 - **What it has:** a start, an end and the times to write. It gives the place of
   a step on the width.
-- **Copies:** in M `lib/src/`: `RainTimeline` (`ui/rain_screen.dart`) and
-  `DayTimeline` (`ui/day_view.dart`) draw the same bars; the start and the end of
-  a period are computed two times in `rain/hourly_forecast.dart`, and again in
-  `ui/rain_screen.dart`; the times of each 6 hours are in `ui/day_view.dart` and
-  `ui/rain_screen.dart`.
-- **Type:** the hours of a graph, and one widget for the bars of the rain.
+- **Type:** `GraphHours` in M `lib/src/rain/graph_hours.dart`. A `RainPeriod` gives
+  its hours, with a time each 6 hours. `RainGraph` (`ui/rain_parts.dart`) draws the
+  bars of all the views of the rain.
+- **Apart:** the gray graph of a wait, `ViewSkeleton`: it has no hours.
 
 ### 8. A selection of rows
 - **What it has:** the selected keys. It starts, adds, removes, ends when it is

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:meteok/src/rain/graph_hours.dart';
 import 'package:meteok/src/rain/hourly_forecast.dart';
 import 'package:meteok/src/rain/rain_forecast.dart';
 import 'package:meteok/src/ui/headline_icon.dart';
@@ -39,8 +40,11 @@ void main() {
   test('24 hours: an hour that is not known is not a dry hour', () {
     HeadlineSign sign(List<RainLevel> hours, {bool sunIsUp = true}) => daySign(
       DayForecast(
-        end: now.add(const Duration(hours: 2)),
-        start: now,
+        hours: GraphHours(
+          end: now.add(const Duration(hours: 2)),
+          start: now,
+          times: const [],
+        ),
         steps: [
           for (final (i, level) in hours.indexed)
             RainStep(

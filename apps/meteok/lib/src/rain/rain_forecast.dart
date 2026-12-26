@@ -3,6 +3,8 @@ library;
 
 import 'dart:math' as math;
 
+import 'graph_hours.dart';
+
 /// The strength of a rain, in mm for each hour.
 extension type const RainRate(double value) {}
 
@@ -84,6 +86,13 @@ class RainForecast {
     for (var i = 0; i < steps.length; i += 5)
       _joined(steps.sublist(i, math.min(i + 5, steps.length))),
   ];
+
+  /// The hours of the graph, with only its start and its end: it is short.
+  GraphHours get hours {
+    final start = steps.first.start;
+    final end = steps.last.end;
+    return GraphHours(end: end, start: start, times: [start, end]);
+  }
 
   /// The summary at [now]: the steps that ended before [now] are ignored.
   RainSummary summary(DateTime now) {

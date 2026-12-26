@@ -36,7 +36,7 @@ String dayHeadline(DayForecast day, RainPeriod period, DateTime now) {
   if (!day.complete) return 'Some hours are missing';
   return switch (period) {
     // Not always 24: the period starts at the hour of now.
-    RainPeriod.plus24 => 'No rain for ${_hours(day.end.difference(now))}',
+    RainPeriod.plus24 => 'No rain for ${_hours(day.hours.end.difference(now))}',
     // With no time: the first 24 hours can have rain.
     RainPeriod.plus48 => 'No rain',
   };

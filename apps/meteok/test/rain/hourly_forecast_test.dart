@@ -48,14 +48,17 @@ void main() {
       ),
     );
     final first = forecast.day(RainPeriod.plus24, now);
-    expect((first.start, first.end), (start, DateTime.utc(2026, 12, 11, 21)));
+    expect(
+      (first.hours.start, first.hours.end),
+      (start, DateTime.utc(2026, 12, 11, 21)),
+    );
     expect(first.steps, hasLength(24));
     expect(first.level, RainLevel.dry);
     expect(first.complete, isTrue);
     final second = forecast.day(RainPeriod.plus48, now);
     expect(
-      (second.start, second.end),
-      (first.end, DateTime.utc(2026, 12, 12, 21)),
+      (second.hours.start, second.hours.end),
+      (first.hours.end, DateTime.utc(2026, 12, 12, 21)),
     );
     expect(second.steps, hasLength(24));
     expect(second.level, RainLevel.light);

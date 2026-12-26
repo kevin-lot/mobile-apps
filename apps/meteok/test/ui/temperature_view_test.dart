@@ -1,6 +1,7 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:meteok/src/rain/graph_hours.dart';
 import 'package:meteok/src/rain/hourly_forecast.dart';
 import 'package:meteok/src/ui/rain_parts.dart';
 import 'package:meteok/src/ui/temperature_colors.dart';
@@ -23,8 +24,7 @@ void main() {
             child: SizedBox(
               width: 200,
               child: TemperatureGraph(
-                end: end,
-                start: start,
+                hours: GraphHours(end: end, start: start, times: const []),
                 steps: [
                   Temperature(time: start, value: const Celsius(0)),
                   Temperature(
@@ -33,7 +33,6 @@ void main() {
                   ),
                   Temperature(time: end, value: const Celsius(30)),
                 ],
-                times: const [],
               ),
             ),
           ),

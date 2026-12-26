@@ -3,6 +3,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'graph_hours.dart';
 import 'rain_forecast.dart';
 
 /// The degrees of a temperature, in °C.
@@ -38,6 +39,16 @@ enum RainPeriod {
 
   static const length = Duration(hours: 24);
 
+  /// The hours of the period at [now], with a time each 6 hours.
+  GraphHours hours(DateTime now) {
+    final start = this.start(now);
+    return GraphHours(
+      end: start.add(length),
+      start: start,
+      times: [for (var i = 0; i <= 4; i++) start.add(length ~/ 4 * i)],
+    );
+  }
+
   /// 12 hours after [start]: the time of the map.
   DateTime middle(DateTime now) => start(now).add(length ~/ 2);
 
@@ -52,39 +63,49 @@ enum RainPeriod {
   }
 }
 
-/// The forecast of a [RainPeriod], from [start] to [end].
+/// The forecast of a [RainPeriod].
 class DayForecast {
   const DayForecast({
-    required this.end,
-    required this.start,
+    required this.hours,
     required this.steps,
-    this.range,
+    this.temperatures = const [],
   });
 
-  final DateTime end;
-
-  /// Null when the source does not give the temperatures.
-  final TemperatureRange? range;
-
-  final DateTime start;
+  final GraphHours hours;
 
   /// The steps of the period, in the order of time.
   final List<RainStep> steps;
 
+  /// The temperatures of the period, with the ones at its two ends. Empty when
+  /// the source does not give them.
+  final List<Temperature> temperatures;
+
   /// Each hour has its rain: the period can be dry. If not, the rain of some
   /// hours is not known.
   bool get complete {
-    var known = start;
+    var known = hours.start;
     for (final step in steps) {
       if (step.start.isAfter(known)) return false;
       known = step.end;
     }
-    return !known.isBefore(end);
+    return !known.isBefore(hours.end);
   }
 
   /// The strongest level of the period.
   RainLevel get level =>
       steps.fold(RainLevel.dry, (level, step) => level.stronger(step.level));
+
+  /// Null with no temperature.
+  TemperatureRange? get range {
+    if (temperatures.isEmpty) return null;
+    final degrees = [
+      for (final Temperature(:value) in temperatures) value.value,
+    ];
+    return TemperatureRange(
+      highest: Celsius(degrees.reduce(math.max)),
+      lowest: Celsius(degrees.reduce(math.min)),
+    );
+  }
 }
 
 /// The forecast of the next days at a place.
@@ -104,36 +125,19 @@ class HourlyForecast {
 
   /// The forecast of [period] at [now].
   DayForecast day(RainPeriod period, DateTime now) {
-    final start = period.start(now);
-    final end = start.add(RainPeriod.length);
-    final degrees = [
-      for (final Temperature(:value) in temperaturesOf(period, now))
-        value.value,
-    ];
+    final hours = period.hours(now);
+    final GraphHours(:end, :start) = hours;
     return DayForecast(
-      end: end,
-      range: degrees.isEmpty
-          ? null
-          : TemperatureRange(
-              highest: Celsius(degrees.reduce(math.max)),
-              lowest: Celsius(degrees.reduce(math.min)),
-            ),
-      start: start,
+      hours: hours,
       steps: [
         for (final step in steps)
           if (!step.start.isBefore(start) && step.start.isBefore(end)) step,
       ],
+      temperatures: [
+        for (final step in temperatures)
+          if (!step.time.isBefore(start) && !step.time.isAfter(end)) step,
+      ],
     );
-  }
-
-  /// The temperatures of [period] at [now], with the ones at its two ends.
-  List<Temperature> temperaturesOf(RainPeriod period, DateTime now) {
-    final start = period.start(now);
-    final end = start.add(RainPeriod.length);
-    return [
-      for (final step in temperatures)
-        if (!step.time.isBefore(start) && !step.time.isAfter(end)) step,
-    ];
   }
 
   /// This forecast with the rain of [minutes] in their hours. The source makes
