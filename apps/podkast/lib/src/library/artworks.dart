@@ -11,6 +11,7 @@ import 'package:shared_result/result.dart';
 
 import '../local/folder_failure.dart';
 import '../models/addresses.dart';
+import '../shared_run.dart';
 import 'artwork_files.dart';
 import 'cover_seeds.dart';
 import 'freshness.dart';
@@ -37,10 +38,10 @@ class Artworks extends ChangeNotifier {
        _copies = copies ?? artworkCopies();
 
   /// Checks in progress, shared as [_copying]: one change counts once.
-  final _checking = <ArtworkUrl, Future<void>>{};
+  final _checking = SharedRuns<ArtworkUrl, void>();
 
   /// First copies in progress, shared by concurrent callers.
-  final _copying = <ArtworkUrl, Future<Result<Uint8List, ArtworkNotRead>>>{};
+  final _copying = SharedRuns<ArtworkUrl, Result<Uint8List, ArtworkNotRead>>();
 
   final _revisions = <ArtworkUrl, int>{};
 
@@ -78,9 +79,7 @@ class Artworks extends ChangeNotifier {
     // Never shown: [load] makes the copy.
     if (copy == null) return;
     if (!force && _isFresh(copy)) return;
-    await (_checking[url] ??= _check(url).whenComplete(() {
-      _checking.remove(url);
-    }));
+    await _checking.run(url, () => _check(url));
   }
 
   /// How many times the image at [url] changed since the start of the app.
@@ -112,11 +111,7 @@ class Artworks extends ChangeNotifier {
   }
 
   Future<Result<Uint8List, ArtworkNotRead>> _firstCopy(ArtworkUrl url) =>
-      _copying[url] ??= _makeCopy(url).whenComplete(() {
-        // This is the future that the callers have: they read it.
-        // ignore: hardening/no_ignored_result
-        _copying.remove(url);
-      });
+      _copying.run(url, () => _makeCopy(url));
 
   /// Never fresh for longer than [MaxAge.onlineArtwork]: the copies of the old
   /// versions have the date of the server, often in one year.

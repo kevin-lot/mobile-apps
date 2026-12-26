@@ -252,6 +252,25 @@ void main() {
     expect(history.progressOf(item), isNotNull);
   });
 
+  test('two scans at the same time are one, a change starts another after '
+      'it', () async {
+    final scanner = FakeScanner(shows: [localShow]);
+    final library = fakeLibrary(db: db, scanner: scanner);
+    await library.init();
+    scanner.scanned.clear();
+    final gate = Completer<void>();
+    scanner.slow = gate.future;
+
+    final scans = [library.rescan(), library.rescan()];
+    final after = library.rescanAfterChange();
+    await pumpEventQueue();
+    expect(scanner.scanned, hasLength(1));
+    gate.complete();
+    await Future.wait([...scans, after]);
+    expect(scanner.scanned, hasLength(2));
+    expect(library.isScanning, isFalse);
+  });
+
   test('stopped during a scan, the folder does not come back', () async {
     final scanner = FakeScanner(shows: [localShow]);
     final library = fakeLibrary(db: db, scanner: scanner);

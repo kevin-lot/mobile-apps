@@ -15,6 +15,7 @@ import '../local/folder_failure.dart';
 import '../models/addresses.dart';
 import '../models/chapter.dart';
 import '../models/podcast_episode.dart';
+import '../shared_run.dart';
 import 'audio_handler.dart' show AudioUriResolver;
 
 /// Reads the chapters of an audio file of the phone.
@@ -59,7 +60,7 @@ class PlayerChapters {
 
   /// Downloads of chapters files in flight: a load that starts meanwhile
   /// shares them.
-  final _inFlight = <_FileRequest, Future<List<Chapter>>>{};
+  final _inFlight = SharedRuns<_FileRequest, List<Chapter>>();
 
   /// The number of the last load: only its result shows.
   var _lastLoad = 0;
@@ -136,11 +137,7 @@ class PlayerChapters {
       return decodeChapters(stored);
     }
     final request = _FileRequest(key: item.key, url: url);
-    // A block body: `remove` returns this very future, and `whenComplete`
-    // would wait for it, forever.
-    return _inFlight[request] ??= _download(item, request).whenComplete(() {
-      _inFlight.remove(request);
-    });
+    return _inFlight.run(request, () => _download(item, request));
   }
 
   /// Downloads the chapters file of [request], and stores its chapters in the
