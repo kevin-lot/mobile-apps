@@ -44,19 +44,15 @@ class ViewSkeleton extends StatelessWidget {
     label: 'Loading',
     child: ExcludeSemantics(
       child: ViewTop(
-        graph: RainGraph(
-          bars: [
-            Expanded(
-              child: _Moving(
-                painter: (time) => _GraphPainter(
-                  color: ColorScheme.of(context).surfaceContainerHighest,
-                  shape: shape,
-                  time: time,
-                ),
-              ),
+        graph: GraphFrame(
+          graph: _Moving(
+            painter: (time) => _GraphPainter(
+              color: ColorScheme.of(context).surfaceContainerHighest,
+              shape: shape,
+              time: time,
             ),
-          ],
-          times: const [],
+          ),
+          hours: null,
           words: null,
         ),
         headline: const Headline(

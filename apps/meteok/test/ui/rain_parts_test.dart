@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:meteok/src/rain/graph_hours.dart';
 import 'package:meteok/src/rain/rain_forecast.dart';
 import 'package:meteok/src/ui/headline_icon.dart';
 import 'package:meteok/src/ui/rain_colors.dart';
@@ -19,6 +20,26 @@ class _LargestText extends TextScaler {
 }
 
 void main() {
+  final start = DateTime.utc(2026, 12, 10, 21);
+
+  /// One hour for each of [levels], from [start].
+  Widget graph(List<RainLevel> levels, {required DateTime now}) {
+    DateTime hour(int i) => start.add(Duration(hours: i));
+    final end = hour(levels.length);
+    return MaterialApp(
+      home: Center(
+        child: RainGraph(
+          hours: GraphHours(end: end, start: start, times: [start, end]),
+          now: now,
+          steps: [
+            for (final (i, level) in levels.indexed)
+              RainStep(end: hour(i + 1), level: level, start: hour(i)),
+          ],
+        ),
+      ),
+    );
+  }
+
   testWidgets('the largest text: the chip is not cut', (tester) async {
     const chip = InfoChip(icon: Icons.schedule, text: '22:55', words: '');
     Headline headline(InfoChip? chip) => Headline(
@@ -51,20 +72,7 @@ void main() {
   testWidgets('stronger rain: a higher bar, in a slot of one height', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Center(
-          child: RainGraph(
-            bars: [
-              for (final level in RainLevel.values)
-                Expanded(child: RainBar(level: level, past: false)),
-            ],
-            times: const [],
-            words: null,
-          ),
-        ),
-      ),
-    );
+    await tester.pumpWidget(graph(RainLevel.values, now: start));
     await tester.pumpAndSettle();
     final heights = <double>[];
     for (var i = 0; i < RainLevel.values.length; i++) {
@@ -118,18 +126,10 @@ void main() {
     }
 
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Center(
-          child: RainGraph(
-            bars: [
-              Expanded(child: RainBar(level: RainLevel.moderate, past: false)),
-              Expanded(child: RainBar(level: RainLevel.moderate, past: true)),
-            ],
-            times: [],
-            words: null,
-          ),
-        ),
-      ),
+      graph([
+        RainLevel.moderate,
+        RainLevel.moderate,
+      ], now: start.add(const Duration(hours: 1))),
     );
     expect(fill(false), rainLevelColor(RainLevel.moderate));
     expect(fill(true)?.a, lessThan(rainLevelColor(RainLevel.moderate).a));

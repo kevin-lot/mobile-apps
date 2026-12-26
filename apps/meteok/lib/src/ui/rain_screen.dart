@@ -15,6 +15,7 @@ import 'package:shared_ui/spinning_refresh.dart';
 import '../key_source.dart';
 import '../place.dart';
 import '../providers.dart';
+import '../rain/graph_hours.dart';
 import '../rain/hourly_forecast.dart';
 import '../rain/rain_forecast.dart';
 import '../rain/source_failure.dart';
@@ -77,28 +78,6 @@ class RainScreen extends ConsumerStatefulWidget {
 
   @override
   ConsumerState<RainScreen> createState() => _RainScreenState();
-}
-
-/// The graph of the next hour: the width of a bar is the length of its step.
-class RainTimeline extends StatelessWidget {
-  const RainTimeline({super.key, required this.now, required this.steps});
-
-  final DateTime now;
-
-  final List<RainStep> steps;
-
-  @override
-  Widget build(BuildContext context) => RainGraph(
-    bars: [
-      for (final step in steps)
-        Expanded(
-          flex: step.length.inMinutes.clamp(1, 60),
-          child: RainBar(level: step.level, past: !step.end.isAfter(now)),
-        ),
-    ],
-    times: [Text(clock(steps.first.start)), Text(clock(steps.last.end))],
-    words: timelineWords(steps),
-  );
 }
 
 /// A view in the bar at the bottom. [NavigationDestination] puts its tooltip
@@ -216,7 +195,7 @@ class _Forecast extends StatelessWidget {
     final summary = forecast.summary(now);
     final time = headlineTime(summary);
     return ViewTop(
-      graph: RainTimeline(now: now, steps: forecast.bars),
+      graph: RainGraph(hours: forecast.hours, now: now, steps: forecast.bars),
       headline: Headline(
         chip: time == null
             ? null
@@ -756,30 +735,23 @@ class _ViewPageState extends ConsumerState<_ViewPage>
     switch ((data, widget.view.period)) {
       case (final TemperatureReading reading, null)
           when reading.steps.isNotEmpty:
+        final times = [for (final step in reading.steps) step.time];
         return TemperatureView(
-          end: reading.steps.last.time,
           headline: degrees(reading.steps.first.value),
+          hours: GraphHours(end: times.last, start: times.first, times: times),
           place: place,
-          start: reading.steps.first.time,
           steps: reading.steps,
-          times: [for (final step in reading.steps) step.time],
           updated: reading.updated,
         );
       case (final HourlyForecast forecast, final period?):
-        final start = period.start(now);
-        final end = start.add(RainPeriod.length);
-        final steps = forecast.temperaturesOf(period, now);
-        final range = forecast.day(period, now).range;
-        if (steps.isEmpty || range == null) return null;
+        final day = forecast.day(period, now);
+        final range = day.range;
+        if (range == null) return null;
         return TemperatureView(
-          end: end,
           headline: '${degrees(range.lowest)} to ${degrees(range.highest)}',
+          hours: day.hours,
           place: place,
-          start: start,
-          steps: steps,
-          times: [
-            for (var i = 0; i <= 4; i++) start.add(Duration(hours: 6 * i)),
-          ],
+          steps: day.temperatures,
           updated: forecast.updated,
         );
       default:

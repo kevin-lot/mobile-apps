@@ -6,30 +6,21 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../rain/graph_hours.dart';
 import '../rain/hourly_forecast.dart';
 import 'headline_icon.dart';
 import 'rain_parts.dart';
 import 'rain_words.dart';
 import 'temperature_colors.dart';
 
-/// The temperatures of [steps] as a line, with [times] under it. It has the
+/// The temperatures of [steps] as a line, with its [hours] under it. It has the
 /// height of the graph of the rain.
 class TemperatureGraph extends StatelessWidget {
-  const TemperatureGraph({
-    super.key,
-    required this.end,
-    required this.start,
-    required this.steps,
-    required this.times,
-  });
+  const TemperatureGraph({super.key, required this.hours, required this.steps});
 
-  final DateTime end;
-
-  final DateTime start;
+  final GraphHours hours;
 
   final List<Temperature> steps;
-
-  final List<DateTime> times;
 
   @override
   Widget build(BuildContext context) {
@@ -37,18 +28,10 @@ class TemperatureGraph extends StatelessWidget {
         ?.copyWith(color: ColorScheme.of(context).onSurface);
     return GraphFrame(
       graph: CustomPaint(
-        painter: _LinePainter(
-          end: end,
-          label: style,
-          start: start,
-          steps: steps,
-        ),
+        painter: _LinePainter(hours: hours, label: style, steps: steps),
         size: Size.infinite,
       ),
-      times: [
-        for (final time in times)
-          FittedBox(fit: .scaleDown, child: Text(clock(time))),
-      ],
+      hours: hours,
       words: steps.isEmpty ? null : temperatureWords(steps),
     );
   }
@@ -59,33 +42,27 @@ class TemperatureGraph extends StatelessWidget {
 class TemperatureView extends StatelessWidget {
   const TemperatureView({
     super.key,
-    required this.end,
     required this.headline,
+    required this.hours,
     required this.place,
-    required this.start,
     required this.steps,
-    required this.times,
     required this.updated,
   });
 
-  final DateTime end;
-
   final String headline;
+
+  final GraphHours hours;
 
   /// The name of the place, when it is known.
   final String? place;
 
-  final DateTime start;
-
   final List<Temperature> steps;
-
-  final List<DateTime> times;
 
   final DateTime updated;
 
   @override
   Widget build(BuildContext context) => ViewTop(
-    graph: TemperatureGraph(end: end, start: start, steps: steps, times: times),
+    graph: TemperatureGraph(hours: hours, steps: steps),
     headline: Headline(
       icon: SizedBox.square(
         dimension: HeadlineIcon.size,
@@ -102,17 +79,14 @@ class TemperatureView extends StatelessWidget {
 
 class _LinePainter extends CustomPainter {
   const _LinePainter({
-    required this.end,
+    required this.hours,
     required this.label,
-    required this.start,
     required this.steps,
   });
 
-  final DateTime end;
+  final GraphHours hours;
 
   final TextStyle? label;
-
-  final DateTime start;
 
   final List<Temperature> steps;
 
@@ -129,9 +103,8 @@ class _LinePainter extends CustomPainter {
     // A flat line is in the middle, and a small change stays small.
     final span = math.max(highest - lowest, 4);
     final middle = (highest + lowest) / 2;
-    final length = end.difference(start).inMinutes;
     Offset at(Temperature step) => Offset(
-      size.width * step.time.difference(start).inMinutes / length,
+      size.width * hours.placeOf(step.time),
       top + (bottom - top) * (0.5 - (step.value.value - middle) / span),
     );
     final points = [for (final step in steps) at(step)];

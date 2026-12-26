@@ -32,6 +32,8 @@ the values of its colors; `colorAt` gives the same colors to the graphs.
 
 Each view, rain or temperature, has the same top, `ViewTop`
 (`src/ui/rain_parts.dart`): the place line, the `Headline`, then the graph.
+A graph has its `GraphHours` (`src/rain/graph_hours.dart`): its start, its end,
+the times under it, and the place of a time on its width.
 While the first data load, `ViewSkeleton` (`src/ui/view_skeleton.dart`) has
 the same parts, with a gray graph that moves. The page, `_Fitted`
 (`src/ui/rain_screen.dart`), shows the map from the first top only. So the

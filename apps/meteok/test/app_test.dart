@@ -128,6 +128,12 @@ void main() {
         tester.getTopLeft(inMap(FlutterMap));
   }
 
+  /// The times under the graph, from left to right.
+  final graphTimes = find.descendant(
+    matching: find.byType(Text),
+    of: find.byType(GraphFrame),
+  );
+
   /// The time on the map: it shows with the rain only.
   final rainTime = find.descendant(
     of: find.byType(RainFrames),
@@ -283,9 +289,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Rain in 8 min'), findsOneWidget);
     expect(find.text('Paris'), findsOneWidget);
-    final timeline = tester.widget<RainTimeline>(find.byType(RainTimeline));
     // 5 minutes for each bar.
-    expect(timeline.steps, hasLength(12));
+    expect(find.byType(RainBar), findsNWidgets(12));
+  });
+
+  testWidgets('the graph of the next hour: its start and its end under it, and '
+      'the steps that ended are paler', (tester) async {
+    final later = firstStep.add(const Duration(minutes: 12));
+    await tester.pumpWidget(app(clock: () => later));
+    await tester.pumpAndSettle();
+    final bars = find.byType(RainBar);
+    final graph = tester.getRect(find.byType(GraphFrame));
+    for (var i = 0; i < 12; i++) {
+      final bar = tester.getRect(bars.at(i));
+      expect(bar.left, moreOrLessEquals(graph.left + graph.width / 12 * i));
+      expect(bar.width, moreOrLessEquals(graph.width / 12));
+      expect(tester.widget<RainBar>(bars.at(i)).past, i < 2);
+    }
+    expect(tester.widgetList<Text>(graphTimes).map((time) => time.data), [
+      clock(firstStep),
+      clock(stepStart(9)),
+    ]);
+    expect(tester.getTopLeft(graphTimes.first).dx, graph.left);
+    expect(
+      tester.getTopRight(graphTimes.last).dx,
+      moreOrLessEquals(graph.right),
+    );
   });
 
   testWidgets('no rain: the sun or the moon, from the place and the time', (
@@ -369,7 +398,7 @@ void main() {
     // The hours say dry, and the minutes say rain in 8 minutes.
     expect(find.text('Rain this hour'), findsOneWidget);
     expect(find.text('3° / 12°'), findsOneWidget);
-    expect(find.byType(RainTimeline), findsNothing);
+    expect(find.byType(DayView), findsOneWidget);
     RainView shown() => tester.widget<RainMap>(find.byType(RainMap)).view;
     expect(shown(), RainView.plus24);
 
@@ -612,6 +641,10 @@ void main() {
       expect(asked, isEmpty);
       await showTemperature(tester);
       expect(find.text('12°'), findsWidgets);
+      expect(tester.widgetList<Text>(graphTimes).map((time) => time.data), [
+        for (var i = 0; i <= 4; i++)
+          clock(firstStep.add(Duration(minutes: 15 * i))),
+      ]);
       final wcs = [
         for (final ask in asked)
           if (ask.path.contains('/wcs/')) ask,
@@ -662,6 +695,10 @@ void main() {
       await tester.pumpAndSettle();
       await showTemperature(tester);
       expect(find.text('4° to 13°'), findsOneWidget);
+      final start = RainPeriod.plus24.start(now);
+      expect(tester.widgetList<Text>(graphTimes).map((time) => time.data), [
+        for (var i = 0; i <= 4; i++) clock(start.add(Duration(hours: 6 * i))),
+      ]);
       final wcs = asked.where((ask) => ask.path.contains('/wcs/'));
       expect(wcs.map((ask) => ask.path).toSet(), {
         '/public/arome/1.0/wcs/MF-NWP-HIGHRES-AROME-0025-FRANCE-WCS/GetCoverage',
@@ -1670,7 +1707,7 @@ void main() {
     expect(map.place, placeAt(48.86, 2.35));
     expect(
       tester.getTopLeft(find.byType(RainMap)).dy,
-      greaterThan(tester.getBottomLeft(find.byType(RainTimeline)).dy),
+      greaterThan(tester.getBottomLeft(find.byType(RainGraph)).dy),
     );
     final options = tester.widget<FlutterMap>(find.byType(FlutterMap)).options;
     expect(options.interactionOptions.flags, InteractiveFlag.none);
@@ -1689,7 +1726,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(RainTimeline), findsOneWidget);
+    expect(find.byType(RainGraph), findsOneWidget);
     expect(mapLoader, findsOneWidget);
     expect(rainTime, findsNothing);
     rain.complete();
@@ -1919,12 +1956,12 @@ void main() {
     );
     expect(skeleton, findsOneWidget);
     final graph = tester.getRect(
-      find.descendant(of: skeleton, matching: find.byType(RainGraph)),
+      find.descendant(of: skeleton, matching: find.byType(GraphFrame)),
     );
     place.complete(placeAt(48.86, 2.35));
     await tester.pumpAndSettle();
     expect(skeleton, findsNothing);
-    expect(tester.getRect(find.byType(RainGraph)), graph);
+    expect(tester.getRect(find.byType(GraphFrame)), graph);
   });
 
   testWidgets('a refused key of Rainbow: its card opens the settings', (

@@ -6,6 +6,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../rain/graph_hours.dart';
 import '../rain/rain_forecast.dart';
 import 'headline_icon.dart';
 import 'place_menu.dart';
@@ -19,7 +20,7 @@ class GraphFrame extends StatelessWidget {
   const GraphFrame({
     super.key,
     required this.graph,
-    required this.times,
+    required this.hours,
     required this.words,
   });
 
@@ -27,7 +28,8 @@ class GraphFrame extends StatelessWidget {
 
   final Widget graph;
 
-  final List<Widget> times;
+  /// Null while the forecast loads: no time under the graph.
+  final GraphHours? hours;
 
   final String? words;
 
@@ -47,7 +49,10 @@ class GraphFrame extends StatelessWidget {
               height: lineHeight(context, style),
               child: DefaultTextStyle.merge(
                 style: style,
-                child: Row(mainAxisAlignment: .spaceBetween, children: times),
+                child: switch (hours) {
+                  final hours? => _Times(hours),
+                  null => const SizedBox.shrink(),
+                },
               ),
             ),
           ],
@@ -211,30 +216,53 @@ class RainBar extends StatelessWidget {
   }
 }
 
-/// The graph of each view, always at the same height: the [bars], then the
-/// [times] under them. A screen reader says [words].
+/// The rain of [steps], one bar for each: its width is the length of its step.
+/// The time that the source does not give stays free.
 class RainGraph extends StatelessWidget {
   const RainGraph({
     super.key,
-    required this.bars,
-    required this.times,
-    required this.words,
+    required this.hours,
+    required this.now,
+    required this.steps,
   });
 
   static const barHeight = GraphFrame.height;
 
-  final List<Widget> bars;
+  final GraphHours hours;
 
-  final List<Widget> times;
+  final DateTime now;
 
-  final String? words;
+  /// In the order of time.
+  final List<RainStep> steps;
 
   @override
   Widget build(BuildContext context) => GraphFrame(
-    graph: Row(crossAxisAlignment: .stretch, children: bars),
-    times: times,
-    words: words,
+    graph: Row(crossAxisAlignment: .stretch, children: _bars()),
+    hours: hours,
+    words: steps.isEmpty ? null : timelineWords(steps),
   );
+
+  List<Widget> _bars() {
+    final bars = <Widget>[];
+    var known = hours.start;
+    void gapTo(DateTime time) {
+      final gap = time.difference(known).inMinutes;
+      if (gap > 0) bars.add(Spacer(flex: gap));
+    }
+
+    for (final step in steps) {
+      gapTo(step.start);
+      bars.add(
+        Expanded(
+          flex: math.max(1, step.length.inMinutes),
+          child: RainBar(level: step.level, past: !step.end.isAfter(now)),
+        ),
+      );
+      known = step.end;
+    }
+    gapTo(hours.end);
+    return bars;
+  }
 }
 
 /// The top of each view, rain or temperature: where, the headline, then the
@@ -271,4 +299,62 @@ class ViewTop extends StatelessWidget {
       graph,
     ],
   );
+}
+
+/// The times of [hours], each one at its place under the graph. The first and
+/// the last one stay in its width.
+class _Times extends StatelessWidget {
+  const _Times(this.hours);
+
+  final GraphHours hours;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final width = box.maxWidth;
+      final places = [
+        for (final time in hours.times) width * hours.placeOf(time),
+      ];
+      return Stack(
+        children: [
+          for (final (i, time) in hours.times.indexed)
+            Positioned.fromRect(
+              rect: _slot(i, places, Size(width, box.maxHeight)),
+              child: Align(
+                alignment: switch (i) {
+                  0 => .topLeft,
+                  _ when i == places.length - 1 => .topRight,
+                  _ => .topCenter,
+                },
+                // A large text must not go over its neighbours.
+                child: FittedBox(fit: .scaleDown, child: Text(clock(time))),
+              ),
+            ),
+        ],
+      );
+    },
+  );
+
+  /// The space of the time [i] of [places]: to the middle of the nearest time
+  /// on each side.
+  Rect _slot(int i, List<double> places, Size size) {
+    final place = places[i];
+    final before = i == 0 ? null : (place - places[i - 1]) / 2;
+    final after = i == places.length - 1 ? null : (places[i + 1] - place) / 2;
+    return switch ((before, after)) {
+      (null, null) => Offset.zero & size,
+      (null, final after?) => .fromLTRB(0, 0, after, size.height),
+      (final before?, null) => .fromLTRB(
+        place - before,
+        0,
+        size.width,
+        size.height,
+      ),
+      (final before?, final after?) => .fromCenter(
+        center: Offset(place, size.height / 2),
+        height: size.height,
+        width: math.min(before, after) * 2,
+      ),
+    };
+  }
 }
