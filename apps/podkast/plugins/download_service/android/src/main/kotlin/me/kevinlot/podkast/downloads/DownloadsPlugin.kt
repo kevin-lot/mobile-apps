@@ -1,5 +1,6 @@
 package me.kevinlot.podkast.downloads
 
+import android.app.ForegroundServiceStartNotAllowedException
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodChannel
 
@@ -37,8 +38,8 @@ class DownloadsPlugin : FlutterPlugin {
         try {
             DownloadService.hold(context, count)
             result.success(null)
-        } catch (e: IllegalStateException) {
-            // ForegroundServiceStartNotAllowedException: in the background.
+        } catch (e: ForegroundServiceStartNotAllowedException) {
+            // The app is in the background.
             result.error("refused", e.message, null)
         }
     }

@@ -3,13 +3,16 @@ package me.kevinlot.podkast
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
-import android.os.StatFs
+import android.system.ErrnoException
+import android.system.Os
 import android.window.OnBackInvokedDispatcher
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import me.kevinlot.podkast.folder.PodcastsFolder
 import me.kevinlot.podkast.folder.RootFolder
+import me.kevinlot.podkast.folder.answer
+import me.kevinlot.podkast.folder.map
 import java.io.File
 
 // Shares the FlutterEngine with audio_service so playback survives
@@ -38,8 +41,9 @@ class MainActivity : AudioServiceActivity() {
                     .argument<String>("path")
                     ?.let(::File)
                     ?: filesDir
-                result.success(StatFs(existingParent(folder).path).availableBytes)
-            } catch (e: IllegalArgumentException) {
+                val disk = Os.statvfs(existingParent(folder).path)
+                result.success(disk.f_bavail * disk.f_frsize)
+            } catch (e: ErrnoException) {
                 result.error("unavailable", e.message, null)
             }
         }
@@ -73,13 +77,9 @@ class MainActivity : AudioServiceActivity() {
             result?.success(null)
             return
         }
-        try {
-            result?.success(folder.keep(tree).value)
-        } catch (e: IllegalArgumentException) {
-            result?.error("unsupported", e.message, null)
-        } catch (e: SecurityException) {
-            result?.error("refused", e.message, null)
-        }
+        // Outside of the answer: with no result, Kotlin does not run its arguments.
+        val kept = folder.keep(tree)
+        result?.answer(kept.map { it.value })
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

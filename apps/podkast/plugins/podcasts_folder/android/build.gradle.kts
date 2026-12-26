@@ -16,4 +16,14 @@ android {
     }
 }
 
-kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }
+kotlin {
+    compilerOptions {
+        // An Outcome that nobody reads is an error.
+        freeCompilerArgs.addAll(
+            "-Xreturn-value-checker=full",
+            "-Xwarning-level=RETURN_VALUE_NOT_USED:error",
+            "-Xwarning-level=RETURN_VALUE_NOT_USED_COERCION:error",
+        )
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
