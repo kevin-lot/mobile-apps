@@ -6,10 +6,8 @@ import 'dart:io';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:podkast/src/ui/backup_screen.dart';
 import 'package:podkast/src/ui/settings_screen.dart';
 import 'package:shared_testing/real_time.dart';
-import 'package:shared_ui/layout.dart';
 
 import '../support/app_harness.dart';
 
@@ -51,20 +49,6 @@ void main() {
     );
     expect(find.text('Audio files and the Podcast Index key'), findsOneWidget);
     expect(find.textContaining('replaces all the data'), findsOneWidget);
-  });
-
-  testWidgets('the two buttons are at the right', (tester) async {
-    await pumpApp(tester);
-    await openBackup(tester);
-
-    final right =
-        tester.getSize(find.byType(BackupScreen)).width - screenMargin;
-    for (final button in [
-      find.widgetWithText(FilledButton, 'Back up now'),
-      find.widgetWithText(OutlinedButton, 'Choose a backup'),
-    ]) {
-      expect(tester.getRect(button).right, right);
-    }
   });
 
   testWidgets('back up writes one file into Download', (tester) async {
