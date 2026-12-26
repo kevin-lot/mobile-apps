@@ -2,12 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_result/result.dart';
 import 'package:shared_ui/confirm.dart';
-import 'package:shared_ui/layout.dart';
 import 'package:shared_ui/messages.dart';
-import 'package:shared_ui/section_heading.dart';
 
 import '../library/backup.dart';
 import '../providers/services.dart';
+import 'file_actions_page.dart';
 import 'formatting.dart';
 
 /// What a backup is for, then its two actions:
@@ -19,85 +18,32 @@ class BackupScreen extends ConsumerWidget {
       MaterialPageRoute(builder: (_) => const BackupScreen());
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: AppBar(title: const Text('Backup and restore')),
-    body: SingleChildScrollView(
-      child: SafeArea(
-        top: false,
-        child: Column(
-          crossAxisAlignment: .stretch,
-          children: [
-            const _Explanation(
-              'A backup is one file with all your data. Use it to change '
-              'phones, or before you uninstall Podkast.',
-            ),
-            const ListTile(
-              leading: Icon(Icons.check),
-              subtitle: Text('Subscriptions, progress, queue and settings'),
-              title: Text('In the backup'),
-            ),
-            const ListTile(
-              leading: Icon(Icons.close),
-              subtitle: Text('Audio files and the Podcast Index key'),
-              title: Text('Not in the backup'),
-            ),
-            const SectionHeading('Back up'),
-            const _Explanation(
-              'Podkast writes the file in the Download folder. Copy it to a '
-              'safe place: another phone or a computer.',
-            ),
-            _Action(
-              child: FilledButton.tonalIcon(
-                icon: const Icon(Icons.save_outlined),
-                label: const Text('Back up now'),
-                onPressed: () => _backUp(context, ref),
-              ),
-            ),
-            const SectionHeading('Restore'),
-            const _Explanation(
-              'Choose a backup file. It replaces all the data on this phone. '
-              'Podkast then closes: open it again to finish.',
-            ),
-            _Action(
-              child: OutlinedButton.icon(
-                icon: const Icon(Icons.restore),
-                label: const Text('Choose a backup'),
-                onPressed: () => _restore(context, ref),
-              ),
-            ),
-          ],
-        ),
-      ),
+  Widget build(BuildContext context, WidgetRef ref) => FileActionsPage(
+    fileName: 'backup',
+    first: FileAction(
+      button: 'Back up now',
+      icon: Icons.save_outlined,
+      onPressed: () => _backUp(context, ref),
+      text:
+          'Podkast writes the file in the Download folder. Copy it to a safe '
+          'place: another phone or a computer.',
+      title: 'Back up',
     ),
-  );
-}
-
-/// The button of a section, at the right under its text.
-class _Action extends StatelessWidget {
-  const _Action({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const .fromLTRB(screenMargin, 4, screenMargin, 8),
-    child: Align(alignment: .centerRight, child: child),
-  );
-}
-
-class _Explanation extends StatelessWidget {
-  const _Explanation(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const .symmetric(horizontal: screenMargin, vertical: 8),
-    child: Text(
-      text,
-      style: TextTheme.of(context).bodyMedium
-          ?.copyWith(color: ColorScheme.of(context).onSurfaceVariant),
+    inFile: 'Subscriptions, progress, queue and settings',
+    notInFile: 'Audio files and the Podcast Index key',
+    purpose:
+        'A backup is one file with all your data. Use it to change phones, or '
+        'before you uninstall Podkast.',
+    second: FileAction(
+      button: 'Choose a backup',
+      icon: Icons.restore,
+      onPressed: () => _restore(context, ref),
+      text:
+          'Choose a backup file. It replaces all the data on this phone. '
+          'Podkast then closes: open it again to finish.',
+      title: 'Restore',
     ),
+    title: 'Backup and restore',
   );
 }
 

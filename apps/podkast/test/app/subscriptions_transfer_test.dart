@@ -21,10 +21,26 @@ void main() {
   setUp(() => download = Directory.systemTemp.createTempSync('podkast_dl_'));
   tearDown(() => download.deleteSync(recursive: true));
 
-  Future<void> openSettings(WidgetTester tester) async {
+  Future<void> openTransfer(WidgetTester tester) async {
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Import and export subscriptions'));
+    await tester.pumpAndSettle();
   }
+
+  testWidgets('the page tells what the file has and does not have', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openTransfer(tester);
+
+    expect(
+      find.text('The podcasts that you subscribe to, in your order'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Backup and restore keeps'), findsOne);
+    expect(find.textContaining('nothing is removed'), findsOneWidget);
+  });
 
   testWidgets('export writes the subscriptions into Download', (tester) async {
     await pumpApp(tester, exportFolder: () async => download);
@@ -32,8 +48,8 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    await openSettings(tester);
-    await tester.tap(find.text('Export subscriptions'));
+    await openTransfer(tester);
+    await tester.tap(find.text('Export now'));
     final exported = find.textContaining('1 podcast exported to');
     await tester.waitFor(exported);
 
@@ -52,8 +68,8 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    await openSettings(tester);
-    await tester.tap(find.text('Export subscriptions'));
+    await openTransfer(tester);
+    await tester.tap(find.text('Export now'));
     await tester.waitFor(find.textContaining('exported to'));
 
     final folder = download.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
@@ -63,8 +79,8 @@ void main() {
 
   testWidgets('nothing to export without subscriptions', (tester) async {
     await pumpApp(tester, exportFolder: () async => download);
-    await openSettings(tester);
-    await tester.tap(find.text('Export subscriptions'));
+    await openTransfer(tester);
+    await tester.tap(find.text('Export now'));
     await tester.pumpAndSettle();
     expect(find.text('No subscriptions to export.'), findsOneWidget);
     expect(download.listSync(), isEmpty);
@@ -74,8 +90,8 @@ void main() {
     final opml = writeOpml([dartPodcast], now: DateTime.utc(2026));
     final app = await pumpApp(tester, pickTextFile: () async => Ok(opml));
 
-    await openSettings(tester);
-    await tester.tap(find.text('Import subscriptions'));
+    await openTransfer(tester);
+    await tester.tap(find.text('Choose a file'));
     await tester.pumpAndSettle();
 
     expect(find.text('1 podcast added.'), findsOneWidget);
@@ -84,16 +100,16 @@ void main() {
 
   testWidgets('import of another file: says so', (tester) async {
     await pumpApp(tester, pickTextFile: () async => const Ok('<rss/>'));
-    await openSettings(tester);
-    await tester.tap(find.text('Import subscriptions'));
+    await openTransfer(tester);
+    await tester.tap(find.text('Choose a file'));
     await tester.pumpAndSettle();
     expect(find.text('Not an OPML file.'), findsOneWidget);
   });
 
   testWidgets('import cancelled: nothing', (tester) async {
     final app = await pumpApp(tester, pickTextFile: () async => const Ok(null));
-    await openSettings(tester);
-    await tester.tap(find.text('Import subscriptions'));
+    await openTransfer(tester);
+    await tester.tap(find.text('Choose a file'));
     await tester.pumpAndSettle();
     expect(find.byType(SnackBar), findsNothing);
     expect(app.subscriptions.podcasts, isEmpty);
