@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/blinking_target.dart';
 import 'package:shared_ui/key_page.dart';
+import 'package:shared_ui/layout.dart';
 import 'package:shared_ui/texts.dart';
 
 void main() {
@@ -12,12 +13,13 @@ void main() {
   /// Two services: the key of the first one is [secret], as the app keeps it.
   Future<ValueNotifier<String?>> open(
     WidgetTester tester, {
+    double height = 2000,
     String? secret,
     String? target,
   }) async {
     tester.view
       ..devicePixelRatio = 1
-      ..physicalSize = const Size(400, 2000);
+      ..physicalSize = Size(400, height);
     addTearDown(tester.view.reset);
     final kept = ValueNotifier(secret);
     addTearDown(kept.dispose);
@@ -25,7 +27,7 @@ void main() {
         KeySection(
           fields: fields,
           gifts: ['A map of $service'],
-          how: 'Sign up to $service.',
+          how: ({required website}) => 'Sign up on the $website. Then wait.',
           loss: 'No more map.',
           onRemove: key == null ? null : () async => kept.value = null,
           onSave: (values) async {
@@ -63,7 +65,7 @@ void main() {
 
   Finder save(int index) => find.widgetWithText(FilledButton, 'Save').at(index);
 
-  final create = find.text('1. Create a free key');
+  final create = find.text('Create a free key');
 
   bool canSave(WidgetTester tester) =>
       tester.widget<FilledButton>(save(0)).enabled;
@@ -89,9 +91,9 @@ void main() {
       for (final text in [
         'Sun',
         'A map of Sun',
-        '1. Create a free key',
-        'Sign up to Sun.',
-        '2. Paste it here',
+        'Create a free key',
+        'Sign up on the website of Sun. Then wait.',
+        'Paste it here',
         'Secret',
         'Moon',
         'The keys stay here.',
@@ -101,10 +103,12 @@ void main() {
     expect(tops, [...tops]..sort());
   });
 
-  testWidgets('the button opens the site in the browser', (tester) async {
+  testWidgets('the link in the sentence opens the site in the browser', (
+    tester,
+  ) async {
     await open(tester);
     final calls = browser(tester, answer: true);
-    await tester.tap(find.text('Open the website').first);
+    await tester.tapOnText(find.textRange.ofSubstring('website of Sun'));
     await tester.pumpAndSettle();
     expect(calls.single.method, 'launch');
     expect(
@@ -117,7 +121,7 @@ void main() {
   testWidgets('with no browser, a message has the address', (tester) async {
     await open(tester);
     browser(tester, answer: false);
-    await tester.tap(find.text('Open the website').first);
+    await tester.tapOnText(find.textRange.ofSubstring('website of Sun'));
     await tester.pumpAndSettle();
     expect(find.textContaining('https://a.example/signup'), findsOneWidget);
   });
@@ -192,10 +196,32 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(BlinkingTarget),
-        matching: find.text('Moon'),
+        matching: find.text('A map of Moon'),
       ),
       findsOneWidget,
     );
     expect(find.byType(BlinkingTarget), findsOneWidget);
+  });
+
+  testWidgets('the page scrolls to the title of the target, not only to its '
+      'card', (tester) async {
+    await open(tester, height: 500, target: 'Moon');
+    await tester.pumpAndSettle();
+    expect(find.text('Moon').hitTestable(), findsOneWidget);
+    expect(find.text('Sun').hitTestable(), findsNothing);
+  });
+
+  testWidgets('the state of the key is at the right of the service', (
+    tester,
+  ) async {
+    await open(tester, secret: 'abc');
+    for (final (service, state) in [('Sun', 'Key saved'), ('Moon', 'No key')]) {
+      final title = tester.getRect(find.text(service));
+      final text = tester.getRect(find.text(state));
+      expect(text.center.dy, closeTo(title.center.dy, 1));
+      expect(text.right, 400 - screenMargin);
+    }
+    // Only the key that the app has gets a check.
+    expect(find.byIcon(Icons.check_circle), findsOneWidget);
   });
 }

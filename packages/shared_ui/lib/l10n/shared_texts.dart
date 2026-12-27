@@ -117,7 +117,7 @@ abstract class SharedTexts {
   /// No description provided for @keyCreate.
   ///
   /// In en, this message translates to:
-  /// **'1. Create a free key'**
+  /// **'Create a free key'**
   String get keyCreate;
 
   /// No description provided for @keyKept.
@@ -135,7 +135,7 @@ abstract class SharedTexts {
   /// No description provided for @keyPaste.
   ///
   /// In en, this message translates to:
-  /// **'2. Paste it here'**
+  /// **'Paste it here'**
   String get keyPaste;
 
   /// No description provided for @keyRemoved.
@@ -156,17 +156,17 @@ abstract class SharedTexts {
   /// **'Key of {service} saved.'**
   String keySaved({required String service});
 
+  /// No description provided for @keyWebsite.
+  ///
+  /// In en, this message translates to:
+  /// **'website of {service}'**
+  String keyWebsite({required String service});
+
   /// No description provided for @language.
   ///
   /// In en, this message translates to:
   /// **'Language'**
   String get language;
-
-  /// No description provided for @openWebsite.
-  ///
-  /// In en, this message translates to:
-  /// **'Open the website'**
-  String get openWebsite;
 
   /// No description provided for @phoneLanguage.
   ///

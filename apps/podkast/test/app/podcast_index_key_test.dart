@@ -106,7 +106,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(KeyScreen), findsOneWidget);
         // Also with a refused key: the user needs a new one.
-        expect(find.text('Open the website'), findsOneWidget);
+        expect(find.textContaining('website of Podcast Index'), findsOneWidget);
         await tester.enterText(
           find.widgetWithText(TextField, 'API key'),
           'KEY',

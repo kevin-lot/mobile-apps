@@ -565,8 +565,9 @@ class PodkastTextsEn extends PodkastTexts {
   String get keyGiftTrending => 'The trending podcasts';
 
   @override
-  String get keyHow =>
-      'Sign up on the website of Podcast Index. You get a key and a secret.';
+  String keyHow({required String website}) {
+    return 'Sign up on the $website. You get a key and a secret.';
+  }
 
   @override
   String get keyLoss =>

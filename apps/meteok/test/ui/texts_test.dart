@@ -24,4 +24,12 @@ void main() {
     expect(french.savedPlacesCount(count: 3), '3 lieux');
     expect(french.degrees(count: 0), '0 degré');
   });
+
+  test('how to get a key has the link to the website, in each language', () {
+    for (final locale in MeteokTexts.supportedLocales) {
+      final texts = lookupMeteokTexts(locale);
+      expect(texts.portalHow(website: 'LINK'), contains('LINK'));
+      expect(texts.rainbowHow(website: 'LINK'), contains('LINK'));
+    }
+  });
 }

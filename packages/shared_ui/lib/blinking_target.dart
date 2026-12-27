@@ -11,9 +11,13 @@ import 'motion.dart';
 /// The part of a page that the user must see: the page scrolls to it, and its
 /// background blinks. With no animations, the background stays for the same time.
 class BlinkingTarget extends StatefulWidget {
-  const BlinkingTarget({super.key, required this.child});
+  const BlinkingTarget({super.key, this.section, required this.child});
 
   final Widget child;
+
+  /// The part that the page scrolls to, when it is larger than what blinks: a
+  /// card with its title. Null: what blinks.
+  final BuildContext? section;
 
   @override
   State<BlinkingTarget> createState() => _BlinkingTargetState();
@@ -62,7 +66,7 @@ class _BlinkingTargetState extends State<BlinkingTarget>
       if (!mounted) return;
       unawaited(
         Scrollable.ensureVisible(
-          context,
+          widget.section ?? context,
           duration: motionDuration(context, Durations.medium4),
         ),
       );

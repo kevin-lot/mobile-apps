@@ -831,8 +831,8 @@ abstract class PodkastTexts {
   /// No description provided for @keyHow.
   ///
   /// In en, this message translates to:
-  /// **'Sign up on the website of Podcast Index. You get a key and a secret.'**
-  String get keyHow;
+  /// **'Sign up on the {website}. You get a key and a secret.'**
+  String keyHow({required String website});
 
   /// No description provided for @keyLoss.
   ///

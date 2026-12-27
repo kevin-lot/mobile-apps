@@ -199,8 +199,9 @@ class MeteokTextsEn extends MeteokTexts {
   String get portalGiftTemperature => 'Temperature maps';
 
   @override
-  String get portalHow =>
-      'Make an account, then subscribe to AROME and AROME-PI. After that, make one key: it opens both.';
+  String portalHow({required String website}) {
+    return 'Make an account on the $website, then subscribe to AROME and AROME-PI. After that, make one key: it opens both.';
+  }
 
   @override
   String get portalKey => 'Météo-France key';
@@ -222,8 +223,9 @@ class MeteokTextsEn extends MeteokTexts {
   String get rainbowGiftTemperature => 'Temperature graphs of +24 h and +48 h';
 
   @override
-  String get rainbowHow =>
-      'Make an account, with no bank card. Start the free plan in Subscriptions. Then copy the primary key in API Keys.';
+  String rainbowHow({required String website}) {
+    return 'Make an account on the $website, with no bank card. Start the free plan in Subscriptions. Then copy the primary key in API Keys.';
+  }
 
   @override
   String get rainbowKey => 'Rainbow key';

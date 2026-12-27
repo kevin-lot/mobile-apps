@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app_theme.dart';
 import 'blinking_target.dart';
 import 'layout.dart';
+import 'section_heading.dart';
 
 /// A button of a [SectionCard], as wide as the card.
 class CardButton extends StatelessWidget {
@@ -44,9 +45,6 @@ class CardButton extends StatelessWidget {
 class CardPage extends StatelessWidget {
   const CardPage({super.key, required this.title, required this.children});
 
-  /// Between two cards.
-  static const gap = 12.0;
-
   final List<Widget> children;
   final String title;
 
@@ -57,14 +55,7 @@ class CardPage extends StatelessWidget {
     body: SingleChildScrollView(
       child: SafeArea(
         top: false,
-        child: Padding(
-          padding: const .fromLTRB(screenMargin, 4, screenMargin, screenMargin),
-          child: Column(
-            crossAxisAlignment: .stretch,
-            spacing: gap,
-            children: children,
-          ),
-        ),
+        child: Column(crossAxisAlignment: .stretch, children: children),
       ),
     ),
   );
@@ -103,24 +94,28 @@ class CardPoint extends StatelessWidget {
   }
 }
 
-/// One subject of a [CardPage]: its [title], a short [text], its [points], then
-/// its fields and its buttons.
+/// One subject of a [CardPage]: its [title], then under it a card with a short
+/// [text], its [points], its fields and its buttons.
 class SectionCard extends StatelessWidget {
   const SectionCard({
     super.key,
-    required this.text,
     required this.title,
     this.isTarget = false,
     this.points = const [],
+    this.state,
+    this.text,
     this.children = const [],
   });
 
   final List<Widget> children;
 
-  /// The page scrolls to this card, and it blinks.
+  /// The page scrolls to this subject, and its card blinks.
   final bool isTarget;
 
   final List<CardPoint> points;
+
+  /// At the right of the title.
+  final Widget? state;
 
   /// Null: the title tells all.
   final String? text;
@@ -137,7 +132,6 @@ class SectionCard extends StatelessWidget {
         crossAxisAlignment: .stretch,
         spacing: 8,
         children: [
-          Text(title, style: styles.titleMedium),
           if (text case final text?)
             Text(
               text,
@@ -150,11 +144,22 @@ class SectionCard extends StatelessWidget {
         ],
       ),
     );
-    return Material(
-      borderRadius: cardRadius,
-      clipBehavior: .antiAlias,
-      color: colors.surfaceContainer,
-      child: isTarget ? BlinkingTarget(child: content) : content,
+    return Column(
+      crossAxisAlignment: .stretch,
+      children: [
+        SectionHeading(title, action: state),
+        Padding(
+          padding: const .fromLTRB(screenMargin, 4, screenMargin, 12),
+          child: Material(
+            borderRadius: cardRadius,
+            clipBehavior: .antiAlias,
+            color: colors.surfaceContainer,
+            child: isTarget
+                ? BlinkingTarget(section: context, child: content)
+                : content,
+          ),
+        ),
+      ],
     );
   }
 }

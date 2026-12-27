@@ -23,7 +23,7 @@ class SharedTextsFr extends SharedTexts {
   String get hide => 'Masquer';
 
   @override
-  String get keyCreate => '1. Créez une clé gratuite';
+  String get keyCreate => 'Créez une clé gratuite';
 
   @override
   String get keyKept => 'Clé enregistrée';
@@ -32,7 +32,7 @@ class SharedTextsFr extends SharedTexts {
   String get keyNone => 'Pas de clé';
 
   @override
-  String get keyPaste => '2. Collez-la ici';
+  String get keyPaste => 'Collez-la ici';
 
   @override
   String keyRemoved({required String service}) {
@@ -50,10 +50,12 @@ class SharedTextsFr extends SharedTexts {
   }
 
   @override
-  String get language => 'Langue';
+  String keyWebsite({required String service}) {
+    return 'site de $service';
+  }
 
   @override
-  String get openWebsite => 'Ouvrir le site';
+  String get language => 'Langue';
 
   @override
   String get phoneLanguage => 'Langue du téléphone';
