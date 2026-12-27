@@ -1499,7 +1499,7 @@ abstract class PodkastTexts {
   /// No description provided for @storageEmpty.
   ///
   /// In en, this message translates to:
-  /// **'Nothing on this phone.\n\nDownload episodes from a podcast’s menu (⋮), or select them with a long press.'**
+  /// **'Nothing on this phone.\n\nDownload episodes from their menu (⋮), or select them with a long press.'**
   String get storageEmpty;
 
   /// No description provided for @storageUsed.
