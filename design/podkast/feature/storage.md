@@ -17,7 +17,7 @@ failed downloads.
   - "Newest first", always at the opening: the running downloads, then the
     files by date of change;
   - "By podcast", with one button in the bar: the podcasts in the order of
-    the grid, and the newest first in each. No group title.
+    the library, and the newest first in each. No group title.
 - A swipe to either side deletes the row, in any state.
 - A long press starts the selection. The bar gives the count, "Delete" (after
   a confirmation) and an end button.

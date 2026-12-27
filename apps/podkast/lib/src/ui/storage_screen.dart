@@ -226,7 +226,7 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
       setState(() => _selection = _selection.toggled(key, listed: listed));
 }
 
-/// [items] with the podcasts in the order of the grid ([positions]), the
+/// [items] with the podcasts in the order of the library ([positions]), the
 /// order of [items] kept in each. A folder linked to a feed takes its place.
 List<DownloadInfo> byPodcast(
   List<DownloadInfo> items,
@@ -239,7 +239,7 @@ List<DownloadInfo> byPodcast(
       final folder? => library.feedOf(folder),
       null => null,
     };
-    // A folder linked to a feed that is not in the grid has its own tile.
+    // A folder linked to a feed that is not in the library has its own tile.
     return positions[linked] ?? positions[feed] ?? positions.length;
   }
 

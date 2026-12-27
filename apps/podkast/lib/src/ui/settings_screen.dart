@@ -4,6 +4,7 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_app/app_flavor.dart';
+import 'package:shared_ui/choice_tile.dart';
 import 'package:shared_ui/language_tile.dart';
 import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/settings.dart';
@@ -38,6 +39,16 @@ class SettingsScreen extends ConsumerWidget {
         context.texts.sourceEpisodes,
       ],
       children: [
+        SectionHeading(context.texts.sectionDisplay),
+        ChoiceTile(
+          choices: CategoryLines.values,
+          icon: Icons.table_rows_outlined,
+          label: (lines) =>
+              context.texts.categoryLinesCount(count: lines.count),
+          onChosen: ref.read(categoryLinesProvider.notifier).choose,
+          title: context.texts.categoryLines,
+          value: ref.watch(categoryLinesProvider),
+        ),
         SectionHeading(context.texts.sectionOnline),
         ListTile(
           leading: const Icon(Icons.key),

@@ -1,4 +1,4 @@
-/// Every podcast in one grid: the subscriptions and the folder on the
+/// Every podcast, in rows by category: the subscriptions and the folder on the
 /// device. See [LibraryScreen].
 library;
 
@@ -18,11 +18,11 @@ import '../providers/services.dart';
 import '../providers/state.dart';
 import 'app_logo.dart';
 import 'podcast/podcast_screen.dart';
-import 'podcast_grid.dart';
+import 'podcast_rows.dart';
 import 'podcasts_folder_screen.dart';
 import 'texts.dart';
 
-/// The podcasts as a grid, with a card when the folder needs something.
+/// The podcasts in rows, with a card when the folder needs something.
 /// Pulling down refreshes all and scans the folder.
 class LibraryScreen extends ConsumerWidget {
   const LibraryScreen({super.key});
@@ -31,14 +31,13 @@ class LibraryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final folder = ref.watch(localFolderProvider);
     final subscribed = ref.watch(subscribedPodcastsProvider);
-    final podcasts = libraryPodcasts(
+    final sections = librarySections(
       subscribed,
       folder,
-      ref.watch(libraryPositionsProvider),
+      ref.watch(libraryOrderSectionsProvider),
     );
-    final linked = onPhone(subscribed, folder);
 
-    final Widget content = podcasts.isEmpty
+    final Widget content = sections.isEmpty
         ? LayoutBuilder(
             // Scrollable, so pulling down still rescans.
             builder: (context, constraints) => SingleChildScrollView(
@@ -50,19 +49,10 @@ class LibraryScreen extends ConsumerWidget {
               ),
             ),
           )
-        : PodcastGrid(
-            // Pull-to-refresh needs it scrollable even when it fits.
-            physics: const AlwaysScrollableScrollPhysics(),
-            onMove: (from, to) =>
-                ref.read(libraryOrderProvider).move(podcasts, from, to),
-            tiles: [
-              for (final podcast in podcasts)
-                PodcastTileData(
-                  onPhone: linked.contains(podcast.feedUrl),
-                  onTap: () => _open(context, podcast),
-                  podcast: podcast,
-                ),
-            ],
+        : PodcastRows(
+            onOpen: (podcast) => _open(context, podcast),
+            onPhone: onPhone(subscribed, folder),
+            sections: sections,
           );
 
     return Column(
@@ -129,19 +119,42 @@ class _Empty extends StatelessWidget {
   );
 }
 
-/// How many podcasts [libraryPodcasts] lists, live: the count in the bar.
+/// How many podcasts [librarySections] lists, live: the count in the bar.
 int libraryCount(WidgetRef ref) => _inLibrary(
   ref.watch(subscribedPodcastsProvider),
   ref.watch(localFolderProvider),
 ).length;
 
-/// The subscriptions and the folder's shows, in one list in the order of the
-/// user: a podcast is a podcast, wherever its episodes come from.
-List<Podcast> libraryPodcasts(
+/// The subscriptions and the folder's shows, in the categories of the user: a
+/// podcast is a podcast, wherever its episodes come from. A category with no
+/// podcast to show (its folder is gone) stays out.
+List<PodcastSection> librarySections(
   List<Podcast> subscribed,
   LocalFolderState folder,
-  Map<FeedUrl, int> positions,
-) => inLibraryOrder(_inLibrary(subscribed, folder), positions);
+  List<LibrarySection> order,
+) {
+  final podcasts = {
+    for (final podcast in _inLibrary(subscribed, folder))
+      podcast.feedUrl: podcast,
+  };
+  final placed = {for (final section in order) ...section.podcasts};
+  final others = [
+    for (final LibrarySection(:category, :podcasts) in order)
+      if (category == null) ...podcasts,
+    // None is expected: each podcast has a place.
+    for (final podcast in inLibraryOrder(podcasts.values, const {}))
+      if (!placed.contains(podcast.feedUrl)) podcast.feedUrl,
+  ];
+  return [
+    for (final section in [
+      ...order.where((section) => section.category != null),
+      LibrarySection(category: null, podcasts: others),
+    ])
+      if ([for (final url in section.podcasts) ?podcasts[url]] case final shown
+          when shown.isNotEmpty)
+        PodcastSection(category: section.category, podcasts: shown),
+  ];
+}
 
 /// The subscriptions with files in the folder: their linked folder has a show.
 Set<FeedUrl> onPhone(List<Podcast> subscribed, LocalFolderState folder) {

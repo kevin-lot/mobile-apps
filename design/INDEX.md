@@ -53,6 +53,7 @@
 - [podkast/feature/background-downloads.md](podkast/feature/background-downloads.md)
 - [podkast/feature/backup.md](podkast/feature/backup.md)
 - [podkast/feature/cast.md](podkast/feature/cast.md)
+- [podkast/feature/categories.md](podkast/feature/categories.md)
 - [podkast/feature/chapters.md](podkast/feature/chapters.md)
 - [podkast/feature/device-folder.md](podkast/feature/device-folder.md)
 - [podkast/feature/downloads-in-folder.md](podkast/feature/downloads-in-folder.md)

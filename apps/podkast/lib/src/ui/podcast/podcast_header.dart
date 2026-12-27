@@ -32,7 +32,7 @@ class PodcastHeader extends ConsumerWidget {
         children: [
           Row(
             children: [
-              // Flies from the tile of the grid. The same square as there,
+              // Flies from the tile of the list. The same square as there,
               // the title in it, when there is no artwork.
               FliesWhenVisible(
                 child: ArtworkHero(

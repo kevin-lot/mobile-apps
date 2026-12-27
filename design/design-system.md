@@ -44,7 +44,8 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 | `cardRadius` | `layout.dart` | The corners of the cards, of the maps and of the inks: 12 px |
 | `KeyPage` | `key_page.dart` | The page of the keys: for each service, what it gives, how to get a key, and the fields |
 | `CardPage`, `SectionCard`, `CardPoint`, `CardButton` | `section_card.dart` | A page of the settings with a card for each subject |
-| `LanguageTile` | `language_tile.dart` | The line of the settings that changes the language |
+| `ChoiceTile` | `choice_tile.dart` | A line of the settings with a few choices: a tap opens the list |
+| `LanguageTile` | `language_tile.dart` | The `ChoiceTile` that changes the language |
 | `Explanation` | `explanation.dart` | A text that explains a page or a section |
 | `BlinkingTarget` | `blinking_target.dart` | The part of a page that a card shows: the page scrolls to it, and it blinks |
 | `SetupCard` | `setup_card.dart` | A card that asks for a setup step |
@@ -60,6 +61,9 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 | `SwipeToRemove` | `swipe_to_remove.dart` | A row that a swipe removes, and that unfolds when it comes |
 | `EpisodeTile` | `podcast/episode_tile.dart` | An episode of a podcast page: badges, progress, play, menu |
 | `DownloadBadge` | `podcast/episode_tile.dart` | The state of a download: ring, check, red icon |
+| `PodcastRows` | `podcast_rows.dart` | The podcasts of the library, one row for each category, with drag and drop |
+| `CategoryHeading` | `category_heading.dart` | The name of a category, in the style of a section title, with its counts |
+| `EdgeFade` | `edge_fade.dart` | A row that scrolls to the side fades at the edge that hides a part of it |
 | `PodcastChoicePage` | `podcast_choice_page.dart` | A list of podcasts with a check box, and one action for the chosen ones |
 | `PodcastColors` | `podcast_colors.dart` | The colors of a podcast for a part of a page |
 
