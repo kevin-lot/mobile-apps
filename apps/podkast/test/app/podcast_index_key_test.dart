@@ -24,10 +24,10 @@ void main() {
     expect(find.text('Sources'), findsOneWidget);
     expect(find.textContaining('podcastindex.org'), findsOneWidget);
     expect(find.textContaining('podcasts.apple.com'), findsOneWidget);
-    // At the end, with only the version under them, as in Meteok.
+    // At the end, after the version, as in Meteok.
     double top(String text) => tester.getTopLeft(find.text(text)).dy;
-    expect(top('Sources'), greaterThan(top('Podcasts folder')));
-    expect(top('Sources'), lessThan(top('Podkast Dev dev')));
+    expect(top('Podkast Dev dev'), greaterThan(top('Podcasts folder')));
+    expect(top('Sources'), greaterThan(top('Podkast Dev dev')));
   });
 
   testWidgets('on its side with a large text, the key card scrolls', (

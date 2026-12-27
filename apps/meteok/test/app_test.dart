@@ -98,7 +98,7 @@ void expectAboveTheForecast(WidgetTester tester, Finder card) => expect(
   lessThan(tester.getTopLeft(find.byType(DayView)).dy),
 );
 
-/// The page of the keys is open, and only the title of [source] blinks.
+/// The page of the keys is open, and only the card of [source] blinks.
 void expectTarget(KeySource source) {
   expect(find.byType(KeysScreen), findsOneWidget);
   final target = find.byType(BlinkingTarget);
@@ -2104,7 +2104,7 @@ void main() {
     expectTarget(.rainbow);
     // The refused key is set, and the steps to get a new one show.
     expect(find.text('Remove'), findsOneWidget);
-    expect(find.text('developer.rainbow.ai'), findsOneWidget);
+    expect(find.textContaining('Start the free plan'), findsOneWidget);
   });
 
   testWidgets('the logo opens the settings', (tester) async {
@@ -2602,21 +2602,20 @@ void main() {
     // Nothing blinks: no card opened the page.
     expect(find.byType(BlinkingTarget), findsNothing);
     for (final text in [
-      'Rain graphs',
+      'Rain of the next hour',
       'Temperature now',
-      'developer.rainbow.ai',
-      'portail-api.meteofrance.fr',
-      'Subscribe to AROME and AROME-PI',
+      'Start the free plan',
+      'subscribe to AROME and AROME-PI',
     ]) {
-      expect(find.text(text), findsOneWidget);
+      expect(find.textContaining(text), findsOneWidget);
     }
     expect(find.text('Remove'), findsNothing);
 
     await keys.save('a-key');
     await tester.pumpAndSettle();
     expect(find.text('Remove'), findsOneWidget);
-    expect(find.text('portail-api.meteofrance.fr'), findsNothing);
-    expect(find.text('developer.rainbow.ai'), findsOneWidget);
+    expect(find.textContaining('subscribe to AROME'), findsNothing);
+    expect(find.textContaining('Start the free plan'), findsOneWidget);
     await rainbowKeys.save('a-key');
     await tester.pumpAndSettle();
     expect(find.text('Open the website'), findsNothing);

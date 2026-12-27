@@ -10,7 +10,7 @@ and to open for a friend. A link is faster.
 
 ## Feature
 Settings > Your data has the line "Import and export subscriptions". It opens
-an `ActionsPage` with two sections, "With a link" and "With a file".
+a `CardPage` with two cards, "With a link" and "With a file".
 
 ### The choice of the podcasts
 One page, `PodcastChoicePage`, for the link, the file and the import of a link:

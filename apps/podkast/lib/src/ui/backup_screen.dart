@@ -2,16 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_result/result.dart';
 import 'package:shared_ui/confirm.dart';
-import 'package:shared_ui/explanation.dart';
 import 'package:shared_ui/messages.dart';
+import 'package:shared_ui/section_card.dart';
 
 import '../library/backup.dart';
 import '../providers/services.dart';
-import 'actions_page.dart';
 import 'formatting.dart';
 import 'texts.dart';
 
-/// What a backup is for, then its two actions:
+/// The backup and the restore, one card for each:
 /// design/podkast/feature/backup.md.
 class BackupScreen extends ConsumerWidget {
   const BackupScreen({super.key});
@@ -20,46 +19,37 @@ class BackupScreen extends ConsumerWidget {
       MaterialPageRoute(builder: (_) => const BackupScreen());
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => ActionsPage(
-    header: [
-      Explanation(context.texts.backupExplanation),
-      ListTile(
-        leading: const Icon(Icons.check),
-        subtitle: Text(context.texts.backupHasText),
-        title: Text(context.texts.backupHas),
-      ),
-      ListTile(
-        leading: const Icon(Icons.close),
-        subtitle: Text(context.texts.backupHasNotText),
-        title: Text(context.texts.backupHasNot),
-      ),
-    ],
-    sections: [
-      ActionSection(
-        actions: [
-          PageAction(
+  Widget build(BuildContext context, WidgetRef ref) => CardPage(
+    title: context.texts.backupAndRestore,
+    children: [
+      SectionCard(
+        points: [
+          CardPoint(context.texts.backupHasText),
+          CardPoint(context.texts.backupHasNotText, included: false),
+        ],
+        text: context.texts.backUpText,
+        title: context.texts.backUp,
+        children: [
+          CardButton(
             icon: Icons.save_outlined,
             label: context.texts.backUpNow,
             main: true,
             onPressed: () => _backUp(context, ref),
           ),
         ],
-        text: context.texts.backUpText,
-        title: context.texts.backUp,
       ),
-      ActionSection(
-        actions: [
-          PageAction(
+      SectionCard(
+        text: context.texts.restoreText,
+        title: context.texts.restore,
+        children: [
+          CardButton(
             icon: Icons.restore,
             label: context.texts.chooseABackup,
             onPressed: () => _restore(context, ref),
           ),
         ],
-        text: context.texts.restoreText,
-        title: context.texts.restore,
       ),
     ],
-    title: context.texts.backupAndRestore,
   );
 }
 

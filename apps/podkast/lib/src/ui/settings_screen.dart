@@ -31,21 +31,14 @@ class SettingsScreen extends ConsumerWidget {
     final LocalFolderState(:access, :folder) = ref.watch(localFolderProvider);
     return SettingsPage(
       app: appTitle('Podkast'),
+      // Podcast Index asks for the source in its terms.
+      sources: [
+        context.texts.sourceTrending,
+        context.texts.sourceRatings,
+        context.texts.sourceEpisodes,
+      ],
       children: [
         SectionHeading(context.texts.sectionOnline),
-        ListTile(
-          leading: const Icon(Icons.sd_storage_outlined),
-          onTap: () => Navigator.of(context).push(StorageScreen.route()),
-          subtitle: Text(
-            doneCount == 0
-                ? context.texts.nothingOnPhone
-                : context.texts.storageUsed(
-                    count: doneCount,
-                    size: context.texts.formatBytes(bytesOnDisk),
-                  ),
-          ),
-          title: Text(context.texts.storage),
-        ),
         ListTile(
           leading: const Icon(Icons.key),
           onTap: () => Navigator.of(context).push(KeyScreen.route()),
@@ -71,6 +64,19 @@ class SettingsScreen extends ConsumerWidget {
         ),
         SectionHeading(context.texts.sectionPhone),
         ListTile(
+          leading: const Icon(Icons.sd_storage_outlined),
+          onTap: () => Navigator.of(context).push(StorageScreen.route()),
+          subtitle: Text(
+            doneCount == 0
+                ? context.texts.nothingOnPhone
+                : context.texts.storageUsed(
+                    count: doneCount,
+                    size: context.texts.formatBytes(bytesOnDisk),
+                  ),
+          ),
+          title: Text(context.texts.storage),
+        ),
+        ListTile(
           leading: const Icon(Icons.folder_open),
           onTap: () => Navigator.of(context).push(PodcastsFolderScreen.route()),
           subtitle: Text(
@@ -81,12 +87,6 @@ class SettingsScreen extends ConsumerWidget {
           title: Text(context.texts.podcastsFolder),
         ),
         const LanguageTile(),
-        // Podcast Index asks for the source in its terms.
-        SourcesSection([
-          context.texts.sourceTrending,
-          context.texts.sourceRatings,
-          context.texts.sourceEpisodes,
-        ]),
       ],
     );
   }

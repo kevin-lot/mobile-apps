@@ -23,10 +23,16 @@ class SharedTextsEn extends SharedTexts {
   String get hide => 'Hide';
 
   @override
-  String get keyGet => 'Get the key';
+  String get keyCreate => '1. Create a free key';
 
   @override
-  String get keyGives => 'What it gives';
+  String get keyKept => 'Key saved';
+
+  @override
+  String get keyNone => 'No key';
+
+  @override
+  String get keyPaste => '2. Paste it here';
 
   @override
   String keyRemoved({required String service}) {
@@ -59,6 +65,9 @@ class SharedTextsEn extends SharedTexts {
   String get save => 'Save';
 
   @override
+  String get sectionOther => 'Other';
+
+  @override
   String get settings => 'Settings';
 
   @override
@@ -72,4 +81,7 @@ class SharedTextsEn extends SharedTexts {
 
   @override
   String get updating => 'Updating';
+
+  @override
+  String get version => 'Version';
 }

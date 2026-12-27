@@ -171,7 +171,6 @@ void main() {
     await tester.tap(find.text('Podcasts folder'));
     await tester.pumpAndSettle();
     // The page explains, and the button asks.
-    expect(find.text('Not chosen'), findsOneWidget);
     expect(find.text('Choose the folder'), findsOneWidget);
     expect(find.text('Stop using this folder'), findsNothing);
     await tester.tap(find.text('Choose a folder'));
@@ -208,7 +207,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(picked, isEmpty);
     expect(find.text('Folder not found'), findsOneWidget);
-    expect(find.text('Folder now'), findsNothing);
     await tester.tap(find.text('Choose a folder'));
     await tester.pumpAndSettle();
 
@@ -239,7 +237,7 @@ void main() {
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
     // Storage counts the files of the folder too.
-    expect(find.textContaining(' B on this phone'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^\d+ episodes? · ')), findsOneWidget);
     // The folder and the version are at the end of the list.
     await tester.scrollUntilVisible(find.text('Podkast Dev dev'), 200);
     // Not built by a `local:` build task: no version from a git tag.
@@ -247,7 +245,7 @@ void main() {
     expect(find.text('/music/Podcasts'), findsOneWidget);
     await tester.tap(find.text('Podcasts folder'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Choose a folder'));
+    await tester.tap(find.text('Change the folder'));
     await tester.pumpAndSettle();
     expect(find.text('/music/Elsewhere'), findsOneWidget);
     expect(scanner.scanned.last, '/music/Elsewhere');
@@ -317,7 +315,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(folder.released, 1);
     expect(stop, findsNothing);
-    expect(find.text('Not chosen'), findsOneWidget);
+    expect(find.text('Choose the folder'), findsOneWidget);
 
     await tester.pageBack();
     await tester.pumpAndSettle();

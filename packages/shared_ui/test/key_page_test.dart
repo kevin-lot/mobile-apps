@@ -24,9 +24,8 @@ void main() {
     KeySection section(String service, List<KeyField> fields, {String? key}) =>
         KeySection(
           fields: fields,
-          gifts: [
-            KeyGift(icon: Icons.map, text: 'Of $service', title: 'A map'),
-          ],
+          gifts: ['A map of $service'],
+          how: 'Sign up to $service.',
           loss: 'No more map.',
           onRemove: key == null ? null : () async => kept.value = null,
           onSave: (values) async {
@@ -34,11 +33,6 @@ void main() {
             kept.value = values.last;
           },
           service: service,
-          steps: const [
-            KeyStep('Sign up', text: 'a.example'),
-            KeyStep('Copy the key'),
-          ],
-          text: 'The source $service.',
           website: Uri.https('a.example', 'signup'),
         );
     await tester.pumpWidget(
@@ -46,6 +40,7 @@ void main() {
         localizationsDelegates: sharedTextsDelegates,
         home: ValueListenableBuilder(
           builder: (_, key, _) => KeyPage(
+            privacy: 'The keys stay here.',
             sections: [
               section('Sun', [
                 const KeyField(hidden: false, label: 'Name', value: 'me'),
@@ -54,7 +49,6 @@ void main() {
               section('Moon', const [KeyField(label: 'Other', value: null)]),
             ],
             target: target,
-            text: 'Your own keys.',
             title: 'Keys',
           ),
           valueListenable: kept,
@@ -68,6 +62,8 @@ void main() {
       tester.widget(find.widgetWithText(TextField, label));
 
   Finder save(int index) => find.widgetWithText(FilledButton, 'Save').at(index);
+
+  final create = find.text('1. Create a free key');
 
   bool canSave(WidgetTester tester) =>
       tester.widget<FilledButton>(save(0)).enabled;
@@ -85,27 +81,27 @@ void main() {
     return calls;
   }
 
-  testWidgets('no key: what it gives, the steps with their numbers, the site', (
-    tester,
-  ) async {
+  testWidgets('no key: what it gives, then the two steps', (tester) async {
     await open(tester);
-    expect(find.text('Your own keys.'), findsOneWidget);
-    expect(find.text('The source Sun.'), findsOneWidget);
-    expect(find.text('Of Sun'), findsOneWidget);
-    expect(find.text('Get the key'), findsNWidgets(2));
+    expect(find.text('No key'), findsNWidgets(2));
     expect(find.text('Remove'), findsNothing);
-    // The numbers have the grey of the icons, not the color of the app.
-    final number = tester.widget<Text>(find.text('1').first);
-    final colors = ColorScheme.of(tester.element(find.text('1').first));
-    expect(number.style?.color, colors.onSurfaceVariant);
-    // The link is at the right of its title, on the same line.
-    final title = tester.getRect(find.text('Get the key').first);
-    final link = tester.getRect(find.text('Open the website').first);
-    expect(link.center.dy, moreOrLessEquals(title.center.dy, epsilon: 1));
-    expect(link.left, greaterThan(title.left + 100));
+    final tops = [
+      for (final text in [
+        'Sun',
+        'A map of Sun',
+        '1. Create a free key',
+        'Sign up to Sun.',
+        '2. Paste it here',
+        'Secret',
+        'Moon',
+        'The keys stay here.',
+      ])
+        tester.getTopLeft(find.text(text).first).dy,
+    ];
+    expect(tops, [...tops]..sort());
   });
 
-  testWidgets('the link opens the site in the browser', (tester) async {
+  testWidgets('the button opens the site in the browser', (tester) async {
     await open(tester);
     final calls = browser(tester, answer: true);
     await tester.tap(find.text('Open the website').first);
@@ -144,7 +140,10 @@ void main() {
       ['me', 'ab'],
     ]);
     expect(find.text('Key of Sun saved.'), findsOneWidget);
-    expect(find.text('Get the key'), findsOneWidget);
+    // Only the fields stay for this service.
+    expect(find.text('Key saved'), findsOneWidget);
+    expect(find.text('A map of Sun'), findsNothing);
+    expect(create, findsOneWidget);
     expect(find.text('Remove'), findsOneWidget);
     expect(fieldOf(tester, 'Secret').controller?.text, 'ab');
     expect(fieldOf(tester, 'Other').controller?.text, 'draft');
@@ -176,7 +175,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(kept.value, isNull);
     expect(fieldOf(tester, 'Secret').controller?.text, isEmpty);
-    expect(find.text('Get the key'), findsNWidgets(2));
+    expect(create, findsNWidgets(2));
     expect(saved, isEmpty);
   });
 
@@ -184,10 +183,10 @@ void main() {
     await open(tester, secret: 'old', target: 'Sun');
     await tester.pumpAndSettle();
     expect(find.text('Remove'), findsOneWidget);
-    expect(find.text('Get the key'), findsNWidgets(2));
+    expect(create, findsNWidgets(2));
   });
 
-  testWidgets('only the title of the target blinks', (tester) async {
+  testWidgets('only the card of the target blinks', (tester) async {
     await open(tester, target: 'Moon');
     await tester.pumpAndSettle();
     expect(

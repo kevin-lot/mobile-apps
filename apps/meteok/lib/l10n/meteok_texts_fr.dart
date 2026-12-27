@@ -112,8 +112,7 @@ class MeteokTextsFr extends MeteokTexts {
   }
 
   @override
-  String get keysExplanation =>
-      'Meteok lit la météo avec vos propres clés, gratuites. Elles restent sur ce téléphone, chiffrées.';
+  String get keysPrivacy => 'Les clés restent sur ce téléphone, chiffrées.';
 
   @override
   String levelUntil({required String level, required String time}) {
@@ -197,21 +196,14 @@ class MeteokTextsFr extends MeteokTexts {
   String get portalGiftNow => 'La température actuelle';
 
   @override
-  String get portalGiftNowText =>
-      'Toutes les 15 minutes pendant une heure, avec AROME-PI';
-
-  @override
-  String get portalGiftRain => 'Les cartes de pluie';
-
-  @override
-  String get portalGiftRainText => '+24 h et +48 h, avec AROME';
+  String get portalGiftRain => 'Les cartes de pluie à +24 h et +48 h';
 
   @override
   String get portalGiftTemperature => 'Les cartes de température';
 
   @override
-  String get portalGiftTemperatureText =>
-      'Maintenant avec AROME-PI, +24 h et +48 h avec AROME';
+  String get portalHow =>
+      'Créez un compte, puis abonnez-vous à AROME et à AROME-PI. Ensuite, créez une clé : elle ouvre les deux.';
 
   @override
   String get portalKey => 'Clé Météo-France';
@@ -221,42 +213,22 @@ class MeteokTextsFr extends MeteokTexts {
       'Meteok n’affiche ni la pluie sur les cartes de +24 h et +48 h, ni la température actuelle, ni les cartes de température, tant que vous n’entrez pas une nouvelle clé.';
 
   @override
-  String get portalStepAccount => 'Créez un compte';
-
-  @override
-  String get portalStepKey => 'Créez une clé, et collez-la ici';
-
-  @override
-  String get portalStepKeyText =>
-      'Après les deux abonnements, pour qu’elle ouvre les deux';
-
-  @override
-  String get portalStepSubscribe => 'Abonnez-vous à AROME et à AROME-PI';
-
-  @override
-  String get portalText =>
-      'Une seule clé pour deux prévisions : AROME pour les deux prochains jours, AROME-PI pour la prochaine heure.';
-
-  @override
   String get rain => 'Pluie';
 
   @override
-  String get rainbowGiftGraphs => 'Les graphiques de pluie';
-
-  @override
-  String get rainbowGiftGraphsText => 'La prochaine heure, +24 h et +48 h';
+  String get rainbowGiftGraphs =>
+      'La pluie de la prochaine heure, à +24 h et +48 h';
 
   @override
   String get rainbowGiftMap => 'La carte de pluie actuelle';
 
   @override
-  String get rainbowGiftMapText => 'De 30 minutes avant à 30 minutes après';
+  String get rainbowGiftTemperature =>
+      'Les graphiques de température à +24 h et +48 h';
 
   @override
-  String get rainbowGiftTemperature => 'Les graphiques de température';
-
-  @override
-  String get rainbowGiftTemperatureText => '+24 h et +48 h, heure par heure';
+  String get rainbowHow =>
+      'Créez un compte, sans carte bancaire. Activez l’offre gratuite dans Subscriptions. Puis copiez la clé primaire dans API Keys.';
 
   @override
   String get rainbowKey => 'Clé Rainbow';
@@ -264,25 +236,6 @@ class MeteokTextsFr extends MeteokTexts {
   @override
   String get rainbowLoss =>
       'Meteok n’affiche aucune prévision tant que vous n’entrez pas une nouvelle clé.';
-
-  @override
-  String get rainbowStepAccount => 'Créez un compte, sans carte bancaire';
-
-  @override
-  String get rainbowStepKey => 'Copiez la clé primaire, et collez-la ici';
-
-  @override
-  String get rainbowStepKeyText => 'Dans API Keys, quand l’offre est active';
-
-  @override
-  String get rainbowStepPlan => 'Activez l’offre gratuite';
-
-  @override
-  String get rainbowStepPlanText => 'Dans Subscriptions';
-
-  @override
-  String get rainbowText =>
-      'La source principale. Sans cette clé, il n’y a pas de prévisions.';
 
   @override
   String rainForMinutes({required int minutes}) {

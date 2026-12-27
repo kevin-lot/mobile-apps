@@ -14,7 +14,9 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 | Action that is off | `TextLink(onPressed: null)` | Grey, as a Material control that is off |
 | Remove a row of a list | `SwipeToRemove` (Podkast) | Swipe to either side, or the action of a screen reader; a grey area with a red icon, and the row folds away |
 | Question before an action | `confirm` (Podkast) | A dialog: "Cancel", then the action as a `FilledButton` |
-| Key of a service | `KeyPage` | A page of the settings: a section for each key, with small grey titles; the numbers of the steps in the grey of the icons |
+| Subject of a page of the settings | `SectionCard` in a `CardPage` | A grey card (`surfaceContainer`), with its title in `titleMedium`, a short grey text, and its buttons as wide as the card. Colored cards are only for a setup step or a problem |
+| What an action or a key gives | `CardPoint` | One line, after a check in the color of the app, or a grey cross for what it does not give |
+| Key of a service | `KeyPage` | A `CardPage`: with no key, what it gives, then the two steps; with a key, only its fields |
 | Group of settings | `SectionHeading` in a `SettingsPage` | As a section title |
 
 ## Colors
@@ -35,12 +37,13 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 | `appTheme`, `AppColors` | `app_theme.dart` | The theme from a seed, and the color of the app |
 | `SectionHeading` | `section_heading.dart` | A section title, with an action at its right |
 | `TextLink` | `text_link.dart` | An underlined link, in the violet of the app with `brand` |
-| `SettingsPage` | `settings.dart` | The settings, then the name and the version |
+| `SettingsPage` | `settings.dart` | The settings, then the section "Other": the version and the sources |
 | `homeBar` | `home_bar.dart` | The top bar of the first screen |
 | `SpinningRefresh` | `spinning_refresh.dart` | Pull to refresh |
 | `SpinningMark` | `spinning_refresh.dart` | The logo that turns in its disc |
 | `cardRadius` | `layout.dart` | The corners of the cards, of the maps and of the inks: 12 px |
-| `KeyPage` | `key_page.dart` | The page of the keys: for each service, what it gives, the steps and the link to get a key, and the fields |
+| `KeyPage` | `key_page.dart` | The page of the keys: for each service, what it gives, how to get a key, and the fields |
+| `CardPage`, `SectionCard`, `CardPoint`, `CardButton` | `section_card.dart` | A page of the settings with a card for each subject |
 | `LanguageTile` | `language_tile.dart` | The line of the settings that changes the language |
 | `Explanation` | `explanation.dart` | A text that explains a page or a section |
 | `BlinkingTarget` | `blinking_target.dart` | The part of a page that a card shows: the page scrolls to it, and it blinks |
@@ -57,7 +60,6 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 | `SwipeToRemove` | `swipe_to_remove.dart` | A row that a swipe removes, and that unfolds when it comes |
 | `EpisodeTile` | `podcast/episode_tile.dart` | An episode of a podcast page: badges, progress, play, menu |
 | `DownloadBadge` | `podcast/episode_tile.dart` | The state of a download: ring, check, red icon |
-| `ActionsPage` | `actions_page.dart` | A page of the settings that explains its actions: sections, each with a text and its buttons at the right |
 | `PodcastChoicePage` | `podcast_choice_page.dart` | A list of podcasts with a check box, and one action for the chosen ones |
 | `PodcastColors` | `podcast_colors.dart` | The colors of a podcast for a part of a page |
 

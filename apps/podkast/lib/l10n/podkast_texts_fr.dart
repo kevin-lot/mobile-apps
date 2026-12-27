@@ -12,12 +12,6 @@ class PodkastTextsFr extends PodkastTexts {
   PodkastTextsFr([String locale = 'fr']) : super(locale);
 
   @override
-  String get access => 'Accès';
-
-  @override
-  String get accessText => 'Podkast ne peut lire et modifier que ce dossier';
-
-  @override
   String get addPodcasts => 'Ajouter des podcasts';
 
   @override
@@ -98,33 +92,23 @@ class PodkastTextsFr extends PodkastTexts {
   String get backupDamaged => 'Cette sauvegarde est endommagée.';
 
   @override
-  String get backupExplanation =>
-      'Une sauvegarde est un fichier avec toutes vos données. Elle sert à changer de téléphone, ou avant de désinstaller Podkast.';
-
-  @override
   String backupFailed({required String cause}) {
     return 'Échec de la sauvegarde : $cause';
   }
 
   @override
-  String get backupHas => 'Dans la sauvegarde';
-
-  @override
-  String get backupHasNot => 'Pas dans la sauvegarde';
-
-  @override
-  String get backupHasNotText => 'Les fichiers audio et la clé Podcast Index';
+  String get backupHasNotText => 'Pas les fichiers audio ni la clé';
 
   @override
   String get backupHasText =>
-      'Les abonnements, la progression, la file d’attente et les paramètres';
+      'Abonnements, progression, file d’attente et paramètres';
 
   @override
   String get backUpNow => 'Sauvegarder maintenant';
 
   @override
   String get backUpText =>
-      'Podkast écrit le fichier dans le dossier Download. Copiez-le en lieu sûr : un autre téléphone ou un ordinateur.';
+      'Un fichier dans le dossier Download, à copier en lieu sûr : un autre téléphone ou un ordinateur.';
 
   @override
   String get backupTooNew =>
@@ -179,10 +163,6 @@ class PodkastTextsFr extends PodkastTexts {
   String get changeFolder => 'Changer de dossier';
 
   @override
-  String get changeFolderText =>
-      'Podkast affiche les podcasts du nouveau dossier. Vos fichiers restent dans l’ancien : choisissez-le à nouveau pour reprendre où vous en étiez.';
-
-  @override
   String get channelPlayback => 'Lecture';
 
   @override
@@ -212,7 +192,7 @@ class PodkastTextsFr extends PodkastTexts {
 
   @override
   String get chooseTheFolderText =>
-      'Chaque sous-dossier est un podcast. Podkast ne peut lire et modifier que le dossier que vous choisissez.';
+      'Vos téléchargements vont dans ce dossier. Podkast lit aussi les fichiers audio que vous y mettez, un sous-dossier par podcast. Il ne peut ouvrir que ce dossier.';
 
   @override
   String chosenPodcasts({required int chosen, required int total}) {
@@ -503,16 +483,13 @@ class PodkastTextsFr extends PodkastTexts {
   }
 
   @override
-  String get folderNow => 'Dossier actuel';
-
-  @override
   String folderRefused({required String cause}) {
     return 'Impossible d’utiliser ce dossier : $cause';
   }
 
   @override
   String get folderText =>
-      'Podkast enregistre vos téléchargements dans ce dossier, et lit les fichiers audio que vous y mettez.';
+      'Vos téléchargements vont dans ce dossier. Podkast lit aussi les fichiers audio que vous y mettez.';
 
   @override
   String forwardSeconds({required int seconds}) {
@@ -569,24 +546,17 @@ class PodkastTextsFr extends PodkastTexts {
   }
 
   @override
-  String get keyExplanation =>
-      'Podkast trouve les podcasts avec votre propre clé, gratuite. Elle reste sur ce téléphone, chiffrée.';
-
-  @override
   String get keyGiftResults => 'Plus de résultats dans la recherche';
-
-  @override
-  String get keyGiftResultsText => 'Aussi les podcasts qu’Apple n’a pas';
 
   @override
   String get keyGiftShare => 'Plus de podcasts à partager';
 
   @override
-  String get keyGiftShareText => 'Elle indique quels podcasts sont publics';
+  String get keyGiftTrending => 'Les podcasts en tendance';
 
   @override
-  String get keyGiftTrendingText =>
-      'Les podcasts les plus écoutés en ce moment';
+  String get keyHow =>
+      'Inscrivez-vous sur le site de Podcast Index. Vous recevez une clé et un secret.';
 
   @override
   String get keyLoss =>
@@ -597,14 +567,7 @@ class PodkastTextsFr extends PodkastTexts {
       'Ajoutez votre clé Podcast Index dans les paramètres.';
 
   @override
-  String get keyStepCopy => 'Copiez la clé et le secret, et collez-les ici';
-
-  @override
-  String get keyStepSignUp => 'Inscrivez-vous';
-
-  @override
-  String get keyText =>
-      'Un annuaire ouvert de podcasts. Sans cette clé, la recherche utilise seulement Apple.';
+  String get keyPrivacy => 'La clé reste sur ce téléphone, chiffrée.';
 
   @override
   String get latestEpisodes => 'Derniers épisodes';
@@ -865,7 +828,7 @@ class PodkastTextsFr extends PodkastTexts {
 
   @override
   String get restoreText =>
-      'Choisissez un fichier de sauvegarde. Il remplace toutes les données de ce téléphone. Podkast se ferme ensuite : ouvrez-le à nouveau pour terminer.';
+      'Une sauvegarde remplace toutes les données de ce téléphone. Podkast se ferme ensuite : ouvrez-le à nouveau pour terminer.';
 
   @override
   String get results => 'Résultats';
@@ -1038,7 +1001,7 @@ class PodkastTextsFr extends PodkastTexts {
 
   @override
   String get stopUsingFolderText =>
-      'Podkast abandonne son accès, et les podcasts du dossier quittent la liste. Vos fichiers restent sur ce téléphone.';
+      'Ses podcasts quittent la liste. Vos fichiers restent sur ce téléphone.';
 
   @override
   String get stopUsingQuestion => 'Ne plus utiliser ce dossier ?';
@@ -1060,8 +1023,8 @@ class PodkastTextsFr extends PodkastTexts {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count épisodes · $size sur ce téléphone',
-      one: '$count épisode · $size sur ce téléphone',
+      other: '$count épisodes · $size',
+      one: '$count épisode · $size',
     );
     return '$_temp0';
   }
@@ -1132,12 +1095,12 @@ class PodkastTextsFr extends PodkastTexts {
 
   @override
   String get withFileText =>
-      'Un fichier OPML est une liste de podcasts que toutes les applications de podcasts savent lire. Il sert à changer d’application. Un import ajoute des podcasts et n’en retire aucun. Un export va dans le dossier Download.';
+      'Un fichier OPML, que toutes les applications de podcasts savent lire. Un import ne retire aucun podcast. Un export va dans le dossier Download.';
 
   @override
   String get withLink => 'Avec un lien';
 
   @override
   String get withLinkText =>
-      'Partagez des podcasts avec un ami qui a Podkast. Le lien contient les podcasts que vous choisissez, et rien d’autre.';
+      'Partagez des podcasts avec un ami qui a Podkast. Le lien contient seulement les podcasts que vous choisissez.';
 }

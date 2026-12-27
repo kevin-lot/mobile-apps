@@ -10,8 +10,10 @@
   },
   "cancel": "Cancel",
   "hide": "Hide",
-  "keyGet": "Get the key",
-  "keyGives": "What it gives",
+  "keyCreate": "1. Create a free key",
+  "keyKept": "Key saved",
+  "keyNone": "No key",
+  "keyPaste": "2. Paste it here",
   "keyRemoved": "Key of {service} removed.",
   "@keyRemoved": {
     "placeholders": {
@@ -41,9 +43,11 @@
   "phoneLanguage": "Language of the phone",
   "remove": "Remove",
   "save": "Save",
+  "sectionOther": "Other",
   "settings": "Settings",
   "show": "Show",
   "sources": "Sources",
   "tryAgain": "Try again",
-  "updating": "Updating"
+  "updating": "Updating",
+  "version": "Version"
 }

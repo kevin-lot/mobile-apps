@@ -24,6 +24,7 @@ class KeyScreen extends ConsumerWidget {
     final store = ref.watch(podcastIndexKeyProvider);
     final credentials = ref.watch(podcastIndexCredentialsProvider);
     return KeyPage(
+      privacy: context.texts.keyPrivacy,
       sections: [
         KeySection(
           fields: [
@@ -38,40 +39,20 @@ class KeyScreen extends ConsumerWidget {
             ),
           ],
           gifts: [
-            KeyGift(
-              icon: Icons.search,
-              text: context.texts.keyGiftResultsText,
-              title: context.texts.keyGiftResults,
-            ),
-            KeyGift(
-              icon: Icons.trending_up,
-              text: context.texts.keyGiftTrendingText,
-              title: context.texts.trending,
-            ),
-            KeyGift(
-              icon: Icons.share_outlined,
-              text: context.texts.keyGiftShareText,
-              title: context.texts.keyGiftShare,
-            ),
+            context.texts.keyGiftResults,
+            context.texts.keyGiftTrending,
+            context.texts.keyGiftShare,
           ],
+          how: context.texts.keyHow,
           loss: context.texts.keyLoss,
           onRemove: credentials == null ? null : store.clear,
           onSave: (values) =>
               store.save(apiKey: values[0], apiSecret: values[1]),
           service: _service,
-          steps: [
-            KeyStep(
-              context.texts.keyStepSignUp,
-              text: 'api.podcastindex.org/signup',
-            ),
-            KeyStep(context.texts.keyStepCopy),
-          ],
-          text: context.texts.keyText,
           website: Uri.https('api.podcastindex.org', 'signup'),
         ),
       ],
       target: isTarget ? _service : null,
-      text: context.texts.keyExplanation,
       title: context.texts.apiKey,
     );
   }

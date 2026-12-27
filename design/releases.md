@@ -52,7 +52,7 @@ Only `generated:hardening:create-tag` chooses the version of a release. `release
   to 999, patch and run up to 99. `mise-tasks/local/lib/version.test.sh` tests it.
 - The dev app of a computer has the highest number: the phone accepts each build as an update of
   the dev app, also a build of an older commit.
-- Each app shows its version at the bottom of the settings: the dev app shows `0.0.0+<commit>`. Podkast
+- Each app shows its version in the settings, under "Other": the dev app shows `0.0.0+<commit>`. Podkast
   also gives it in the User-Agent (`Podkast/1.2.3`).
 
 ## Build on a computer
