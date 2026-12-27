@@ -758,7 +758,7 @@
     }
   },
   "storage": "Storage",
-  "storageEmpty": "Nothing on this phone.\n\nDownload episodes from a podcast’s menu (⋮), or select them with a long press.",
+  "storageEmpty": "Nothing on this phone.\n\nDownload episodes from their menu (⋮), or select them with a long press.",
   "storageUsed": "{count, plural, =1{1 episode} other{{count} episodes}} · {size} on this phone",
   "@storageUsed": {
     "placeholders": {

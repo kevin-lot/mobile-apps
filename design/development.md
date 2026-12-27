@@ -141,9 +141,15 @@ The texts of the screens are not in the Dart code
   "Untitled podcast" that the app writes: they stay in English.
 - A test that shows a widget gives `meteokTextsDelegates`,
   `podkastTextsDelegates` or `sharedTextsDelegates` to its `MaterialApp`.
-- French is not offered yet: its texts are the English ones. When they are
-  translated in the two apps, add French to `AppLanguage.offered`. The line
-  "Language" of the settings then shows.
+- A plural in French uses `one`, with the number in it, and not `=1`: 0 is
+  singular too ("0 podcast"). A space before `:`, `?`, `!`, `%` and `»`, and
+  after `«`, is a no-break space.
+- A text in a narrow place is short in the two languages: look at it on a screen
+  of 360 dp, the headlines of Meteok first.
+- French is translated, but not offered yet. To offer it, add it to
+  `AppLanguage.offered`: the line "Language" of the settings then shows.
+  Translate `res/values-fr` in the same change: Android does not know this
+  list, and gives the French resources to each phone in French.
 
 ## A new app
 

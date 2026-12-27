@@ -3,8 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/playback/playback_failure.dart';
 import 'package:podkast/src/ui/player/controls.dart';
 import 'package:podkast/src/ui/texts.dart';
+import 'package:shared_ui/texts.dart';
 
 void main() {
+  final french = lookupPodkastTexts(const Locale('fr'));
   final texts = lookupPodkastTexts(const Locale('en'));
 
   test('a count of episodes: singular for one', () {
@@ -38,5 +40,26 @@ void main() {
       playbackProblem(texts, const PlaybackCut('Source error')),
       'Playback stopped: Source error',
     );
+  });
+
+  test('a count in French: 0 is singular', () {
+    expect(french.podcastsAdded(count: 0), '0 podcast ajouté.');
+    expect(french.podcastsAdded(count: 1), '1 podcast ajouté.');
+    expect(french.podcastsAdded(count: 2), '2 podcasts ajoutés.');
+    expect(french.addPodcastsButton(count: 0), 'Ajouter');
+  });
+
+  test('the message of a link names the texts of the settings', () {
+    for (final (texts, sharedTexts) in [
+      (texts, lookupSharedTexts(const Locale('en'))),
+      (french, lookupSharedTexts(const Locale('fr'))),
+    ]) {
+      final steps = [
+        sharedTexts.settings,
+        texts.importAndExportSubscriptions,
+        texts.pasteLink,
+      ].join(', ');
+      expect(texts.shareMessage(link: 'podkast://a'), endsWith('$steps.'));
+    }
   });
 }

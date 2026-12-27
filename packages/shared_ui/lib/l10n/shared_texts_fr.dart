@@ -13,63 +13,63 @@ class SharedTextsFr extends SharedTexts {
 
   @override
   String browserFailed({required String address}) {
-    return 'Can’t open the browser. The address: $address';
+    return 'Impossible d’ouvrir le navigateur. L’adresse : $address';
   }
 
   @override
-  String get cancel => 'Cancel';
+  String get cancel => 'Annuler';
 
   @override
-  String get hide => 'Hide';
+  String get hide => 'Masquer';
 
   @override
-  String get keyGet => 'Get the key';
+  String get keyGet => 'Obtenir la clé';
 
   @override
-  String get keyGives => 'What it gives';
+  String get keyGives => 'Ce qu’elle apporte';
 
   @override
   String keyRemoved({required String service}) {
-    return 'Key of $service removed.';
+    return 'Clé $service supprimée.';
   }
 
   @override
   String keyRemoveQuestion({required String service}) {
-    return 'Remove the key of $service?';
+    return 'Supprimer la clé $service ?';
   }
 
   @override
   String keySaved({required String service}) {
-    return 'Key of $service saved.';
+    return 'Clé $service enregistrée.';
   }
 
   @override
-  String get language => 'Language';
+  String get language => 'Langue';
 
   @override
-  String get openWebsite => 'Open the website';
+  String get openWebsite => 'Ouvrir le site';
 
   @override
-  String get phoneLanguage => 'Language of the phone';
+  String get phoneLanguage => 'Langue du téléphone';
 
   @override
-  String get remove => 'Remove';
+  String get remove => 'Supprimer';
 
   @override
-  String get save => 'Save';
+  String get save => 'Enregistrer';
 
   @override
-  String get settings => 'Settings';
+  String get settings => 'Paramètres';
 
   @override
-  String get show => 'Show';
+  String get show => 'Afficher';
 
   @override
   String get sources => 'Sources';
 
   @override
-  String get tryAgain => 'Try again';
+  String get tryAgain => 'Réessayer';
 
   @override
-  String get updating => 'Updating';
+  String get updating => 'Mise à jour';
 }

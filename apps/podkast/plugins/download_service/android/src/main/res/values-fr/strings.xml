@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Not translated yet: the English texts (design/decision/0013-languages.md). -->
+    <!-- In English until AppLanguage.offered has French: Android gives these texts to each phone in French. -->
     <plurals name="download_service_title">
         <item quantity="one">Downloading %d episode</item>
         <item quantity="other">Downloading %d episodes</item>

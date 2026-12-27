@@ -1002,7 +1002,7 @@ class PodkastTextsEn extends PodkastTexts {
 
   @override
   String get storageEmpty =>
-      'Nothing on this phone.\n\nDownload episodes from a podcast’s menu (⋮), or select them with a long press.';
+      'Nothing on this phone.\n\nDownload episodes from their menu (⋮), or select them with a long press.';
 
   @override
   String storageUsed({required int count, required String size}) {

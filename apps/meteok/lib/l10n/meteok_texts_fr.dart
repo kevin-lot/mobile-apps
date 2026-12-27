@@ -12,25 +12,26 @@ class MeteokTextsFr extends MeteokTexts {
   MeteokTextsFr([String locale = 'fr']) : super(locale);
 
   @override
-  String get addPlace => 'Add a place';
+  String get addPlace => 'Ajouter un lieu';
 
   @override
-  String get allowAccess => 'Allow access';
+  String get allowAccess => 'Autoriser l’accès';
 
   @override
-  String get apiKeys => 'API keys';
+  String get apiKeys => 'Clés API';
 
   @override
-  String get aromePiRefused => 'Météo-France refused the API key for AROME-PI.';
+  String get aromePiRefused =>
+      'Météo-France a refusé la clé API pour AROME-PI.';
 
   @override
-  String get aromeRefused => 'Météo-France refused the API key for AROME.';
+  String get aromeRefused => 'Météo-France a refusé la clé API pour AROME.';
 
   @override
-  String get changePlace => 'Change the place';
+  String get changePlace => 'Changer de lieu';
 
   @override
-  String get choosePlace => 'Choose a place';
+  String get choosePlace => 'Choisir un lieu';
 
   @override
   String dayTime({required DateTime day, required String time}) {
@@ -45,280 +46,284 @@ class MeteokTextsFr extends MeteokTexts {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count degrees',
-      one: '1 degree',
+      other: '$count degrés',
+      one: '$count degré',
     );
     return '$_temp0';
   }
 
   @override
   String degreesRange({required int highest, required int lowest}) {
-    return 'from $lowest to $highest degrees';
+    return 'de $lowest à $highest degrés';
   }
 
   @override
   String department({required String code}) {
-    return 'Department $code';
+    return 'Département $code';
   }
 
   @override
-  String get dry => 'dry';
+  String get dry => 'temps sec';
 
   @override
   String emptyName({required String town}) {
-    return 'Empty: $town';
+    return 'Vide : $town';
   }
 
   @override
-  String get enterKey => 'Enter the key';
+  String get enterKey => 'Entrer la clé';
 
   @override
   String enterKeyForForecast({required String source}) {
-    return 'Enter the $source API key to see the forecast.';
+    return 'Entrez la clé API $source pour voir les prévisions.';
   }
 
   @override
   String get enterKeyForRainMap =>
-      'Enter the Météo-France API key to see the rain on the map.';
+      'Entrez la clé API Météo-France pour voir la pluie sur la carte.';
 
   @override
   String get enterKeyForTemperature =>
-      'Enter the Météo-France API key to see the temperature.';
+      'Entrez la clé API Météo-France pour voir la température.';
 
   @override
   String get freeRequestsUsed =>
-      'The free requests are used for now. Try again later.';
+      'Les requêtes gratuites sont épuisées pour le moment. Réessayez plus tard.';
 
   @override
-  String get heavyRain => 'heavy rain';
+  String get heavyRain => 'pluie forte';
 
   @override
-  String get here => 'Here';
+  String get here => 'Ici';
 
   @override
   String keyNotSet({required String source}) {
-    return '$source: not set';
+    return '$source : pas de clé';
   }
 
   @override
   String keyRefused({required String source}) {
-    return '$source refused the API key.';
+    return '$source a refusé la clé API.';
   }
 
   @override
   String keySet({required String source}) {
-    return '$source: set';
+    return '$source : clé enregistrée';
   }
 
   @override
   String get keysExplanation =>
-      'Meteok reads the weather with your own free keys. They stay on this phone, encrypted.';
+      'Meteok lit la météo avec vos propres clés, gratuites. Elles restent sur ce téléphone, chiffrées.';
 
   @override
   String levelUntil({required String level, required String time}) {
-    return '$level until $time';
+    return '$level jusqu’à $time';
   }
 
   @override
-  String get lightRain => 'light rain';
+  String get lightRain => 'pluie faible';
 
   @override
-  String get loading => 'Loading';
+  String get loading => 'Chargement';
 
   @override
   String get locationNeeded =>
-      'Meteok needs your location to show the weather where you are.';
+      'Meteok a besoin de votre position pour afficher la météo où vous êtes.';
 
   @override
-  String get locationOff => 'The location of the phone is off. Turn it on.';
+  String get locationOff =>
+      'La localisation du téléphone est désactivée. Activez-la.';
 
   @override
-  String get moderateRain => 'moderate rain';
+  String get moderateRain => 'pluie modérée';
 
   @override
-  String get nameOfTown => 'Name of a town';
+  String get nameOfTown => 'Nom d’une commune';
 
   @override
   String get noForecast =>
-      'Can\'t get the forecast. Check the connection, then try again.';
+      'Impossible d’obtenir les prévisions. Vérifiez la connexion, puis réessayez.';
 
   @override
-  String get noForecastYet => 'No forecast yet';
+  String get noForecastYet => 'Pas encore de prévisions';
 
   @override
   String get noPosition =>
-      'Can\'t find where you are. Go near a window, then try again.';
+      'Impossible de trouver votre position. Approchez-vous d’une fenêtre, puis réessayez.';
 
   @override
-  String get noRain => 'No rain';
+  String get noRain => 'Pas de pluie';
 
   @override
-  String get noRainForecastHere => 'Rainbow has no rain forecast here.';
+  String get noRainForecastHere =>
+      'Rainbow n’a pas de prévisions de pluie ici.';
 
   @override
   String noRainForHours({required int hours}) {
-    return 'No rain for $hours h';
+    return 'Sec pendant $hours h';
   }
 
   @override
   String noRainForMinutes({required int minutes}) {
-    return 'No rain for $minutes min';
+    return 'Sec pendant $minutes min';
   }
 
   @override
   String get noSavedPlace =>
-      'No saved place yet. Add a place, then choose it with the place name at the top of each view.';
+      'Aucun lieu enregistré. Ajoutez un lieu, puis choisissez-le avec le nom du lieu en haut de chaque vue.';
 
   @override
-  String get noTemperature => 'No temperature for these hours.';
+  String get noTemperature => 'Pas de température pour ces heures.';
 
   @override
   String notKnownUntil({required String time}) {
-    return 'not known until $time';
+    return 'inconnu jusqu’à $time';
   }
 
   @override
-  String get noTown => 'No town in France with this name.';
+  String get noTown => 'Aucune commune de France ne porte ce nom.';
 
   @override
   String get noTownSearch =>
-      'Can\'t search the towns. Check the connection, then try again.';
+      'Impossible de rechercher les communes. Vérifiez la connexion, puis réessayez.';
 
   @override
-  String get openSettings => 'Open settings';
+  String get openSettings => 'Ouvrir les paramètres';
 
   @override
-  String get placeName => 'Name';
+  String get placeName => 'Nom';
 
   @override
-  String get portalGiftNow => 'Temperature now';
+  String get portalGiftNow => 'La température actuelle';
 
   @override
-  String get portalGiftNowText => 'Each 15 minutes for one hour, from AROME-PI';
+  String get portalGiftNowText =>
+      'Toutes les 15 minutes pendant une heure, avec AROME-PI';
 
   @override
-  String get portalGiftRain => 'Rain maps';
+  String get portalGiftRain => 'Les cartes de pluie';
 
   @override
-  String get portalGiftRainText => '+24 h and +48 h, from AROME';
+  String get portalGiftRainText => '+24 h et +48 h, avec AROME';
 
   @override
-  String get portalGiftTemperature => 'Temperature maps';
+  String get portalGiftTemperature => 'Les cartes de température';
 
   @override
   String get portalGiftTemperatureText =>
-      'Now from AROME-PI, +24 h and +48 h from AROME';
+      'Maintenant avec AROME-PI, +24 h et +48 h avec AROME';
 
   @override
-  String get portalKey => 'Météo-France key';
+  String get portalKey => 'Clé Météo-France';
 
   @override
   String get portalLoss =>
-      'Meteok shows no rain on the maps of +24 h and +48 h, no temperature now and no temperature map, until you enter a key again.';
+      'Meteok n’affiche ni la pluie sur les cartes de +24 h et +48 h, ni la température actuelle, ni les cartes de température, tant que vous n’entrez pas une nouvelle clé.';
 
   @override
-  String get portalStepAccount => 'Make an account';
+  String get portalStepAccount => 'Créez un compte';
 
   @override
-  String get portalStepKey => 'Make one key, and paste it here';
+  String get portalStepKey => 'Créez une clé, et collez-la ici';
 
   @override
   String get portalStepKeyText =>
-      'After the two subscriptions, so that it opens both';
+      'Après les deux abonnements, pour qu’elle ouvre les deux';
 
   @override
-  String get portalStepSubscribe => 'Subscribe to AROME and AROME-PI';
+  String get portalStepSubscribe => 'Abonnez-vous à AROME et à AROME-PI';
 
   @override
   String get portalText =>
-      'One key for two forecasts: AROME for the next two days, AROME-PI for the next hour.';
+      'Une seule clé pour deux prévisions : AROME pour les deux prochains jours, AROME-PI pour la prochaine heure.';
 
   @override
-  String get rain => 'Rain';
+  String get rain => 'Pluie';
 
   @override
-  String get rainbowGiftGraphs => 'Rain graphs';
+  String get rainbowGiftGraphs => 'Les graphiques de pluie';
 
   @override
-  String get rainbowGiftGraphsText => 'The next hour, +24 h and +48 h';
+  String get rainbowGiftGraphsText => 'La prochaine heure, +24 h et +48 h';
 
   @override
-  String get rainbowGiftMap => 'Rain map of now';
+  String get rainbowGiftMap => 'La carte de pluie actuelle';
 
   @override
-  String get rainbowGiftMapText => '30 minutes before and after now';
+  String get rainbowGiftMapText => 'De 30 minutes avant à 30 minutes après';
 
   @override
-  String get rainbowGiftTemperature => 'Temperature graphs';
+  String get rainbowGiftTemperature => 'Les graphiques de température';
 
   @override
-  String get rainbowGiftTemperatureText => '+24 h and +48 h, each hour';
+  String get rainbowGiftTemperatureText => '+24 h et +48 h, heure par heure';
 
   @override
-  String get rainbowKey => 'Rainbow key';
+  String get rainbowKey => 'Clé Rainbow';
 
   @override
   String get rainbowLoss =>
-      'Meteok shows no forecast until you enter a key again.';
+      'Meteok n’affiche aucune prévision tant que vous n’entrez pas une nouvelle clé.';
 
   @override
-  String get rainbowStepAccount => 'Make an account, with no bank card';
+  String get rainbowStepAccount => 'Créez un compte, sans carte bancaire';
 
   @override
-  String get rainbowStepKey => 'Copy the primary key, and paste it here';
+  String get rainbowStepKey => 'Copiez la clé primaire, et collez-la ici';
 
   @override
-  String get rainbowStepKeyText => 'In API Keys, when the plan is active';
+  String get rainbowStepKeyText => 'Dans API Keys, quand l’offre est active';
 
   @override
-  String get rainbowStepPlan => 'Start the free plan';
+  String get rainbowStepPlan => 'Activez l’offre gratuite';
 
   @override
-  String get rainbowStepPlanText => 'In Subscriptions';
+  String get rainbowStepPlanText => 'Dans Subscriptions';
 
   @override
   String get rainbowText =>
-      'The main source. Without this key, there is no forecast.';
+      'La source principale. Sans cette clé, il n’y a pas de prévisions.';
 
   @override
   String rainForMinutes({required int minutes}) {
-    return 'Rain for $minutes min';
+    return 'Pluie pendant $minutes min';
   }
 
   @override
   String rainFrom({required String parts, required String time}) {
-    return 'From $time: $parts';
+    return 'À partir de $time : $parts';
   }
 
   @override
   String rainInHours({required int hours}) {
-    return 'Rain in $hours h';
+    return 'Pluie dans $hours h';
   }
 
   @override
   String rainInMinutes({required int minutes}) {
-    return 'Rain in $minutes min';
+    return 'Pluie dans $minutes min';
   }
 
   @override
-  String get rainMapIn12Hours => 'Map of the rain in 12 hours';
+  String get rainMapIn12Hours => 'Carte de la pluie dans 12 heures';
 
   @override
-  String get rainMapIn36Hours => 'Map of the rain in 36 hours';
+  String get rainMapIn36Hours => 'Carte de la pluie dans 36 heures';
 
   @override
-  String get rainMapNow => 'Map of the rain around you';
+  String get rainMapNow => 'Carte de la pluie autour de vous';
 
   @override
-  String get rainMapUnavailable => 'The rain on the map is not available now.';
+  String get rainMapUnavailable =>
+      'La pluie sur la carte n’est pas disponible pour le moment.';
 
   @override
   String rainStopsInMinutes({required int minutes}) {
-    return 'Rain stops in $minutes min';
+    return 'Pluie encore $minutes min';
   }
 
   @override
-  String get rainThisHour => 'Rain this hour';
+  String get rainThisHour => 'Pluie dans l’heure';
 
   @override
   String rate({required double rate}) {
@@ -333,103 +338,106 @@ class MeteokTextsFr extends MeteokTexts {
   }
 
   @override
-  String get renamePlace => 'Rename the place';
+  String get renamePlace => 'Renommer le lieu';
 
   @override
-  String get savedPlaces => 'Saved places';
+  String get savedPlaces => 'Lieux enregistrés';
 
   @override
   String savedPlacesCount({required int count}) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count places',
-      one: '1 place',
-      zero: 'None: the forecasts are where the phone is',
+      other: '$count lieux',
+      one: '$count lieu',
+      zero: 'Aucun : les prévisions suivent le téléphone',
     );
     return '$_temp0';
   }
 
   @override
-  String get sectionDisplay => 'Display';
+  String get sectionDisplay => 'Affichage';
 
   @override
-  String get sectionOnline => 'Online';
+  String get sectionOnline => 'En ligne';
 
   @override
-  String get sectionPlaces => 'Places';
+  String get sectionPlaces => 'Lieux';
 
   @override
-  String get slowLoading => 'Slow loading';
+  String get slowLoading => 'Chargement lent';
 
   @override
   String slowLoadingText({required int seconds}) {
-    return 'Each loading animation stays at least $seconds seconds';
+    return 'Chaque animation de chargement dure au moins $seconds secondes';
   }
 
   @override
-  String get someHoursMissing => 'Some hours are missing';
+  String get someHoursMissing => 'Il manque des heures';
 
   @override
-  String get sourceBaseMap => 'Map: Plan IGN, cartes.gouv.fr';
+  String get sourceBaseMap => 'Carte : Plan IGN, cartes.gouv.fr';
 
   @override
   String get sourceMaps =>
-      'Maps of +24 h and +48 h, temperature: Météo-France, meteofrance.fr';
+      'Cartes de +24 h et +48 h, température : Météo-France, meteofrance.fr';
 
   @override
   String get sourceOpenStreetMap =>
-      '© OpenStreetMap contributors, openstreetmap.org/copyright';
+      '© les contributeurs d’OpenStreetMap, openstreetmap.org/copyright';
 
   @override
-  String get sourcePlaceNames => 'Names of the places: geo.api.gouv.fr';
+  String get sourcePlaceNames => 'Noms des lieux : geo.api.gouv.fr';
 
   @override
   String get sourceRainbow => 'Powered by Rainbow.ai, rainbow.ai';
 
   @override
-  String get temperature => 'Temperature';
+  String get temperature => 'Température';
 
   @override
-  String get temperatureMapIn12Hours => 'Map of the temperature in 12 hours';
+  String get temperatureMapIn12Hours =>
+      'Carte de la température dans 12 heures';
 
   @override
-  String get temperatureMapIn36Hours => 'Map of the temperature in 36 hours';
+  String get temperatureMapIn36Hours =>
+      'Carte de la température dans 36 heures';
 
   @override
-  String get temperatureMapNow => 'Map of the temperature around you';
+  String get temperatureMapNow => 'Carte de la température autour de vous';
 
   @override
   String temperatureRange({required String highest, required String lowest}) {
-    return '$lowest to $highest';
+    return '$lowest à $highest';
   }
 
   @override
-  String get temperatureUnavailable => 'The temperature is not available now.';
+  String get temperatureUnavailable =>
+      'La température n’est pas disponible pour le moment.';
 
   @override
   String timeAt({required String time}) {
-    return 'at $time';
+    return 'à $time';
   }
 
   @override
   String timeUntil({required String time}) {
-    return 'until $time';
+    return 'jusqu’à $time';
   }
 
   @override
-  String get turnOn => 'Turn on';
+  String get turnOn => 'Activer';
 
   @override
   String updated({required String time}) {
-    return 'Updated $time';
+    return 'Mis à jour à $time';
   }
 
   @override
-  String get updating => 'Updating';
+  String get updating => 'Mise à jour';
 
   @override
-  String get viewNow => 'Now';
+  String get viewNow => 'Maintenant';
 
   @override
   String get viewPlus24 => '+24 h';
@@ -438,8 +446,9 @@ class MeteokTextsFr extends MeteokTexts {
   String get viewPlus48 => '+48 h';
 
   @override
-  String get weatherOfSavedPlace => 'Or see the weather of a saved place.';
+  String get weatherOfSavedPlace =>
+      'Ou consultez la météo d’un lieu enregistré.';
 
   @override
-  String get wherePhoneIs => 'Where the phone is';
+  String get wherePhoneIs => 'Où se trouve le téléphone';
 }
