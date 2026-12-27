@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_result/result.dart';
 import 'package:shared_ui/messages.dart';
+import 'package:shared_ui/section_card.dart';
 
 import '../library/library_order.dart';
 import '../library/opml.dart';
@@ -10,7 +11,6 @@ import '../library/picked_file.dart';
 import '../library/subscriptions_transfer.dart';
 import '../models/podcast.dart';
 import '../providers/services.dart';
-import 'actions_page.dart';
 import 'formatting.dart';
 import 'podcast_choice_page.dart';
 import 'share_podcasts_screen.dart';
@@ -26,43 +26,43 @@ class SubscriptionsScreen extends ConsumerWidget {
       MaterialPageRoute(builder: (_) => const SubscriptionsScreen());
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => ActionsPage(
-    sections: [
-      ActionSection(
-        actions: [
-          PageAction(
-            icon: Icons.content_paste,
-            label: context.texts.pasteLink,
-            onPressed: () => _paste(context),
-          ),
-          PageAction(
+  Widget build(BuildContext context, WidgetRef ref) => CardPage(
+    title: context.texts.importAndExport,
+    children: [
+      SectionCard(
+        text: context.texts.withLinkText,
+        title: context.texts.withLink,
+        children: [
+          CardButton(
             icon: Icons.checklist,
             label: context.texts.choosePodcasts,
             main: true,
             onPressed: () => _share(context, ref),
           ),
+          CardButton(
+            icon: Icons.content_paste,
+            label: context.texts.pasteLink,
+            onPressed: () => _paste(context),
+          ),
         ],
-        text: context.texts.withLinkText,
-        title: context.texts.withLink,
       ),
-      ActionSection(
-        actions: [
-          PageAction(
+      SectionCard(
+        text: context.texts.withFileText,
+        title: context.texts.withFile,
+        children: [
+          CardButton(
             icon: Icons.file_open_outlined,
             label: context.texts.chooseAFile,
             onPressed: () => _import(context, ref),
           ),
-          PageAction(
+          CardButton(
             icon: Icons.upload_file,
             label: context.texts.export,
             onPressed: () => _chooseExport(context, ref),
           ),
         ],
-        text: context.texts.withFileText,
-        title: context.texts.withFile,
       ),
     ],
-    title: context.texts.importAndExport,
   );
 }
 

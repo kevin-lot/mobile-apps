@@ -1,17 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/confirm.dart';
-import 'package:shared_ui/explanation.dart';
+import 'package:shared_ui/section_card.dart';
 
 import '../local/local_library.dart';
 import '../models/paths.dart';
 import '../providers/services.dart';
 import '../providers/state.dart';
-import 'actions_page.dart';
 import 'folder_choice.dart';
 import 'texts.dart';
 
-/// What the podcasts folder is for, then its actions:
+/// The podcasts folder, then how to stop using it:
 /// design/podkast/feature/device-folder.md.
 class PodcastsFolderScreen extends ConsumerWidget {
   const PodcastsFolderScreen({super.key});
@@ -24,26 +23,9 @@ class PodcastsFolderScreen extends ConsumerWidget {
     final LocalFolderState(:access, :folder, :folderMissing) = ref.watch(
       localFolderProvider,
     );
-    final problem = folder != null && (access == .lost || folderMissing);
-    return ActionsPage(
-      // A problem comes first: its section takes the place of the header.
-      header: [
-        if (!problem) ...[
-          Explanation(context.texts.folderText),
-          ListTile(
-            leading: const Icon(Icons.folder_open),
-            subtitle: Text(folder?.value ?? context.texts.folderNotChosen),
-            title: Text(context.texts.folderNow),
-          ),
-        ],
-        if (!problem && folder != null)
-          ListTile(
-            leading: const Icon(Icons.lock_outline),
-            subtitle: Text(context.texts.accessText),
-            title: Text(context.texts.access),
-          ),
-      ],
-      sections: [
+    return CardPage(
+      title: context.texts.podcastsFolder,
+      children: [
         _choice(
           context.texts,
           folder,
@@ -52,59 +34,61 @@ class PodcastsFolderScreen extends ConsumerWidget {
           onChoose: () => _choose(context, ref),
         ),
         if (folder != null)
-          ActionSection(
-            actions: [
-              PageAction(
+          SectionCard(
+            text: context.texts.stopUsingFolderText,
+            title: context.texts.stopUsingFolder,
+            children: [
+              CardButton(
                 icon: Icons.folder_off_outlined,
                 label: context.texts.stopUsing,
                 onPressed: () => _stopUsing(context, ref, folder),
               ),
             ],
-            text: context.texts.stopUsingFolderText,
-            title: context.texts.stopUsingFolder,
           ),
       ],
-      title: context.texts.podcastsFolder,
     );
   }
 }
 
-/// The section that opens the picker: its words tell why to choose a folder.
-ActionSection _choice(
+/// The card of the folder, with the button that opens the picker. A problem
+/// takes the place of its name.
+SectionCard _choice(
   PodkastTexts texts,
   RootFolder? folder, {
   required LocalAccess access,
   required bool missing,
   required VoidCallback onChoose,
 }) {
-  final actions = [
-    PageAction(
-      icon: Icons.folder_open,
-      label: texts.chooseAFolder,
-      main: true,
-      onPressed: onChoose,
-    ),
-  ];
+  SectionCard card({
+    required String text,
+    required String title,
+    String? action,
+  }) => SectionCard(
+    text: text,
+    title: title,
+    children: [
+      CardButton(
+        icon: Icons.folder_open,
+        label: action ?? texts.chooseAFolder,
+        main: true,
+        onPressed: onChoose,
+      ),
+    ],
+  );
   return switch (folder) {
-    null => ActionSection(
-      actions: actions,
-      text: texts.chooseTheFolderText,
-      title: texts.chooseTheFolder,
-    ),
-    RootFolder(:final value) when access == .lost => ActionSection(
-      actions: actions,
+    null => card(text: texts.chooseTheFolderText, title: texts.chooseTheFolder),
+    RootFolder(:final value) when access == .lost => card(
       text: texts.folderLostText(folder: value),
       title: texts.noMoreAccess,
     ),
-    RootFolder(:final value) when missing => ActionSection(
-      actions: actions,
+    RootFolder(:final value) when missing => card(
       text: texts.folderGone(folder: value),
       title: texts.folderNotFound,
     ),
-    _ => ActionSection(
-      actions: actions,
-      text: texts.changeFolderText,
-      title: texts.changeFolder,
+    RootFolder(:final value) => card(
+      action: texts.changeFolder,
+      text: texts.folderText,
+      title: value,
     ),
   };
 }

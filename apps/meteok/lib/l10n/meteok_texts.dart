@@ -234,11 +234,11 @@ abstract class MeteokTexts {
   /// **'{source}: set'**
   String keySet({required String source});
 
-  /// No description provided for @keysExplanation.
+  /// No description provided for @keysPrivacy.
   ///
   /// In en, this message translates to:
-  /// **'Meteok reads the weather with your own free keys. They stay on this phone, encrypted.'**
-  String get keysExplanation;
+  /// **'The keys stay on this phone, encrypted.'**
+  String get keysPrivacy;
 
   /// A part of rainFrom.
   ///
@@ -372,23 +372,11 @@ abstract class MeteokTexts {
   /// **'Temperature now'**
   String get portalGiftNow;
 
-  /// No description provided for @portalGiftNowText.
-  ///
-  /// In en, this message translates to:
-  /// **'Each 15 minutes for one hour, from AROME-PI'**
-  String get portalGiftNowText;
-
   /// No description provided for @portalGiftRain.
   ///
   /// In en, this message translates to:
-  /// **'Rain maps'**
+  /// **'Rain maps of +24 h and +48 h'**
   String get portalGiftRain;
-
-  /// No description provided for @portalGiftRainText.
-  ///
-  /// In en, this message translates to:
-  /// **'+24 h and +48 h, from AROME'**
-  String get portalGiftRainText;
 
   /// No description provided for @portalGiftTemperature.
   ///
@@ -396,11 +384,11 @@ abstract class MeteokTexts {
   /// **'Temperature maps'**
   String get portalGiftTemperature;
 
-  /// No description provided for @portalGiftTemperatureText.
+  /// No description provided for @portalHow.
   ///
   /// In en, this message translates to:
-  /// **'Now from AROME-PI, +24 h and +48 h from AROME'**
-  String get portalGiftTemperatureText;
+  /// **'Make an account, then subscribe to AROME and AROME-PI. After that, make one key: it opens both.'**
+  String get portalHow;
 
   /// No description provided for @portalKey.
   ///
@@ -414,36 +402,6 @@ abstract class MeteokTexts {
   /// **'Meteok shows no rain on the maps of +24 h and +48 h, no temperature now and no temperature map, until you enter a key again.'**
   String get portalLoss;
 
-  /// No description provided for @portalStepAccount.
-  ///
-  /// In en, this message translates to:
-  /// **'Make an account'**
-  String get portalStepAccount;
-
-  /// No description provided for @portalStepKey.
-  ///
-  /// In en, this message translates to:
-  /// **'Make one key, and paste it here'**
-  String get portalStepKey;
-
-  /// No description provided for @portalStepKeyText.
-  ///
-  /// In en, this message translates to:
-  /// **'After the two subscriptions, so that it opens both'**
-  String get portalStepKeyText;
-
-  /// No description provided for @portalStepSubscribe.
-  ///
-  /// In en, this message translates to:
-  /// **'Subscribe to AROME and AROME-PI'**
-  String get portalStepSubscribe;
-
-  /// No description provided for @portalText.
-  ///
-  /// In en, this message translates to:
-  /// **'One key for two forecasts: AROME for the next two days, AROME-PI for the next hour.'**
-  String get portalText;
-
   /// No description provided for @rain.
   ///
   /// In en, this message translates to:
@@ -453,14 +411,8 @@ abstract class MeteokTexts {
   /// No description provided for @rainbowGiftGraphs.
   ///
   /// In en, this message translates to:
-  /// **'Rain graphs'**
+  /// **'Rain of the next hour, +24 h and +48 h'**
   String get rainbowGiftGraphs;
-
-  /// No description provided for @rainbowGiftGraphsText.
-  ///
-  /// In en, this message translates to:
-  /// **'The next hour, +24 h and +48 h'**
-  String get rainbowGiftGraphsText;
 
   /// No description provided for @rainbowGiftMap.
   ///
@@ -468,23 +420,17 @@ abstract class MeteokTexts {
   /// **'Rain map of now'**
   String get rainbowGiftMap;
 
-  /// No description provided for @rainbowGiftMapText.
-  ///
-  /// In en, this message translates to:
-  /// **'30 minutes before and after now'**
-  String get rainbowGiftMapText;
-
   /// No description provided for @rainbowGiftTemperature.
   ///
   /// In en, this message translates to:
-  /// **'Temperature graphs'**
+  /// **'Temperature graphs of +24 h and +48 h'**
   String get rainbowGiftTemperature;
 
-  /// No description provided for @rainbowGiftTemperatureText.
+  /// No description provided for @rainbowHow.
   ///
   /// In en, this message translates to:
-  /// **'+24 h and +48 h, each hour'**
-  String get rainbowGiftTemperatureText;
+  /// **'Make an account, with no bank card. Start the free plan in Subscriptions. Then copy the primary key in API Keys.'**
+  String get rainbowHow;
 
   /// No description provided for @rainbowKey.
   ///
@@ -497,42 +443,6 @@ abstract class MeteokTexts {
   /// In en, this message translates to:
   /// **'Meteok shows no forecast until you enter a key again.'**
   String get rainbowLoss;
-
-  /// No description provided for @rainbowStepAccount.
-  ///
-  /// In en, this message translates to:
-  /// **'Make an account, with no bank card'**
-  String get rainbowStepAccount;
-
-  /// No description provided for @rainbowStepKey.
-  ///
-  /// In en, this message translates to:
-  /// **'Copy the primary key, and paste it here'**
-  String get rainbowStepKey;
-
-  /// No description provided for @rainbowStepKeyText.
-  ///
-  /// In en, this message translates to:
-  /// **'In API Keys, when the plan is active'**
-  String get rainbowStepKeyText;
-
-  /// No description provided for @rainbowStepPlan.
-  ///
-  /// In en, this message translates to:
-  /// **'Start the free plan'**
-  String get rainbowStepPlan;
-
-  /// No description provided for @rainbowStepPlanText.
-  ///
-  /// In en, this message translates to:
-  /// **'In Subscriptions'**
-  String get rainbowStepPlanText;
-
-  /// No description provided for @rainbowText.
-  ///
-  /// In en, this message translates to:
-  /// **'The main source. Without this key, there is no forecast.'**
-  String get rainbowText;
 
   /// No description provided for @rainForMinutes.
   ///

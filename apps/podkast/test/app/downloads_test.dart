@@ -120,10 +120,10 @@ void main() {
 
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
-    expect(find.text('2 episodes · 2 KB on this phone'), findsOneWidget);
+    expect(find.text('2 episodes · 2 KB'), findsOneWidget);
     await tester.tap(find.text('Storage'));
     await tester.pumpAndSettle();
-    expect(find.text('2 episodes · 2 KB on this phone'), findsOneWidget);
+    expect(find.text('2 episodes · 2 KB'), findsOneWidget);
     expect(find.text('Null safety deep dive'), findsOneWidget);
     expect(find.text('Records and patterns'), findsOneWidget);
 
@@ -146,7 +146,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(app.downloads.all, hasLength(1));
-    expect(find.text('1 episode · 1 KB on this phone'), findsOneWidget);
+    expect(find.text('1 episode · 1 KB'), findsOneWidget);
     expect(
       File('${app.root}/Dart Weekly/2026-11-13 - Records and patterns.mp3')
           .existsSync(),
@@ -238,7 +238,7 @@ void main() {
     await download(tester, app, nullSafetyEpisode);
     await openStorage(tester);
     // On the line of the title of the list, not in the top bar.
-    final title = tester.getRect(find.text('1 episode · 1 KB on this phone'));
+    final title = tester.getRect(find.text('1 episode · 1 KB'));
     expect(
       tester.getRect(find.text('Delete all')).center.dy,
       closeTo(title.center.dy, 1),

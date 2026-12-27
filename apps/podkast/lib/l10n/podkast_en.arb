@@ -1,7 +1,5 @@
 {
   "@@locale": "en",
-  "access": "Access",
-  "accessText": "Podkast can read and write only this folder",
   "addPodcasts": "Add podcasts",
   "addPodcastsButton": "{count, plural, =0{Add} =1{Add 1 podcast} other{Add {count} podcasts}}",
   "@addPodcastsButton": {
@@ -62,7 +60,6 @@
   "backupAndRestore": "Backup and restore",
   "backupAndRestoreText": "Keep your data in a file, or get it back",
   "backupDamaged": "This backup is damaged.",
-  "backupExplanation": "A backup is one file with all your data. Use it to change phones, or before you uninstall Podkast.",
   "backupFailed": "Backup failed: {cause}",
   "@backupFailed": {
     "placeholders": {
@@ -71,12 +68,10 @@
       }
     }
   },
-  "backupHas": "In the backup",
-  "backupHasNot": "Not in the backup",
-  "backupHasNotText": "Audio files and the Podcast Index key",
+  "backupHasNotText": "Not the audio files or the key",
   "backupHasText": "Subscriptions, progress, queue and settings",
   "backUpNow": "Back up now",
-  "backUpText": "Podkast writes the file in the Download folder. Copy it to a safe place: another phone or a computer.",
+  "backUpText": "One file in the Download folder. Copy it to a safe place: another phone or a computer.",
   "backupTooNew": "This backup comes from a newer Podkast. Update the app first.",
   "boost": "Boost",
   "byPodcast": "By podcast",
@@ -106,7 +101,6 @@
   "castSearching": "Searching for speakers…",
   "castStop": "Stop casting",
   "changeFolder": "Change the folder",
-  "changeFolderText": "Podkast shows the podcasts of the new folder. Your files stay in the old one: choose it again to resume where you were.",
   "channelPlayback": "Playback",
   "@channelPlayback": {
     "description": "The name of the notifications of the player, in the settings of Android."
@@ -119,7 +113,7 @@
   "chooseFolderText": "Choose the folder where Podkast keeps your podcasts. Podkast can read and write only this folder.",
   "choosePodcasts": "Choose podcasts",
   "chooseTheFolder": "Choose the folder",
-  "chooseTheFolderText": "Each subfolder is a podcast. Podkast can read and write only the folder that you choose.",
+  "chooseTheFolderText": "Your downloads go in this folder. Podkast also plays the audio files that you put there, one subfolder for each podcast. It can open only this folder.",
   "chosenPodcasts": "{chosen} of {total} podcasts",
   "@chosenPodcasts": {
     "placeholders": {
@@ -360,7 +354,6 @@
       }
     }
   },
-  "folderNow": "Folder now",
   "folderRefused": "Can’t use this folder: {cause}",
   "@folderRefused": {
     "placeholders": {
@@ -369,7 +362,7 @@
       }
     }
   },
-  "folderText": "Podkast saves your downloads in this folder, and plays the audio files that you put there.",
+  "folderText": "Your downloads go in this folder. Podkast also plays the audio files that you put there.",
   "forwardSeconds": "Forward {seconds} seconds",
   "@forwardSeconds": {
     "placeholders": {
@@ -422,17 +415,13 @@
       }
     }
   },
-  "keyExplanation": "Podkast finds podcasts with your own free key. It stays on this phone, encrypted.",
   "keyGiftResults": "More results in the search",
-  "keyGiftResultsText": "Also the podcasts that Apple does not have",
   "keyGiftShare": "More podcasts to share",
-  "keyGiftShareText": "It tells which podcasts are public",
-  "keyGiftTrendingText": "The podcasts that people listen to now",
+  "keyGiftTrending": "The trending podcasts",
+  "keyHow": "Sign up on the website of Podcast Index. You get a key and a secret.",
   "keyLoss": "The search uses Apple only, and there is no Trending, until you enter a key again.",
   "keyMissing": "Add your Podcast Index key in the settings.",
-  "keyStepCopy": "Copy the key and the secret, and paste them here",
-  "keyStepSignUp": "Sign up",
-  "keyText": "An open directory of podcasts. Without this key, the search uses Apple only.",
+  "keyPrivacy": "The key stays on this phone, encrypted.",
   "latestEpisodes": "Latest episodes",
   "latestEpisodesNone": "No episodes yet. Subscribe to podcasts to see their latest episodes here.",
   "libraryEmpty": "No podcasts yet.\n\nTap the search icon to find podcasts and subscribe from their page, or choose a folder of audio files in the settings.",
@@ -613,7 +602,7 @@
     }
   },
   "restoreQuestion": "Restore this backup?",
-  "restoreText": "Choose a backup file. It replaces all the data on this phone. Podkast then closes: open it again to finish.",
+  "restoreText": "A backup replaces all the data on this phone. Podkast then closes: open it again to finish.",
   "results": "Results",
   "resume": "Resume",
   "retryDownload": "Retry download",
@@ -747,7 +736,7 @@
   "speed": "Speed",
   "stopUsing": "Stop using",
   "stopUsingFolder": "Stop using this folder",
-  "stopUsingFolderText": "Podkast gives up its access, and the podcasts of the folder leave the list. Your files stay on this phone.",
+  "stopUsingFolderText": "Its podcasts leave the list. Your files stay on this phone.",
   "stopUsingQuestion": "Stop using this folder?",
   "stopUsingQuestionText": "Podkast gives up its access to {folder}, and its podcasts leave the list. Your files stay on this phone. Choose the folder again to resume where you were.",
   "@stopUsingQuestionText": {
@@ -759,7 +748,7 @@
   },
   "storage": "Storage",
   "storageEmpty": "Nothing on this phone.\n\nDownload episodes from their menu (⋮), or select them with a long press.",
-  "storageUsed": "{count, plural, =1{1 episode} other{{count} episodes}} · {size} on this phone",
+  "storageUsed": "{count, plural, =1{1 episode} other{{count} episodes}} · {size}",
   "@storageUsed": {
     "placeholders": {
       "count": {
@@ -828,7 +817,7 @@
   "volumeBoost": "Volume boost",
   "weekly": "Weekly",
   "withFile": "With a file",
-  "withFileText": "An OPML file is a list of podcasts that any podcast app can read. Use it to change apps. An import adds podcasts and removes none. An export goes in the Download folder.",
+  "withFileText": "An OPML file, that any podcast app can read. An import removes no podcast. An export goes in the Download folder.",
   "withLink": "With a link",
-  "withLinkText": "Share podcasts with a friend who has Podkast. The link has the podcasts that you choose, and nothing else."
+  "withLinkText": "Share podcasts with a friend who has Podkast. The link has only the podcasts that you choose."
 }

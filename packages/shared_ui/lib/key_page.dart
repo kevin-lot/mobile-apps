@@ -7,13 +7,9 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import 'blinking_target.dart';
 import 'confirm.dart';
-import 'explanation.dart';
-import 'layout.dart';
 import 'messages.dart';
-import 'section_heading.dart';
-import 'text_link.dart';
+import 'section_card.dart';
 import 'texts.dart';
 
 /// A field of a [KeySection].
@@ -38,54 +34,39 @@ class KeyField {
   final String? value;
 }
 
-/// A thing that a service gives to the app with its key.
-@immutable
-class KeyGift {
-  const KeyGift({required this.icon, required this.text, required this.title});
-
-  final IconData icon;
-  final String text;
-  final String title;
-}
-
 /// A page of the settings with the keys of the app, one section for each.
 class KeyPage extends StatelessWidget {
   const KeyPage({
     super.key,
+    required this.privacy,
     required this.sections,
-    required this.text,
     required this.title,
     this.target,
   });
 
+  /// How the app keeps the keys.
+  final String privacy;
+
   final List<KeySection> sections;
 
   /// The service whose key is missing or refused: the page scrolls to its
-  /// section, its title blinks, and the steps show. Null: none.
+  /// section, its card blinks, and the steps show. Null: none.
   final String? target;
-
-  /// What the app does with the keys.
-  final String text;
 
   final String title;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title)),
-    // Not a lazy list: the target must exist before the page scrolls to it.
-    body: SingleChildScrollView(
-      child: SafeArea(
-        top: false,
-        child: Column(
-          crossAxisAlignment: .stretch,
-          children: [
-            Explanation(text),
-            for (final section in sections)
-              _Section(section, isTarget: section.service == target),
-          ],
+  Widget build(BuildContext context) => CardPage(
+    title: title,
+    children: [
+      for (final (index, section) in sections.indexed)
+        Padding(
+          // More space between two services than between the cards of one.
+          padding: .only(top: index == 0 ? 0 : CardPage.gap),
+          child: _Section(section, isTarget: section.service == target),
         ),
-      ),
-    ),
+      _Privacy(privacy),
+    ],
   );
 }
 
@@ -96,18 +77,21 @@ class KeySection {
   const KeySection({
     required this.fields,
     required this.gifts,
+    required this.how,
     required this.loss,
     required this.onRemove,
     required this.onSave,
     required this.service,
-    required this.steps,
-    required this.text,
     required this.website,
   });
 
   final List<KeyField> fields;
 
-  final List<KeyGift> gifts;
+  /// What the service gives to the app, one short line for each.
+  final List<String> gifts;
+
+  /// How to get the key, on [website].
+  final String how;
 
   /// What the app does with no key: the question before Remove tells it.
   final String loss;
@@ -121,22 +105,7 @@ class KeySection {
   /// The name of the service.
   final String service;
 
-  /// How to get the key, on [website].
-  final List<KeyStep> steps;
-
-  /// What the service is.
-  final String text;
-
   final Uri website;
-}
-
-/// A step to get a key.
-@immutable
-class KeyStep {
-  const KeyStep(this.title, {this.text});
-
-  final String? text;
-  final String title;
 }
 
 class _Form extends StatefulWidget {
@@ -155,38 +124,30 @@ class _FormState extends State<_Form> {
   ];
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const .fromLTRB(screenMargin, 0, screenMargin, 8),
-    child: Column(
-      crossAxisAlignment: .stretch,
-      spacing: 8,
-      children: [
-        for (final (index, field) in widget.section.fields.indexed)
-          _KeyTextField(controller: _texts[index], field: field),
-        Wrap(
-          alignment: .end,
-          spacing: 8,
-          children: [
-            if (widget.section.onRemove case final remove?)
-              OutlinedButton.icon(
-                icon: const Icon(Icons.delete_outline),
-                label: Text(context.sharedTexts.remove),
-                onPressed: () => unawaited(_remove(remove)),
-              ),
-            ListenableBuilder(
-              builder: (context, child) => FilledButton.tonalIcon(
-                icon: const Icon(Icons.check),
-                label: Text(context.sharedTexts.save),
-                onPressed: _texts.every((text) => text.text.trim().isNotEmpty)
-                    ? () => unawaited(_save())
-                    : null,
-              ),
-              listenable: Listenable.merge(_texts),
-            ),
-          ],
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: .stretch,
+    spacing: 8,
+    children: [
+      for (final (index, field) in widget.section.fields.indexed)
+        _KeyTextField(controller: _texts[index], field: field),
+      ListenableBuilder(
+        builder: (context, child) => CardButton(
+          icon: Icons.check,
+          label: context.sharedTexts.save,
+          main: true,
+          onPressed: _texts.every((text) => text.text.trim().isNotEmpty)
+              ? () => unawaited(_save())
+              : null,
         ),
-      ],
-    ),
+        listenable: Listenable.merge(_texts),
+      ),
+      if (widget.section.onRemove case final remove?)
+        CardButton(
+          icon: Icons.delete_outline,
+          label: context.sharedTexts.remove,
+          onPressed: () => unawaited(_remove(remove)),
+        ),
+    ],
   );
 
   /// The app keeps another key: the fields show it. The other changes of the
@@ -273,26 +234,32 @@ class _KeyTextFieldState extends State<_KeyTextField> {
   }
 }
 
-/// A line of a list of the page: [leading] is an icon, or the number of a step.
-class _Line extends StatelessWidget {
-  const _Line({required this.leading, required this.text, required this.title});
+/// The line under the cards: how the app keeps the keys.
+class _Privacy extends StatelessWidget {
+  const _Privacy(this.text);
 
-  final Widget leading;
-  final String? text;
-  final String title;
+  final String text;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    leading: leading,
-    subtitle: switch (text) {
-      final text? => Text(text),
-      null => null,
-    },
-    title: Text(title),
-    visualDensity: .compact,
-  );
+  Widget build(BuildContext context) {
+    final grey = ColorScheme.of(context).onSurfaceVariant;
+    return Row(
+      spacing: 8,
+      children: [
+        Icon(Icons.lock_outline, color: grey, size: 16),
+        Expanded(
+          child: Text(
+            text,
+            style: TextTheme.of(context).bodySmall?.copyWith(color: grey),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
+/// The cards of a service: what its key gives and how to get one, until the app
+/// has it, then only the fields.
 class _Section extends StatelessWidget {
   const _Section(this.section, {required this.isTarget});
 
@@ -301,80 +268,46 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final KeySection(:gifts, :onRemove, :service, :steps, :text, :website) =
-        section;
-    final heading = SectionHeading(service);
+    final KeySection(:gifts, :how, :onRemove, :service, :website) = section;
+    final texts = context.sharedTexts;
+    final state = onRemove == null ? texts.keyNone : texts.keyKept;
+    // A refused key is set, and the user needs a new one.
+    if (onRemove != null && !isTarget) {
+      return SectionCard(
+        text: state,
+        title: service,
+        children: [_Form(section)],
+      );
+    }
     return Column(
       crossAxisAlignment: .stretch,
+      spacing: CardPage.gap,
       children: [
-        isTarget ? BlinkingTarget(child: heading) : heading,
-        Explanation(text),
-        _SmallHeading(context.sharedTexts.keyGives),
-        for (final KeyGift(:icon, :text, :title) in gifts)
-          _Line(leading: Icon(icon), text: text, title: title),
-        // A refused key is set, and the user needs a new one.
-        if (onRemove == null || isTarget) ...[
-          _SmallHeading(
-            context.sharedTexts.keyGet,
-            action: TextLink(
-              context.sharedTexts.openWebsite,
+        SectionCard(
+          isTarget: isTarget,
+          points: [for (final gift in gifts) CardPoint(gift)],
+          text: state,
+          title: service,
+        ),
+        SectionCard(
+          text: how,
+          title: texts.keyCreate,
+          children: [
+            CardButton(
+              icon: Icons.open_in_new,
+              label: texts.openWebsite,
               onPressed: () => unawaited(_open(context, website)),
             ),
-          ),
-          for (final (index, KeyStep(:text, :title)) in steps.indexed)
-            _Line(leading: _StepNumber(index + 1), text: text, title: title),
-        ],
-        _Form(section),
+          ],
+        ),
+        SectionCard(
+          text: null,
+          title: texts.keyPaste,
+          children: [_Form(section)],
+        ),
       ],
     );
   }
-}
-
-/// The title of a part of a section, with its [action] at the right.
-class _SmallHeading extends StatelessWidget {
-  const _SmallHeading(this.title, {this.action});
-
-  final Widget? action;
-  final String title;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    // The text of the link is at the margin; its tap area goes past it.
-    padding: const .only(
-      left: screenMargin,
-      right: screenMargin - TextLink.inset,
-    ),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            title,
-            style: TextTheme.of(context).labelLarge
-                ?.copyWith(color: ColorScheme.of(context).onSurfaceVariant),
-          ),
-        ),
-        ?action,
-      ],
-    ),
-  );
-}
-
-/// The number of a step, in the place and the grey of an icon.
-class _StepNumber extends StatelessWidget {
-  const _StepNumber(this.number);
-
-  final int number;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 24,
-    child: Text(
-      '$number',
-      style: TextTheme.of(context).titleMedium
-          ?.copyWith(color: ColorScheme.of(context).onSurfaceVariant),
-      textAlign: .center,
-    ),
-  );
 }
 
 /// Opens [website] in the browser of the phone. With no browser, the message

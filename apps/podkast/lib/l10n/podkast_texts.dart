@@ -96,18 +96,6 @@ abstract class PodkastTexts {
     Locale('fr'),
   ];
 
-  /// No description provided for @access.
-  ///
-  /// In en, this message translates to:
-  /// **'Access'**
-  String get access;
-
-  /// No description provided for @accessText.
-  ///
-  /// In en, this message translates to:
-  /// **'Podkast can read and write only this folder'**
-  String get accessText;
-
   /// No description provided for @addPodcasts.
   ///
   /// In en, this message translates to:
@@ -204,34 +192,16 @@ abstract class PodkastTexts {
   /// **'This backup is damaged.'**
   String get backupDamaged;
 
-  /// No description provided for @backupExplanation.
-  ///
-  /// In en, this message translates to:
-  /// **'A backup is one file with all your data. Use it to change phones, or before you uninstall Podkast.'**
-  String get backupExplanation;
-
   /// No description provided for @backupFailed.
   ///
   /// In en, this message translates to:
   /// **'Backup failed: {cause}'**
   String backupFailed({required String cause});
 
-  /// No description provided for @backupHas.
-  ///
-  /// In en, this message translates to:
-  /// **'In the backup'**
-  String get backupHas;
-
-  /// No description provided for @backupHasNot.
-  ///
-  /// In en, this message translates to:
-  /// **'Not in the backup'**
-  String get backupHasNot;
-
   /// No description provided for @backupHasNotText.
   ///
   /// In en, this message translates to:
-  /// **'Audio files and the Podcast Index key'**
+  /// **'Not the audio files or the key'**
   String get backupHasNotText;
 
   /// No description provided for @backupHasText.
@@ -249,7 +219,7 @@ abstract class PodkastTexts {
   /// No description provided for @backUpText.
   ///
   /// In en, this message translates to:
-  /// **'Podkast writes the file in the Download folder. Copy it to a safe place: another phone or a computer.'**
+  /// **'One file in the Download folder. Copy it to a safe place: another phone or a computer.'**
   String get backUpText;
 
   /// No description provided for @backupTooNew.
@@ -342,12 +312,6 @@ abstract class PodkastTexts {
   /// **'Change the folder'**
   String get changeFolder;
 
-  /// No description provided for @changeFolderText.
-  ///
-  /// In en, this message translates to:
-  /// **'Podkast shows the podcasts of the new folder. Your files stay in the old one: choose it again to resume where you were.'**
-  String get changeFolderText;
-
   /// The name of the notifications of the player, in the settings of Android.
   ///
   /// In en, this message translates to:
@@ -405,7 +369,7 @@ abstract class PodkastTexts {
   /// No description provided for @chooseTheFolderText.
   ///
   /// In en, this message translates to:
-  /// **'Each subfolder is a podcast. Podkast can read and write only the folder that you choose.'**
+  /// **'Your downloads go in this folder. Podkast also plays the audio files that you put there, one subfolder for each podcast. It can open only this folder.'**
   String get chooseTheFolderText;
 
   /// No description provided for @chosenPodcasts.
@@ -714,12 +678,6 @@ abstract class PodkastTexts {
   /// **'Folder not found: {folder}'**
   String folderNotFoundCard({required String folder});
 
-  /// No description provided for @folderNow.
-  ///
-  /// In en, this message translates to:
-  /// **'Folder now'**
-  String get folderNow;
-
   /// No description provided for @folderRefused.
   ///
   /// In en, this message translates to:
@@ -729,7 +687,7 @@ abstract class PodkastTexts {
   /// No description provided for @folderText.
   ///
   /// In en, this message translates to:
-  /// **'Podkast saves your downloads in this folder, and plays the audio files that you put there.'**
+  /// **'Your downloads go in this folder. Podkast also plays the audio files that you put there.'**
   String get folderText;
 
   /// No description provided for @forwardSeconds.
@@ -804,23 +762,11 @@ abstract class PodkastTexts {
   /// **'In queue (#{position})'**
   String inQueue({required int position});
 
-  /// No description provided for @keyExplanation.
-  ///
-  /// In en, this message translates to:
-  /// **'Podkast finds podcasts with your own free key. It stays on this phone, encrypted.'**
-  String get keyExplanation;
-
   /// No description provided for @keyGiftResults.
   ///
   /// In en, this message translates to:
   /// **'More results in the search'**
   String get keyGiftResults;
-
-  /// No description provided for @keyGiftResultsText.
-  ///
-  /// In en, this message translates to:
-  /// **'Also the podcasts that Apple does not have'**
-  String get keyGiftResultsText;
 
   /// No description provided for @keyGiftShare.
   ///
@@ -828,17 +774,17 @@ abstract class PodkastTexts {
   /// **'More podcasts to share'**
   String get keyGiftShare;
 
-  /// No description provided for @keyGiftShareText.
+  /// No description provided for @keyGiftTrending.
   ///
   /// In en, this message translates to:
-  /// **'It tells which podcasts are public'**
-  String get keyGiftShareText;
+  /// **'The trending podcasts'**
+  String get keyGiftTrending;
 
-  /// No description provided for @keyGiftTrendingText.
+  /// No description provided for @keyHow.
   ///
   /// In en, this message translates to:
-  /// **'The podcasts that people listen to now'**
-  String get keyGiftTrendingText;
+  /// **'Sign up on the website of Podcast Index. You get a key and a secret.'**
+  String get keyHow;
 
   /// No description provided for @keyLoss.
   ///
@@ -852,23 +798,11 @@ abstract class PodkastTexts {
   /// **'Add your Podcast Index key in the settings.'**
   String get keyMissing;
 
-  /// No description provided for @keyStepCopy.
+  /// No description provided for @keyPrivacy.
   ///
   /// In en, this message translates to:
-  /// **'Copy the key and the secret, and paste them here'**
-  String get keyStepCopy;
-
-  /// No description provided for @keyStepSignUp.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign up'**
-  String get keyStepSignUp;
-
-  /// No description provided for @keyText.
-  ///
-  /// In en, this message translates to:
-  /// **'An open directory of podcasts. Without this key, the search uses Apple only.'**
-  String get keyText;
+  /// **'The key stays on this phone, encrypted.'**
+  String get keyPrivacy;
 
   /// No description provided for @latestEpisodes.
   ///
@@ -1251,7 +1185,7 @@ abstract class PodkastTexts {
   /// No description provided for @restoreText.
   ///
   /// In en, this message translates to:
-  /// **'Choose a backup file. It replaces all the data on this phone. Podkast then closes: open it again to finish.'**
+  /// **'A backup replaces all the data on this phone. Podkast then closes: open it again to finish.'**
   String get restoreText;
 
   /// No description provided for @results.
@@ -1475,7 +1409,7 @@ abstract class PodkastTexts {
   /// No description provided for @stopUsingFolderText.
   ///
   /// In en, this message translates to:
-  /// **'Podkast gives up its access, and the podcasts of the folder leave the list. Your files stay on this phone.'**
+  /// **'Its podcasts leave the list. Your files stay on this phone.'**
   String get stopUsingFolderText;
 
   /// No description provided for @stopUsingQuestion.
@@ -1505,7 +1439,7 @@ abstract class PodkastTexts {
   /// No description provided for @storageUsed.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 episode} other{{count} episodes}} · {size} on this phone'**
+  /// **'{count, plural, =1{1 episode} other{{count} episodes}} · {size}'**
   String storageUsed({required int count, required String size});
 
   /// No description provided for @subscribe.
@@ -1607,7 +1541,7 @@ abstract class PodkastTexts {
   /// No description provided for @withFileText.
   ///
   /// In en, this message translates to:
-  /// **'An OPML file is a list of podcasts that any podcast app can read. Use it to change apps. An import adds podcasts and removes none. An export goes in the Download folder.'**
+  /// **'An OPML file, that any podcast app can read. An import removes no podcast. An export goes in the Download folder.'**
   String get withFileText;
 
   /// No description provided for @withLink.
@@ -1619,7 +1553,7 @@ abstract class PodkastTexts {
   /// No description provided for @withLinkText.
   ///
   /// In en, this message translates to:
-  /// **'Share podcasts with a friend who has Podkast. The link has the podcasts that you choose, and nothing else.'**
+  /// **'Share podcasts with a friend who has Podkast. The link has only the podcasts that you choose.'**
   String get withLinkText;
 }
 

@@ -21,9 +21,6 @@ void main() {
   Future<void> openBackup(WidgetTester tester) async {
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
-    // "Backup" is under the first screen.
-    await tester.scrollUntilVisible(find.text('Podcasts folder'), 200);
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Backup and restore'));
     await tester.pumpAndSettle();
   }
@@ -47,7 +44,7 @@ void main() {
       find.text('Subscriptions, progress, queue and settings'),
       findsOneWidget,
     );
-    expect(find.text('Audio files and the Podcast Index key'), findsOneWidget);
+    expect(find.text('Not the audio files or the key'), findsOneWidget);
     expect(find.textContaining('replaces all the data'), findsOneWidget);
   });
 

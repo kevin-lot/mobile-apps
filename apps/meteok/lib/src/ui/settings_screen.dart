@@ -28,6 +28,15 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SettingsPage(
     app: appTitle('Meteok'),
+    // Rainbow and the Licence Ouverte ask for the source. Plan IGN may use
+    // OpenStreetMap out of France: IGN does not tell.
+    sources: [
+      context.texts.sourceRainbow,
+      context.texts.sourceMaps,
+      context.texts.sourcePlaceNames,
+      context.texts.sourceBaseMap,
+      context.texts.sourceOpenStreetMap,
+    ],
     children: [
       SectionHeading(context.texts.sectionPlaces),
       const _PlacesTile(),
@@ -36,15 +45,6 @@ class SettingsScreen extends StatelessWidget {
       SectionHeading(context.texts.sectionDisplay),
       const LanguageTile(),
       const _SlowLoadingTile(),
-      // Rainbow and the Licence Ouverte ask for the source. Plan IGN may use
-      // OpenStreetMap out of France: IGN does not tell.
-      SourcesSection([
-        context.texts.sourceRainbow,
-        context.texts.sourceMaps,
-        context.texts.sourcePlaceNames,
-        context.texts.sourceBaseMap,
-        context.texts.sourceOpenStreetMap,
-      ]),
     ],
   );
 }

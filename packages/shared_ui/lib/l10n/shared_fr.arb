@@ -3,8 +3,10 @@
   "browserFailed": "Impossible d’ouvrir le navigateur. L’adresse : {address}",
   "cancel": "Annuler",
   "hide": "Masquer",
-  "keyGet": "Obtenir la clé",
-  "keyGives": "Ce qu’elle apporte",
+  "keyCreate": "1. Créez une clé gratuite",
+  "keyKept": "Clé enregistrée",
+  "keyNone": "Pas de clé",
+  "keyPaste": "2. Collez-la ici",
   "keyRemoved": "Clé {service} supprimée.",
   "keyRemoveQuestion": "Supprimer la clé {service} ?",
   "keySaved": "Clé {service} enregistrée.",
@@ -13,9 +15,11 @@
   "phoneLanguage": "Langue du téléphone",
   "remove": "Supprimer",
   "save": "Enregistrer",
+  "sectionOther": "Divers",
   "settings": "Paramètres",
   "show": "Afficher",
   "sources": "Sources",
   "tryAgain": "Réessayer",
-  "updating": "Mise à jour"
+  "updating": "Mise à jour",
+  "version": "Version"
 }

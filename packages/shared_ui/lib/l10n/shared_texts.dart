@@ -114,17 +114,29 @@ abstract class SharedTexts {
   /// **'Hide'**
   String get hide;
 
-  /// No description provided for @keyGet.
+  /// No description provided for @keyCreate.
   ///
   /// In en, this message translates to:
-  /// **'Get the key'**
-  String get keyGet;
+  /// **'1. Create a free key'**
+  String get keyCreate;
 
-  /// No description provided for @keyGives.
+  /// No description provided for @keyKept.
   ///
   /// In en, this message translates to:
-  /// **'What it gives'**
-  String get keyGives;
+  /// **'Key saved'**
+  String get keyKept;
+
+  /// No description provided for @keyNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No key'**
+  String get keyNone;
+
+  /// No description provided for @keyPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'2. Paste it here'**
+  String get keyPaste;
 
   /// No description provided for @keyRemoved.
   ///
@@ -174,6 +186,12 @@ abstract class SharedTexts {
   /// **'Save'**
   String get save;
 
+  /// No description provided for @sectionOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get sectionOther;
+
   /// No description provided for @settings.
   ///
   /// In en, this message translates to:
@@ -203,6 +221,12 @@ abstract class SharedTexts {
   /// In en, this message translates to:
   /// **'Updating'**
   String get updating;
+
+  /// No description provided for @version.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get version;
 }
 
 class _SharedTextsDelegate extends LocalizationsDelegate<SharedTexts> {
