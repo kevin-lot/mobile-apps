@@ -2100,6 +2100,9 @@ void main() {
     await tester.tap(find.text('Enter the key'));
     await tester.pumpAndSettle();
     expectTarget(.rainbow);
+    // The refused key is set, and the steps to get a new one show.
+    expect(find.text('Remove'), findsOneWidget);
+    expect(find.text('developer.rainbow.ai'), findsOneWidget);
   });
 
   testWidgets('the logo opens the settings', (tester) async {

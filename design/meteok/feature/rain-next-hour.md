@@ -127,8 +127,9 @@ reads again.
 | Temperature of Now: no key of the API portal, or a key with no access to AROME-PI | Enter the key: the same |
 
 The page of the keys (Settings > Online > API keys) has a section for Rainbow and
-one for Météo-France. Each one tells what the key gives. With no key, it has the
-steps to get one, and a link that opens the website. One key of Météo-France
+one for Météo-France. Each one tells what the key gives. With no key, or
+when a card opens the page, it has the steps to get one, and a link that opens
+the website. One key of Météo-France
 opens AROME and AROME-PI. With a key, it has Remove, after a question.
 
 The other problems are a text with a button:

@@ -178,6 +178,13 @@ void main() {
     expect(saved, isEmpty);
   });
 
+  testWidgets('a refused key: the steps to get a new one show', (tester) async {
+    await open(tester, secret: 'old', target: 'Sun');
+    await tester.pumpAndSettle();
+    expect(find.text('Remove'), findsOneWidget);
+    expect(find.text('Get the key'), findsNWidgets(2));
+  });
+
   testWidgets('only the title of the target blinks', (tester) async {
     await open(tester, target: 'Moon');
     await tester.pumpAndSettle();

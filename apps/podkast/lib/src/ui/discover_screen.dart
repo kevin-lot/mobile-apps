@@ -124,7 +124,9 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                 child: SetupCard(
                   action: 'Enter the key',
                   icon: Icons.key,
-                  onAction: () => Navigator.of(context).push(KeyScreen.route()),
+                  onAction: () =>
+                      Navigator.of(context)
+                          .push(KeyScreen.route(isTarget: true)),
                   text: problem,
                 ),
               ),

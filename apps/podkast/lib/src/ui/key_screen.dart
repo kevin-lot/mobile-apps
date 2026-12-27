@@ -8,10 +8,15 @@ import '../providers/state.dart';
 /// The Podcast Index key: what it gives, how to get it, and its fields. The
 /// key is the user's own: it is not in the app.
 class KeyScreen extends ConsumerWidget {
-  const KeyScreen({super.key});
+  const KeyScreen({super.key, this.isTarget = false});
 
-  static Route<void> route() =>
-      MaterialPageRoute(builder: (_) => const KeyScreen());
+  static const _service = 'Podcast Index';
+
+  /// The key is missing or refused: see [KeyPage.target].
+  final bool isTarget;
+
+  static Route<void> route({bool isTarget = false}) =>
+      MaterialPageRoute(builder: (_) => KeyScreen(isTarget: isTarget));
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -51,7 +56,7 @@ class KeyScreen extends ConsumerWidget {
           onRemove: credentials == null ? null : store.clear,
           onSave: (values) =>
               store.save(apiKey: values[0], apiSecret: values[1]),
-          service: 'Podcast Index',
+          service: _service,
           steps: const [
             KeyStep('Sign up', text: 'api.podcastindex.org/signup'),
             KeyStep('Copy the key and the secret, and paste them here'),
@@ -62,6 +67,7 @@ class KeyScreen extends ConsumerWidget {
           website: Uri.https('api.podcastindex.org', 'signup'),
         ),
       ],
+      target: isTarget ? _service : null,
       text:
           'Podkast finds podcasts with your own free key. It stays on this '
           'phone, encrypted.',

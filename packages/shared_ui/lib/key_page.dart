@@ -59,8 +59,8 @@ class KeyPage extends StatelessWidget {
 
   final List<KeySection> sections;
 
-  /// The service whose key the user must enter: the page scrolls to its
-  /// section, and its title blinks. Null: none.
+  /// The service whose key is missing or refused: the page scrolls to its
+  /// section, its title blinks, and the steps show. Null: none.
   final String? target;
 
   /// What the app does with the keys.
@@ -111,7 +111,7 @@ class KeySection {
   /// What the app does with no key: the question before Remove tells it.
   final String loss;
 
-  /// Null with no key to remove: the page tells how to get one.
+  /// Null with no key to remove.
   final Future<void> Function()? onRemove;
 
   /// Gets the text of each field, in the order of [fields].
@@ -307,7 +307,8 @@ class _Section extends StatelessWidget {
         const _SmallHeading('What it gives'),
         for (final KeyGift(:icon, :text, :title) in gifts)
           _Line(leading: Icon(icon), text: text, title: title),
-        if (onRemove == null) ...[
+        // A refused key is set, and the user needs a new one.
+        if (onRemove == null || isTarget) ...[
           _SmallHeading(
             'Get the key',
             action: TextLink(
