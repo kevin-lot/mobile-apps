@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io' show zlib;
+import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/library/share_link.dart';
@@ -84,6 +85,17 @@ void main() {
     ]) {
       expect(failureOf(readShareLink(text)), isA<LinkDamaged>(), reason: text);
     }
+  });
+
+  test('a link of many podcasts, inflated in several slices, has them all', () {
+    final random = Random(7);
+    final podcasts = [
+      for (var i = 0; i < 300; i++)
+        _podcast('https://example.com/${random.nextInt(1 << 32)}', 'Show $i'),
+    ];
+    final link = writeShareLink(podcasts);
+    expect(link.length, greaterThan(3000));
+    expect(valueOf(readShareLink(link)), podcasts);
   });
 
   test('a small link that becomes a very long text is refused', () {
