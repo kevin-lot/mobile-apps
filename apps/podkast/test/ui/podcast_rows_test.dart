@@ -389,6 +389,38 @@ void main() {
     expect(library(), 'null: 1 2 3 4 5 6 7 8 9 10 11 0');
   });
 
+  testWidgets(
+    'on its side, the list scrolls to the categories under the zone',
+    (tester) async {
+      await pumpRows(
+        tester,
+        categories: {
+          'A': [0],
+          'B': [1],
+          'C': [2],
+          'D': [3],
+        },
+        count: 4,
+        side: PlayerDock.sideWidth,
+        size: const Size(800, 360),
+      );
+      final gesture = await drag(tester, tile(0), []);
+      final zone = tester.getRect(
+        find
+            .ancestor(matching: find.byType(Material), of: find.text(_addZone))
+            .first,
+      );
+      await gesture.moveTo(Offset(tester.getCenter(tile(0)).dx, zone.top - 10));
+      for (var i = 0; i < 100; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.moveTo(tester.getCenter(find.text('D')));
+      await tester.pump();
+      await lift(tester, gesture);
+      expect(library(), 'B: 1 / C: 2 / D: 3 0');
+    },
+  );
+
   group('two lines for each category', () {
     testWidgets('down, then to the right; they scroll together', (
       tester,

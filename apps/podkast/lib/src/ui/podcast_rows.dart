@@ -299,10 +299,15 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
     final list = _list.currentContext?.findRenderObject() as RenderBox?;
     if (at == null || list == null) return _stopScroll();
     final row = _lifted is _LiftedPodcast ? _rowAt(at.dy) : null;
-    final x = list.globalToLocal(at);
+    final place = list.globalToLocal(at);
+    // On its side, the zone covers the bottom of the list.
+    final bottom = min(
+      list.size.height,
+      list.globalToLocal(_zoneAt.topLeft).dy,
+    );
     final moved = [
-      _scrollNear(_scroll, x.dy, list.size.height),
-      if (row != null) _scrollNear(row.scroll, x.dx, list.size.width),
+      _scrollNear(_scroll, place.dy, bottom),
+      if (row != null) _scrollNear(row.scroll, place.dx, list.size.width),
     ];
     if (!moved.contains(true)) return _stopScroll();
     _place(at);
