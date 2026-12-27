@@ -73,9 +73,9 @@ void main() {
   });
 }
 
-Episode _episode(String id, {DateTime? date, String? title}) => Episode(
-  audioUrl: AudioUrl(Uri.parse('https://rf.net/$id.m4a')),
-  guid: EpisodeId(id),
+Episode _episode(String idText, {DateTime? date, String? title}) => Episode(
+  audioUrl: AudioUrl(Uri.parse('https://rf.net/$idText.m4a')),
+  guid: EpisodeId(idText),
   publishedAt: date,
-  title: title ?? 'Episode $id',
+  title: title ?? 'Episode $idText',
 );

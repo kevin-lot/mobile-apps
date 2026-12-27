@@ -26,17 +26,22 @@ bool isYearOnly(DateTime date) => date.month == 1 && date.day == 1;
 DateTime? parseId3Date(Uint8List tag) {
   final parsed = parseId3Tag(tag);
   if (parsed == null) return null;
-  final texts = <String, String>{
+  final texts = <Id3FrameId, String>{
     for (final Id3Frame(:data, :id) in parsed.frames)
-      if (const {'TDRL', 'TDRC', 'TYER', 'TDAT'}.contains(id))
+      if (const {
+        Id3FrameId.dayAndMonth,
+        Id3FrameId.recordingDate,
+        Id3FrameId.releaseDate,
+        Id3FrameId.year,
+      }.contains(id))
         id: ?id3Text(data)?.trim(),
   };
   final dates = [
     for (final text in [
-      texts['TDRL'],
-      texts['TDRC'],
-      _yearAndDay(texts['TYER'], texts['TDAT']),
-      texts['TYER'],
+      texts[Id3FrameId.releaseDate],
+      texts[Id3FrameId.recordingDate],
+      _yearAndDay(texts[Id3FrameId.year], texts[Id3FrameId.dayAndMonth]),
+      texts[Id3FrameId.year],
     ])
       ?parseTagDate(text),
   ];

@@ -33,19 +33,39 @@ class _Search implements PodcastDirectory, PodcastSearch {
 }
 
 void main() {
-  final popular = _podcast('Popular', 'https://a.com/feed', itunesId: 1);
-  final both = _podcast('Both', 'https://b.com/feed', itunesId: 2);
-  final bothIndexed = _podcast('Both', 'https://b.com/feed', id: 20);
-  final sameFeed = _podcast('Same feed', 'http://C.com/feed/', itunesId: 3);
-  final sameFeedIndexed = _podcast('Same feed', 'https://c.com/feed', id: 30);
-  final byId = _podcast('By id', 'https://d.com/old', itunesId: 4);
+  final popular = _podcast(
+    'Popular',
+    'https://a.com/feed',
+    itunesId: ItunesId(1),
+  );
+  final both = _podcast('Both', 'https://b.com/feed', itunesId: ItunesId(2));
+  final bothIndexed = _podcast(
+    'Both',
+    'https://b.com/feed',
+    id: PodcastIndexId(20),
+  );
+  final sameFeed = _podcast(
+    'Same feed',
+    'http://C.com/feed/',
+    itunesId: ItunesId(3),
+  );
+  final sameFeedIndexed = _podcast(
+    'Same feed',
+    'https://c.com/feed',
+    id: PodcastIndexId(30),
+  );
+  final byId = _podcast('By id', 'https://d.com/old', itunesId: ItunesId(4));
   final byIdIndexed = _podcast(
     'By id',
     'https://d.com/new',
-    id: 40,
-    itunesId: 4,
+    id: PodcastIndexId(40),
+    itunesId: ItunesId(4),
   );
-  final onlyIndexed = _podcast('Only indexed', 'https://e.com/feed', id: 50);
+  final onlyIndexed = _podcast(
+    'Only indexed',
+    'https://e.com/feed',
+    id: PodcastIndexId(50),
+  );
 
   test("Apple's order first, then Podcast Index alone; duplicates once with "
       "Podcast Index's details and Apple's id", () {
@@ -120,13 +140,25 @@ void main() {
 
   test('titles with what was typed first, and a show only Podcast Index '
       "knows isn't pushed out by Apple's results", () async {
-    final nova = _podcast('La dernière', 'https://nova.fr/feed', id: 1);
-    final audiomeans = _podcast('La dernière', 'https://am.fr/f', itunesId: 9);
+    final nova = _podcast(
+      'La dernière',
+      'https://nova.fr/feed',
+      id: PodcastIndexId(1),
+    );
+    final audiomeans = _podcast(
+      'La dernière',
+      'https://am.fr/f',
+      itunesId: ItunesId(9),
+    );
     final apple = [
-      _podcast('La dernière plume', 'https://a.fr/1', itunesId: 10),
+      _podcast('La dernière plume', 'https://a.fr/1', itunesId: ItunesId(10)),
       audiomeans,
       for (var i = 0; i < 30; i++)
-        _podcast('Un dernier disque $i', 'https://b.fr/$i', itunesId: 20 + i),
+        _podcast(
+          'Un dernier disque $i',
+          'https://b.fr/$i',
+          itunesId: ItunesId(20 + i),
+        ),
     ];
     final directory = MergedDirectory(
       apple: _Search(apple),
@@ -144,14 +176,16 @@ void main() {
   });
 }
 
-Podcast _podcast(String title, String feed, {int? id, int? itunesId}) =>
-    Podcast(
-      description: id == null ? null : 'From Podcast Index',
-      feedUrl: FeedUrl(Uri.parse(feed)),
-      foundBy: {
-        id == null ? DirectorySource.apple : DirectorySource.podcastIndex,
-      },
-      id: PodcastIndexId.tryParse(id),
-      itunesId: ItunesId.tryParse(itunesId),
-      title: title,
-    );
+Podcast _podcast(
+  String title,
+  String feed, {
+  PodcastIndexId? id,
+  ItunesId? itunesId,
+}) => Podcast(
+  description: id == null ? null : 'From Podcast Index',
+  feedUrl: FeedUrl(Uri.parse(feed)),
+  foundBy: {id == null ? DirectorySource.apple : DirectorySource.podcastIndex},
+  id: id,
+  itunesId: itunesId,
+  title: title,
+);

@@ -76,10 +76,10 @@ class HandlerFixture {
   }
 }
 
-Episode anEpisode(String id) => Episode(
-  audioUrl: AudioUrl(Uri.parse('https://example.com/$id.mp3')),
-  guid: EpisodeId(id),
-  title: 'Episode $id',
+Episode anEpisode(String idText) => Episode(
+  audioUrl: AudioUrl(Uri.parse('https://example.com/$idText.mp3')),
+  guid: EpisodeId(idText),
+  title: 'Episode $idText',
 );
 
 /// just_audio advances the position by wall-clock time while playing.

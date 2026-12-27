@@ -54,8 +54,8 @@ void main() {
   });
 
   group('fromItunes', () {
-    Map<String, dynamic> result(Object? count, Object? id) => {
-      'collectionId': id,
+    Map<String, dynamic> result(Object? count, Object? idValue) => {
+      'collectionId': idValue,
       'feedUrl': 'https://x/f.xml',
       'trackCount': count,
     };

@@ -83,14 +83,14 @@ List<Chapter> parseId3Chapters(Uint8List tag) {
   final tocs = <String, _Toc>{};
   for (final Id3Frame(:data, :id) in frames) {
     switch (id) {
-      case 'CHAP':
+      case Id3FrameId.chapter:
         if (_chapter(data, version) case _ListedChapter(
           :final chapter,
           :final element,
         )) {
           chapters[element] = chapter;
         }
-      case 'CTOC':
+      case Id3FrameId.chapterTable:
         if (_toc(data) case final toc?) tocs[toc.element] = toc;
     }
   }
@@ -110,7 +110,7 @@ _ListedChapter? _chapter(Uint8List data, int version) {
   final startMs = ByteData.sublistView(data, end + 1).getUint32(0);
   final title = [
     for (final sub in id3Frames(data, end + 17, version))
-      if (sub.id == 'TIT2') id3Text(sub.data),
+      if (sub.id == Id3FrameId.title) id3Text(sub.data),
   ].firstOrNull;
   if (title == null) return null;
   return _ListedChapter(

@@ -5,13 +5,33 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-extension type const Id3Frame._(({Uint8List data, String id}) _value) {
-  const Id3Frame({required Uint8List data, required String id})
+extension type const Id3Frame._(({Uint8List data, Id3FrameId id}) _value) {
+  const Id3Frame({required Uint8List data, required Id3FrameId id})
     : this._((data: data, id: id));
 
   Uint8List get data => _value.data;
 
-  String get id => _value.id;
+  Id3FrameId get id => _value.id;
+}
+
+/// What a frame has. No check: a file can have any frame, and the unknown ones
+/// are left out.
+extension type const Id3FrameId(String value) implements Object {
+  static const chapter = Id3FrameId('CHAP');
+
+  static const chapterTable = Id3FrameId('CTOC');
+
+  /// `DDMM`, only in version 2.3.
+  static const dayAndMonth = Id3FrameId('TDAT');
+
+  static const recordingDate = Id3FrameId('TDRC');
+
+  static const releaseDate = Id3FrameId('TDRL');
+
+  static const title = Id3FrameId('TIT2');
+
+  /// Only in version 2.3.
+  static const year = Id3FrameId('TYER');
 }
 
 /// The [frames] of an ID3v2 tag, and its [version]: 3 or 4.
@@ -33,7 +53,7 @@ List<Id3Frame> id3Frames(Uint8List body, int start, int version) {
   final frames = <Id3Frame>[];
   var at = start;
   while (at + 10 <= body.length && body[at] != 0) {
-    final id = latin1.decode(body.sublist(at, at + 4));
+    final id = Id3FrameId(latin1.decode(body.sublist(at, at + 4)));
     final size = _frameSize(body, at, version);
     final flags = body[at + 9];
     final dataStart = at + 10;

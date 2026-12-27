@@ -129,10 +129,10 @@ void main() {
           clock: () => now = now.add(const Duration(minutes: 1)),
           maxEntries: 3,
         );
-        Episode ep(String id) => Episode(
+        Episode ep(String idText) => Episode(
           audioUrl: _episode.audioUrl,
-          guid: EpisodeId(id),
-          title: id,
+          guid: EpisodeId(idText),
+          title: idText,
         );
 
         for (final id in ['a', 'b', 'c']) {
@@ -163,7 +163,7 @@ void main() {
         expect(
           store.entries.keys,
           unorderedEquals(
-            ['a', 'c', 'd'].map((id) => '${_podcast.feedUrl}#$id'),
+            ['a', 'c', 'd'].map((idText) => '${_podcast.feedUrl}#$idText'),
           ),
         );
       },

@@ -90,13 +90,13 @@ void main() {
     Podcast feed(
       String url, {
       int? count = 91,
-      int? itunesId,
+      ItunesId? itunesId,
       DateTime? lastEpisode,
       String title = 'Les pieds sur terre',
     }) => Podcast(
       episodeCount: count,
       feedUrl: FeedUrl(Uri.parse(url)),
-      itunesId: ItunesId.tryParse(itunesId),
+      itunesId: itunesId,
       lastEpisodeAt: lastEpisode ?? last,
       title: title,
     );
@@ -105,7 +105,11 @@ void main() {
         'with an Apple id found on a copy', () {
       final kept = PodcastIndexClient.withoutCopies([
         feed('https://rf.net/a'),
-        feed('https://rf.net/b', itunesId: 7, title: 'Les Pieds sur terre '),
+        feed(
+          'https://rf.net/b',
+          itunesId: ItunesId(7),
+          title: 'Les Pieds sur terre ',
+        ),
       ]);
       expect(kept.single.feedUrl, Uri.parse('https://rf.net/a'));
       expect(kept.single.itunesId, 7);

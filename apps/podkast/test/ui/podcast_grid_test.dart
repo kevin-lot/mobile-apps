@@ -234,7 +234,7 @@ void main() {
     void act(int i, String label) {
       final node = nodeOf(i);
       final id = node.getSemanticsData().customSemanticsActionIds?.firstWhere(
-        (id) => CustomSemanticsAction.getAction(id)?.label == label,
+        (action) => CustomSemanticsAction.getAction(action)?.label == label,
       );
       tester.binding.performSemanticsAction(
         SemanticsActionEvent(
