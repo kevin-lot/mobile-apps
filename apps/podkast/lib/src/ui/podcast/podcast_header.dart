@@ -12,6 +12,7 @@ import '../artwork.dart';
 import '../formatting.dart';
 import '../motion.dart';
 import '../subscribe_button.dart';
+import '../texts.dart';
 
 class PodcastHeader extends ConsumerWidget {
   const PodcastHeader({super.key, required this.podcast});
@@ -87,10 +88,12 @@ class _AppleRatingLine extends ConsumerWidget {
   final Podcast podcast;
 
   /// 534, 1.2K, 106K.
-  static String _compact(int n) {
+  static String _compact(PodkastTexts texts, int n) {
     if (n < 1000) return '$n';
     final k = n / 1000;
-    return k < 10 ? '${k.toStringAsFixed(1)}K' : '${k.round()}K';
+    return texts.thousands(
+      count: k < 10 ? texts.decimal(value: k) : '${k.round()}',
+    );
   }
 
   @override
@@ -98,18 +101,18 @@ class _AppleRatingLine extends ConsumerWidget {
     final rating = ref.watch(appleRatingProvider(podcast)).value;
     if (rating == null) return const SizedBox.shrink();
     final theme = Theme.of(context);
-    final average = rating.average.toStringAsFixed(1);
+    final average = context.texts.decimal(value: rating.average);
     return Padding(
       padding: const EdgeInsets.only(top: 4),
       child: Tooltip(
-        message: 'Apple Podcasts rating (France)',
+        message: context.texts.appleRating,
         child: Row(
           mainAxisSize: .min,
           children: [
             Icon(Icons.star, color: Colors.amber.shade700, size: 16),
             const SizedBox(width: 4),
             Text(
-              '$average (${_compact(rating.count)})',
+              '$average (${_compact(context.texts, rating.count)})',
               style: theme.textTheme.bodyMedium,
             ),
           ],

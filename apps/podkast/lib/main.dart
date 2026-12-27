@@ -12,7 +12,6 @@ import 'package:shared_language/app_language.dart';
 import 'package:shared_storage/secret_storage.dart';
 import 'package:shared_storage/settings.dart';
 import 'package:shared_ui/app_theme.dart';
-import 'package:shared_ui/texts.dart';
 
 import 'src/app_lifecycle.dart';
 import 'src/cast/cast_sync.dart';
@@ -53,6 +52,7 @@ import 'src/playback/queue_store.dart';
 import 'src/providers/services.dart';
 import 'src/ratings/apple_ratings.dart';
 import 'src/ui/root_screen.dart';
+import 'src/ui/texts.dart';
 
 /// The app's root: themes and the first screen. Its services come from the
 /// enclosing [ProviderScope] (see `providers/services.dart`).
@@ -63,7 +63,7 @@ class PodkastApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     darkTheme: _theme(.dark),
     home: const RootScreen(),
-    localizationsDelegates: sharedTextsDelegates,
+    localizationsDelegates: podkastTextsDelegates,
     supportedLocales: AppLanguage.locales,
     theme: _theme(.light),
     title: appTitle('Podkast'),
@@ -140,6 +140,7 @@ Future<void> main() async {
   playback = await initPlayback(
     artworkFile: artworks.fileOf,
     audioUriFor: audioUriFor,
+    channelName: textsBeforeScreens().channelPlayback,
     history: history,
     // The next queued episode, fetched before its turn.
     preloader: NextPreloader(directory: Directory('${cache.path}/next')),

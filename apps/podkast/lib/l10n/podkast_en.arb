@@ -1,0 +1,834 @@
+{
+  "@@locale": "en",
+  "access": "Access",
+  "accessText": "Podkast can read and write only this folder",
+  "addPodcasts": "Add podcasts",
+  "addPodcastsButton": "{count, plural, =0{Add} =1{Add 1 podcast} other{Add {count} podcasts}}",
+  "@addPodcastsButton": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "allPlayed": "All {total} played",
+  "@allPlayed": {
+    "description": "All the episodes of a podcast.",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "alreadyInLibrary": "Already in your library",
+  "alreadySubscribed": "{count, plural, =1{Already subscribed to all 1 podcast.} other{Already subscribed to all {count} podcasts.}}",
+  "@alreadySubscribed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "apiKey": "API key",
+  "apiSecret": "API secret",
+  "appleRating": "Apple Podcasts rating (France)",
+  "audioFrom": "Audio: {hosts}",
+  "@audioFrom": {
+    "description": "The servers of the audio files.",
+    "placeholders": {
+      "hosts": {
+        "type": "String"
+      }
+    }
+  },
+  "backedUp": "Backed up to {file}.",
+  "@backedUp": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "backingUp": "Backing up…",
+  "backSeconds": "Back {seconds} seconds",
+  "@backSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "backUp": "Back up",
+  "backupAndRestore": "Backup and restore",
+  "backupAndRestoreText": "Keep your data in a file, or get it back",
+  "backupDamaged": "This backup is damaged.",
+  "backupExplanation": "A backup is one file with all your data. Use it to change phones, or before you uninstall Podkast.",
+  "backupFailed": "Backup failed: {cause}",
+  "@backupFailed": {
+    "placeholders": {
+      "cause": {
+        "type": "String"
+      }
+    }
+  },
+  "backupHas": "In the backup",
+  "backupHasNot": "Not in the backup",
+  "backupHasNotText": "Audio files and the Podcast Index key",
+  "backupHasText": "Subscriptions, progress, queue and settings",
+  "backUpNow": "Back up now",
+  "backUpText": "Podkast writes the file in the Download folder. Copy it to a safe place: another phone or a computer.",
+  "backupTooNew": "This backup comes from a newer Podkast. Update the app first.",
+  "boost": "Boost",
+  "byPodcast": "By podcast",
+  "cancelDownload": "Cancel download",
+  "cast": "Cast",
+  "castContinueHere": "Stop casting and continue on this phone?",
+  "castFailed": "Can’t play on {speaker}",
+  "@castFailed": {
+    "placeholders": {
+      "speaker": {
+        "type": "String"
+      }
+    }
+  },
+  "castFileOnPhone": "Can’t cast an episode stored on this phone",
+  "castKeep": "Keep casting",
+  "castPlayingOn": "Playing on {speaker}",
+  "@castPlayingOn": {
+    "placeholders": {
+      "speaker": {
+        "type": "String"
+      }
+    }
+  },
+  "castPlayOn": "Play on",
+  "castSameWifi": "On the same Wi-Fi as this phone",
+  "castSearching": "Searching for speakers…",
+  "castStop": "Stop casting",
+  "changeFolder": "Change the folder",
+  "changeFolderText": "Podkast shows the podcasts of the new folder. Your files stay in the old one: choose it again to resume where you were.",
+  "channelPlayback": "Playback",
+  "@channelPlayback": {
+    "description": "The name of the notifications of the player, in the settings of Android."
+  },
+  "chapters": "Chapters",
+  "chooseABackup": "Choose a backup",
+  "chooseAFile": "Choose a file",
+  "chooseAFolder": "Choose a folder",
+  "chooseFolder": "Choose folder",
+  "chooseFolderText": "Choose the folder where Podkast keeps your podcasts. Podkast can read and write only this folder.",
+  "choosePodcasts": "Choose podcasts",
+  "chooseTheFolder": "Choose the folder",
+  "chooseTheFolderText": "Each subfolder is a podcast. Podkast can read and write only the folder that you choose.",
+  "chosenPodcasts": "{chosen} of {total} podcasts",
+  "@chosenPodcasts": {
+    "placeholders": {
+      "chosen": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "clear": "Clear",
+  "@clear": {
+    "description": "Empties the queue."
+  },
+  "copyLink": "Copy the link",
+  "daily": "Daily",
+  "date": "{date}",
+  "@date": {
+    "description": "A short date: \"24 Nov 2026\".",
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "d MMM y",
+        "isCustomDateFormat": "true"
+      }
+    }
+  },
+  "decimal": "{value}",
+  "@decimal": {
+    "description": "A number with one decimal: \"4.6\".",
+    "placeholders": {
+      "value": {
+        "type": "double",
+        "format": "decimalPatternDigits",
+        "optionalParameters": {
+          "decimalDigits": 1
+        }
+      }
+    }
+  },
+  "delete": "Delete",
+  "deleteAll": "Delete all",
+  "deleteAllQuestion": "Delete all from this phone?",
+  "deleteFilesText": "{count, plural, =1{1 episode} other{{count} episodes}}, {size}. Their files go from this phone.",
+  "@deleteFilesText": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteFromPhone": "Delete from phone",
+  "deleteQuestion": "Delete from this phone?",
+  "download": "Download",
+  "downloadAnyway": "Download anyway",
+  "downloaded": "Downloaded",
+  "downloadFailed": "Download failed",
+  "downloading": "Downloading",
+  "downloadingPercent": "Downloading · {percent} %",
+  "@downloadingPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "endOfEpisode": "End of episode",
+  "endSelection": "End selection",
+  "enterKey": "Enter the key",
+  "enterKeyText": "Enter your Podcast Index key for more results and the trending podcasts.",
+  "episodeCount": "{count, plural, =1{1 episode} other{{count} episodes}}",
+  "@episodeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "episodesDeleted": "{count, plural, =1{1 episode deleted} other{{count} episodes deleted}}",
+  "@episodesDeleted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "episodesDeleteQuestion": "{count, plural, =1{Delete 1 episode?} other{Delete {count} episodes?}}",
+  "@episodesDeleteQuestion": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "episodesDownloading": "{count, plural, =1{Downloading 1 episode} other{Downloading {count} episodes}}",
+  "@episodesDownloading": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "episodesDownloadQuestion": "{count, plural, =1{Download 1 episode?} other{Download {count} episodes?}}",
+  "@episodesDownloadQuestion": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "episodesNotLoaded": "Can’t load episodes.",
+  "episodesPlayed": "{count, plural, =1{1 episode marked as played} other{{count} episodes marked as played}}",
+  "@episodesPlayed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "episodesPlayedQuestion": "{count, plural, =1{Mark as played 1 episode?} other{Mark as played {count} episodes?}}",
+  "@episodesPlayedQuestion": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "episodesUnplayed": "{count, plural, =1{1 episode marked as unplayed} other{{count} episodes marked as unplayed}}",
+  "@episodesUnplayed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "episodesUnplayedQuestion": "{count, plural, =1{Mark as unplayed 1 episode?} other{Mark as unplayed {count} episodes?}}",
+  "@episodesUnplayedQuestion": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "everyDays": "Every ~{days} days",
+  "@everyDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "everyEpisodePlayed": "Every episode is played.",
+  "everyTwoWeeks": "Every 2 weeks",
+  "export": "Export",
+  "exported": "{count, plural, =1{1 podcast exported to {file}.} other{{count} podcasts exported to {file}.}}",
+  "@exported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "exportFailed": "Export failed: {cause}",
+  "@exportFailed": {
+    "placeholders": {
+      "cause": {
+        "type": "String"
+      }
+    }
+  },
+  "exportNow": "Export now",
+  "exportPodcasts": "Export podcasts",
+  "feedFrom": "Feed: {host}",
+  "@feedFrom": {
+    "description": "The server of the feed.",
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "fileNotRead": "Can’t read it: {cause}",
+  "@fileNotRead": {
+    "placeholders": {
+      "cause": {
+        "type": "String"
+      }
+    }
+  },
+  "filesGo": "Their files go from this phone.",
+  "findPodcasts": "Find podcasts",
+  "folderGone": "{folder} is gone, or has another name. Choose it again, or choose another folder.",
+  "@folderGone": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "folderLost": "{folder}\nNo more access: choose the folder again",
+  "@folderLost": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "folderLostCard": "Podkast has no more access to {folder}. Choose the folder again to see its podcasts.",
+  "@folderLostCard": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "folderLostText": "Podkast cannot open {folder}. Choose the folder again to get your podcasts back.",
+  "@folderLostText": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "folderNotChosen": "Not chosen",
+  "folderNotFound": "Folder not found",
+  "folderNotFoundCard": "Folder not found: {folder}",
+  "@folderNotFoundCard": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "folderNow": "Folder now",
+  "folderRefused": "Can’t use this folder: {cause}",
+  "@folderRefused": {
+    "placeholders": {
+      "cause": {
+        "type": "String"
+      }
+    }
+  },
+  "folderText": "Podkast saves your downloads in this folder, and plays the audio files that you put there.",
+  "forwardSeconds": "Forward {seconds} seconds",
+  "@forwardSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "freshCount": "{count} new",
+  "@freshCount": {
+    "description": "The new episodes of a podcast.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hidePlayed": "Hide played",
+  "hoursMinutes": "{hours} h {minutes} min",
+  "@hoursMinutes": {
+    "description": "A duration: \"1 h 05 min\".",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "importAndExport": "Import and export",
+  "importAndExportSubscriptions": "Import and export subscriptions",
+  "importAndExportText": "Move your podcasts from or to another app",
+  "indexKeyNotSet": "Podcast Index: not set",
+  "indexKeySet": "Podcast Index: set",
+  "indexRefusedKey": "Podcast Index refused your key.",
+  "inProgressCount": "{count} in progress",
+  "@inProgressCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inQueue": "In queue (#{position})",
+  "@inQueue": {
+    "placeholders": {
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "keyExplanation": "Podkast finds podcasts with your own free key. It stays on this phone, encrypted.",
+  "keyGiftResults": "More results in the search",
+  "keyGiftResultsText": "Also the podcasts that Apple does not have",
+  "keyGiftShare": "More podcasts to share",
+  "keyGiftShareText": "It tells which podcasts are public",
+  "keyGiftTrendingText": "The podcasts that people listen to now",
+  "keyLoss": "The search uses Apple only, and there is no Trending, until you enter a key again.",
+  "keyMissing": "Add your Podcast Index key in the settings.",
+  "keyStepCopy": "Copy the key and the secret, and paste them here",
+  "keyStepSignUp": "Sign up",
+  "keyText": "An open directory of podcasts. Without this key, the search uses Apple only.",
+  "latestEpisodes": "Latest episodes",
+  "latestEpisodesNone": "No episodes yet. Subscribe to podcasts to see their latest episodes here.",
+  "libraryEmpty": "No podcasts yet.\n\nTap the search icon to find podcasts and subscribe from their page, or choose a folder of audio files in the settings.",
+  "libraryEmptyFolder": "No podcasts yet.\n\nTap the search icon to find podcasts and subscribe from their page, or copy audio files into {folder}, one subfolder per podcast, then pull down.",
+  "@libraryEmptyFolder": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "linkAllKnown": "You already have all the podcasts of this link.",
+  "linkCopied": "{count, plural, =1{Link copied, with 1 podcast.} other{Link copied, with {count} podcasts.}}",
+  "@linkCopied": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "linkDamaged": "This link is damaged. Copy the whole message.",
+  "linkHas": "{count, plural, =1{This link has 1 podcast. Choose the ones to add.} other{This link has {count} podcasts. Choose the ones to add.}}",
+  "@linkHas": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "linkNone": "No link of Podkast to paste. Copy the message first.",
+  "linkTooNew": "This link comes from a newer Podkast. Update the app first.",
+  "markAsPlayed": "Mark as played",
+  "markAsUnplayed": "Mark as unplayed",
+  "minutesLong": "{minutes} minutes",
+  "@minutesLong": {
+    "description": "A choice of the sleep timer: 5, 10 or 15.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "minutesShort": "{minutes} min",
+  "@minutesShort": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "monthly": "Monthly",
+  "more": "More",
+  "@more": {
+    "description": "Opens the menu of an episode."
+  },
+  "moveLeft": "Move left",
+  "moveRight": "Move right",
+  "newestFirst": "Newest first",
+  "noEpisodes": "No episodes yet.",
+  "noMoreAccess": "No more access",
+  "noPodcastsFound": "No podcasts found for “{query}”.",
+  "@noPodcastsFound": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "noPodcastsInFile": "No podcasts in this file.",
+  "noSubscriptionsToExport": "No subscriptions to export.",
+  "noSubscriptionsToShare": "No subscriptions to share.",
+  "notABackup": "Not a Podkast backup.",
+  "nothingOnPhone": "Nothing on this phone",
+  "nothingPlaying": "Nothing playing",
+  "nothingToDelete": "Nothing to delete",
+  "nothingToDownload": "Nothing to download",
+  "nothingToPlay": "Nothing to play",
+  "nothingTrending": "Nothing trending right now.",
+  "notInLink": "Not in the link",
+  "notInLinkText": "Private or paid podcasts, and podcasts that Podcast Index does not know or could not check.",
+  "notOpml": "Not an OPML file.",
+  "nowPlaying": "Now playing",
+  "offlineBanner": "Offline · episodes as of {date}. Downloaded ones play without network.",
+  "@offlineBanner": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineCount": "{count} offline",
+  "@offlineCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onSpeaker": "On {speaker}",
+  "@onSpeaker": {
+    "placeholders": {
+      "speaker": {
+        "type": "String"
+      }
+    }
+  },
+  "otherFiles": "Other files on this phone",
+  "pasteLink": "Paste the link",
+  "pause": "Pause",
+  "pickEpisode": "Pick an episode to listen",
+  "play": "Play",
+  "playbackFailed": "Playback failed",
+  "playbackSpeed": "Playback speed",
+  "playbackStopped": "Playback stopped: {cause}",
+  "@playbackStopped": {
+    "placeholders": {
+      "cause": {
+        "type": "String"
+      }
+    }
+  },
+  "played": "Played",
+  "playedOf": "{played} of {total} episodes played",
+  "@playedOf": {
+    "description": "For a screen reader.",
+    "placeholders": {
+      "played": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "playedOfTotal": "/ {total} played",
+  "@playedOfTotal": {
+    "description": "After the number of the played episodes: \"3 / 12 played\".",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "playNext": "Play next",
+  "podcasts": "Podcasts",
+  "podcastsAdded": "{count, plural, =1{1 podcast added.} other{{count} podcasts added.}}",
+  "@podcastsAdded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "podcastsAddedAndKnown": "{count, plural, =1{1 podcast added, {known} already subscribed.} other{{count} podcasts added, {known} already subscribed.}}",
+  "@podcastsAddedAndKnown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "known": {
+        "type": "int"
+      }
+    }
+  },
+  "podcastsFolder": "Podcasts folder",
+  "queueEmpty": "Nothing queued.\n\nUse “Play next” in an episode’s menu. Then drag to reorder, or swipe to remove.",
+  "readOnlyHint": "Subscribe, then open it from your podcasts to play or download episodes.",
+  "removeFromQueue": "Remove from queue",
+  "requestRejected": "Request rejected",
+  "restore": "Restore",
+  "restoreConfirmText": "It replaces all the data on this phone. Podkast closes: open it again to finish.",
+  "restoreFailed": "Restore failed: {cause}",
+  "@restoreFailed": {
+    "placeholders": {
+      "cause": {
+        "type": "String"
+      }
+    }
+  },
+  "restoreQuestion": "Restore this backup?",
+  "restoreText": "Choose a backup file. It replaces all the data on this phone. Podkast then closes: open it again to finish.",
+  "results": "Results",
+  "resume": "Resume",
+  "retryDownload": "Retry download",
+  "searchHint": "Search podcasts (3+ letters)",
+  "searchNotReached": "Can’t reach the podcast directory.",
+  "secondsShort": "{seconds} s",
+  "@secondsShort": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "sectionData": "Your data",
+  "sectionOnline": "Online",
+  "sectionPhone": "On this phone",
+  "selectAll": "Select all",
+  "selectedCount": "{count} selected",
+  "@selectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectionApplies": "This applies to every selected episode.",
+  "selectNone": "Select none",
+  "shareMessage": "My podcasts on Podkast:\n{link}\n\nIf the link does not open, copy this message. Then in Podkast: Settings, Import and export subscriptions, Paste the link.",
+  "@shareMessage": {
+    "description": "The message that the user sends to a friend. It names three texts of the settings.",
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "sharePodcasts": "Share podcasts",
+  "showPlayed": "Show played",
+  "showPlayedCount": "Show {count} played",
+  "@showPlayedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "since": "Since {year}",
+  "@since": {
+    "description": "The year of the first episode.",
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "sizeBytes": "{size} B",
+  "@sizeBytes": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "sizeGigabytes": "{size} GB",
+  "@sizeGigabytes": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "sizeKilobytes": "{size} KB",
+  "@sizeKilobytes": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "sizeMegabytes": "{size} MB",
+  "@sizeMegabytes": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "sizeTerabytes": "{size} TB",
+  "@sizeTerabytes": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "sleep": "Sleep",
+  "sleepTimer": "Sleep timer",
+  "sourceEpisodes": "Episodes, artwork and audio: the servers of each podcast",
+  "sourceRatings": "Search and ratings: Apple Podcasts, podcasts.apple.com",
+  "sourceTrending": "Search and trending: Podcast Index, podcastindex.org",
+  "spaceLittle": "Little space left",
+  "spaceLittleText": "{count, plural, =1{This episode} other{{count} episodes}}: about {size}. Only {left} would be left on this phone.",
+  "@spaceLittleText": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "left": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "spaceMissing": "Not enough space",
+  "spaceMissingText": "{count, plural, =1{This episode} other{{count} episodes}}: about {size}, but only {free} is free on this phone.",
+  "@spaceMissingText": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "free": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "speed": "Speed",
+  "stopUsing": "Stop using",
+  "stopUsingFolder": "Stop using this folder",
+  "stopUsingFolderText": "Podkast gives up its access, and the podcasts of the folder leave the list. Your files stay on this phone.",
+  "stopUsingQuestion": "Stop using this folder?",
+  "stopUsingQuestionText": "Podkast gives up its access to {folder}, and its podcasts leave the list. Your files stay on this phone. Choose the folder again to resume where you were.",
+  "@stopUsingQuestionText": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "storage": "Storage",
+  "storageEmpty": "Nothing on this phone.\n\nDownload episodes from a podcast’s menu (⋮), or select them with a long press.",
+  "storageUsed": "{count, plural, =1{1 episode} other{{count} episodes}} · {size} on this phone",
+  "@storageUsed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "subscribe": "Subscribe",
+  "subscribed": "Subscribed",
+  "thousands": "{count}K",
+  "@thousands": {
+    "description": "A number of thousands: \"1.2K\".",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "tileNowPlaying": "now playing",
+  "@tileNowPlaying": {
+    "description": "A part of the tooltip of a podcast."
+  },
+  "tileOnPhone": "on this phone",
+  "@tileOnPhone": {
+    "description": "A part of the tooltip of a podcast."
+  },
+  "timeLeft": "{time} left",
+  "@timeLeft": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "timeLeftAtLeast": "≥ {time} left",
+  "@timeLeftAtLeast": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "trending": "Trending",
+  "turnOff": "Turn off",
+  "unexpectedFormat": "Unexpected response format",
+  "unplayedCount": "{count} unplayed",
+  "@unplayedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "upNext": "Up next",
+  "upNextCount": "Up next ({count})",
+  "@upNextCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "volumeBoost": "Volume boost",
+  "weekly": "Weekly",
+  "withFile": "With a file",
+  "withFileText": "An OPML file is a list of podcasts that any podcast app can read. Use it to change apps. An import adds podcasts and removes none. An export goes in the Download folder.",
+  "withLink": "With a link",
+  "withLinkText": "Share podcasts with a friend who has Podkast. The link has the podcasts that you choose, and nothing else."
+}

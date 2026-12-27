@@ -57,7 +57,8 @@ class DownloadService : Service() {
 
         // DEFAULT, with no sound and no vibration: design/podkast/notifications.md tells why.
         private fun createChannel(context: Context) {
-            val channel = NotificationChannel(CHANNEL_ID, "Downloads", NotificationManager.IMPORTANCE_DEFAULT)
+            val name = context.getString(R.string.download_service_channel)
+            val channel = NotificationChannel(CHANNEL_ID, name, NotificationManager.IMPORTANCE_DEFAULT)
             channel.enableVibration(false)
             channel.setSound(null, null)
             context
@@ -78,7 +79,7 @@ class DownloadService : Service() {
             return Notification
                 .Builder(context, CHANNEL_ID)
                 .setContentIntent(open)
-                .setContentTitle(title(count))
+                .setContentTitle(context.resources.getQuantityString(R.plurals.download_service_title, count, count))
                 // Shown at once: without it, Android waits 10 s, and short downloads show no notification.
                 .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
                 .setOngoing(true)
@@ -86,11 +87,6 @@ class DownloadService : Service() {
                 // The text shows on the lock screen: it says nothing private.
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .build()
-        }
-
-        private fun title(count: Int): String {
-            if (count == 1) return "Downloading 1 episode"
-            return "Downloading $count episodes"
         }
     }
 

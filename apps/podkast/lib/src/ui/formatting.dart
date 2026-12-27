@@ -1,16 +1,12 @@
 import 'dart:io';
 
 import '../models/byte_size.dart';
+import 'texts.dart';
 
 const _entities = {
   '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', //
   '&#39;': "'", '&apos;': "'", '&nbsp;': ' ',
 };
-
-const _monthNames = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
 
 final _tag = RegExp(r'<[^>]*>');
 final _whitespace = RegExp(r'\s+');
@@ -20,51 +16,6 @@ final _whitespace = RegExp(r'\s+');
 String folderName(Directory folder) => folder.path
     .split('/')
     .lastWhere((part) => part.isNotEmpty, orElse: () => '/');
-
-/// `512 KB`, `42 MB`, `1.3 GB` (1 KB = 1024 bytes).
-String formatBytes(ByteSize bytes) {
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  var value = bytes.value.toDouble();
-  var unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit++;
-  }
-  final digits = unit >= 3 && value < 10 ? 1 : 0;
-  return '${value.toStringAsFixed(digits)} ${units[unit]}';
-}
-
-/// `24 Nov 2026`, in local time.
-String formatDate(DateTime date) {
-  final local = date.toLocal();
-  return '${local.day} ${_monthNames[local.month - 1]} ${local.year}';
-}
-
-/// `1 h 05 min`, `42 min` or `30 s`.
-String formatDuration(Duration duration) {
-  final hours = duration.inHours;
-  final minutes = duration.inMinutes.remainder(60);
-  if (hours > 0) return '$hours h ${minutes.toString().padLeft(2, '0')} min';
-  if (minutes > 0) return '$minutes min';
-  return '${duration.inSeconds} s';
-}
-
-/// `1 episode` or `12 episodes`.
-String formatEpisodeCount(int count) =>
-    count == 1 ? '1 episode' : '$count episodes';
-
-/// The date of a file on the device: [formatDate], or `2026` for 1 January,
-/// which is most often a tag with only a year.
-String formatFileDate(DateTime date) {
-  final local = date.toLocal();
-  return local.month == 1 && local.day == 1
-      ? '${local.year}'
-      : formatDate(local);
-}
-
-/// `1 podcast`, `12 podcasts`.
-String formatPodcastCount(int count) =>
-    count == 1 ? '1 podcast' : '$count podcasts';
 
 /// Clock-style position: `1:02:03` or `2:03`.
 String formatPosition(Duration position) {
@@ -85,3 +36,53 @@ String plainText(String html) {
 /// Where the user finds [file]: `Download/podkast-backup-2026-12-10.sqlite`.
 String savedAt(Directory folder, File file) =>
     '${folderName(folder)}/${file.uri.pathSegments.last}';
+
+/// The numbers, the dates and the durations in the language of the user.
+extension Formatting on PodkastTexts {
+  /// `512 KB`, `42 MB`, `1.3 GB` (1 KB = 1024 bytes).
+  String formatBytes(ByteSize bytes) {
+    final units = [
+      sizeBytes,
+      sizeKilobytes,
+      sizeMegabytes,
+      sizeGigabytes,
+      sizeTerabytes,
+    ];
+    var value = bytes.value.toDouble();
+    var unit = 0;
+    while (value >= 1024 && unit < units.length - 1) {
+      value /= 1024;
+      unit++;
+    }
+    final size = unit >= 3 && value < 10
+        ? decimal(value: value)
+        : value.toStringAsFixed(0);
+    return units[unit](size: size);
+  }
+
+  /// `24 Nov 2026`, in local time.
+  String formatDate(DateTime date) => this.date(date: date.toLocal());
+
+  /// `1 h 05 min`, `42 min` or `30 s`.
+  String formatDuration(Duration duration) {
+    final hours = duration.inHours;
+    final minutes = duration.inMinutes.remainder(60);
+    if (hours > 0) {
+      return hoursMinutes(
+        hours: hours,
+        minutes: minutes.toString().padLeft(2, '0'),
+      );
+    }
+    if (minutes > 0) return minutesShort(minutes: minutes);
+    return secondsShort(seconds: duration.inSeconds);
+  }
+
+  /// The date of a file on the device: [formatDate], or `2026` for 1 January,
+  /// which is most often a tag with only a year.
+  String formatFileDate(DateTime date) {
+    final local = date.toLocal();
+    return local.month == 1 && local.day == 1
+        ? '${local.year}'
+        : formatDate(local);
+  }
+}

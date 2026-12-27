@@ -5,6 +5,7 @@ import 'package:podkast/src/cast/caster.dart';
 import 'package:podkast/src/playback/playback.dart';
 import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ui/player/controls.dart';
+import 'package:podkast/src/ui/texts.dart';
 
 import '../support/fakes.dart';
 
@@ -85,6 +86,7 @@ void main() {
             ],
             child: MaterialApp(
               home: Scaffold(body: PlayPauseButton(large: large)),
+              localizationsDelegates: podkastTextsDelegates,
             ),
           ),
         );

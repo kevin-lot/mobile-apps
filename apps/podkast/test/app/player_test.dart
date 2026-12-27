@@ -5,6 +5,7 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
+import 'package:podkast/src/playback/playback_failure.dart';
 import 'package:podkast/src/ui/artwork.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:podkast/src/ui/player/player_actions.dart';
@@ -831,7 +832,7 @@ void main() {
     await tester.episode('Null safety deep dive').tap();
 
     playback.status.value = playback.status.value.copyWith(
-      error: 'Source error',
+      error: const EpisodeNotLoaded('Source error'),
       playing: false,
     );
     await tester.pump();

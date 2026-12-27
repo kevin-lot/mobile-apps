@@ -3,11 +3,13 @@ import 'package:shared_ui/explanation.dart';
 import 'package:shared_ui/layout.dart';
 import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/text_link.dart';
+import 'package:shared_ui/texts.dart';
 
 import '../models/addresses.dart';
 import '../models/podcast.dart';
 import 'app_logo.dart';
 import 'artwork.dart';
+import 'texts.dart';
 
 /// The podcasts of a [PodcastChoicePage] that the user cannot choose.
 class OtherPodcasts {
@@ -96,10 +98,13 @@ class _PodcastChoicePageState extends State<PodcastChoicePage> {
                 if (explanation != null) Explanation(explanation),
                 if (podcasts.isNotEmpty)
                   SectionHeading(
-                    '${chosen.length} of ${podcasts.length} podcasts',
+                    context.texts.chosenPodcasts(
+                      chosen: chosen.length,
+                      total: podcasts.length,
+                    ),
                     action: chosen.length == podcasts.length
                         ? TextLink(
-                            'Select none',
+                            context.texts.selectNone,
                             onPressed: () => setState(
                               () => _left.addAll([
                                 for (final podcast in podcasts) podcast.feedUrl,
@@ -107,7 +112,7 @@ class _PodcastChoicePageState extends State<PodcastChoicePage> {
                             ),
                           )
                         : TextLink(
-                            'Select all',
+                            context.texts.selectAll,
                             onPressed: () => setState(_left.clear),
                           ),
                   ),
@@ -143,7 +148,7 @@ class _PodcastChoicePageState extends State<PodcastChoicePage> {
               if (canCancel)
                 TextButton(
                   onPressed: Navigator.of(context).pop,
-                  child: const Text('Cancel'),
+                  child: Text(context.sharedTexts.cancel),
                 ),
               FilledButton.icon(
                 icon: Icon(icon),

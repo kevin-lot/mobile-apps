@@ -18,6 +18,7 @@ import 'media_item.dart';
 import 'next_preloader.dart';
 import 'playback.dart';
 import 'playback_errors.dart';
+import 'playback_failure.dart';
 import 'podcast_sound.dart';
 import 'progress_tracking.dart';
 import 'queue_control.dart';
@@ -163,19 +164,19 @@ class PodkastAudioHandler extends BaseAudioHandler
   }
 
   @override
-  void fail(String message) {
+  void fail(PlaybackFailure failure) {
     // Play tries to load it again.
     _needsLoad = _nowPlaying.value != null;
     _seek = null;
     _status.value = _status.value.copyWith(
-      error: message,
+      error: failure,
       phase: PlayerPhase.idle,
       playing: false,
       seeking: false,
     );
     playbackState.add(
       playbackState.value.copyWith(
-        errorMessage: message,
+        errorMessage: failure.message,
         playing: false,
         processingState: AudioProcessingState.error,
       ),
@@ -455,7 +456,7 @@ class PodkastAudioHandler extends BaseAudioHandler
       return false;
     } on PlatformException {
       // From the player of Android.
-      fail('Playback failed');
+      fail(const EpisodeNotLoaded());
       return false;
     }
   }
@@ -616,7 +617,9 @@ class PodkastAudioHandler extends BaseAudioHandler
 }
 
 /// Starts the background audio service and returns the [Playback].
+/// [channelName]: the name of its notifications, in the settings of Android.
 Future<PodkastAudioHandler> initPlayback({
+  required String channelName,
   required ListeningHistory history,
   required PodcastSoundStore sounds,
   ArtworkFile? artworkFile,
@@ -642,9 +645,9 @@ Future<PodkastAudioHandler> initPlayback({
         sounds: sounds,
       );
     },
-    config: const AudioServiceConfig(
+    config: AudioServiceConfig(
       androidNotificationChannelId: 'me.kevinlot.podkast.playback',
-      androidNotificationChannelName: 'Playback',
+      androidNotificationChannelName: channelName,
       // Stays in the foreground while paused: Android refuses to start it again
       // from the background, and then no network (design/podkast/feature/playback-service.md).
       androidStopForegroundOnPause: false,

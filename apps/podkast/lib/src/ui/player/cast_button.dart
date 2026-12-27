@@ -12,6 +12,7 @@ import '../../models/podcast_episode.dart';
 import '../../playback/playback.dart';
 import '../../providers/services.dart';
 import '../../providers/state.dart';
+import '../texts.dart';
 import 'action_icons.dart';
 import 'player_actions.dart';
 
@@ -34,9 +35,7 @@ class CastButton extends ConsumerWidget {
     final speaker = cast.castingTo;
     final enabled = speaker != null || canCast(nowPlaying);
     return Tooltip(
-      message: enabled
-          ? 'Cast'
-          : 'Can\u2019t cast an episode stored on this phone',
+      message: enabled ? context.texts.cast : context.texts.castFileOnPhone,
       child: InkWell(
         borderRadius: LabelledIcon.inkRadius,
         onTap: switch (speaker) {
@@ -50,7 +49,7 @@ class CastButton extends ConsumerWidget {
           icon: cast.isConnecting
               ? const CastConnectingIcon()
               : Icon(speaker != null ? Icons.cast_connected : Icons.cast),
-          label: speaker?.name ?? 'Cast',
+          label: speaker?.name ?? context.texts.cast,
         ),
       ),
     );
@@ -63,10 +62,10 @@ class CastButton extends ConsumerWidget {
   ) async {
     final stop = await confirm(
       context,
-      action: 'Stop casting',
-      cancel: 'Keep casting',
-      text: 'Stop casting and continue on this phone?',
-      title: 'Playing on ${speaker.name}',
+      action: context.texts.castStop,
+      cancel: context.texts.castKeep,
+      text: context.texts.castContinueHere,
+      title: context.texts.castPlayingOn(speaker: speaker.name),
     );
     // Back on the phone, paused where the speaker was.
     if (stop) await caster.stopCasting();
@@ -85,15 +84,15 @@ class CastButton extends ConsumerWidget {
               crossAxisAlignment: .stretch,
               mainAxisSize: .min,
               children: [
-                const ListTile(title: Text('Play on')),
+                ListTile(title: Text(context.texts.castPlayOn)),
                 if (targets.isEmpty)
-                  const ListTile(
-                    leading: SizedBox.square(
+                  ListTile(
+                    leading: const SizedBox.square(
                       dimension: 24,
                       child: CircularProgressIndicator(strokeWidth: 2.5),
                     ),
-                    subtitle: Text('On the same Wi-Fi as this phone'),
-                    title: Text('Searching for speakers…'),
+                    subtitle: Text(context.texts.castSameWifi),
+                    title: Text(context.texts.castSearching),
                   ),
                 for (final target in targets)
                   ListTile(
@@ -123,7 +122,8 @@ class CastButton extends ConsumerWidget {
       debugPrint('Cast to ${target.name} failed: $failure');
       if (wasPlaying) await playback.play();
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).say('Can\u2019t play on ${target.name}');
+      ScaffoldMessenger.of(context)
+          .say(context.texts.castFailed(speaker: target.name));
     }
   }
 }

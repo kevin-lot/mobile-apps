@@ -11,9 +11,9 @@ import '../../models/episode.dart';
 import '../../models/podcast.dart';
 import '../../models/podcast_episode.dart';
 import '../../providers/services.dart';
-import '../formatting.dart';
 import '../row_selection.dart';
 import '../selection_bar.dart';
+import '../texts.dart';
 import 'download_episodes.dart';
 
 typedef _Action = Future<String> Function(
@@ -48,45 +48,45 @@ class EpisodeSelectionBar extends ConsumerWidget
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
 
-  static Future<bool> _confirm(BuildContext context, String what, int count) =>
+  static Future<bool> _confirm(BuildContext context, _What what, int count) =>
       confirm(
         context,
-        action: what,
+        action: what.label(context.texts),
         icon: Icons.checklist,
-        text: what == 'Delete'
-            ? 'Their files go from this phone.'
-            : 'This applies to every selected episode.',
-        title: '$what ${formatEpisodeCount(count)}?',
+        text: what == .delete
+            ? context.texts.filesGo
+            : context.texts.selectionApplies,
+        title: what.question(context.texts, count),
       );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final local = podcast.feedUrl.isFolder;
-    Future<void> run(String what, _Action action, {bool ask = false}) =>
+    Future<void> run(_What what, _Action action, {bool ask = false}) =>
         _run(context, ref, what, action, ask: ask);
     return SelectionBar(
       actions: [
         if (!local)
           IconButton(
             icon: const Icon(Icons.download),
-            onPressed: () => run('Download', _download),
-            tooltip: 'Download',
+            onPressed: () => run(.download, _download),
+            tooltip: context.texts.download,
           ),
         IconButton(
           icon: const Icon(Icons.delete_outline),
           // It deletes files: it always asks first.
-          onPressed: () => run('Delete', _delete, ask: true),
-          tooltip: 'Delete from phone',
+          onPressed: () => run(.delete, _delete, ask: true),
+          tooltip: context.texts.deleteFromPhone,
         ),
         IconButton(
           icon: const Icon(Icons.done_all),
-          onPressed: () => run('Mark as played', _markPlayed),
-          tooltip: 'Mark as played',
+          onPressed: () => run(.markPlayed, _markPlayed),
+          tooltip: context.texts.markAsPlayed,
         ),
         IconButton(
           icon: const Icon(Icons.remove_done),
-          onPressed: () => run('Mark as unplayed', _markUnplayed),
-          tooltip: 'Mark as unplayed',
+          onPressed: () => run(.markUnplayed, _markUnplayed),
+          tooltip: context.texts.markAsUnplayed,
         ),
       ],
       count: selection.count,
@@ -99,6 +99,7 @@ class EpisodeSelectionBar extends ConsumerWidget
     WidgetRef ref,
     List<Episode> episodes,
   ) async {
+    final texts = context.texts;
     final downloads = ref.read(downloadsProvider);
     final items = [
       for (final episode in episodes)
@@ -106,9 +107,9 @@ class EpisodeSelectionBar extends ConsumerWidget
             when downloads.infoFor(item) != null)
           item,
     ];
-    if (items.isEmpty) return 'Nothing to delete';
+    if (items.isEmpty) return texts.nothingToDelete;
     await downloads.deleteAll(items);
-    return '${formatEpisodeCount(items.length)} deleted';
+    return texts.episodesDeleted(count: items.length);
   }
 
   Future<String> _download(
@@ -116,10 +117,11 @@ class EpisodeSelectionBar extends ConsumerWidget
     WidgetRef ref,
     List<Episode> episodes,
   ) async {
+    final texts = context.texts;
     final started = await downloadEpisodes(context, ref, podcast, episodes);
     return started == 0
-        ? 'Nothing to download'
-        : 'Downloading ${formatEpisodeCount(started)}';
+        ? texts.nothingToDownload
+        : texts.episodesDownloading(count: started);
   }
 
   Future<String> _markPlayed(
@@ -127,6 +129,7 @@ class EpisodeSelectionBar extends ConsumerWidget
     WidgetRef ref,
     List<Episode> episodes,
   ) async {
+    final texts = context.texts;
     final playback = ref.read(playbackProvider);
     final inPlayer = playback.nowPlaying.value;
     bool playing(Episode e) => inPlayer == PodcastEpisode(podcast, e);
@@ -138,7 +141,7 @@ class EpisodeSelectionBar extends ConsumerWidget
     if (inPlayer != null && episodes.any(playing)) {
       await playback.markPlayed(inPlayer);
     }
-    return '${formatEpisodeCount(episodes.length)} marked as played';
+    return texts.episodesPlayed(count: episodes.length);
   }
 
   Future<String> _markUnplayed(
@@ -146,8 +149,9 @@ class EpisodeSelectionBar extends ConsumerWidget
     WidgetRef ref,
     List<Episode> episodes,
   ) async {
+    final texts = context.texts;
     await ref.read(historyProvider).markAllUnplayed(podcast, episodes);
-    return '${formatEpisodeCount(episodes.length)} marked as unplayed';
+    return texts.episodesUnplayed(count: episodes.length);
   }
 
   /// Runs [action] ([what] it does, for the question), then ends selecting
@@ -155,7 +159,7 @@ class EpisodeSelectionBar extends ConsumerWidget
   Future<void> _run(
     BuildContext context,
     WidgetRef ref,
-    String what,
+    _What what,
     _Action action, {
     required bool ask,
   }) async {
@@ -174,4 +178,26 @@ class EpisodeSelectionBar extends ConsumerWidget
     onDone();
     messenger.sayNow(message);
   }
+}
+
+/// What an action does to the selected episodes, in the question before it.
+enum _What {
+  delete,
+  download,
+  markPlayed,
+  markUnplayed;
+
+  String label(PodkastTexts texts) => switch (this) {
+    delete => texts.delete,
+    download => texts.download,
+    markPlayed => texts.markAsPlayed,
+    markUnplayed => texts.markAsUnplayed,
+  };
+
+  String question(PodkastTexts texts, int count) => switch (this) {
+    delete => texts.episodesDeleteQuestion(count: count),
+    download => texts.episodesDownloadQuestion(count: count),
+    markPlayed => texts.episodesPlayedQuestion(count: count),
+    markUnplayed => texts.episodesUnplayedQuestion(count: count),
+  };
 }

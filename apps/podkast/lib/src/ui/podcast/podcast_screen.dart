@@ -25,6 +25,7 @@ import '../motion.dart';
 import '../player/player_frame.dart';
 import '../podcast_colors.dart';
 import '../row_selection.dart';
+import '../texts.dart';
 import 'episode_selection_bar.dart';
 import 'episode_tile.dart';
 import 'feed_sources.dart';
@@ -69,8 +70,9 @@ class _OfflineBanner extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              'Offline · episodes as of ${formatDate(savedAt)}. '
-              'Downloaded ones play without network.',
+              context.texts.offlineBanner(
+                date: context.texts.formatDate(savedAt),
+              ),
               style: TextStyle(color: colors.onSecondaryContainer),
             ),
           ),
@@ -151,25 +153,28 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
           SliverFillRemaining(hasScrollBody: false, child: message);
       if (neverRead && failed) {
         return fill(
-          ContentMessage.failed(onRetry: _retry, text: 'Can’t load episodes.'),
+          ContentMessage.failed(
+            onRetry: _retry,
+            text: context.texts.episodesNotLoaded,
+          ),
         );
       }
       // The loader shows the first refresh.
       if (neverRead) return const SliverToBoxAdapter();
       if (all.isEmpty) {
         return fill(
-          const ContentMessage(icon: Icons.podcasts, text: 'No episodes yet.'),
+          ContentMessage(icon: Icons.podcasts, text: context.texts.noEpisodes),
         );
       }
       if (items.isEmpty) {
         return fill(
           ContentMessage(
             action: TextLink(
-              'Show $playedCount played',
+              context.texts.showPlayedCount(count: playedCount),
               onPressed: ref.read(hidePlayedProvider.notifier).toggle,
             ),
             icon: Icons.done_all,
-            text: 'Every episode is played.',
+            text: context.texts.everyEpisodePlayed,
           ),
         );
       }
@@ -269,8 +274,8 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
                         const SliverToBoxAdapter(child: _ReadOnlyHint()),
                       episodes(),
                       if (others.isNotEmpty) ...[
-                        const SliverToBoxAdapter(
-                          child: SectionHeading('Other files on this phone'),
+                        SliverToBoxAdapter(
+                          child: SectionHeading(context.texts.otherFiles),
                         ),
                         SliverList.separated(
                           itemBuilder: (_, i) =>
@@ -348,7 +353,7 @@ class _ReadOnlyHint extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(screenMargin, 0, screenMargin, 8),
     child: Text(
-      'Subscribe, then open it from your podcasts to play or download episodes.',
+      context.texts.readOnlyHint,
       style: Theme.of(context).textTheme.bodyMedium,
     ),
   );

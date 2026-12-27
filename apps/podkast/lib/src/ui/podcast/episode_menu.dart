@@ -9,6 +9,7 @@ import '../../library/downloads.dart';
 import '../../models/podcast_episode.dart';
 import '../../providers/services.dart';
 import '../queue_flight.dart';
+import '../texts.dart';
 import 'download_episodes.dart';
 
 /// Queue, download and delete actions for one episode.
@@ -40,49 +41,53 @@ class EpisodeMenu extends ConsumerWidget {
             _item(
               _EpisodeAction.removeFromQueue,
               Icons.playlist_remove,
-              'Remove from queue',
+              context.texts.removeFromQueue,
             ),
           if (!queued && playback.nowPlaying.value != item)
-            _item(_EpisodeAction.playNext, Icons.playlist_play, 'Play next'),
+            _item(
+              _EpisodeAction.playNext,
+              Icons.playlist_play,
+              context.texts.playNext,
+            ),
           (playback.history.progressOf(item)?.isFinished ?? false)
               ? _item(
                   _EpisodeAction.markUnplayed,
                   Icons.remove_done,
-                  'Mark as unplayed',
+                  context.texts.markAsUnplayed,
                 )
               : _item(
                   _EpisodeAction.markPlayed,
                   Icons.done_all,
-                  'Mark as played',
+                  context.texts.markAsPlayed,
                 ),
           // A file of the folder has no download: it is on the phone.
           if (!canDownload)
             _item(
               _EpisodeAction.delete,
               Icons.delete_outline,
-              'Delete from phone',
+              context.texts.deleteFromPhone,
             ),
           if (canDownload)
             switch (download?.status) {
               null => _item(
                 _EpisodeAction.download,
                 Icons.download,
-                'Download',
+                context.texts.download,
               ),
               DownloadStatus.failed => _item(
                 _EpisodeAction.download,
                 Icons.refresh,
-                'Retry download',
+                context.texts.retryDownload,
               ),
               DownloadStatus.downloading => _item(
                 _EpisodeAction.cancelDownload,
                 Icons.cancel_outlined,
-                'Cancel download',
+                context.texts.cancelDownload,
               ),
               DownloadStatus.done => _item(
                 _EpisodeAction.delete,
                 Icons.delete_outline,
-                'Delete from phone',
+                context.texts.deleteFromPhone,
               ),
             },
         ];
@@ -109,7 +114,7 @@ class EpisodeMenu extends ConsumerWidget {
         _EpisodeAction.cancelDownload => downloads.cancel(item),
         _EpisodeAction.delete => downloads.delete(item),
       },
-      tooltip: 'More',
+      tooltip: context.texts.more,
     );
   }
 }

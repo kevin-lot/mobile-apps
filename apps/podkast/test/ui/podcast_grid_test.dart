@@ -17,6 +17,7 @@ import 'package:podkast/src/ui/motion.dart';
 import 'package:podkast/src/ui/podcast_colors.dart';
 import 'package:podkast/src/ui/podcast_grid.dart';
 import 'package:podkast/src/ui/podcast_tile_marks.dart';
+import 'package:podkast/src/ui/texts.dart';
 
 import '../support/fake_artworks.dart';
 import '../support/fakes.dart';
@@ -62,6 +63,7 @@ void main() {
               ],
             ),
           ),
+          localizationsDelegates: podkastTextsDelegates,
         ),
       ),
     );
@@ -128,6 +130,7 @@ void main() {
               valueListenable: shown,
             ),
           ),
+          localizationsDelegates: podkastTextsDelegates,
         ),
       ),
     );
@@ -182,6 +185,7 @@ void main() {
               valueListenable: shown,
             ),
           ),
+          localizationsDelegates: podkastTextsDelegates,
         ),
       ),
     );
@@ -292,6 +296,7 @@ void main() {
             padding: EdgeInsets.only(left: side),
             child: Scaffold(body: PodcastGrid(tiles: tiles)),
           ),
+          localizationsDelegates: podkastTextsDelegates,
         ),
       ),
     );
@@ -343,6 +348,7 @@ void main() {
               ],
             ),
           ),
+          localizationsDelegates: podkastTextsDelegates,
         ),
       ),
     );
@@ -405,6 +411,7 @@ void main() {
               ],
             ),
           ),
+          localizationsDelegates: podkastTextsDelegates,
         ),
       ),
     );
@@ -465,6 +472,7 @@ void main() {
               ],
             ),
           ),
+          localizationsDelegates: podkastTextsDelegates,
         ),
       ),
     );
@@ -527,6 +535,7 @@ void main() {
               tiles: [PodcastTileData(onTap: () {}, podcast: podcast)],
             ),
           ),
+          localizationsDelegates: podkastTextsDelegates,
         ),
       ),
     );
@@ -563,6 +572,7 @@ void main() {
     Future<void> pump(WidgetTester tester, Widget mark) => tester.pumpWidget(
       MaterialApp(
         home: Scaffold(body: Center(child: mark)),
+        localizationsDelegates: podkastTextsDelegates,
       ),
     );
 

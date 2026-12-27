@@ -19,8 +19,7 @@ import 'key_screen.dart';
 import 'player/player_frame.dart';
 import 'podcast/podcast_screen.dart';
 import 'search_result_details.dart';
-
-const _notReached = 'Can’t reach the podcast directory.';
+import 'texts.dart';
 
 /// "Find podcasts": trending podcasts, or search results while typing, to
 /// open or subscribe to.
@@ -68,7 +67,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
               ),
               child: SearchBar(
                 controller: _searchController,
-                hintText: 'Search podcasts (3+ letters)',
+                hintText: context.texts.searchHint,
                 leading: const Icon(Icons.search),
                 onChanged: _onQueryChanged,
                 onSubmitted: (value) {
@@ -78,7 +77,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
               ),
             ),
           ),
-          title: const Text('Find podcasts'),
+          title: Text(context.texts.findPodcasts),
         ),
         body: _query.isEmpty ? _trendingBody() : _searchBody(),
         bottomNavigationBar: bottomBar,
@@ -122,7 +121,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
               ),
               sliver: SliverToBoxAdapter(
                 child: SetupCard(
-                  action: 'Enter the key',
+                  action: context.texts.enterKey,
                   icon: Icons.key,
                   onAction: () =>
                       Navigator.of(context)
@@ -146,8 +145,8 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     ContentMessage.failed(
       onRetry: _retry,
       text: switch (error) {
-        final SourceFailure failure => _problem(failure),
-        _ => _notReached,
+        final SourceFailure failure => _problem(context.texts, failure),
+        _ => context.texts.searchNotReached,
       },
     ),
   );
@@ -160,12 +159,11 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
   /// hide it.
   String? _keyProblem() {
     if (ref.watch(podcastIndexCredentialsProvider) == null) {
-      return 'Enter your Podcast Index key for more results and the trending '
-          'podcasts.';
+      return context.texts.enterKeyText;
     }
     return switch (ref.watch(trendingRefreshProvider)) {
       AsyncError(error: BadStatus(statusCode: StatusCode.unauthorized)) =>
-        'Podcast Index refused your key.',
+        context.texts.indexRefusedKey,
       _ => null,
     };
   }
@@ -184,7 +182,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
             if (podcast.author case final author?)
               Text(author, maxLines: 1, overflow: TextOverflow.ellipsis),
             Text(
-              resultDetails(podcast),
+              resultDetails(context.texts, podcast),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -241,10 +239,13 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
         AsyncData(value: final podcasts) when podcasts.isEmpty => _fill(
           ContentMessage(
             icon: Icons.search_off,
-            text: 'No podcasts found for “$_query”.',
+            text: context.texts.noPodcastsFound(query: _query),
           ),
         ),
-        AsyncData(value: final podcasts) => _list('Results', podcasts),
+        AsyncData(value: final podcasts) => _list(
+          context.texts.results,
+          podcasts,
+        ),
         AsyncError(:final error) => _error(error),
         _ => _nothing,
       },
@@ -268,13 +269,13 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
           _nothing,
         (null, AsyncError(:final error)) => _error(error),
         ([], _) || (null, AsyncData(value: TrendingAnswer.empty)) => _fill(
-          const ContentMessage(
+          ContentMessage(
             icon: Icons.search_off,
-            text: 'Nothing trending right now.',
+            text: context.texts.nothingTrending,
           ),
         ),
         (null, _) => _nothing,
-        (final podcasts?, _) => _list('Trending', podcasts),
+        (final podcasts?, _) => _list(context.texts.trending, podcasts),
       },
       // Never fetched: the first refresh is on its way, or it ended with
       // nothing to list.
@@ -286,12 +287,11 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
   }
 }
 
-String _problem(SourceFailure failure) => switch (failure) {
-  AnswerNotRead() => _notReached,
-  BadStatus(statusCode: StatusCode.unauthorized) =>
-    'Podcast Index refused your key.',
-  BadStatus() => _notReached,
-  NoPodcastIndexKey() => 'Add your Podcast Index key in the settings.',
-  RequestRejected(:final reason) => reason ?? 'Request rejected',
-  UnreadableAnswer() => 'Unexpected response format',
+String _problem(PodkastTexts texts, SourceFailure failure) => switch (failure) {
+  AnswerNotRead() => texts.searchNotReached,
+  BadStatus(statusCode: StatusCode.unauthorized) => texts.indexRefusedKey,
+  BadStatus() => texts.searchNotReached,
+  NoPodcastIndexKey() => texts.keyMissing,
+  RequestRejected(:final reason) => reason ?? texts.requestRejected,
+  UnreadableAnswer() => texts.unexpectedFormat,
 };

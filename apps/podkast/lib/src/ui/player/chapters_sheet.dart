@@ -9,6 +9,7 @@ import '../../providers/services.dart';
 import '../../providers/state.dart';
 import '../formatting.dart';
 import '../motion.dart';
+import '../texts.dart';
 
 /// The chapter that plays, over the seek bar. A tap opens the list of
 /// chapters. It unfolds when the chapters come, and takes no room without.
@@ -29,7 +30,7 @@ class ChapterLine extends ConsumerWidget {
           ? const SizedBox(width: double.infinity)
           // The label is the title: the tooltip tells what a tap does.
           : Tooltip(
-              message: 'Chapters',
+              message: context.texts.chapters,
               child: TextButton.icon(
                 icon: const Icon(Icons.toc),
                 label: AnimatedSwitcher(
@@ -46,7 +47,7 @@ class ChapterLine extends ConsumerWidget {
                     ),
                   ),
                   child: Text(
-                    current?.title ?? 'Chapters',
+                    current?.title ?? context.texts.chapters,
                     key: ValueKey(current),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

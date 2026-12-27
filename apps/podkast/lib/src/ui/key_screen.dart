@@ -4,6 +4,7 @@ import 'package:shared_ui/key_page.dart';
 
 import '../providers/services.dart';
 import '../providers/state.dart';
+import 'texts.dart';
 
 /// The Podcast Index key: what it gives, how to get it, and its fields. The
 /// key is the user's own: it is not in the app.
@@ -28,50 +29,50 @@ class KeyScreen extends ConsumerWidget {
           fields: [
             KeyField(
               hidden: false,
-              label: 'API key',
+              label: context.texts.apiKey,
               value: credentials?.apiKey.value,
             ),
-            KeyField(label: 'API secret', value: credentials?.apiSecret.value),
+            KeyField(
+              label: context.texts.apiSecret,
+              value: credentials?.apiSecret.value,
+            ),
           ],
-          gifts: const [
+          gifts: [
             KeyGift(
               icon: Icons.search,
-              text: 'Also the podcasts that Apple does not have',
-              title: 'More results in the search',
+              text: context.texts.keyGiftResultsText,
+              title: context.texts.keyGiftResults,
             ),
             KeyGift(
               icon: Icons.trending_up,
-              text: 'The podcasts that people listen to now',
-              title: 'Trending',
+              text: context.texts.keyGiftTrendingText,
+              title: context.texts.trending,
             ),
             KeyGift(
               icon: Icons.share_outlined,
-              text: 'It tells which podcasts are public',
-              title: 'More podcasts to share',
+              text: context.texts.keyGiftShareText,
+              title: context.texts.keyGiftShare,
             ),
           ],
-          loss:
-              'The search uses Apple only, and there is no Trending, until you '
-              'enter a key again.',
+          loss: context.texts.keyLoss,
           onRemove: credentials == null ? null : store.clear,
           onSave: (values) =>
               store.save(apiKey: values[0], apiSecret: values[1]),
           service: _service,
-          steps: const [
-            KeyStep('Sign up', text: 'api.podcastindex.org/signup'),
-            KeyStep('Copy the key and the secret, and paste them here'),
+          steps: [
+            KeyStep(
+              context.texts.keyStepSignUp,
+              text: 'api.podcastindex.org/signup',
+            ),
+            KeyStep(context.texts.keyStepCopy),
           ],
-          text:
-              'An open directory of podcasts. Without this key, the search '
-              'uses Apple only.',
+          text: context.texts.keyText,
           website: Uri.https('api.podcastindex.org', 'signup'),
         ),
       ],
       target: isTarget ? _service : null,
-      text:
-          'Podkast finds podcasts with your own free key. It stays on this '
-          'phone, encrypted.',
-      title: 'API key',
+      text: context.texts.keyExplanation,
+      title: context.texts.apiKey,
     );
   }
 }

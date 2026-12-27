@@ -8,6 +8,7 @@ import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ui/player/queue_screen.dart';
+import 'package:podkast/src/ui/texts.dart';
 import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/text_link.dart';
 
@@ -48,6 +49,7 @@ void main() {
               child: const Text('open'),
             ),
           ),
+          localizationsDelegates: podkastTextsDelegates,
         ),
       ),
     );
@@ -96,6 +98,7 @@ void main() {
               child: const Text('open'),
             ),
           ),
+          localizationsDelegates: podkastTextsDelegates,
         ),
       ),
     );
@@ -159,6 +162,7 @@ void main() {
                 child: const Text('open'),
               ),
             ),
+            localizationsDelegates: podkastTextsDelegates,
           ),
         ),
       );

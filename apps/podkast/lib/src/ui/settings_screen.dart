@@ -4,6 +4,7 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_app/app_flavor.dart';
+import 'package:shared_ui/language_tile.dart';
 import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/settings.dart';
 
@@ -15,6 +16,7 @@ import 'key_screen.dart';
 import 'podcasts_folder_screen.dart';
 import 'storage_screen.dart';
 import 'subscriptions_screen.dart';
+import 'texts.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -30,57 +32,60 @@ class SettingsScreen extends ConsumerWidget {
     return SettingsPage(
       app: appTitle('Podkast'),
       children: [
-        const SectionHeading('Online'),
+        SectionHeading(context.texts.sectionOnline),
         ListTile(
           leading: const Icon(Icons.sd_storage_outlined),
           onTap: () => Navigator.of(context).push(StorageScreen.route()),
           subtitle: Text(
             doneCount == 0
-                ? 'Nothing on this phone'
-                : '${formatEpisodeCount(doneCount)} · ${formatBytes(bytesOnDisk)} '
-                      'on this phone',
+                ? context.texts.nothingOnPhone
+                : context.texts.storageUsed(
+                    count: doneCount,
+                    size: context.texts.formatBytes(bytesOnDisk),
+                  ),
           ),
-          title: const Text('Storage'),
+          title: Text(context.texts.storage),
         ),
         ListTile(
           leading: const Icon(Icons.key),
           onTap: () => Navigator.of(context).push(KeyScreen.route()),
           subtitle: Text(
             ref.watch(podcastIndexCredentialsProvider) == null
-                ? 'Podcast Index: not set'
-                : 'Podcast Index: set',
+                ? context.texts.indexKeyNotSet
+                : context.texts.indexKeySet,
           ),
-          title: const Text('API key'),
+          title: Text(context.texts.apiKey),
         ),
-        const SectionHeading('Your data'),
+        SectionHeading(context.texts.sectionData),
         ListTile(
           leading: const Icon(Icons.swap_horiz),
           onTap: () => Navigator.of(context).push(SubscriptionsScreen.route()),
-          subtitle: const Text('Move your podcasts from or to another app'),
-          title: const Text('Import and export subscriptions'),
+          subtitle: Text(context.texts.importAndExportText),
+          title: Text(context.texts.importAndExportSubscriptions),
         ),
         ListTile(
           leading: const Icon(Icons.settings_backup_restore),
           onTap: () => Navigator.of(context).push(BackupScreen.route()),
-          subtitle: const Text('Keep your data in a file, or get it back'),
-          title: const Text('Backup and restore'),
+          subtitle: Text(context.texts.backupAndRestoreText),
+          title: Text(context.texts.backupAndRestore),
         ),
-        const SectionHeading('On this phone'),
+        SectionHeading(context.texts.sectionPhone),
         ListTile(
           leading: const Icon(Icons.folder_open),
           onTap: () => Navigator.of(context).push(PodcastsFolderScreen.route()),
           subtitle: Text(
             access == LocalAccess.lost
-                ? '${folder?.value}\nNo more access: choose the folder again'
-                : folder?.value ?? 'Not chosen',
+                ? context.texts.folderLost(folder: '${folder?.value}')
+                : folder?.value ?? context.texts.folderNotChosen,
           ),
-          title: const Text('Podcasts folder'),
+          title: Text(context.texts.podcastsFolder),
         ),
+        const LanguageTile(),
         // Podcast Index asks for the source in its terms.
-        const SourcesSection([
-          'Search and trending: Podcast Index, podcastindex.org',
-          'Search and ratings: Apple Podcasts, podcasts.apple.com',
-          'Episodes, artwork and audio: the servers of each podcast',
+        SourcesSection([
+          context.texts.sourceTrending,
+          context.texts.sourceRatings,
+          context.texts.sourceEpisodes,
         ]),
       ],
     );

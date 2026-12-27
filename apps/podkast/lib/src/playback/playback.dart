@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/podcast_episode.dart';
 import 'listening_history.dart';
+import 'playback_failure.dart';
 import 'podcast_sound.dart';
 import 'sleep_timer.dart';
 
@@ -123,7 +124,7 @@ class PlaybackStatus {
   final Duration? duration;
 
   /// Set when the current episode could not be played.
-  final String? error;
+  final PlaybackFailure? error;
 
   final PlayerPhase phase;
   final bool playing;
@@ -151,7 +152,7 @@ class PlaybackStatus {
     Duration? bufferedPosition,
     bool clearError = false,
     Duration? duration,
-    String? error,
+    PlaybackFailure? error,
     PlayerPhase? phase,
     bool? playing,
     bool? seeking,

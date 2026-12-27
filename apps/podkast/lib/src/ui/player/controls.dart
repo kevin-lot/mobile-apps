@@ -8,11 +8,13 @@ import '../../models/addresses.dart';
 import '../../models/podcast_episode.dart';
 import '../../playback/audio_player.dart'
     show fastForwardInterval, rewindInterval;
+import '../../playback/playback_failure.dart';
 import '../../providers/services.dart';
 import '../../providers/state.dart';
 import '../artwork.dart';
 import '../motion.dart';
 import '../progress_outline.dart';
+import '../texts.dart';
 
 /// Icon size of the mini player's buttons.
 const miniIconSize = 32.0;
@@ -64,9 +66,12 @@ class IdleTitles extends StatelessWidget {
       crossAxisAlignment: .start,
       mainAxisSize: .min,
       children: [
-        Text('Nothing playing', style: text.titleSmall?.copyWith(color: muted)),
         Text(
-          'Pick an episode to listen',
+          context.texts.nothingPlaying,
+          style: text.titleSmall?.copyWith(color: muted),
+        ),
+        Text(
+          context.texts.pickEpisode,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: text.bodySmall?.copyWith(color: muted),
@@ -97,11 +102,13 @@ class NowPlayingTitles extends ConsumerWidget {
           style: text.titleSmall,
         ),
         Text(
-          error ??
-              switch (speaker) {
-                final speaker? => 'On ${speaker.name}',
-                null => nowPlaying.podcast.title,
-              },
+          switch ((error, speaker)) {
+            (final error?, _) => playbackProblem(context.texts, error),
+            (_, final speaker?) => context.texts.onSpeaker(
+              speaker: speaker.name,
+            ),
+            _ => nowPlaying.podcast.title,
+          },
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: text.bodySmall?.copyWith(
@@ -190,7 +197,7 @@ class PlayPauseButton extends ConsumerWidget {
       playStateProvider.select((state) => state.isPlaying),
     );
     final icon = SwapIcon(playing ? Icons.pause : Icons.play_arrow);
-    final tooltip = playing ? 'Pause' : 'Play';
+    final tooltip = playing ? context.texts.pause : context.texts.play;
     final onPressed = ref.watch(episodePlayerProvider).toggle;
     return large
         ? IconButton.filled(
@@ -229,7 +236,7 @@ class TransportButtons extends ConsumerWidget {
           icon: Icons.replay_10,
           iconSize: miniIconSize,
           onPressed: idle ? null : () => player.seekBy(-rewindInterval),
-          tooltip: 'Back ${rewindInterval.inSeconds} seconds',
+          tooltip: context.texts.backSeconds(seconds: rewindInterval.inSeconds),
         ),
         gap,
         idle
@@ -237,7 +244,7 @@ class TransportButtons extends ConsumerWidget {
                 icon: const Icon(Icons.play_arrow),
                 iconSize: miniIconSize,
                 onPressed: null,
-                tooltip: 'Nothing to play',
+                tooltip: context.texts.nothingToPlay,
               )
             : PlayPauseButton(large: large),
         gap,
@@ -245,9 +252,18 @@ class TransportButtons extends ConsumerWidget {
           icon: Icons.forward_10,
           iconSize: miniIconSize,
           onPressed: idle ? null : () => player.seekBy(fastForwardInterval),
-          tooltip: 'Forward ${fastForwardInterval.inSeconds} seconds',
+          tooltip: context.texts.forwardSeconds(
+            seconds: fastForwardInterval.inSeconds,
+          ),
         ),
       ],
     );
   }
 }
+
+/// Why the player does not play, for the user.
+String playbackProblem(PodkastTexts texts, PlaybackFailure failure) =>
+    switch (failure) {
+      EpisodeNotLoaded(:final cause) => cause ?? texts.playbackFailed,
+      PlaybackCut(:final cause) => texts.playbackStopped(cause: cause),
+    };
