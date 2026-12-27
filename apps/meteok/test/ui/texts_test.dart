@@ -16,4 +16,12 @@ void main() {
     expect(texts.degrees(count: -3), '-3 degrees');
     expect(texts.degreesRange(highest: 9, lowest: 3), 'from 3 to 9 degrees');
   });
+
+  test('a count in French', () {
+    final french = lookupMeteokTexts(const Locale('fr'));
+    expect(french.savedPlacesCount(count: 0), startsWith('Aucun'));
+    expect(french.savedPlacesCount(count: 1), '1 lieu');
+    expect(french.savedPlacesCount(count: 3), '3 lieux');
+    expect(french.degrees(count: 0), '0 degré');
+  });
 }

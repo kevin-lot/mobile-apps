@@ -12,211 +12,227 @@ class PodkastTextsFr extends PodkastTexts {
   PodkastTextsFr([String locale = 'fr']) : super(locale);
 
   @override
-  String get access => 'Access';
+  String get access => 'Accès';
 
   @override
-  String get accessText => 'Podkast can read and write only this folder';
+  String get accessText => 'Podkast ne peut lire et modifier que ce dossier';
 
   @override
-  String get addPodcasts => 'Add podcasts';
+  String get addPodcasts => 'Ajouter des podcasts';
 
   @override
   String addPodcastsButton({required int count}) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Add $count podcasts',
-      one: 'Add 1 podcast',
-      zero: 'Add',
+      other: 'Ajouter $count podcasts',
+      one: 'Ajouter $count podcast',
+      zero: 'Ajouter',
     );
     return '$_temp0';
   }
 
   @override
   String allPlayed({required int total}) {
-    return 'All $total played';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total épisodes, tous écoutés',
+      one: '$total épisode, écouté',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get alreadyInLibrary => 'Already in your library';
+  String get alreadyInLibrary => 'Déjà dans votre bibliothèque';
 
   @override
   String alreadySubscribed({required int count}) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Already subscribed to all $count podcasts.',
-      one: 'Already subscribed to all 1 podcast.',
+      other: 'Vous êtes déjà abonné à ces $count podcasts.',
+      one: 'Vous êtes déjà abonné à ce podcast.',
     );
     return '$_temp0';
   }
 
   @override
-  String get apiKey => 'API key';
+  String get apiKey => 'Clé API';
 
   @override
-  String get apiSecret => 'API secret';
+  String get apiSecret => 'Secret API';
 
   @override
-  String get appleRating => 'Apple Podcasts rating (France)';
+  String get appleRating => 'Note Apple Podcasts (France)';
 
   @override
   String audioFrom({required String hosts}) {
-    return 'Audio: $hosts';
+    return 'Audio : $hosts';
   }
 
   @override
   String backedUp({required String file}) {
-    return 'Backed up to $file.';
+    return 'Sauvegarde enregistrée : $file.';
   }
 
   @override
-  String get backingUp => 'Backing up…';
+  String get backingUp => 'Sauvegarde en cours…';
 
   @override
   String backSeconds({required int seconds}) {
-    return 'Back $seconds seconds';
+    return 'Reculer de $seconds secondes';
   }
 
   @override
-  String get backUp => 'Back up';
+  String get backUp => 'Sauvegarder';
 
   @override
-  String get backupAndRestore => 'Backup and restore';
+  String get backupAndRestore => 'Sauvegarde et restauration';
 
   @override
-  String get backupAndRestoreText => 'Keep your data in a file, or get it back';
+  String get backupAndRestoreText =>
+      'Gardez vos données dans un fichier, ou récupérez-les';
 
   @override
-  String get backupDamaged => 'This backup is damaged.';
+  String get backupDamaged => 'Cette sauvegarde est endommagée.';
 
   @override
   String get backupExplanation =>
-      'A backup is one file with all your data. Use it to change phones, or before you uninstall Podkast.';
+      'Une sauvegarde est un fichier avec toutes vos données. Elle sert à changer de téléphone, ou avant de désinstaller Podkast.';
 
   @override
   String backupFailed({required String cause}) {
-    return 'Backup failed: $cause';
+    return 'Échec de la sauvegarde : $cause';
   }
 
   @override
-  String get backupHas => 'In the backup';
+  String get backupHas => 'Dans la sauvegarde';
 
   @override
-  String get backupHasNot => 'Not in the backup';
+  String get backupHasNot => 'Pas dans la sauvegarde';
 
   @override
-  String get backupHasNotText => 'Audio files and the Podcast Index key';
+  String get backupHasNotText => 'Les fichiers audio et la clé Podcast Index';
 
   @override
-  String get backupHasText => 'Subscriptions, progress, queue and settings';
+  String get backupHasText =>
+      'Les abonnements, la progression, la file d’attente et les paramètres';
 
   @override
-  String get backUpNow => 'Back up now';
+  String get backUpNow => 'Sauvegarder maintenant';
 
   @override
   String get backUpText =>
-      'Podkast writes the file in the Download folder. Copy it to a safe place: another phone or a computer.';
+      'Podkast écrit le fichier dans le dossier Download. Copiez-le en lieu sûr : un autre téléphone ou un ordinateur.';
 
   @override
   String get backupTooNew =>
-      'This backup comes from a newer Podkast. Update the app first.';
+      'Cette sauvegarde vient d’une version plus récente de Podkast. Mettez d’abord l’application à jour.';
 
   @override
   String get boost => 'Boost';
 
   @override
-  String get byPodcast => 'By podcast';
+  String get byPodcast => 'Par podcast';
 
   @override
-  String get cancelDownload => 'Cancel download';
+  String get cancelDownload => 'Annuler le téléchargement';
 
   @override
-  String get cast => 'Cast';
+  String get cast => 'Caster';
 
   @override
-  String get castContinueHere => 'Stop casting and continue on this phone?';
+  String get castContinueHere =>
+      'Arrêter de caster et continuer sur ce téléphone ?';
 
   @override
   String castFailed({required String speaker}) {
-    return 'Can’t play on $speaker';
+    return 'Lecture impossible sur $speaker';
   }
 
   @override
-  String get castFileOnPhone => 'Can’t cast an episode stored on this phone';
+  String get castFileOnPhone =>
+      'Impossible de caster un épisode stocké sur ce téléphone';
 
   @override
-  String get castKeep => 'Keep casting';
+  String get castKeep => 'Continuer à caster';
 
   @override
   String castPlayingOn({required String speaker}) {
-    return 'Playing on $speaker';
+    return 'Lecture sur $speaker';
   }
 
   @override
-  String get castPlayOn => 'Play on';
+  String get castPlayOn => 'Lire sur';
 
   @override
-  String get castSameWifi => 'On the same Wi-Fi as this phone';
+  String get castSameWifi => 'Sur le même Wi-Fi que ce téléphone';
 
   @override
-  String get castSearching => 'Searching for speakers…';
+  String get castSearching => 'Recherche d’enceintes…';
 
   @override
-  String get castStop => 'Stop casting';
+  String get castStop => 'Arrêter de caster';
 
   @override
-  String get changeFolder => 'Change the folder';
+  String get changeFolder => 'Changer de dossier';
 
   @override
   String get changeFolderText =>
-      'Podkast shows the podcasts of the new folder. Your files stay in the old one: choose it again to resume where you were.';
+      'Podkast affiche les podcasts du nouveau dossier. Vos fichiers restent dans l’ancien : choisissez-le à nouveau pour reprendre où vous en étiez.';
 
   @override
-  String get channelPlayback => 'Playback';
+  String get channelPlayback => 'Lecture';
 
   @override
-  String get chapters => 'Chapters';
+  String get chapters => 'Chapitres';
 
   @override
-  String get chooseABackup => 'Choose a backup';
+  String get chooseABackup => 'Choisir une sauvegarde';
 
   @override
-  String get chooseAFile => 'Choose a file';
+  String get chooseAFile => 'Choisir un fichier';
 
   @override
-  String get chooseAFolder => 'Choose a folder';
+  String get chooseAFolder => 'Choisir un dossier';
 
   @override
-  String get chooseFolder => 'Choose folder';
+  String get chooseFolder => 'Choisir le dossier';
 
   @override
   String get chooseFolderText =>
-      'Choose the folder where Podkast keeps your podcasts. Podkast can read and write only this folder.';
+      'Choisissez le dossier où Podkast garde vos podcasts. Podkast ne peut lire et modifier que ce dossier.';
 
   @override
-  String get choosePodcasts => 'Choose podcasts';
+  String get choosePodcasts => 'Choisir les podcasts';
 
   @override
-  String get chooseTheFolder => 'Choose the folder';
+  String get chooseTheFolder => 'Choisir le dossier';
 
   @override
   String get chooseTheFolderText =>
-      'Each subfolder is a podcast. Podkast can read and write only the folder that you choose.';
+      'Chaque sous-dossier est un podcast. Podkast ne peut lire et modifier que le dossier que vous choisissez.';
 
   @override
   String chosenPodcasts({required int chosen, required int total}) {
-    return '$chosen of $total podcasts';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$chosen podcasts sur $total',
+      one: '$chosen podcast sur $total',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get clear => 'Clear';
+  String get clear => 'Vider';
 
   @override
-  String get copyLink => 'Copy the link';
+  String get copyLink => 'Copier le lien';
 
   @override
-  String get daily => 'Daily';
+  String get daily => 'Quotidien';
 
   @override
   String date({required DateTime date}) {
@@ -242,71 +258,72 @@ class PodkastTextsFr extends PodkastTexts {
   }
 
   @override
-  String get delete => 'Delete';
+  String get delete => 'Supprimer';
 
   @override
-  String get deleteAll => 'Delete all';
+  String get deleteAll => 'Tout supprimer';
 
   @override
-  String get deleteAllQuestion => 'Delete all from this phone?';
+  String get deleteAllQuestion => 'Tout supprimer de ce téléphone ?';
 
   @override
   String deleteFilesText({required int count, required String size}) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count episodes',
-      one: '1 episode',
+      other:
+          '$count épisodes, $size. Leurs fichiers seront supprimés de ce téléphone.',
+      one: '$count épisode, $size. Son fichier sera supprimé de ce téléphone.',
     );
-    return '$_temp0, $size. Their files go from this phone.';
+    return '$_temp0';
   }
 
   @override
-  String get deleteFromPhone => 'Delete from phone';
+  String get deleteFromPhone => 'Supprimer du téléphone';
 
   @override
-  String get deleteQuestion => 'Delete from this phone?';
+  String get deleteQuestion => 'Supprimer de ce téléphone ?';
 
   @override
-  String get download => 'Download';
+  String get download => 'Télécharger';
 
   @override
-  String get downloadAnyway => 'Download anyway';
+  String get downloadAnyway => 'Télécharger quand même';
 
   @override
-  String get downloaded => 'Downloaded';
+  String get downloaded => 'Téléchargé';
 
   @override
-  String get downloadFailed => 'Download failed';
+  String get downloadFailed => 'Échec du téléchargement';
 
   @override
-  String get downloading => 'Downloading';
+  String get downloading => 'Téléchargement';
 
   @override
   String downloadingPercent({required int percent}) {
-    return 'Downloading · $percent %';
+    return 'Téléchargement · $percent %';
   }
 
   @override
-  String get endOfEpisode => 'End of episode';
+  String get endOfEpisode => 'Fin de l’épisode';
 
   @override
-  String get endSelection => 'End selection';
+  String get endSelection => 'Quitter la sélection';
 
   @override
-  String get enterKey => 'Enter the key';
+  String get enterKey => 'Entrer la clé';
 
   @override
   String get enterKeyText =>
-      'Enter your Podcast Index key for more results and the trending podcasts.';
+      'Entrez votre clé Podcast Index pour avoir plus de résultats et les podcasts en tendance.';
 
   @override
   String episodeCount({required int count}) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count episodes',
-      one: '1 episode',
+      other: '$count épisodes',
+      one: '$count épisode',
     );
     return '$_temp0';
   }
@@ -316,8 +333,8 @@ class PodkastTextsFr extends PodkastTexts {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count episodes deleted',
-      one: '1 episode deleted',
+      other: '$count épisodes supprimés',
+      one: '$count épisode supprimé',
     );
     return '$_temp0';
   }
@@ -327,8 +344,8 @@ class PodkastTextsFr extends PodkastTexts {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Delete $count episodes?',
-      one: 'Delete 1 episode?',
+      other: 'Supprimer $count épisodes ?',
+      one: 'Supprimer $count épisode ?',
     );
     return '$_temp0';
   }
@@ -338,8 +355,8 @@ class PodkastTextsFr extends PodkastTexts {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Downloading $count episodes',
-      one: 'Downloading 1 episode',
+      other: 'Téléchargement de $count épisodes',
+      one: 'Téléchargement de $count épisode',
     );
     return '$_temp0';
   }
@@ -349,22 +366,22 @@ class PodkastTextsFr extends PodkastTexts {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Download $count episodes?',
-      one: 'Download 1 episode?',
+      other: 'Télécharger $count épisodes ?',
+      one: 'Télécharger $count épisode ?',
     );
     return '$_temp0';
   }
 
   @override
-  String get episodesNotLoaded => 'Can’t load episodes.';
+  String get episodesNotLoaded => 'Impossible de charger les épisodes.';
 
   @override
   String episodesPlayed({required int count}) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count episodes marked as played',
-      one: '1 episode marked as played',
+      other: '$count épisodes marqués comme écoutés',
+      one: '$count épisode marqué comme écouté',
     );
     return '$_temp0';
   }
@@ -374,8 +391,8 @@ class PodkastTextsFr extends PodkastTexts {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Mark as played $count episodes?',
-      one: 'Mark as played 1 episode?',
+      other: 'Marquer $count épisodes comme écoutés ?',
+      one: 'Marquer $count épisode comme écouté ?',
     );
     return '$_temp0';
   }
@@ -385,8 +402,8 @@ class PodkastTextsFr extends PodkastTexts {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count episodes marked as unplayed',
-      one: '1 episode marked as unplayed',
+      other: '$count épisodes marqués comme non écoutés',
+      one: '$count épisode marqué comme non écouté',
     );
     return '$_temp0';
   }
@@ -396,119 +413,125 @@ class PodkastTextsFr extends PodkastTexts {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Mark as unplayed $count episodes?',
-      one: 'Mark as unplayed 1 episode?',
+      other: 'Marquer $count épisodes comme non écoutés ?',
+      one: 'Marquer $count épisode comme non écouté ?',
     );
     return '$_temp0';
   }
 
   @override
   String everyDays({required int days}) {
-    return 'Every ~$days days';
+    return 'Tous les ~$days jours';
   }
 
   @override
-  String get everyEpisodePlayed => 'Every episode is played.';
+  String get everyEpisodePlayed => 'Tous les épisodes sont écoutés.';
 
   @override
-  String get everyTwoWeeks => 'Every 2 weeks';
+  String get everyTwoWeeks => 'Toutes les 2 semaines';
 
   @override
-  String get export => 'Export';
+  String get export => 'Exporter';
 
   @override
   String exported({required int count, required String file}) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count podcasts exported to $file.',
-      one: '1 podcast exported to $file.',
+      other: '$count podcasts exportés : $file.',
+      one: '$count podcast exporté : $file.',
     );
     return '$_temp0';
   }
 
   @override
   String exportFailed({required String cause}) {
-    return 'Export failed: $cause';
+    return 'Échec de l’export : $cause';
   }
 
   @override
-  String get exportNow => 'Export now';
+  String get exportNow => 'Exporter maintenant';
 
   @override
-  String get exportPodcasts => 'Export podcasts';
+  String get exportPodcasts => 'Exporter des podcasts';
 
   @override
   String feedFrom({required String host}) {
-    return 'Feed: $host';
+    return 'Flux : $host';
   }
 
   @override
   String fileNotRead({required String cause}) {
-    return 'Can’t read it: $cause';
+    return 'Lecture du fichier impossible : $cause';
   }
 
   @override
-  String get filesGo => 'Their files go from this phone.';
+  String get filesGo => 'Leurs fichiers seront supprimés de ce téléphone.';
 
   @override
-  String get findPodcasts => 'Find podcasts';
+  String get findPodcasts => 'Trouver des podcasts';
 
   @override
   String folderGone({required String folder}) {
-    return '$folder is gone, or has another name. Choose it again, or choose another folder.';
+    return '$folder n’existe plus, ou a changé de nom. Choisissez-le à nouveau, ou choisissez un autre dossier.';
   }
 
   @override
   String folderLost({required String folder}) {
-    return '$folder\nNo more access: choose the folder again';
+    return '$folder\nAccès perdu : choisissez à nouveau le dossier';
   }
 
   @override
   String folderLostCard({required String folder}) {
-    return 'Podkast has no more access to $folder. Choose the folder again to see its podcasts.';
+    return 'Podkast n’a plus accès à $folder. Choisissez à nouveau le dossier pour voir ses podcasts.';
   }
 
   @override
   String folderLostText({required String folder}) {
-    return 'Podkast cannot open $folder. Choose the folder again to get your podcasts back.';
+    return 'Podkast ne peut pas ouvrir $folder. Choisissez à nouveau le dossier pour retrouver vos podcasts.';
   }
 
   @override
-  String get folderNotChosen => 'Not chosen';
+  String get folderNotChosen => 'Non choisi';
 
   @override
-  String get folderNotFound => 'Folder not found';
+  String get folderNotFound => 'Dossier introuvable';
 
   @override
   String folderNotFoundCard({required String folder}) {
-    return 'Folder not found: $folder';
+    return 'Dossier introuvable : $folder';
   }
 
   @override
-  String get folderNow => 'Folder now';
+  String get folderNow => 'Dossier actuel';
 
   @override
   String folderRefused({required String cause}) {
-    return 'Can’t use this folder: $cause';
+    return 'Impossible d’utiliser ce dossier : $cause';
   }
 
   @override
   String get folderText =>
-      'Podkast saves your downloads in this folder, and plays the audio files that you put there.';
+      'Podkast enregistre vos téléchargements dans ce dossier, et lit les fichiers audio que vous y mettez.';
 
   @override
   String forwardSeconds({required int seconds}) {
-    return 'Forward $seconds seconds';
+    return 'Avancer de $seconds secondes';
   }
 
   @override
   String freshCount({required int count}) {
-    return '$count new';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count nouveaux',
+      one: '$count nouveau',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get hidePlayed => 'Hide played';
+  String get hidePlayed => 'Masquer les écoutés';
 
   @override
   String hoursMinutes({required int hours, required String minutes}) {
@@ -516,125 +539,130 @@ class PodkastTextsFr extends PodkastTexts {
   }
 
   @override
-  String get importAndExport => 'Import and export';
+  String get importAndExport => 'Importer et exporter';
 
   @override
-  String get importAndExportSubscriptions => 'Import and export subscriptions';
+  String get importAndExportSubscriptions =>
+      'Importer et exporter les abonnements';
 
   @override
-  String get importAndExportText => 'Move your podcasts from or to another app';
+  String get importAndExportText =>
+      'Transférez vos podcasts depuis ou vers une autre application';
 
   @override
-  String get indexKeyNotSet => 'Podcast Index: not set';
+  String get indexKeyNotSet => 'Podcast Index : pas de clé';
 
   @override
-  String get indexKeySet => 'Podcast Index: set';
+  String get indexKeySet => 'Podcast Index : clé enregistrée';
 
   @override
-  String get indexRefusedKey => 'Podcast Index refused your key.';
+  String get indexRefusedKey => 'Podcast Index a refusé votre clé.';
 
   @override
   String inProgressCount({required int count}) {
-    return '$count in progress';
+    return '$count en cours';
   }
 
   @override
   String inQueue({required int position}) {
-    return 'In queue (#$position)';
+    return 'Dans la file d’attente (nº $position)';
   }
 
   @override
   String get keyExplanation =>
-      'Podkast finds podcasts with your own free key. It stays on this phone, encrypted.';
+      'Podkast trouve les podcasts avec votre propre clé, gratuite. Elle reste sur ce téléphone, chiffrée.';
 
   @override
-  String get keyGiftResults => 'More results in the search';
+  String get keyGiftResults => 'Plus de résultats dans la recherche';
 
   @override
-  String get keyGiftResultsText => 'Also the podcasts that Apple does not have';
+  String get keyGiftResultsText => 'Aussi les podcasts qu’Apple n’a pas';
 
   @override
-  String get keyGiftShare => 'More podcasts to share';
+  String get keyGiftShare => 'Plus de podcasts à partager';
 
   @override
-  String get keyGiftShareText => 'It tells which podcasts are public';
+  String get keyGiftShareText => 'Elle indique quels podcasts sont publics';
 
   @override
-  String get keyGiftTrendingText => 'The podcasts that people listen to now';
+  String get keyGiftTrendingText =>
+      'Les podcasts les plus écoutés en ce moment';
 
   @override
   String get keyLoss =>
-      'The search uses Apple only, and there is no Trending, until you enter a key again.';
+      'La recherche utilise seulement Apple, et il n’y a pas de tendances, tant que vous n’entrez pas une nouvelle clé.';
 
   @override
-  String get keyMissing => 'Add your Podcast Index key in the settings.';
+  String get keyMissing =>
+      'Ajoutez votre clé Podcast Index dans les paramètres.';
 
   @override
-  String get keyStepCopy => 'Copy the key and the secret, and paste them here';
+  String get keyStepCopy => 'Copiez la clé et le secret, et collez-les ici';
 
   @override
-  String get keyStepSignUp => 'Sign up';
+  String get keyStepSignUp => 'Inscrivez-vous';
 
   @override
   String get keyText =>
-      'An open directory of podcasts. Without this key, the search uses Apple only.';
+      'Un annuaire ouvert de podcasts. Sans cette clé, la recherche utilise seulement Apple.';
 
   @override
-  String get latestEpisodes => 'Latest episodes';
+  String get latestEpisodes => 'Derniers épisodes';
 
   @override
   String get latestEpisodesNone =>
-      'No episodes yet. Subscribe to podcasts to see their latest episodes here.';
+      'Pas encore d’épisode. Abonnez-vous à des podcasts pour voir ici leurs derniers épisodes.';
 
   @override
   String get libraryEmpty =>
-      'No podcasts yet.\n\nTap the search icon to find podcasts and subscribe from their page, or choose a folder of audio files in the settings.';
+      'Pas encore de podcast.\n\nTouchez l’icône de recherche pour trouver des podcasts et vous abonner depuis leur page, ou choisissez un dossier de fichiers audio dans les paramètres.';
 
   @override
   String libraryEmptyFolder({required String folder}) {
-    return 'No podcasts yet.\n\nTap the search icon to find podcasts and subscribe from their page, or copy audio files into $folder, one subfolder per podcast, then pull down.';
+    return 'Pas encore de podcast.\n\nTouchez l’icône de recherche pour trouver des podcasts et vous abonner depuis leur page, ou copiez des fichiers audio dans $folder, un sous-dossier par podcast, puis tirez vers le bas.';
   }
 
   @override
-  String get linkAllKnown => 'You already have all the podcasts of this link.';
+  String get linkAllKnown => 'Vous avez déjà tous les podcasts de ce lien.';
 
   @override
   String linkCopied({required int count}) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Link copied, with $count podcasts.',
-      one: 'Link copied, with 1 podcast.',
+      other: 'Lien copié, avec $count podcasts.',
+      one: 'Lien copié, avec $count podcast.',
     );
     return '$_temp0';
   }
 
   @override
-  String get linkDamaged => 'This link is damaged. Copy the whole message.';
+  String get linkDamaged => 'Ce lien est endommagé. Copiez tout le message.';
 
   @override
   String linkHas({required int count}) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'This link has $count podcasts. Choose the ones to add.',
-      one: 'This link has 1 podcast. Choose the ones to add.',
+      other: 'Ce lien contient $count podcasts. Choisissez ceux à ajouter.',
+      one: 'Ce lien contient $count podcast. Choisissez ceux à ajouter.',
     );
     return '$_temp0';
   }
 
   @override
-  String get linkNone => 'No link of Podkast to paste. Copy the message first.';
+  String get linkNone =>
+      'Aucun lien Podkast à coller. Copiez d’abord le message.';
 
   @override
   String get linkTooNew =>
-      'This link comes from a newer Podkast. Update the app first.';
+      'Ce lien vient d’une version plus récente de Podkast. Mettez d’abord l’application à jour.';
 
   @override
-  String get markAsPlayed => 'Mark as played';
+  String get markAsPlayed => 'Marquer comme écouté';
 
   @override
-  String get markAsUnplayed => 'Mark as unplayed';
+  String get markAsUnplayed => 'Marquer comme non écouté';
 
   @override
   String minutesLong({required int minutes}) {
@@ -647,130 +675,136 @@ class PodkastTextsFr extends PodkastTexts {
   }
 
   @override
-  String get monthly => 'Monthly';
+  String get monthly => 'Mensuel';
 
   @override
-  String get more => 'More';
+  String get more => 'Plus';
 
   @override
-  String get moveLeft => 'Move left';
+  String get moveLeft => 'Déplacer à gauche';
 
   @override
-  String get moveRight => 'Move right';
+  String get moveRight => 'Déplacer à droite';
 
   @override
-  String get newestFirst => 'Newest first';
+  String get newestFirst => 'Les plus récents d’abord';
 
   @override
-  String get noEpisodes => 'No episodes yet.';
+  String get noEpisodes => 'Pas encore d’épisode.';
 
   @override
-  String get noMoreAccess => 'No more access';
+  String get noMoreAccess => 'Accès perdu';
 
   @override
   String noPodcastsFound({required String query}) {
-    return 'No podcasts found for “$query”.';
+    return 'Aucun podcast trouvé pour « $query ».';
   }
 
   @override
-  String get noPodcastsInFile => 'No podcasts in this file.';
+  String get noPodcastsInFile => 'Aucun podcast dans ce fichier.';
 
   @override
-  String get noSubscriptionsToExport => 'No subscriptions to export.';
+  String get noSubscriptionsToExport => 'Aucun abonnement à exporter.';
 
   @override
-  String get noSubscriptionsToShare => 'No subscriptions to share.';
+  String get noSubscriptionsToShare => 'Aucun abonnement à partager.';
 
   @override
-  String get notABackup => 'Not a Podkast backup.';
+  String get notABackup => 'Ce n’est pas une sauvegarde Podkast.';
 
   @override
-  String get nothingOnPhone => 'Nothing on this phone';
+  String get nothingOnPhone => 'Rien sur ce téléphone';
 
   @override
-  String get nothingPlaying => 'Nothing playing';
+  String get nothingPlaying => 'Aucune lecture';
 
   @override
-  String get nothingToDelete => 'Nothing to delete';
+  String get nothingToDelete => 'Rien à supprimer';
 
   @override
-  String get nothingToDownload => 'Nothing to download';
+  String get nothingToDownload => 'Rien à télécharger';
 
   @override
-  String get nothingToPlay => 'Nothing to play';
+  String get nothingToPlay => 'Rien à lire';
 
   @override
-  String get nothingTrending => 'Nothing trending right now.';
+  String get nothingTrending => 'Aucune tendance en ce moment.';
 
   @override
-  String get notInLink => 'Not in the link';
+  String get notInLink => 'Pas dans le lien';
 
   @override
   String get notInLinkText =>
-      'Private or paid podcasts, and podcasts that Podcast Index does not know or could not check.';
+      'Les podcasts privés ou payants, et ceux que Podcast Index ne connaît pas ou n’a pas pu vérifier.';
 
   @override
-  String get notOpml => 'Not an OPML file.';
+  String get notOpml => 'Ce n’est pas un fichier OPML.';
 
   @override
-  String get nowPlaying => 'Now playing';
+  String get nowPlaying => 'Lecture en cours';
 
   @override
   String offlineBanner({required String date}) {
-    return 'Offline · episodes as of $date. Downloaded ones play without network.';
+    return 'Hors ligne · épisodes au $date. Ceux qui sont téléchargés se lisent sans réseau.';
   }
 
   @override
   String offlineCount({required int count}) {
-    return '$count offline';
+    return '$count hors ligne';
   }
 
   @override
   String onSpeaker({required String speaker}) {
-    return 'On $speaker';
+    return 'Sur $speaker';
   }
 
   @override
-  String get otherFiles => 'Other files on this phone';
+  String get otherFiles => 'Autres fichiers sur ce téléphone';
 
   @override
-  String get pasteLink => 'Paste the link';
+  String get pasteLink => 'Coller le lien';
 
   @override
   String get pause => 'Pause';
 
   @override
-  String get pickEpisode => 'Pick an episode to listen';
+  String get pickEpisode => 'Choisir un épisode';
 
   @override
-  String get play => 'Play';
+  String get play => 'Lire';
 
   @override
-  String get playbackFailed => 'Playback failed';
+  String get playbackFailed => 'Échec de la lecture';
 
   @override
-  String get playbackSpeed => 'Playback speed';
+  String get playbackSpeed => 'Vitesse de lecture';
 
   @override
   String playbackStopped({required String cause}) {
-    return 'Playback stopped: $cause';
+    return 'Lecture arrêtée : $cause';
   }
 
   @override
-  String get played => 'Played';
+  String get played => 'Écouté';
 
   @override
   String playedOf({required int played, required int total}) {
-    return '$played of $total episodes played';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$played épisodes écoutés sur $total',
+      one: '$played épisode écouté sur $total',
+    );
+    return '$_temp0';
   }
 
   @override
   String playedOfTotal({required int total}) {
-    return '/ $total played';
+    return '/ $total écoutés';
   }
 
   @override
-  String get playNext => 'Play next';
+  String get playNext => 'Lire ensuite';
 
   @override
   String get podcasts => 'Podcasts';
@@ -780,8 +814,8 @@ class PodkastTextsFr extends PodkastTexts {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count podcasts added.',
-      one: '1 podcast added.',
+      other: '$count podcasts ajoutés.',
+      one: '$count podcast ajouté.',
     );
     return '$_temp0';
   }
@@ -791,62 +825,62 @@ class PodkastTextsFr extends PodkastTexts {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count podcasts added, $known already subscribed.',
-      one: '1 podcast added, $known already subscribed.',
+      other: '$count podcasts ajoutés, $known déjà dans vos abonnements.',
+      one: '$count podcast ajouté, $known déjà dans vos abonnements.',
     );
     return '$_temp0';
   }
 
   @override
-  String get podcastsFolder => 'Podcasts folder';
+  String get podcastsFolder => 'Dossier des podcasts';
 
   @override
   String get queueEmpty =>
-      'Nothing queued.\n\nUse “Play next” in an episode’s menu. Then drag to reorder, or swipe to remove.';
+      'La file d’attente est vide.\n\nUtilisez « Lire ensuite » dans le menu d’un épisode. Faites ensuite glisser pour changer l’ordre, ou balayez pour retirer.';
 
   @override
   String get readOnlyHint =>
-      'Subscribe, then open it from your podcasts to play or download episodes.';
+      'Abonnez-vous, puis ouvrez-le depuis vos podcasts pour lire ou télécharger des épisodes.';
 
   @override
-  String get removeFromQueue => 'Remove from queue';
+  String get removeFromQueue => 'Retirer de la file d’attente';
 
   @override
-  String get requestRejected => 'Request rejected';
+  String get requestRejected => 'Requête refusée';
 
   @override
-  String get restore => 'Restore';
+  String get restore => 'Restaurer';
 
   @override
   String get restoreConfirmText =>
-      'It replaces all the data on this phone. Podkast closes: open it again to finish.';
+      'Elle remplace toutes les données de ce téléphone. Podkast se ferme : ouvrez-le à nouveau pour terminer.';
 
   @override
   String restoreFailed({required String cause}) {
-    return 'Restore failed: $cause';
+    return 'Échec de la restauration : $cause';
   }
 
   @override
-  String get restoreQuestion => 'Restore this backup?';
+  String get restoreQuestion => 'Restaurer cette sauvegarde ?';
 
   @override
   String get restoreText =>
-      'Choose a backup file. It replaces all the data on this phone. Podkast then closes: open it again to finish.';
+      'Choisissez un fichier de sauvegarde. Il remplace toutes les données de ce téléphone. Podkast se ferme ensuite : ouvrez-le à nouveau pour terminer.';
 
   @override
-  String get results => 'Results';
+  String get results => 'Résultats';
 
   @override
-  String get resume => 'Resume';
+  String get resume => 'Reprendre';
 
   @override
-  String get retryDownload => 'Retry download';
+  String get retryDownload => 'Relancer le téléchargement';
 
   @override
-  String get searchHint => 'Search podcasts (3+ letters)';
+  String get searchHint => 'Rechercher (3 lettres ou plus)';
 
   @override
-  String get searchNotReached => 'Can’t reach the podcast directory.';
+  String get searchNotReached => 'L’annuaire de podcasts ne répond pas.';
 
   @override
   String secondsShort({required int seconds}) {
@@ -854,94 +888,107 @@ class PodkastTextsFr extends PodkastTexts {
   }
 
   @override
-  String get sectionData => 'Your data';
+  String get sectionData => 'Vos données';
 
   @override
-  String get sectionOnline => 'Online';
+  String get sectionOnline => 'En ligne';
 
   @override
-  String get sectionPhone => 'On this phone';
+  String get sectionPhone => 'Sur ce téléphone';
 
   @override
-  String get selectAll => 'Select all';
+  String get selectAll => 'Tout sélectionner';
 
   @override
   String selectedCount({required int count}) {
-    return '$count selected';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count choisis',
+      one: '$count choisi',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get selectionApplies => 'This applies to every selected episode.';
+  String get selectionApplies =>
+      'Cela concerne tous les épisodes sélectionnés.';
 
   @override
-  String get selectNone => 'Select none';
+  String get selectNone => 'Tout désélectionner';
 
   @override
   String shareMessage({required String link}) {
-    return 'My podcasts on Podkast:\n$link\n\nIf the link does not open, copy this message. Then in Podkast: Settings, Import and export subscriptions, Paste the link.';
+    return 'Mes podcasts sur Podkast :\n$link\n\nSi le lien ne s’ouvre pas, copiez ce message. Puis dans Podkast : Paramètres, Importer et exporter les abonnements, Coller le lien.';
   }
 
   @override
-  String get sharePodcasts => 'Share podcasts';
+  String get sharePodcasts => 'Partager des podcasts';
 
   @override
-  String get showPlayed => 'Show played';
+  String get showPlayed => 'Afficher les écoutés';
 
   @override
   String showPlayedCount({required int count}) {
-    return 'Show $count played';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Afficher $count épisodes écoutés',
+      one: 'Afficher $count épisode écouté',
+    );
+    return '$_temp0';
   }
 
   @override
   String since({required int year}) {
-    return 'Since $year';
+    return 'Depuis $year';
   }
 
   @override
   String sizeBytes({required String size}) {
-    return '$size B';
+    return '$size o';
   }
 
   @override
   String sizeGigabytes({required String size}) {
-    return '$size GB';
+    return '$size Go';
   }
 
   @override
   String sizeKilobytes({required String size}) {
-    return '$size KB';
+    return '$size Ko';
   }
 
   @override
   String sizeMegabytes({required String size}) {
-    return '$size MB';
+    return '$size Mo';
   }
 
   @override
   String sizeTerabytes({required String size}) {
-    return '$size TB';
+    return '$size To';
   }
 
   @override
-  String get sleep => 'Sleep';
+  String get sleep => 'Veille';
 
   @override
-  String get sleepTimer => 'Sleep timer';
+  String get sleepTimer => 'Minuteur de veille';
 
   @override
   String get sourceEpisodes =>
-      'Episodes, artwork and audio: the servers of each podcast';
+      'Épisodes, images et audio : les serveurs de chaque podcast';
 
   @override
   String get sourceRatings =>
-      'Search and ratings: Apple Podcasts, podcasts.apple.com';
+      'Recherche et notes : Apple Podcasts, podcasts.apple.com';
 
   @override
   String get sourceTrending =>
-      'Search and trending: Podcast Index, podcastindex.org';
+      'Recherche et tendances : Podcast Index, podcastindex.org';
 
   @override
-  String get spaceLittle => 'Little space left';
+  String get spaceLittle => 'Peu d’espace restant';
 
   @override
   String spaceLittleText({
@@ -952,14 +999,16 @@ class PodkastTextsFr extends PodkastTexts {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count episodes',
-      one: 'This episode',
+      other:
+          '$count épisodes : environ $size. Il ne resterait que $left sur ce téléphone.',
+      one:
+          'Cet épisode : environ $size. Il ne resterait que $left sur ce téléphone.',
     );
-    return '$_temp0: about $size. Only $left would be left on this phone.';
+    return '$_temp0';
   }
 
   @override
-  String get spaceMissing => 'Not enough space';
+  String get spaceMissing => 'Espace insuffisant';
 
   @override
   String spaceMissingText({
@@ -970,117 +1019,125 @@ class PodkastTextsFr extends PodkastTexts {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count episodes',
-      one: 'This episode',
+      other:
+          '$count épisodes : environ $size, mais seulement $free de libre sur ce téléphone.',
+      one:
+          'Cet épisode : environ $size, mais seulement $free de libre sur ce téléphone.',
     );
-    return '$_temp0: about $size, but only $free is free on this phone.';
+    return '$_temp0';
   }
 
   @override
-  String get speed => 'Speed';
+  String get speed => 'Vitesse';
 
   @override
-  String get stopUsing => 'Stop using';
+  String get stopUsing => 'Ne plus utiliser';
 
   @override
-  String get stopUsingFolder => 'Stop using this folder';
+  String get stopUsingFolder => 'Ne plus utiliser ce dossier';
 
   @override
   String get stopUsingFolderText =>
-      'Podkast gives up its access, and the podcasts of the folder leave the list. Your files stay on this phone.';
+      'Podkast abandonne son accès, et les podcasts du dossier quittent la liste. Vos fichiers restent sur ce téléphone.';
 
   @override
-  String get stopUsingQuestion => 'Stop using this folder?';
+  String get stopUsingQuestion => 'Ne plus utiliser ce dossier ?';
 
   @override
   String stopUsingQuestionText({required String folder}) {
-    return 'Podkast gives up its access to $folder, and its podcasts leave the list. Your files stay on this phone. Choose the folder again to resume where you were.';
+    return 'Podkast abandonne son accès à $folder, et ses podcasts quittent la liste. Vos fichiers restent sur ce téléphone. Choisissez à nouveau le dossier pour reprendre où vous en étiez.';
   }
 
   @override
-  String get storage => 'Storage';
+  String get storage => 'Stockage';
 
   @override
   String get storageEmpty =>
-      'Nothing on this phone.\n\nDownload episodes from a podcast’s menu (⋮), or select them with a long press.';
+      'Rien sur ce téléphone.\n\nTéléchargez des épisodes depuis leur menu (⋮), ou sélectionnez-les par un appui long.';
 
   @override
   String storageUsed({required int count, required String size}) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count episodes',
-      one: '1 episode',
+      other: '$count épisodes · $size sur ce téléphone',
+      one: '$count épisode · $size sur ce téléphone',
     );
-    return '$_temp0 · $size on this phone';
+    return '$_temp0';
   }
 
   @override
-  String get subscribe => 'Subscribe';
+  String get subscribe => 'S’abonner';
 
   @override
-  String get subscribed => 'Subscribed';
+  String get subscribed => 'Abonné';
 
   @override
   String thousands({required String count}) {
-    return '${count}K';
+    return '$count k';
   }
 
   @override
-  String get tileNowPlaying => 'now playing';
+  String get tileNowPlaying => 'lecture en cours';
 
   @override
-  String get tileOnPhone => 'on this phone';
+  String get tileOnPhone => 'sur ce téléphone';
 
   @override
   String timeLeft({required String time}) {
-    return '$time left';
+    return '$time restantes';
   }
 
   @override
   String timeLeftAtLeast({required String time}) {
-    return '≥ $time left';
+    return '≥ $time restantes';
   }
 
   @override
-  String get trending => 'Trending';
+  String get trending => 'Tendances';
 
   @override
-  String get turnOff => 'Turn off';
+  String get turnOff => 'Désactiver';
 
   @override
-  String get unexpectedFormat => 'Unexpected response format';
+  String get unexpectedFormat => 'Format de réponse inattendu';
 
   @override
   String unplayedCount({required int count}) {
-    return '$count unplayed';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count non écoutés',
+      one: '$count non écouté',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get upNext => 'Up next';
+  String get upNext => 'À suivre';
 
   @override
   String upNextCount({required int count}) {
-    return 'Up next ($count)';
+    return 'À suivre ($count)';
   }
 
   @override
-  String get volumeBoost => 'Volume boost';
+  String get volumeBoost => 'Amplification du volume';
 
   @override
-  String get weekly => 'Weekly';
+  String get weekly => 'Hebdomadaire';
 
   @override
-  String get withFile => 'With a file';
+  String get withFile => 'Avec un fichier';
 
   @override
   String get withFileText =>
-      'An OPML file is a list of podcasts that any podcast app can read. Use it to change apps. An import adds podcasts and removes none. An export goes in the Download folder.';
+      'Un fichier OPML est une liste de podcasts que toutes les applications de podcasts savent lire. Il sert à changer d’application. Un import ajoute des podcasts et n’en retire aucun. Un export va dans le dossier Download.';
 
   @override
-  String get withLink => 'With a link';
+  String get withLink => 'Avec un lien';
 
   @override
   String get withLinkText =>
-      'Share podcasts with a friend who has Podkast. The link has the podcasts that you choose, and nothing else.';
+      'Partagez des podcasts avec un ami qui a Podkast. Le lien contient les podcasts que vous choisissez, et rien d’autre.';
 }
