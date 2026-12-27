@@ -4,25 +4,21 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_app/app_flavor.dart';
-import 'package:shared_ui/confirm.dart';
 import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/settings.dart';
 
 import '../local/local_library.dart';
-import '../models/paths.dart';
-import '../providers/services.dart';
 import '../providers/state.dart';
 import 'backup_screen.dart';
-import 'folder_choice.dart';
 import 'formatting.dart';
 import 'podcast_index_key_tile.dart';
+import 'podcasts_folder_screen.dart';
 import 'storage_screen.dart';
 import 'subscriptions_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key, this.target});
 
-  static const folderLine = ValueKey('podcasts-folder');
   static const podcastIndexKeyLine = ValueKey('podcast-index-key');
 
   /// The line that blinks: see [SettingsPage.target].
@@ -68,9 +64,8 @@ class SettingsScreen extends ConsumerWidget {
         ),
         const SectionHeading('On this phone'),
         ListTile(
-          key: folderLine,
           leading: const Icon(Icons.folder_open),
-          onTap: () => _chooseFolder(context, ref),
+          onTap: () => Navigator.of(context).push(PodcastsFolderScreen.route()),
           subtitle: Text(
             access == LocalAccess.lost
                 ? '${folder?.value}\nNo more access: choose the folder again'
@@ -78,13 +73,6 @@ class SettingsScreen extends ConsumerWidget {
           ),
           title: const Text('Podcasts folder'),
         ),
-        if (folder != null)
-          ListTile(
-            leading: const Icon(Icons.folder_off_outlined),
-            onTap: () => _stopUsingFolder(context, ref, folder),
-            subtitle: const Text('Your files stay on this phone'),
-            title: const Text('Stop using this folder'),
-          ),
         // Podcast Index asks for the source in its terms.
         const SourcesSection([
           'Search and trending: Podcast Index, podcastindex.org',
@@ -94,29 +82,4 @@ class SettingsScreen extends ConsumerWidget {
       ],
     );
   }
-}
-
-/// Lets the user pick the podcasts folder, then rescans it.
-Future<void> _chooseFolder(BuildContext context, WidgetRef ref) async {
-  final library = ref.read(localLibraryProvider);
-  final folder = await pickPodcastsFolder(context, ref);
-  if (folder != null) await library.changeFolder(folder);
-}
-
-Future<void> _stopUsingFolder(
-  BuildContext context,
-  WidgetRef ref,
-  RootFolder folder,
-) async {
-  final library = ref.read(localLibraryProvider);
-  final sure = await confirm(
-    context,
-    action: 'Stop using',
-    text:
-        'Podkast gives up its access to ${folder.name.value}, and its podcasts '
-        'leave the list. Your files stay on this phone. Choose the folder again '
-        'to resume where you were.',
-    title: 'Stop using this folder?',
-  );
-  if (sure) await library.stopUsingFolder();
 }

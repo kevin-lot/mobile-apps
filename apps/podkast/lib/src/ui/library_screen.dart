@@ -19,7 +19,7 @@ import '../providers/state.dart';
 import 'app_logo.dart';
 import 'podcast/podcast_screen.dart';
 import 'podcast_grid.dart';
-import 'settings_screen.dart';
+import 'podcasts_folder_screen.dart';
 
 /// The podcasts as a grid, with a card when the folder needs something.
 /// Pulling down refreshes all and scans the folder.
@@ -91,9 +91,7 @@ class LibraryScreen extends ConsumerWidget {
     return SetupCard(
       action: 'Choose folder',
       icon: Icons.folder_off_outlined,
-      onAction: () =>
-          Navigator.of(context)
-              .push(SettingsScreen.route(target: SettingsScreen.folderLine)),
+      onAction: () => Navigator.of(context).push(PodcastsFolderScreen.route()),
       text: isLost
           ? 'Podkast has no more access to ${folder.name.value}. Choose the '
                 'folder again to see its podcasts.'
