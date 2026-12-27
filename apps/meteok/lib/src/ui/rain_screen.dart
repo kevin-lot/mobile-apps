@@ -26,6 +26,7 @@ import 'app_logo.dart';
 import 'base_map.dart';
 import 'day_view.dart';
 import 'headline_icon.dart';
+import 'keys_screen.dart';
 import 'long_wait.dart';
 import 'place_map.dart';
 import 'place_menu.dart';
@@ -239,7 +240,7 @@ class _Forecast extends StatelessWidget {
   }
 }
 
-/// The key of [source] is missing or refused: opens its line in the settings.
+/// The key of [source] is missing or refused: opens the page of the keys.
 class _KeyCard extends StatelessWidget {
   const _KeyCard({required this.source, required this.text});
 
@@ -252,8 +253,7 @@ class _KeyCard extends StatelessWidget {
     action: 'Enter the key',
     icon: Icons.key,
     onAction: () =>
-        Navigator.of(context)
-            .push(SettingsScreen.route(target: SettingsScreen.keyLine(source))),
+        Navigator.of(context).push(KeysScreen.route(target: source)),
     text: text,
   );
 }

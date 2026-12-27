@@ -11,21 +11,16 @@ import '../local/local_library.dart';
 import '../providers/state.dart';
 import 'backup_screen.dart';
 import 'formatting.dart';
-import 'podcast_index_key_tile.dart';
+import 'key_screen.dart';
 import 'podcasts_folder_screen.dart';
 import 'storage_screen.dart';
 import 'subscriptions_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
-  const SettingsScreen({super.key, this.target});
+  const SettingsScreen({super.key});
 
-  static const podcastIndexKeyLine = ValueKey('podcast-index-key');
-
-  /// The line that blinks: see [SettingsPage.target].
-  final Key? target;
-
-  static Route<void> route({Key? target}) =>
-      MaterialPageRoute(builder: (_) => SettingsScreen(target: target));
+  static Route<void> route() =>
+      MaterialPageRoute(builder: (_) => const SettingsScreen());
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -34,7 +29,6 @@ class SettingsScreen extends ConsumerWidget {
     final LocalFolderState(:access, :folder) = ref.watch(localFolderProvider);
     return SettingsPage(
       app: appTitle('Podkast'),
-      target: target,
       children: [
         const SectionHeading('Online'),
         ListTile(
@@ -48,7 +42,16 @@ class SettingsScreen extends ConsumerWidget {
           ),
           title: const Text('Storage'),
         ),
-        const PodcastIndexKeyTile(key: podcastIndexKeyLine),
+        ListTile(
+          leading: const Icon(Icons.key),
+          onTap: () => Navigator.of(context).push(KeyScreen.route()),
+          subtitle: Text(
+            ref.watch(podcastIndexCredentialsProvider) == null
+                ? 'Podcast Index: not set'
+                : 'Podcast Index: set',
+          ),
+          title: const Text('API key'),
+        ),
         const SectionHeading('Your data'),
         ListTile(
           leading: const Icon(Icons.swap_horiz),

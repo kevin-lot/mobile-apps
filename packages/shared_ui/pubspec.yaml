@@ -15,6 +15,7 @@ dependencies:
   material_ui: ^1.12.0
   shared_app:
     path: ../shared_app
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_lints: ^6.0.0

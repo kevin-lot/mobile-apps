@@ -143,7 +143,8 @@ What the podcast app does, screen by screen.
   the space used. The newest first at each opening; a button sorts them by
   podcast. Swipe to delete one, or long press to select many, then Delete.
 - The Podcast Index key and secret (free at
-  <https://api.podcastindex.org/signup>). They stay on the device,
+  <https://api.podcastindex.org/signup>): a page tells what they give and how to
+  get them, with a link to the website. They stay on the device,
   encrypted with a key of the Android Keystore, and are not in the app: anyone with the APK could read them there.
 - Import and export subscriptions:
   - Share podcasts with a friend who has Podkast: choose them, copy the
@@ -159,9 +160,8 @@ What the podcast app does, screen by screen.
   each podcast.
 
 When the folder or its access is gone, a card opens the page of the folder.
-When the key is missing, a card opens the settings, and the line of the key
-blinks. The card of the key is in Find podcasts only: the key is for the search
-and for Trending.
+When the key is missing, a card opens the page of the key. This card is in Find
+podcasts only: the key is for the search and for Trending.
 
 ## Local podcasts
 

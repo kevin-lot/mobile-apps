@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/explanation.dart';
 import 'package:shared_ui/layout.dart';
 import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/text_link.dart';
 
 import '../models/addresses.dart';
 import '../models/podcast.dart';
-import 'actions_page.dart';
 import 'app_logo.dart';
 import 'artwork.dart';
 
