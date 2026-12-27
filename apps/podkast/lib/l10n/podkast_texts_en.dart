@@ -150,6 +150,23 @@ class PodkastTextsEn extends PodkastTexts {
   String get castStop => 'Stop casting';
 
   @override
+  String get categoryLines => 'Lines for each category';
+
+  @override
+  String categoryLinesCount({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines',
+      one: '1 line',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get categoryName => 'Name of the category';
+
+  @override
   String get changeFolder => 'Change the folder';
 
   @override
@@ -231,6 +248,18 @@ class PodkastTextsEn extends PodkastTexts {
   String get deleteAllQuestion => 'Delete all from this phone?';
 
   @override
+  String get deleteCategory => 'Delete the category';
+
+  @override
+  String deleteCategoryQuestion({required String name}) {
+    return 'Delete “$name”?';
+  }
+
+  @override
+  String get deleteCategoryText =>
+      'Its podcasts go to “No category”. You stay subscribed.';
+
+  @override
   String deleteFilesText({required int count, required String size}) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -266,6 +295,12 @@ class PodkastTextsEn extends PodkastTexts {
   String downloadingPercent({required int percent}) {
     return 'Downloading · $percent %';
   }
+
+  @override
+  String get dropToAddCategory => 'Drop here: new category';
+
+  @override
+  String get dropToDeleteCategory => 'Drop here: delete the category';
 
   @override
   String get endOfEpisode => 'End of episode';
@@ -617,13 +652,33 @@ class PodkastTextsEn extends PodkastTexts {
   String get more => 'More';
 
   @override
+  String get moveDown => 'Move down';
+
+  @override
   String get moveLeft => 'Move left';
 
   @override
   String get moveRight => 'Move right';
 
   @override
+  String moveToCategory({required String name}) {
+    return 'Move to “$name”';
+  }
+
+  @override
+  String get moveToNewCategory => 'Move to a new category';
+
+  @override
+  String get moveUp => 'Move up';
+
+  @override
+  String get newCategory => 'New category';
+
+  @override
   String get newestFirst => 'Newest first';
+
+  @override
+  String get noCategory => 'No category';
 
   @override
   String get noEpisodes => 'No episodes yet.';
@@ -776,6 +831,9 @@ class PodkastTextsEn extends PodkastTexts {
   String get removeFromQueue => 'Remove from queue';
 
   @override
+  String get renameCategory => 'Rename the category';
+
+  @override
   String get requestRejected => 'Request rejected';
 
   @override
@@ -819,6 +877,9 @@ class PodkastTextsEn extends PodkastTexts {
 
   @override
   String get sectionData => 'Your data';
+
+  @override
+  String get sectionDisplay => 'Display';
 
   @override
   String get sectionOnline => 'Online';

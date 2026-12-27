@@ -18,9 +18,18 @@ What the podcast app does, screen by screen.
 
 ## Podcasts
 
-- One grid with the subscriptions and the shows of the podcasts folder, in
-  your order. Touch and hold a tile to see its title and lift it, then drag
-  it to its new place. A new podcast goes at the end. Under each tile: episodes in progress and episodes left.
+- The subscriptions and the shows of the podcasts folder, in rows that scroll to
+  the side: one row for each category, then the podcasts with no category.
+- Touch and hold a podcast to see its title and lift it. Drag it to its new
+  place, in its row or in another one. Drop it on "new category" at the bottom
+  to make a category, then type its name.
+- Touch and hold the name of a category to move it. Drop it on "delete the
+  category" at the bottom to delete it: its podcasts stay. Tap the name to
+  change it. A category with no podcast goes away.
+- At the right of the name: the episodes in progress and the new ones of the
+  category.
+- A new podcast goes at the end, with no category. Under each tile: episodes in
+  progress and episodes left.
   A badge counts the new episodes: those that came since the podcast's page
   was last open, not started. A folder mark shows the podcasts of the
   podcasts folder of the phone.
@@ -97,14 +106,14 @@ What the podcast app does, screen by screen.
 
 ## Motion
 
-- The artwork of a podcast flies from its tile in the grid to the top of
+- The artwork of a podcast flies from its tile in the list to the top of
   its page, and back.
 - Drag the mini player up: the full player follows the finger, its
   artwork growing under the handle. Let go past 40 % of the screen, or
   flick, and it opens; if not, it goes back down.
 - The colours of a podcast fade in when its page opens, and from one
   podcast to the next in the player.
-- When a screen opens, the tiles of the grid and the episodes come in one
+- When a screen opens, the podcasts and the episodes come in one
   after the other (the first ten). Later ones, and those scrolled to, show
   at once.
 - In "Up next", an episode added unfolds into its place; one removed folds
@@ -131,6 +140,8 @@ What the podcast app does, screen by screen.
 
 ## Settings
 
+- Lines for each category: one or two lines of podcasts. The two lines scroll
+  together, and a category that fits on one line has one.
 - Backup and restore: one page explains the backup, writes it as one
   file in `Download/`, and restores one. The backup keeps the
   subscriptions, the feeds, the progress, the queue and the choices. It

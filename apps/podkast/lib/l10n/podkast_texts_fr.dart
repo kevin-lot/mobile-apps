@@ -160,6 +160,23 @@ class PodkastTextsFr extends PodkastTexts {
   String get castStop => 'Arrêter de caster';
 
   @override
+  String get categoryLines => 'Lignes par catégorie';
+
+  @override
+  String categoryLinesCount({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lignes',
+      one: '$count ligne',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get categoryName => 'Nom de la catégorie';
+
+  @override
   String get changeFolder => 'Changer de dossier';
 
   @override
@@ -247,6 +264,18 @@ class PodkastTextsFr extends PodkastTexts {
   String get deleteAllQuestion => 'Tout supprimer de ce téléphone ?';
 
   @override
+  String get deleteCategory => 'Supprimer la catégorie';
+
+  @override
+  String deleteCategoryQuestion({required String name}) {
+    return 'Supprimer « $name » ?';
+  }
+
+  @override
+  String get deleteCategoryText =>
+      'Ses podcasts vont dans « Sans catégorie ». Vous restez abonné.';
+
+  @override
   String deleteFilesText({required int count, required String size}) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -283,6 +312,12 @@ class PodkastTextsFr extends PodkastTexts {
   String downloadingPercent({required int percent}) {
     return 'Téléchargement · $percent %';
   }
+
+  @override
+  String get dropToAddCategory => 'Déposer ici : nouvelle catégorie';
+
+  @override
+  String get dropToDeleteCategory => 'Déposer ici : supprimer la catégorie';
 
   @override
   String get endOfEpisode => 'Fin de l’épisode';
@@ -644,13 +679,33 @@ class PodkastTextsFr extends PodkastTexts {
   String get more => 'Plus';
 
   @override
+  String get moveDown => 'Déplacer vers le bas';
+
+  @override
   String get moveLeft => 'Déplacer à gauche';
 
   @override
   String get moveRight => 'Déplacer à droite';
 
   @override
+  String moveToCategory({required String name}) {
+    return 'Déplacer vers « $name »';
+  }
+
+  @override
+  String get moveToNewCategory => 'Déplacer vers une nouvelle catégorie';
+
+  @override
+  String get moveUp => 'Déplacer vers le haut';
+
+  @override
+  String get newCategory => 'Nouvelle catégorie';
+
+  @override
   String get newestFirst => 'Les plus récents d’abord';
+
+  @override
+  String get noCategory => 'Sans catégorie';
 
   @override
   String get noEpisodes => 'Pas encore d’épisode.';
@@ -809,6 +864,9 @@ class PodkastTextsFr extends PodkastTexts {
   String get removeFromQueue => 'Retirer de la file d’attente';
 
   @override
+  String get renameCategory => 'Renommer la catégorie';
+
+  @override
   String get requestRejected => 'Requête refusée';
 
   @override
@@ -852,6 +910,9 @@ class PodkastTextsFr extends PodkastTexts {
 
   @override
   String get sectionData => 'Vos données';
+
+  @override
+  String get sectionDisplay => 'Affichage';
 
   @override
   String get sectionOnline => 'En ligne';

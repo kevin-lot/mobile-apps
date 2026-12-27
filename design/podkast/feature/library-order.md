@@ -11,17 +11,19 @@ the order that they like: the ones they listen to most at the top.
 ### Move a podcast
 - A long press on a tile shows its title (the tooltip, as before) and lifts
   the tile under the finger.
-- While the finger moves, the other tiles shift to give the place. Near the
-  top or the bottom of the grid, the grid scrolls.
+- While the finger moves, the other tiles shift to give the place. Near an
+  edge, the row or the list scrolls. The rows and their categories:
+  [categories.md](categories.md).
 - When the finger lifts, the tile stays at its new place, and the order is
-  saved at once. A drop at the same place, or out of the grid, moves nothing.
+  saved at once. A drop at the same place, or out of the rows, moves nothing.
 - A screen reader gives each tile the actions "Move left" and "Move right".
 
 ### The order
 - One order for the subscriptions and the shows of the podcasts folder:
   `LibraryOrder` in the database (feed URL, place). A folder show has the URL
   of its folder.
-- A new subscription or a new folder show goes at the end.
+- The order goes from the first category to the podcasts with no category.
+- A new subscription or a new folder show goes at the end, with no category.
 - An unsubscribe takes the place away: a new subscribe puts the podcast at
   the end.
 - A podcast that is not shown (a folder that is gone) keeps its place.

@@ -12,6 +12,7 @@ import '../cast/caster.dart';
 import '../data/podcast_index_credentials.dart';
 import '../data/rss_feed.dart';
 import '../library/downloads.dart';
+import '../library/library_order.dart';
 import '../local/local_library.dart';
 import '../models/addresses.dart';
 import '../models/byte_size.dart';
@@ -46,6 +47,16 @@ extension type const CastState._(
   bool get isConnecting => _value.isConnecting;
 
   List<CastTarget> get targets => _value.targets;
+}
+
+/// The lines of a category that does not fit on one line. They scroll together.
+enum CategoryLines {
+  one(1),
+  two(2);
+
+  const CategoryLines(this.count);
+
+  final int count;
 }
 
 /// The downloads, and the space that the files use.
@@ -167,6 +178,12 @@ final downloadListProvider = Provider.autoDispose<DownloadList>((ref) {
   );
 });
 
+/// How many lines of podcasts a category has in the library.
+final categoryLinesProvider =
+    NotifierProvider<CategoryLinesChoice, CategoryLines>(
+      CategoryLinesChoice.new,
+    );
+
 /// Saved progress of one episode.
 final episodeProgressProvider = Provider.autoDispose
     .family<EpisodeProgress?, PodcastEpisode>((ref, item) {
@@ -183,6 +200,15 @@ final isSubscribedProvider = Provider.autoDispose.family<bool, FeedUrl>(
   (ref, feedUrl) => ref
       .watch(subscribedPodcastsProvider)
       .any((podcast) => podcast.feedUrl == feedUrl),
+);
+
+/// The categories of the library with their podcasts, as the user ordered them.
+final libraryOrderSectionsProvider = Provider.autoDispose<List<LibrarySection>>(
+  (ref) {
+    final store = ref.watch(libraryOrderProvider);
+    follow(ref, store);
+    return store.sections;
+  },
 );
 
 /// The place of each podcast in the library, as the user ordered them.
@@ -249,6 +275,28 @@ final subscribedPodcastsProvider = Provider.autoDispose<List<Podcast>>((ref) {
 final upNextProvider = Provider.autoDispose<List<PodcastEpisode>>(
   (ref) => _value(ref, ref.watch(playbackProvider).upNext),
 );
+
+/// The choice of [categoryLinesProvider], kept across runs.
+class CategoryLinesChoice extends Notifier<CategoryLines> {
+  static const _key = SettingKey('library.categoryLines');
+
+  @override
+  CategoryLines build() {
+    _load();
+    return .one;
+  }
+
+  Future<void> choose(CategoryLines lines) async {
+    state = lines;
+    await ref.read(settingsProvider).setString(_key, lines.name);
+  }
+
+  Future<void> _load() async {
+    final saved = await ref.read(settingsProvider).getString(_key);
+    final lines = CategoryLines.values.asNameMap()[saved];
+    if (lines != null && ref.mounted) state = lines;
+  }
+}
 
 /// The choice of [hidePlayedProvider].
 class HidePlayed extends Notifier<bool> {

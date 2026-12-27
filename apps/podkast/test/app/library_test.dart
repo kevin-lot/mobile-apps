@@ -11,6 +11,7 @@ import 'package:podkast/src/ui/app_logo.dart';
 import 'package:podkast/src/ui/motion.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:shared_result/result.dart';
+import 'package:shared_storage/settings.dart';
 import 'package:shared_ui/app_theme.dart';
 import 'package:shared_ui/setup_card.dart';
 import 'package:shared_ui/spinning_refresh.dart';
@@ -20,7 +21,7 @@ import '../support/episode_on_screen.dart';
 import '../support/fake_folder.dart';
 import '../support/fakes.dart';
 
-/// The titles of the grid, in its order.
+/// The titles of the podcasts, in their order.
 List<String> gridTitles(WidgetTester tester) => [
   for (final tile in tester.widgetList<Tooltip>(
     find.descendant(matching: find.byType(Tooltip), of: find.byType(GridView)),
@@ -42,7 +43,7 @@ void main() {
     expect(find.text('Langue'), findsOneWidget);
   });
 
-  testWidgets('one grid: subscriptions and the folder, in order, counted', (
+  testWidgets('one list: subscriptions and the folder, in order, counted', (
     tester,
   ) async {
     await pumpApp(
@@ -68,9 +69,7 @@ void main() {
     expect(gridTitles(tester), ['Archive Talk', 'Dart Weekly']);
   });
 
-  testWidgets('a move in the grid stays: the next start reads it', (
-    tester,
-  ) async {
+  testWidgets('a move stays: the next start reads it', (tester) async {
     final handle = tester.ensureSemantics();
     final app = await pumpApp(
       tester,
@@ -97,7 +96,7 @@ void main() {
         .single;
     tester.binding.performSemanticsAction(
       SemanticsActionEvent(
-        arguments: node.getSemanticsData().customSemanticsActionIds?.single,
+        arguments: node.getSemanticsData().customSemanticsActionIds?.first,
         nodeId: node.id,
         type: SemanticsAction.customAction,
         viewId: tester.view.viewId,
@@ -111,6 +110,22 @@ void main() {
     addTearDown(next.dispose);
     expect(next.positions[dartPodcast.feedUrl], 0);
     handle.dispose();
+  });
+
+  testWidgets('the settings give the lines of each category, kept for the next '
+      'start', (tester) async {
+    final app = await pumpApp(tester);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 line'), findsOneWidget);
+    await tester.tap(find.text('Lines for each category'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2 lines'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 lines'), findsOneWidget);
+    expect(app.settings.values, {
+      const SettingKey('library.categoryLines'): 'two',
+    });
   });
 
   testWidgets('a folder\'s shows are listed and play their files', (

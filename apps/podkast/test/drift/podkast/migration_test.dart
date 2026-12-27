@@ -9,6 +9,8 @@ import 'generated/schema.dart';
 import 'generated/schema_v10.dart' as v10;
 import 'generated/schema_v11.dart' as v11;
 import 'generated/schema_v12.dart' as v12;
+import 'generated/schema_v13.dart' as v13;
+import 'generated/schema_v14.dart' as v14;
 import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
 import 'generated/schema_v5.dart' as v5;
@@ -513,6 +515,34 @@ void main() {
           [for (final row in rows) (row.feedUrl, row.position)],
           [(local, 0), (subscribed, 1)],
         );
+      },
+    );
+  });
+
+  test('v13 to v14 keeps the places, with no category', () async {
+    const first = 'https://example.com/first.xml';
+    const second = 'https://example.com/second.xml';
+    await verifier.testWithDataIntegrity(
+      createItems: (batch, oldDb) {
+        batch.insertAll(oldDb.libraryOrder, const [
+          v13.LibraryOrderData(feedUrl: second, position: 1),
+          v13.LibraryOrderData(feedUrl: first, position: 0),
+        ]);
+      },
+      createNew: v14.DatabaseAtV14.new,
+      createOld: v13.DatabaseAtV13.new,
+      newVersion: 14,
+      oldVersion: 13,
+      openTestedDatabase: AppDatabase.new,
+      validateItems: (newDb) async {
+        final rows = await (newDb.select(
+          newDb.libraryOrder,
+        )..orderBy([(o) => OrderingTerm(expression: o.position)])).get();
+        expect(
+          [for (final row in rows) (row.feedUrl, row.position, row.categoryId)],
+          [(first, 0, null), (second, 1, null)],
+        );
+        expect(await newDb.select(newDb.categories).get(), isEmpty);
       },
     );
   });

@@ -25,3 +25,5 @@ What each version of the database (`AppDatabase.schemaVersion`) added.
 - 13: `FolderLinks`, the folders of the podcasts folder that name their feed
   in `.podkast.json`. The `downloads` rows are only the running and failed
   downloads.
+- 14: `Categories`, and `LibraryOrder.categoryId`. After the upgrade, no podcast
+  has a category.

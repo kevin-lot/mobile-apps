@@ -306,6 +306,24 @@ abstract class PodkastTexts {
   /// **'Stop casting'**
   String get castStop;
 
+  /// No description provided for @categoryLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines for each category'**
+  String get categoryLines;
+
+  /// No description provided for @categoryLinesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 line} other{{count} lines}}'**
+  String categoryLinesCount({required int count});
+
+  /// No description provided for @categoryName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name of the category'**
+  String get categoryName;
+
   /// No description provided for @changeFolder.
   ///
   /// In en, this message translates to:
@@ -426,6 +444,24 @@ abstract class PodkastTexts {
   /// **'Delete all from this phone?'**
   String get deleteAllQuestion;
 
+  /// No description provided for @deleteCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the category'**
+  String get deleteCategory;
+
+  /// No description provided for @deleteCategoryQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{name}”?'**
+  String deleteCategoryQuestion({required String name});
+
+  /// No description provided for @deleteCategoryText.
+  ///
+  /// In en, this message translates to:
+  /// **'Its podcasts go to “No category”. You stay subscribed.'**
+  String get deleteCategoryText;
+
   /// No description provided for @deleteFilesText.
   ///
   /// In en, this message translates to:
@@ -479,6 +515,18 @@ abstract class PodkastTexts {
   /// In en, this message translates to:
   /// **'Downloading · {percent} %'**
   String downloadingPercent({required int percent});
+
+  /// No description provided for @dropToAddCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop here: new category'**
+  String get dropToAddCategory;
+
+  /// No description provided for @dropToDeleteCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop here: delete the category'**
+  String get dropToDeleteCategory;
 
   /// No description provided for @endOfEpisode.
   ///
@@ -900,6 +948,12 @@ abstract class PodkastTexts {
   /// **'More'**
   String get more;
 
+  /// No description provided for @moveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get moveDown;
+
   /// No description provided for @moveLeft.
   ///
   /// In en, this message translates to:
@@ -912,11 +966,41 @@ abstract class PodkastTexts {
   /// **'Move right'**
   String get moveRight;
 
+  /// No description provided for @moveToCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to “{name}”'**
+  String moveToCategory({required String name});
+
+  /// No description provided for @moveToNewCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to a new category'**
+  String get moveToNewCategory;
+
+  /// No description provided for @moveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get moveUp;
+
+  /// No description provided for @newCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'New category'**
+  String get newCategory;
+
   /// No description provided for @newestFirst.
   ///
   /// In en, this message translates to:
   /// **'Newest first'**
   String get newestFirst;
+
+  /// No description provided for @noCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'No category'**
+  String get noCategory;
 
   /// No description provided for @noEpisodes.
   ///
@@ -1152,6 +1236,12 @@ abstract class PodkastTexts {
   /// **'Remove from queue'**
   String get removeFromQueue;
 
+  /// No description provided for @renameCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename the category'**
+  String get renameCategory;
+
   /// No description provided for @requestRejected.
   ///
   /// In en, this message translates to:
@@ -1229,6 +1319,12 @@ abstract class PodkastTexts {
   /// In en, this message translates to:
   /// **'Your data'**
   String get sectionData;
+
+  /// No description provided for @sectionDisplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Display'**
+  String get sectionDisplay;
 
   /// No description provided for @sectionOnline.
   ///

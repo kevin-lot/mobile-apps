@@ -8,6 +8,7 @@ import 'package:podkast/src/local/local_show_store.dart';
 import 'package:podkast/src/local/scanned_show.dart';
 import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/byte_size.dart';
+import 'package:podkast/src/models/category.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/podcast.dart';
@@ -65,7 +66,11 @@ void main() {
       }
       await pumpEventQueue();
 
-      await order.move([_alpha, _beta, _gamma], 2, 0);
+      await order.movePodcast(
+        _gamma.feedUrl,
+        before: _alpha.feedUrl,
+        category: null,
+      );
       expect(inLibraryOrder([_alpha, _beta, _gamma], order.positions), [
         _gamma,
         _alpha,
@@ -90,7 +95,11 @@ void main() {
     await pumpEventQueue();
 
     // Beta is not shown: its folder is gone, for example.
-    await order.move([_alpha, _gamma], 1, 0);
+    await order.movePodcast(
+      _gamma.feedUrl,
+      before: _alpha.feedUrl,
+      category: null,
+    );
 
     expect(inLibraryOrder([_alpha, _beta, _gamma], order.positions), [
       _gamma,
@@ -122,7 +131,11 @@ void main() {
 
       // The store has not read the place of Gamma yet.
       await subscriptions.subscribe(_gamma);
-      await order.move([_alpha, _beta], 1, 0);
+      await order.movePodcast(
+        _beta.feedUrl,
+        before: _alpha.feedUrl,
+        category: null,
+      );
 
       expect(await sorted([_alpha, _beta, _gamma]), [_beta, _alpha, _gamma]);
       final next = LibraryOrderStore(db);
@@ -131,6 +144,108 @@ void main() {
       expect(next.positions[_gamma.feedUrl], 2);
     },
   );
+
+  group('the categories', () {
+    final news = CategoryName('News');
+    final science = CategoryName('Science');
+
+    String titleOf(FeedUrl url) => [
+      _alpha,
+      _beta,
+      _gamma,
+    ].firstWhere((podcast) => podcast.feedUrl == url).title;
+
+    /// The titles in each category, as the next start reads them.
+    Future<List<String>> stored() async {
+      final next = LibraryOrderStore(db);
+      await next.load();
+      addTearDown(next.dispose);
+      expect(next.sections, order.sections);
+      return [
+        for (final LibrarySection(:category, :podcasts) in next.sections)
+          '${category?.name.value}: ${podcasts.map(titleOf).join(', ')}',
+      ];
+    }
+
+    setUp(() async {
+      for (final podcast in [_alpha, _beta, _gamma]) {
+        await subscriptions.subscribe(podcast);
+      }
+      await pumpEventQueue();
+    });
+
+    test('a new one goes before the podcasts with no category', () async {
+      await order.addCategory(news, _beta.feedUrl);
+
+      expect(await stored(), ['News: Beta', 'null: Alpha, Gamma']);
+      // The lists of the app follow the screen.
+      expect(await sorted([_alpha, _beta, _gamma]), [_beta, _alpha, _gamma]);
+    });
+
+    test('a podcast goes in a category, before another, then out', () async {
+      final id = await order.addCategory(news, _beta.feedUrl);
+      await order.movePodcast(_gamma.feedUrl, before: null, category: id);
+      await order.movePodcast(
+        _alpha.feedUrl,
+        before: _gamma.feedUrl,
+        category: id,
+      );
+      expect(await stored(), ['News: Beta, Alpha, Gamma']);
+
+      await order.movePodcast(_beta.feedUrl, before: null, category: null);
+      expect(await stored(), ['News: Alpha, Gamma', 'null: Beta']);
+    });
+
+    test('they change places and names', () async {
+      final first = await order.addCategory(news, _beta.feedUrl);
+      final second = await order.addCategory(science, _gamma.feedUrl);
+      await order.moveCategory(second, before: first);
+      await order.renameCategory(first, CategoryName(' World '));
+      expect(await stored(), ['Science: Gamma', 'World: Beta', 'null: Alpha']);
+
+      await order.moveCategory(second, before: null);
+      expect((await stored()).map((section) => section.split(':').first), [
+        'World',
+        'Science',
+        'null',
+      ]);
+    });
+
+    test('one with no podcast left goes away', () async {
+      final id = await order.addCategory(news, _beta.feedUrl);
+      await order.movePodcast(_beta.feedUrl, before: null, category: null);
+      expect((await stored()).map((section) => section.split(':').first), [
+        'null',
+      ]);
+      expect(await db.select(db.categories).get(), isEmpty);
+
+      // A late move to it: the podcast stays in the library.
+      await order.movePodcast(_beta.feedUrl, before: null, category: id);
+      expect(await stored(), ['null: Alpha, Gamma, Beta']);
+
+      await order.addCategory(news, _beta.feedUrl);
+      await subscriptions.unsubscribe(_beta.feedUrl);
+      await pumpEventQueue();
+      expect((await stored()).map((section) => section.split(':').first), [
+        'null',
+      ]);
+      expect(await db.select(db.categories).get(), isEmpty);
+    });
+
+    test('a removed one leaves its podcasts, with no category', () async {
+      final id = await order.addCategory(news, _beta.feedUrl);
+      await order.deleteCategory(id);
+      expect(await stored(), ['null: Beta, Alpha, Gamma']);
+    });
+
+    test('changes one after the other, with no wait: all stay', () async {
+      final adding = order.addCategory(news, _beta.feedUrl);
+      final other = order.addCategory(science, _gamma.feedUrl);
+      await Future.wait([adding, other]);
+      expect(await adding, isNot(await other));
+      expect(await stored(), ['News: Beta', 'Science: Gamma', 'null: Alpha']);
+    });
+  });
 
   test('a new show of the folder goes at the end', () async {
     await subscriptions.subscribe(_gamma);

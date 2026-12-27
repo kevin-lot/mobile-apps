@@ -100,6 +100,16 @@
   "castSameWifi": "On the same Wi-Fi as this phone",
   "castSearching": "Searching for speakers…",
   "castStop": "Stop casting",
+  "categoryLines": "Lines for each category",
+  "categoryLinesCount": "{count, plural, =1{1 line} other{{count} lines}}",
+  "@categoryLinesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "categoryName": "Name of the category",
   "changeFolder": "Change the folder",
   "channelPlayback": "Playback",
   "@channelPlayback": {
@@ -158,6 +168,16 @@
   "delete": "Delete",
   "deleteAll": "Delete all",
   "deleteAllQuestion": "Delete all from this phone?",
+  "deleteCategory": "Delete the category",
+  "deleteCategoryQuestion": "Delete “{name}”?",
+  "@deleteCategoryQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteCategoryText": "Its podcasts go to “No category”. You stay subscribed.",
   "deleteFilesText": "{count, plural, =1{1 episode} other{{count} episodes}}, {size}. Their files go from this phone.",
   "@deleteFilesText": {
     "placeholders": {
@@ -184,6 +204,8 @@
       }
     }
   },
+  "dropToAddCategory": "Drop here: new category",
+  "dropToDeleteCategory": "Drop here: delete the category",
   "endOfEpisode": "End of episode",
   "endSelection": "End selection",
   "enterKey": "Enter the key",
@@ -477,9 +499,22 @@
   "@more": {
     "description": "Opens the menu of an episode."
   },
+  "moveDown": "Move down",
   "moveLeft": "Move left",
   "moveRight": "Move right",
+  "moveToCategory": "Move to “{name}”",
+  "@moveToCategory": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "moveToNewCategory": "Move to a new category",
+  "moveUp": "Move up",
+  "newCategory": "New category",
   "newestFirst": "Newest first",
+  "noCategory": "No category",
   "noEpisodes": "No episodes yet.",
   "noMoreAccess": "No more access",
   "noPodcastsFound": "No podcasts found for “{query}”.",
@@ -590,6 +625,7 @@
   "queueEmpty": "Nothing queued.\n\nUse “Play next” in an episode’s menu. Then drag to reorder, or swipe to remove.",
   "readOnlyHint": "Subscribe, then open it from your podcasts to play or download episodes.",
   "removeFromQueue": "Remove from queue",
+  "renameCategory": "Rename the category",
   "requestRejected": "Request rejected",
   "restore": "Restore",
   "restoreConfirmText": "It replaces all the data on this phone. Podkast closes: open it again to finish.",
@@ -617,6 +653,7 @@
     }
   },
   "sectionData": "Your data",
+  "sectionDisplay": "Display",
   "sectionOnline": "Online",
   "sectionPhone": "On this phone",
   "selectAll": "Select all",

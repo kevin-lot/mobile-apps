@@ -15,7 +15,7 @@ import 'settings_screen.dart';
 import 'shared_podcasts_screen.dart';
 import 'texts.dart';
 
-/// The first screen: every podcast in one grid. The logo opens the settings.
+/// The first screen: every podcast, by category. The logo opens the settings.
 class RootScreen extends ConsumerStatefulWidget {
   const RootScreen({super.key});
 
