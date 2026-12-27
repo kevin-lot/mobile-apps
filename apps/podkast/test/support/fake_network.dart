@@ -131,6 +131,23 @@ class FakeFeedFetcher implements FeedFetcher {
   }
 }
 
+/// Lists the feeds of [listed]; offline for the ones of [notChecked].
+class FakeFeedLookup implements FeedLookup {
+  FakeFeedLookup({this.listed = const {}, this.notChecked = const {}});
+
+  final asked = <FeedUrl>[];
+
+  final Set<FeedUrl> listed;
+  final Set<FeedUrl> notChecked;
+
+  @override
+  Future<Result<bool, SourceFailure>> lists(FeedUrl feed) async {
+    asked.add(feed);
+    if (notChecked.contains(feed)) return const Err(offlineFailure);
+    return Ok(listed.contains(feed));
+  }
+}
+
 /// Always answers [id].
 class FakeItunesIdLookup implements ItunesIdLookup {
   FakeItunesIdLookup(this.id);

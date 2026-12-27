@@ -47,6 +47,14 @@ class MainActivity : AudioServiceActivity() {
                 result.error("unavailable", e.message, null)
             }
         }
+        // The link that opened the app (AndroidOpenedLink).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "podkast/link").setMethodCallHandler { call, result ->
+            if (call.method != "take") {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+            result.success(LinkActivity.takeLink())
+        }
         // The folder picker needs the screen (AndroidFolderAccess.pick).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "podkast/folder_picker").setMethodCallHandler { call, result ->
             if (call.method != "pick") {

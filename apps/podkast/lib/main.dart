@@ -189,6 +189,7 @@ Future<void> main() async {
         backupsProvider.overrideWithValue(
           Backups(db: db, settings: settings, supportFolder: support),
         ),
+        feedLookupProvider.overrideWithValue(podcastIndex),
         feedsProvider.overrideWithValue(feeds),
         libraryOrderProvider.overrideWithValue(libraryOrder),
         localLibraryProvider.overrideWithValue(library),

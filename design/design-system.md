@@ -54,7 +54,8 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 | `SwipeToRemove` | `swipe_to_remove.dart` | A row that a swipe removes, and that unfolds when it comes |
 | `EpisodeTile` | `podcast/episode_tile.dart` | An episode of a podcast page: badges, progress, play, menu |
 | `DownloadBadge` | `podcast/episode_tile.dart` | The state of a download: ring, check, red icon |
-| `FileActionsPage` | `file_actions_page.dart` | A page of the settings for a file: what it has, then its two actions, each with its button at the right |
+| `ActionsPage` | `actions_page.dart` | A page of the settings that explains its actions: sections, each with a text and its buttons at the right |
+| `PodcastChoicePage` | `podcast_choice_page.dart` | A list of podcasts with a check box, and one action for the chosen ones |
 | `PodcastColors` | `podcast_colors.dart` | The colors of a podcast for a part of a page |
 
 ## Lists

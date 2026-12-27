@@ -35,12 +35,14 @@ android {
             applicationIdSuffix = ".dev"
             dimension = "app"
             manifestPlaceholders["appLabel"] = "Podkast Dev"
+            manifestPlaceholders["linkScheme"] = "podkast-dev"
             // The debug key of the computer that builds.
             signingConfig = signingConfigs.getByName("debug")
         }
         create("prod") {
             dimension = "app"
             manifestPlaceholders["appLabel"] = "Podkast"
+            manifestPlaceholders["linkScheme"] = "podkast"
         }
     }
 

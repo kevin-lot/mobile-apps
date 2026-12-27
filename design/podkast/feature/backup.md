@@ -9,8 +9,8 @@ The file and the steps of the restore:
 [decision 0001](../decision/0001-backup.md).
 
 ## Feature
-- Settings > Your data has the line "Backup and restore". It opens a page, a
-  `FileActionsPage`.
+- Settings > Your data has the line "Backup and restore". It opens a page, an
+  `ActionsPage`.
 - The page tells what a backup is for, what is in it, and what is not.
 - Then it has two sections, each with a text and its button at the right:
   - "Back up now" writes the file. A message gives its folder and its name.

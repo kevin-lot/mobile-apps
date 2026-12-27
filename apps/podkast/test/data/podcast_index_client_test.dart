@@ -194,6 +194,22 @@ void main() {
     });
   });
 
+  test('lists: only a feed with an id is in the directory', () async {
+    late Uri asked;
+    Future<bool> lists(Object? feed) async => valueOf(
+      await _client((request) async {
+        asked = request.url;
+        return _json({'status': 'true', 'feed': feed});
+      }).lists(FeedUrl(Uri.parse('https://x/f.xml'))),
+    );
+
+    expect(await lists({'id': 7}), isTrue);
+    expect(asked.path, endsWith('podcasts/byfeedurl'));
+    expect(asked.queryParameters['url'], 'https://x/f.xml');
+    expect(await lists(<Object>[]), isFalse);
+    expect(await lists(null), isFalse);
+  });
+
   test('feeds keep their Apple id', () {
     final podcast = Podcast.fromPodcastIndex({
       'url': 'https://x/f.xml',

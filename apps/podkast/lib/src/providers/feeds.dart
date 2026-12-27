@@ -7,7 +7,9 @@ import 'package:shared_app/providers.dart';
 import 'package:shared_result/result.dart';
 
 import '../data/rss_feed.dart';
+import '../library/library_order.dart';
 import '../library/podcast_stats.dart';
+import '../library/shareable_podcasts.dart';
 import '../library/trending_store.dart';
 import '../models/addresses.dart';
 import '../models/podcast.dart';
@@ -74,6 +76,18 @@ final searchResultsProvider = FutureProvider.autoDispose
       (ref, query) async =>
           valueOrThrow(await ref.watch(directoryProvider).search(query)),
     );
+
+/// The subscriptions that a link can have, in the order of the library. Read
+/// once: the list must not move while the user chooses.
+final shareablePodcastsProvider = FutureProvider.autoDispose<ShareablePodcasts>(
+  (ref) => ShareablePodcasts.of(
+    inLibraryOrder(
+      ref.read(subscriptionsProvider).podcasts,
+      ref.read(libraryOrderProvider).positions,
+    ),
+    ref.watch(feedLookupProvider),
+  ),
+);
 
 /// Podcast Index's "Trending", stored: live, null while never fetched.
 final trendingPodcastsProvider = StreamProvider.autoDispose<List<Podcast>?>(

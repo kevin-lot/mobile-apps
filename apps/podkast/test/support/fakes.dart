@@ -2,6 +2,7 @@
 library;
 
 export 'fake_cast.dart';
+export 'fake_link.dart';
 export 'fake_local.dart';
 export 'fake_network.dart';
 export 'fake_playback.dart';

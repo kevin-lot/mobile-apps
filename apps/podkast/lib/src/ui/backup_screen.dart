@@ -6,7 +6,7 @@ import 'package:shared_ui/messages.dart';
 
 import '../library/backup.dart';
 import '../providers/services.dart';
-import 'file_actions_page.dart';
+import 'actions_page.dart';
 import 'formatting.dart';
 
 /// What a backup is for, then its two actions:
@@ -18,31 +18,52 @@ class BackupScreen extends ConsumerWidget {
       MaterialPageRoute(builder: (_) => const BackupScreen());
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => FileActionsPage(
-    fileName: 'backup',
-    first: FileAction(
-      button: 'Back up now',
-      icon: Icons.save_outlined,
-      onPressed: () => _backUp(context, ref),
-      text:
-          'Podkast writes the file in the Download folder. Copy it to a safe '
-          'place: another phone or a computer.',
-      title: 'Back up',
-    ),
-    inFile: 'Subscriptions, progress, queue and settings',
-    notInFile: 'Audio files and the Podcast Index key',
-    purpose:
+  Widget build(BuildContext context, WidgetRef ref) => ActionsPage(
+    header: const [
+      Explanation(
         'A backup is one file with all your data. Use it to change phones, or '
         'before you uninstall Podkast.',
-    second: FileAction(
-      button: 'Choose a backup',
-      icon: Icons.restore,
-      onPressed: () => _restore(context, ref),
-      text:
-          'Choose a backup file. It replaces all the data on this phone. '
-          'Podkast then closes: open it again to finish.',
-      title: 'Restore',
-    ),
+      ),
+      ListTile(
+        leading: Icon(Icons.check),
+        subtitle: Text('Subscriptions, progress, queue and settings'),
+        title: Text('In the backup'),
+      ),
+      ListTile(
+        leading: Icon(Icons.close),
+        subtitle: Text('Audio files and the Podcast Index key'),
+        title: Text('Not in the backup'),
+      ),
+    ],
+    sections: [
+      ActionSection(
+        actions: [
+          PageAction(
+            icon: Icons.save_outlined,
+            label: 'Back up now',
+            main: true,
+            onPressed: () => _backUp(context, ref),
+          ),
+        ],
+        text:
+            'Podkast writes the file in the Download folder. Copy it to a safe '
+            'place: another phone or a computer.',
+        title: 'Back up',
+      ),
+      ActionSection(
+        actions: [
+          PageAction(
+            icon: Icons.restore,
+            label: 'Choose a backup',
+            onPressed: () => _restore(context, ref),
+          ),
+        ],
+        text:
+            'Choose a backup file. It replaces all the data on this phone. '
+            'Podkast then closes: open it again to finish.',
+        title: 'Restore',
+      ),
+    ],
     title: 'Backup and restore',
   );
 }

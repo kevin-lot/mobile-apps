@@ -145,9 +145,14 @@ What the podcast app does, screen by screen.
 - The Podcast Index key and secret (free at
   <https://api.podcastindex.org/signup>). They stay on the device,
   encrypted with a key of the Android Keystore, and are not in the app: anyone with the APK could read them there.
-- Import and export subscriptions: one page explains the OPML file, that any
-  podcast app reads. It imports one, which adds its podcasts and removes
-  none, or exports the subscriptions to `Download/`.
+- Import and export subscriptions:
+  - Share podcasts with a friend who has Podkast: choose them, copy the
+    link and send it. The link has the titles and the addresses of the
+    feeds, and nothing else. Private and paid podcasts are not in it.
+  - Tap a link, or paste it, to see its podcasts. Choose the ones to add;
+    the ones of your library are apart.
+  - Import an OPML file of any podcast app: it adds podcasts and removes
+    none. Or choose podcasts and export them to `Download/`.
 - The podcasts folder.
 - The sources of the data: Podcast Index, Apple Podcasts, and the servers of
   each podcast.
