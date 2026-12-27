@@ -245,11 +245,13 @@ void main() {
   });
 }
 
-PodcastEpisode _item(String id) => PodcastEpisode(
+PodcastEpisode _item(String idText) => PodcastEpisode(
   _podcast,
   Episode(
-    audioUrl: AudioUrl(Uri.parse('https://cdn.example.com/$id.MP3?token=x')),
-    guid: EpisodeId(id),
-    title: 'Episode $id',
+    audioUrl: AudioUrl(
+      Uri.parse('https://cdn.example.com/$idText.MP3?token=x'),
+    ),
+    guid: EpisodeId(idText),
+    title: 'Episode $idText',
   ),
 );

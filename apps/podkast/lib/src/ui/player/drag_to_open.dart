@@ -42,18 +42,18 @@ class _DragToOpenState extends State<DragToOpen> {
   Widget build(BuildContext context) {
     final enabled = widget.enabled;
     return switch (_dock) {
-      .side => GestureDetector(
-        onHorizontalDragCancel: enabled ? _dragCancelled : null,
-        onHorizontalDragEnd: enabled ? _dragEnded : null,
-        onHorizontalDragStart: enabled ? _dragStarted : null,
-        onHorizontalDragUpdate: enabled ? _dragMoved : null,
-        child: widget.child,
-      ),
       .bottom => GestureDetector(
         onVerticalDragCancel: enabled ? _dragCancelled : null,
         onVerticalDragEnd: enabled ? _dragEnded : null,
         onVerticalDragStart: enabled ? _dragStarted : null,
         onVerticalDragUpdate: enabled ? _dragMoved : null,
+        child: widget.child,
+      ),
+      .side => GestureDetector(
+        onHorizontalDragCancel: enabled ? _dragCancelled : null,
+        onHorizontalDragEnd: enabled ? _dragEnded : null,
+        onHorizontalDragStart: enabled ? _dragStarted : null,
+        onHorizontalDragUpdate: enabled ? _dragMoved : null,
         child: widget.child,
       ),
     };

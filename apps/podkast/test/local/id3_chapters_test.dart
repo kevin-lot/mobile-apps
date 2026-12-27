@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/local/id3_chapters.dart';
+import 'package:podkast/src/local/id3_tag.dart';
 import 'package:podkast/src/models/chapter.dart';
 
 const _fixtureChapters = [
@@ -61,17 +62,20 @@ void main() {
       ...latin1.encode('x'), 0, //
       ..._u32(0), ..._u32(1000), ..._u32(0xFFFFFFFF), ..._u32(0xFFFFFFFF),
     ];
-    final tag = _tag(3, [_frame('CHAP', untitled), _chap('a', 1000, 'Titled')]);
+    final tag = _tag(3, [
+      _frame(Id3FrameId.chapter, untitled),
+      _chap('a', 1000, 'Titled'),
+    ]);
     expect(parseId3Chapters(tag).map((c) => c.title), ['Titled']);
   });
 
   test('UTF-16 titles: the byte order mark wins over the encoding', () {
     List<int> titled(String element, int startMs, List<int> title) =>
-        _frame('CHAP', [
+        _frame(Id3FrameId.chapter, [
           ...latin1.encode(element), 0, //
           ..._u32(startMs), ..._u32(startMs + 1000),
           ..._u32(0xFFFFFFFF), ..._u32(0xFFFFFFFF),
-          ..._frame('TIT2', title),
+          ..._frame(Id3FrameId.title, title),
         ]);
     final tag = _tag(3, [
       titled('a', 0, [1, 0xFF, 0xFE, 0x41, 0x00]),
@@ -91,7 +95,7 @@ void main() {
 
   test('a version 2.4 tag with a plain frame size, as some writers do', () {
     // 200 bytes: plain 00 00 00 C8, not a syncsafe size.
-    final cover = _frame('APIC', List.filled(200, 0x01));
+    final cover = _frame(const Id3FrameId('APIC'), List.filled(200, 0x01));
     final tag = _tag(4, [cover, _chap('a', 0, 'After the cover')]);
     expect(parseId3Chapters(tag).map((c) => c.title), ['After the cover']);
   });
@@ -126,18 +130,19 @@ void main() {
   });
 }
 
-List<int> _chap(String element, int startMs, String title) => _frame('CHAP', [
-  ...latin1.encode(element), 0, //
-  ..._u32(startMs), ..._u32(startMs + 1000),
-  ..._u32(0xFFFFFFFF), ..._u32(0xFFFFFFFF),
-  ..._frame('TIT2', [3, ...utf8.encode(title)]),
-]);
+List<int> _chap(String element, int startMs, String title) =>
+    _frame(Id3FrameId.chapter, [
+      ...latin1.encode(element), 0, //
+      ..._u32(startMs), ..._u32(startMs + 1000),
+      ..._u32(0xFFFFFFFF), ..._u32(0xFFFFFFFF),
+      ..._frame(Id3FrameId.title, [3, ...utf8.encode(title)]),
+    ]);
 
 List<int> _ctoc(
   String element,
   List<String> entries, {
   required bool topLevel,
-}) => _frame('CTOC', [
+}) => _frame(Id3FrameId.chapterTable, [
   ...latin1.encode(element), 0, //
   topLevel ? 0x03 : 0x01,
   entries.length,
@@ -145,8 +150,8 @@ List<int> _ctoc(
 ]);
 
 /// A plain size: the same as a syncsafe size below 128 bytes.
-List<int> _frame(String id, List<int> data) => [
-  ...latin1.encode(id),
+List<int> _frame(Id3FrameId id, List<int> data) => [
+  ...latin1.encode(id.value),
   ..._u32(data.length),
   0, 0, //
   ...data,

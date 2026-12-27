@@ -324,8 +324,8 @@ class _RainMapState extends ConsumerState<RainMap> {
         !snapshot.hasValue &&
         !snapshot.hasError;
     final state = switch (frames.isEmpty) {
-      true => loading ? LayerState.loads : LayerState.ready,
       false => LayerState.ofSteps(frames.map((frame) => frame.state)),
+      true => loading ? LayerState.loads : LayerState.ready,
     };
     final style = TextTheme.of(context).bodyMedium
         ?.copyWith(color: ColorScheme.of(context).onSurfaceVariant);

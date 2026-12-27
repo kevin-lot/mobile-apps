@@ -336,11 +336,11 @@ class PodkastAudioHandler extends BaseAudioHandler
 
   void _broadcast() {
     final phase = switch (_player.processingState) {
+      ProcessingState.completed => PlayerPhase.completed,
       ProcessingState.idle => PlayerPhase.idle,
       ProcessingState.loading ||
       ProcessingState.buffering => PlayerPhase.loading,
       ProcessingState.ready => PlayerPhase.ready,
-      ProcessingState.completed => PlayerPhase.completed,
     };
     // Keep an error visible until a new episode loads.
     if (_status.value.error != null && phase == PlayerPhase.idle) return;
@@ -350,9 +350,9 @@ class PodkastAudioHandler extends BaseAudioHandler
       phase: phase,
       playing: _player.playing,
       seeking: switch (phase) {
-        PlayerPhase.loading => _status.value.seeking,
         PlayerPhase.completed || PlayerPhase.ready => _seek != null,
         PlayerPhase.idle => false,
+        PlayerPhase.loading => _status.value.seeking,
       },
       speed: PlaybackSpeed.tryParse(_player.speed),
     );
@@ -372,10 +372,10 @@ class PodkastAudioHandler extends BaseAudioHandler
         ],
         playing: _player.playing,
         processingState: switch (phase) {
+          PlayerPhase.completed => AudioProcessingState.completed,
           PlayerPhase.idle => AudioProcessingState.idle,
           PlayerPhase.loading => AudioProcessingState.buffering,
           PlayerPhase.ready => AudioProcessingState.ready,
-          PlayerPhase.completed => AudioProcessingState.completed,
         },
         speed: _player.speed,
         systemActions: const {

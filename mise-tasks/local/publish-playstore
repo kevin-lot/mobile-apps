@@ -9,8 +9,9 @@ readonly API_URL="https://androidpublisher.googleapis.com"
 # line. After an error, the answer of Google tells the reason: it goes to the log.
 call_api() {
   local answer
-  if ! answer="$(curl --fail-with-body --show-error --silent \
-    --header @<(echo "Authorization: Bearer ${PLAYSTORE_ACCESS_TOKEN}") "$@")"; then
+  if ! answer="$(curl --fail-with-body \
+    --header @<(echo "Authorization: Bearer ${PLAYSTORE_ACCESS_TOKEN}") \
+    --show-error --silent "$@")"; then
     echo "${answer}" >&2
     return 1
   fi

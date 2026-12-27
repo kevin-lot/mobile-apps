@@ -15,6 +15,10 @@ const podkastTextsDelegates = <LocalizationsDelegate<Object?>>[
   ...sharedTextsDelegates,
 ];
 
+extension PodkastTextsOfContext on BuildContext {
+  PodkastTexts get texts => PodkastTexts.of(this);
+}
+
 /// The texts before the first screen, in the language that it will have.
 PodkastTexts textsBeforeScreens() => lookupPodkastTexts(
   basicLocaleListResolution(
@@ -22,7 +26,3 @@ PodkastTexts textsBeforeScreens() => lookupPodkastTexts(
     AppLanguage.locales,
   ),
 );
-
-extension PodkastTextsOfContext on BuildContext {
-  PodkastTexts get texts => PodkastTexts.of(this);
-}

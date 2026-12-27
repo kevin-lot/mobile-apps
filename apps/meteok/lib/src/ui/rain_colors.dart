@@ -160,9 +160,9 @@ Reflectivity rainDbz(RainRate rate) =>
 Color rainLevelColor(RainLevel level) => rainColor(
   rainDbz(switch (level) {
     RainLevel.dry => const RainRate(0.1),
+    RainLevel.heavy => const RainRate(15),
     RainLevel.light => const RainRate(0.5),
     RainLevel.moderate => const RainRate(4.4),
-    RainLevel.heavy => const RainRate(15),
   }),
 );
 

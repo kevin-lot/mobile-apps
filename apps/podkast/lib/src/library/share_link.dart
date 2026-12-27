@@ -4,6 +4,7 @@ library;
 
 import 'dart:convert';
 import 'dart:io' show zlib;
+import 'dart:math' as math;
 
 import 'package:shared_app/app_flavor.dart';
 import 'package:shared_result/result.dart';
@@ -21,6 +22,10 @@ const _longestData = 200 * 1000;
 const _longestText = 1000 * 1000;
 
 const _scheme = isDevApp ? 'podkast-dev' : 'podkast';
+
+/// The bytes to inflate at once. They become 1000 times more at most: a small
+/// link cannot fill the memory before the check of [_longestText].
+const _sliceLength = 1024;
 
 /// Each app reads the links of the other one.
 final _link = RegExp(r'podkast(?:-dev)?://import/(\d{1,6})/([\w-]*)');
@@ -57,17 +62,14 @@ final class NoShareLink extends ShareLinkFailure {
   String get message => 'No link';
 }
 
-/// Keeps a small link from filling the memory.
-class _ShortText implements Sink<List<int>> {
+/// The bytes of a text, as they come.
+class _TextBytes implements Sink<List<int>> {
   final bytes = <int>[];
 
+  bool get isTooLong => bytes.length > _longestText;
+
   @override
-  void add(List<int> data) {
-    if (bytes.length + data.length > _longestText) {
-      throw const FormatException('Too long');
-    }
-    bytes.addAll(data);
-  }
+  void add(List<int> data) => bytes.addAll(data);
 
   @override
   void close() {}
@@ -83,8 +85,10 @@ Result<List<Podcast>, ShareLinkFailure> readShareLink(String text) {
   if (int.parse(format) > _format) return const Err(LinkTooNew());
   if (data.length > _longestData) return const Err(LinkDamaged());
   try {
-    final podcasts = _podcastsOf(jsonDecode(_inflated(data)));
-    return podcasts.isEmpty ? const Err(LinkDamaged()) : Ok(podcasts);
+    return _inflated(data).andThen((text) {
+      final podcasts = _podcastsOf(jsonDecode(text));
+      return podcasts.isEmpty ? const Err(LinkDamaged()) : Ok(podcasts);
+    });
   } on FormatException {
     return const Err(LinkDamaged());
   }
@@ -100,12 +104,18 @@ String writeShareLink(List<Podcast> podcasts) {
   return '$_scheme://import/$_format/${data.replaceAll('=', '')}';
 }
 
-String _inflated(String data) {
-  final text = _ShortText();
-  zlib.decoder.startChunkedConversion(text)
-    ..add(base64Url.decode(base64Url.normalize(data)))
-    ..close();
-  return utf8.decode(text.bytes);
+Result<String, ShareLinkFailure> _inflated(String data) {
+  final deflated = base64Url.decode(base64Url.normalize(data));
+  final text = _TextBytes();
+  final input = zlib.decoder.startChunkedConversion(text);
+  for (var start = 0; start < deflated.length; start += _sliceLength) {
+    final end = math.min(start + _sliceLength, deflated.length);
+    input.add(deflated.sublist(start, end));
+    if (text.isTooLong) return const Err(LinkDamaged());
+  }
+  input.close();
+  if (text.isTooLong) return const Err(LinkDamaged());
+  return Ok(utf8.decode(text.bytes));
 }
 
 Podcast? _podcastOf(Object? entry) {

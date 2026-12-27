@@ -540,8 +540,8 @@ void main() {
     test(
       'a restored queue never repeats an episode or the current one',
       () async {
-        PodcastEpisode item(String id) =>
-            PodcastEpisode(podcast, anEpisode(id));
+        PodcastEpisode item(String idText) =>
+            PodcastEpisode(podcast, anEpisode(idText));
         final queueStore = InMemoryQueueStore()
           ..current = item('a')
           ..saved = [item('b'), item('a'), item('c'), item('b')];

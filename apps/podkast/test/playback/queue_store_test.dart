@@ -98,17 +98,17 @@ void main() {
   });
 }
 
-PodcastEpisode _item(String id) => PodcastEpisode(
+PodcastEpisode _item(String idText) => PodcastEpisode(
   Podcast(
     artworkUrl: ArtworkUrl(Uri.parse('https://example.com/art.jpg')),
     feedUrl: FeedUrl(Uri.parse('https://example.com/feed.xml')),
     title: 'Show',
   ),
   Episode(
-    audioUrl: AudioUrl(Uri.parse('https://example.com/$id.mp3')),
+    audioUrl: AudioUrl(Uri.parse('https://example.com/$idText.mp3')),
     duration: const Duration(minutes: 42),
-    guid: EpisodeId(id),
+    guid: EpisodeId(idText),
     publishedAt: DateTime.utc(2026, 11, 20),
-    title: 'Episode $id',
+    title: 'Episode $idText',
   ),
 );

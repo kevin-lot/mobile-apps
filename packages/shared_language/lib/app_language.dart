@@ -16,11 +16,11 @@ enum AppLanguage {
   /// translated: until then, they are the English ones.
   static const offered = [english];
 
+  static const _channel = MethodChannel('shared_language');
+
   /// The [offered] ones, for the app. The first one is for a phone in another
   /// language.
   static final locales = [for (final language in offered) language.locale];
-
-  static const _channel = MethodChannel('shared_language');
 
   /// The code of the language, as Android writes it.
   final String code;
@@ -30,13 +30,13 @@ enum AppLanguage {
 
   Locale get locale => Locale(code);
 
+  /// Changes the language of the app at once. Null: the one of the phone.
+  static Future<void> choose(AppLanguage? language) =>
+      _channel.invokeMethod<void>('choose', language?.code);
+
   /// The choice of the user. Null: the language of the phone.
   static Future<AppLanguage?> chosen() async {
     final code = await _channel.invokeMethod<String>('chosen');
     return values.where((language) => language.code == code).firstOrNull;
   }
-
-  /// Changes the language of the app at once. Null: the one of the phone.
-  static Future<void> choose(AppLanguage? language) =>
-      _channel.invokeMethod<void>('choose', language?.code);
 }

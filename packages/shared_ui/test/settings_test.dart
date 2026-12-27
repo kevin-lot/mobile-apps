@@ -11,7 +11,6 @@ void main() {
   ) async {
     await tester.pumpWidget(
       const MaterialApp(
-        localizationsDelegates: sharedTextsDelegates,
         home: SettingsPage(
           app: 'Podmeteo',
           children: [
@@ -19,6 +18,7 @@ void main() {
             ListTile(title: Text('Key')),
           ],
         ),
+        localizationsDelegates: sharedTextsDelegates,
       ),
     );
     double top(String text) => tester.getTopLeft(find.text(text)).dy;
@@ -32,7 +32,6 @@ void main() {
     (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
-          localizationsDelegates: sharedTextsDelegates,
           home: SettingsPage(
             app: 'Podmeteo',
             children: [
@@ -45,6 +44,7 @@ void main() {
               SourcesSection(['Rain: a.example', 'Map: b.example']),
             ],
           ),
+          localizationsDelegates: sharedTextsDelegates,
         ),
       );
       final sources = find.text('Rain: a.example\nMap: b.example');
