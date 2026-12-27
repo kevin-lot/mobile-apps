@@ -10,7 +10,6 @@ import 'package:podkast/src/models/paths.dart';
 import 'package:podkast/src/ui/app_logo.dart';
 import 'package:podkast/src/ui/motion.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
-import 'package:podkast/src/ui/settings_screen.dart';
 import 'package:shared_result/result.dart';
 import 'package:shared_ui/app_theme.dart';
 import 'package:shared_ui/setup_card.dart';
@@ -158,11 +157,21 @@ void main() {
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Podcasts folder'), 200);
     expect(find.text('Not chosen'), findsOneWidget);
-    expect(find.text('Stop using this folder'), findsNothing);
     await tester.tap(find.text('Podcasts folder'));
     await tester.pumpAndSettle();
+    // The page explains, and the button asks.
+    expect(find.text('Not chosen'), findsOneWidget);
+    expect(find.text('Choose the folder'), findsOneWidget);
+    expect(find.text('Stop using this folder'), findsNothing);
+    await tester.tap(find.text('Choose a folder'));
+    await tester.pumpAndSettle();
     expect(find.text('/music/Podcasts'), findsOneWidget);
+    expect(find.text('Change the folder'), findsOneWidget);
+    expect(find.text('Stop using this folder'), findsOneWidget);
 
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('/music/Podcasts'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byType(SetupCard), findsNothing);
@@ -183,15 +192,19 @@ void main() {
     );
     expect(find.text('Folder not found: /music/Podcasts'), findsOneWidget);
 
-    // The card shows the line of the settings, and the line asks.
+    // The card opens the page of the folder, and its button asks.
     await tester.tap(find.text('Choose folder'));
     await tester.pumpAndSettle();
     expect(picked, isEmpty);
-    await tester.tap(find.byKey(SettingsScreen.folderLine).hitTestable());
+    expect(find.text('Folder not found'), findsOneWidget);
+    expect(find.text('Folder now'), findsNothing);
+    await tester.tap(find.text('Choose a folder'));
     await tester.pumpAndSettle();
 
     expect(picked, ['/music/Podcasts']);
     expect(scanner.scanned.last, '/music/Elsewhere');
+    expect(find.text('Folder not found'), findsNothing);
+    expect(find.text('/music/Elsewhere'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byType(SetupCard), findsNothing);
@@ -223,6 +236,8 @@ void main() {
     expect(find.text('/music/Podcasts'), findsOneWidget);
     await tester.tap(find.text('Podcasts folder'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Choose a folder'));
+    await tester.pumpAndSettle();
     expect(find.text('/music/Elsewhere'), findsOneWidget);
     expect(scanner.scanned.last, '/music/Elsewhere');
   });
@@ -246,10 +261,12 @@ void main() {
 
     await tester.tap(find.text('Choose folder'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('No more access'), findsOneWidget);
-    await tester.tap(find.byKey(SettingsScreen.folderLine).hitTestable());
+    expect(find.text('No more access'), findsOneWidget);
+    expect(find.textContaining('cannot open /music/Podcasts'), findsOneWidget);
+    await tester.tap(find.text('Choose a folder'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('No more access'), findsNothing);
+    expect(find.text('No more access'), findsNothing);
+    expect(find.text('Change the folder'), findsOneWidget);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -272,23 +289,27 @@ void main() {
     );
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
-    final line = find.text('Stop using this folder');
-    await tester.scrollUntilVisible(line, 200);
+    await tester.scrollUntilVisible(find.text('Podcasts folder'), 200);
+    await tester.tap(find.text('Podcasts folder'));
+    await tester.pumpAndSettle();
+    final stop = find.widgetWithText(OutlinedButton, 'Stop using');
 
-    await tester.tap(line);
+    await tester.tap(stop);
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
     await tester.pumpAndSettle();
     expect(folder.released, 0);
 
-    await tester.tap(line);
+    await tester.tap(stop);
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Stop using'));
     await tester.pumpAndSettle();
     expect(folder.released, 1);
-    expect(line, findsNothing);
+    expect(stop, findsNothing);
     expect(find.text('Not chosen'), findsOneWidget);
 
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byType(SetupCard), findsNothing);

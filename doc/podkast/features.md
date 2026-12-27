@@ -153,13 +153,15 @@ What the podcast app does, screen by screen.
     the ones of your library are apart.
   - Import an OPML file of any podcast app: it adds podcasts and removes
     none. Or choose podcasts and export them to `Download/`.
-- The podcasts folder.
+- The podcasts folder: a page tells what it is for. Choose the folder there, or
+  stop using it.
 - The sources of the data: Podcast Index, Apple Podcasts, and the servers of
   each podcast.
 
-When the key is missing, or the folder or its access is gone, a card opens
-the settings, and the line to set blinks. The card of the key is in Find
-podcasts only: the key is for the search and for Trending.
+When the folder or its access is gone, a card opens the page of the folder.
+When the key is missing, a card opens the settings, and the line of the key
+blinks. The card of the key is in Find podcasts only: the key is for the search
+and for Trending.
 
 ## Local podcasts
 

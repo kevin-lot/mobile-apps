@@ -10,7 +10,11 @@ podcasts, in the same screens as the online podcasts. `LocalLibrary` and
 ## Feature
 
 ### Access
-- The user picks the folder in the screen of Android, from the settings or
+- Settings > On this phone has the line "Podcasts folder". It opens a page, an
+  `ActionsPage`, that tells what the folder is for, which one the app uses, and
+  has the actions "Choose a folder" and "Stop using". With no folder, there is
+  only the first one.
+- The user picks the folder in the screen of Android, from this page or
   before a first download. This gives the app its access, to read and to write.
   The app asks for no permission: see
   [decision 0006](../decision/0006-access-to-the-picked-folder.md).
@@ -23,9 +27,11 @@ podcasts, in the same screens as the online podcasts. `LocalLibrary` and
   app, an app with no folder takes the folder of this access
   (`LocalLibrary.findPicked`).
 - Android can take the access back, in the settings of the app. Then the
-  podcasts leave the list, and a card leads to the line of the folder, which
-  blinks. The same folder again gives everything back.
-- "Stop using this folder", in the settings, gives the access back to Android.
+  podcasts leave the list, and a card opens the page of the folder. The page
+  tells the problem first. The same folder again gives everything back.
+- A folder that is gone, or has another name, has the same card. The page tells
+  it first too.
+- "Stop using this folder", in this page, gives the access back to Android.
   The podcasts leave the list. The files and the progress stay.
 - `PodcastsFolder.kt` opens, lists, reads and writes the files.
   `FolderAccess` is its interface in Dart.

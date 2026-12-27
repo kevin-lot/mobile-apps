@@ -91,8 +91,9 @@ app adds the package as a path dependency.
   the sizes, the bar at the top, the settings with the sources and the form
   of the API keys (`key_form.dart`: each app keeps its keys), the card that
   asks for a permission or a key (`setup_card.dart`: at the top of the screen,
-  under the bar of the title, with the other cards; for a key or a folder, it
-  opens the settings, and the line to set blinks, with no form), the loader (a
+  under the bar of the title, with the other cards; for a key, it opens the
+  settings, and the line to set blinks, with no form; for the folder of
+  Podkast, it opens the page of the folder), the loader (a
   pull to refresh, and the wait of a screen with nothing to show yet), the logo
   (`logo_layers.dart`, and `logo.gradle.kts` for the launcher), the question
   before an action (`confirm.dart`), the short messages (`messages.dart`), the
