@@ -7,6 +7,7 @@ import 'package:podkast/src/models/paths.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/ui/podcast/episode_tile.dart';
 import 'package:podkast/src/ui/progress_play_button.dart';
+import 'package:podkast/src/ui/texts.dart';
 
 import '../support/fixtures.dart';
 
@@ -26,6 +27,7 @@ void main() {
           data: MediaQueryData(disableAnimations: reduceMotion),
           child: Center(child: DownloadBadge(download: download)),
         ),
+        localizationsDelegates: podkastTextsDelegates,
       );
 
   testWidgets('at the end, the ring closes, bursts, and the check pops in', (

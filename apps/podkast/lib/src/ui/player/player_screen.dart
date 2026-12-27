@@ -15,6 +15,7 @@ import '../../providers/state.dart';
 import '../artwork.dart';
 import '../layout.dart';
 import '../motion.dart';
+import '../texts.dart';
 import 'cast_button.dart';
 import 'chapters_sheet.dart';
 import 'controls.dart';
@@ -207,7 +208,7 @@ class _PlayerControls extends ConsumerWidget {
           final error => Padding(
             padding: const EdgeInsets.all(8),
             child: Text(
-              error,
+              playbackProblem(context.texts, error),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(color: Theme.of(context).colorScheme.error),

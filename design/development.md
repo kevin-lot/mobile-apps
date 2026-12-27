@@ -125,8 +125,7 @@ The rules of the common design:
 ## Texts and languages
 
 The texts of the screens are not in the Dart code
-([decision 0013](decision/0013-languages.md)). Meteok and `shared_ui` follow
-this rule; Podkast still has its own texts in its code.
+([decision 0013](decision/0013-languages.md)).
 
 - `lib/l10n/<name>_en.arb` has the English texts, `<name>_fr.arb` the French
   ones. A new text goes in the two files, with the same key.
@@ -136,8 +135,12 @@ this rule; Podkast still has its own texts in its code.
   is not the same in each language. Use `plural` for a number of things.
 - A text for the log or for an error is not for the user: it stays in the code,
   in English.
-- A test that shows a widget gives `meteokTextsDelegates` or
-  `sharedTextsDelegates` to its `MaterialApp`.
+- A text that Kotlin shows, as the notification of the downloads, is a resource
+  of Android: `res/values/strings.xml`, and `res/values-fr` for French.
+- The names of the podcasts and of the episodes are data, also "Local files" and
+  "Untitled podcast" that the app writes: they stay in English.
+- A test that shows a widget gives `meteokTextsDelegates`,
+  `podkastTextsDelegates` or `sharedTextsDelegates` to its `MaterialApp`.
 - French is not offered yet: its texts are the English ones. When they are
   translated in the two apps, add French to `AppLanguage.offered`. The line
   "Language" of the settings then shows.

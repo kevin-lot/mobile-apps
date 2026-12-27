@@ -16,6 +16,7 @@ import 'package:podkast/src/playback/listening_history.dart';
 import 'package:podkast/src/ratings/apple_ratings.dart';
 import 'package:podkast/src/ui/formatting.dart';
 import 'package:podkast/src/ui/podcast/episode_tile.dart' show playedOpacity;
+import 'package:podkast/src/ui/texts.dart';
 
 import '../support/app_harness.dart';
 import '../support/episode_on_screen.dart';
@@ -361,7 +362,8 @@ void main() {
         1000,
       );
       await tester.pumpAndSettle();
-      final today = formatDate(DateTime.now());
+      final today = lookupPodkastTexts(const Locale('en'))
+          .formatDate(DateTime.now());
       expect(find.text('Null safety deep dive'), findsOneWidget);
       expect(
         find.textContaining('Offline · episodes as of $today'),

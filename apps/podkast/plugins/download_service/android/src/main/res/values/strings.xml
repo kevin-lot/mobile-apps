@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="download_service_title">
+        <item quantity="one">Downloading %d episode</item>
+        <item quantity="other">Downloading %d episodes</item>
+    </plurals>
+    <string name="download_service_channel">Downloads</string>
+</resources>

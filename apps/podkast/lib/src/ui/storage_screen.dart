@@ -21,6 +21,7 @@ import 'podcast/episode_tile.dart';
 import 'row_selection.dart';
 import 'selection_bar.dart';
 import 'swipe_to_remove.dart';
+import 'texts.dart';
 
 /// Every episode on the phone and every download, to free up space:
 /// design/podkast/feature/storage.md.
@@ -52,12 +53,16 @@ class _DownloadRow extends StatelessWidget {
   Widget build(BuildContext context) => EpisodeRow(
     badge: DownloadBadge(download: info),
     detail: switch (info.status) {
-      DownloadStatus.done => formatBytes(info.totalBytes ?? info.receivedBytes),
+      DownloadStatus.done => context.texts.formatBytes(
+        info.totalBytes ?? info.receivedBytes,
+      ),
       DownloadStatus.downloading => switch (info.progress) {
-        final p? => 'Downloading · ${(p * 100).round()} %',
-        null => 'Downloading',
+        final p? => context.texts.downloadingPercent(
+          percent: (p * 100).round(),
+        ),
+        null => context.texts.downloading,
       },
-      DownloadStatus.failed => 'Download failed',
+      DownloadStatus.failed => context.texts.downloadFailed,
     },
     item: info.item,
     onLongPress: onLongPress,
@@ -107,11 +112,13 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
                         _byPodcast ? Icons.schedule : Icons.sort_by_alpha,
                       ),
                       onPressed: () => setState(() => _byPodcast = !_byPodcast),
-                      tooltip: _byPodcast ? 'Newest first' : 'By podcast',
+                      tooltip: _byPodcast
+                          ? context.texts.newestFirst
+                          : context.texts.byPodcast,
                     ),
                   ],
                   key: const ValueKey('storage-bar'),
-                  title: const Text('Storage'),
+                  title: Text(context.texts.storage),
                 )
               : SelectionBar(
                   actions: [
@@ -121,7 +128,7 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
                         for (final info in items)
                           if (selection.contains(info.item.key)) info,
                       ], all: false),
-                      tooltip: 'Delete from phone',
+                      tooltip: context.texts.deleteFromPhone,
                     ),
                   ],
                   count: selection.count,
@@ -130,20 +137,20 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
                 ),
         ),
         body: items.isEmpty
-            ? const ContentMessage(
+            ? ContentMessage(
                 icon: Icons.smartphone,
-                text:
-                    'Nothing on this phone.\n\nDownload episodes from a '
-                    'podcast’s menu (⋮), or select them with a long press.',
+                text: context.texts.storageEmpty,
               )
             : ListView.builder(
                 itemBuilder: (context, index) {
                   if (index == 0) {
                     return SectionHeading(
-                      '${formatEpisodeCount(items.length)} · '
-                      '${formatBytes(bytesOnDisk)} on this phone',
+                      context.texts.storageUsed(
+                        count: items.length,
+                        size: context.texts.formatBytes(bytesOnDisk),
+                      ),
                       action: TextLink(
-                        'Delete all',
+                        context.texts.deleteAll,
                         brand: true,
                         onPressed: () =>
                             _confirmDelete(downloads, items, all: true),
@@ -173,7 +180,7 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
                   }
                   return SwipeToRemove(
                     key: ValueKey(key),
-                    label: 'Delete from phone',
+                    label: context.texts.deleteFromPhone,
                     // No ref: the page may be closed.
                     onRemove: () => downloads.delete(info.item),
                     child: separated,
@@ -199,11 +206,14 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
         );
     final confirmed = await confirm(
       context,
-      action: all ? 'Delete all' : 'Delete',
-      text:
-          '${formatEpisodeCount(items.length)}, ${formatBytes(bytes)}. Their '
-          'files go from this phone.',
-      title: all ? 'Delete all from this phone?' : 'Delete from this phone?',
+      action: all ? context.texts.deleteAll : context.texts.delete,
+      text: context.texts.deleteFilesText(
+        count: items.length,
+        size: context.texts.formatBytes(bytes),
+      ),
+      title: all
+          ? context.texts.deleteAllQuestion
+          : context.texts.deleteQuestion,
     );
     if (!confirmed) return;
     if (mounted) _endSelection();

@@ -34,8 +34,11 @@ dependencies:
     sdk: flutter
   flutter_cache_manager: ^3.5.0
   flutter_chrome_cast: ^2.0.0
+  flutter_localizations:
+    sdk: flutter
   flutter_riverpod: ^3.5.0
   http: ^1.6.0
+  intl: ^0.20.3
   just_audio: ^0.10.6
   material_color_utilities: ^0.13.0
   material_ui: ^1.12.0
@@ -83,6 +86,8 @@ flutter:
 
   # A build that does not name its app makes the dev one, never the official one.
   default-flavor: dev
+  # A build makes the code of the texts again: l10n.yaml.
+  generate: true
 
   assets:
     # The layers of the logo: the app and the launcher icon show them.

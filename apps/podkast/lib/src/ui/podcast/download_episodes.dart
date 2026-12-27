@@ -16,6 +16,7 @@ import '../../models/podcast_episode.dart';
 import '../../providers/services.dart';
 import '../folder_choice.dart';
 import '../formatting.dart';
+import '../texts.dart';
 
 /// Starts downloading [episodes] that are not on the phone; asks for a folder,
 /// and when space runs short, first. Returns how many started.
@@ -57,17 +58,17 @@ Future<bool> _confirmLowSpace(
   ByteSize freeBytes,
 ) {
   final count = plan.episodes.length;
-  final what = count == 1 ? 'This episode' : formatEpisodeCount(count);
-  final size = formatBytes(plan.bytes);
-  final free = formatBytes(freeBytes);
-  final left = formatBytes(freeBytes.without(plan.bytes));
+  final texts = context.texts;
+  final size = texts.formatBytes(plan.bytes);
+  final free = texts.formatBytes(freeBytes);
+  final left = texts.formatBytes(freeBytes.without(plan.bytes));
   return confirm(
     context,
-    action: plan.fits ? 'Download' : 'Download anyway',
+    action: plan.fits ? context.texts.download : context.texts.downloadAnyway,
     icon: Icons.sd_storage_outlined,
     text: plan.fits
-        ? '$what: about $size. Only $left would be left on this phone.'
-        : '$what: about $size, but only $free is free on this phone.',
-    title: plan.fits ? 'Little space left' : 'Not enough space',
+        ? texts.spaceLittleText(count: count, left: left, size: size)
+        : texts.spaceMissingText(count: count, free: free, size: size),
+    title: plan.fits ? context.texts.spaceLittle : context.texts.spaceMissing,
   );
 }

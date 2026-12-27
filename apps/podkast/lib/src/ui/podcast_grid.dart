@@ -4,7 +4,6 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/layout.dart';
@@ -18,6 +17,7 @@ import 'artwork.dart';
 import 'motion.dart';
 import 'podcast_colors.dart';
 import 'podcast_tile_marks.dart';
+import 'texts.dart';
 
 /// Podcasts as artwork tiles, at least 4 a row (5 in landscape); the title is
 /// in the tooltip. With [onMove], a long press lifts a tile to drag it.
@@ -295,10 +295,10 @@ class _PodcastGridState extends State<PodcastGrid> {
     return Semantics(
       customSemanticsActions: {
         if (place > 0)
-          const CustomSemanticsAction(label: 'Move left'): () =>
+          CustomSemanticsAction(label: context.texts.moveLeft): () =>
               onMove(index, index - 1),
         if (place < last)
-          const CustomSemanticsAction(label: 'Move right'): () =>
+          CustomSemanticsAction(label: context.texts.moveRight): () =>
               onMove(index, index + 1),
       },
       child: LongPressDraggable<int>(
@@ -353,16 +353,16 @@ class _PodcastTile extends ConsumerWidget {
       key: tooltip,
       message: [
         podcast.title,
-        if (local) 'on this phone',
-        if (current) 'now playing',
+        if (local) context.texts.tileOnPhone,
+        if (current) context.texts.tileNowPlaying,
         if (counts case ListeningCounts(
           :final fresh,
           :final started,
           :final unplayed,
         )) ...[
-          if (fresh > 0) '$fresh new',
-          if (started > 0) '$started in progress',
-          '$unplayed unplayed',
+          if (fresh > 0) context.texts.freshCount(count: fresh),
+          if (started > 0) context.texts.inProgressCount(count: started),
+          context.texts.unplayedCount(count: unplayed),
         ],
       ].join(' · '),
       triggerMode: tooltip == null ? null : .manual,

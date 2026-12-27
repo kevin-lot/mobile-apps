@@ -3,6 +3,8 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'texts.dart';
+
 /// The [count] of the selected rows, a cross that ends the selection
 /// ([onEnd]), and the [actions] on it.
 class SelectionBar extends StatelessWidget implements PreferredSizeWidget {
@@ -28,8 +30,8 @@ class SelectionBar extends StatelessWidget implements PreferredSizeWidget {
     leading: IconButton(
       icon: const Icon(Icons.close),
       onPressed: onEnd,
-      tooltip: 'End selection',
+      tooltip: context.texts.endSelection,
     ),
-    title: Text('$count selected'),
+    title: Text(context.texts.selectedCount(count: count)),
   );
 }

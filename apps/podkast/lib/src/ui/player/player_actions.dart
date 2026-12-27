@@ -12,6 +12,7 @@ import '../../playback/sleep_timer.dart';
 import '../../providers/state.dart';
 import '../formatting.dart';
 import '../motion.dart';
+import '../texts.dart';
 import 'action_icons.dart';
 import 'queue_screen.dart';
 
@@ -38,14 +39,19 @@ class BoostButton extends ConsumerWidget {
           if (level != BoostLevel.off)
             PopupMenuItem(value: level, child: Text('+${level.db} dB')),
         if (boost != BoostLevel.off)
-          const PopupMenuItem(value: BoostLevel.off, child: Text('Turn off')),
+          PopupMenuItem(
+            value: BoostLevel.off,
+            child: Text(context.texts.turnOff),
+          ),
       ],
       onSelected: playback.setBoost,
-      tooltip: 'Volume boost',
+      tooltip: context.texts.volumeBoost,
       child: LabelledIcon(
         active: boost != BoostLevel.off,
         icon: BoostIcon(level: boost),
-        label: boost == BoostLevel.off ? 'Boost' : '+${boost.db} dB',
+        label: boost == BoostLevel.off
+            ? context.texts.boost
+            : '+${boost.db} dB',
       ),
     );
   }
@@ -136,11 +142,13 @@ class QueueButton extends ConsumerWidget {
       borderRadius: LabelledIcon.inkRadius,
       onTap: () => Navigator.of(context).push(QueueScreen.route(context)),
       child: Tooltip(
-        message: 'Up next',
+        message: context.texts.upNext,
         child: LabelledIcon(
           active: queue.isNotEmpty,
           icon: QueueIcon(running: queue.isNotEmpty),
-          label: queue.isEmpty ? 'Up next' : 'Up next (${queue.length})',
+          label: queue.isEmpty
+              ? context.texts.upNext
+              : context.texts.upNextCount(count: queue.length),
         ),
       ),
     );
@@ -159,18 +167,21 @@ class SleepTimerButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final timer = ref.watch(sleepTimerProvider);
     final label = switch (timer) {
-      null => 'Sleep',
-      SleepTimerState(endOfEpisode: true) => 'End of episode',
+      null => context.texts.sleep,
+      SleepTimerState(endOfEpisode: true) => context.texts.endOfEpisode,
       SleepTimerState(:final remaining) => formatPosition(remaining),
     };
     return PopupMenuButton<int>(
       borderRadius: LabelledIcon.inkRadius,
       itemBuilder: (_) => [
         for (final minutes in _presets)
-          PopupMenuItem(value: minutes, child: Text('$minutes minutes')),
-        const PopupMenuItem(value: 0, child: Text('End of episode')),
+          PopupMenuItem(
+            value: minutes,
+            child: Text(context.texts.minutesLong(minutes: minutes)),
+          ),
+        PopupMenuItem(value: 0, child: Text(context.texts.endOfEpisode)),
         if (timer != null)
-          const PopupMenuItem(value: -1, child: Text('Turn off')),
+          PopupMenuItem(value: -1, child: Text(context.texts.turnOff)),
       ],
       // Minutes; 0 = end of episode, -1 = off.
       onSelected: (value) => switch (value) {
@@ -178,7 +189,7 @@ class SleepTimerButton extends ConsumerWidget {
         0 => playback.setSleepTimerToEndOfEpisode(),
         _ => playback.setSleepTimer(Duration(minutes: value)),
       },
-      tooltip: 'Sleep timer',
+      tooltip: context.texts.sleepTimer,
       child: LabelledIcon(
         active: timer != null,
         icon: SleepZs(
@@ -212,19 +223,19 @@ class SpeedButton extends ConsumerWidget {
         for (final speed in _speeds)
           PopupMenuItem(value: speed, child: Text(_label(speed))),
         if (status.speed != PlaybackSpeed.normal)
-          const PopupMenuItem(
+          PopupMenuItem(
             value: PlaybackSpeed.normal,
-            child: Text('Turn off'),
+            child: Text(context.texts.turnOff),
           ),
       ],
       onSelected: playback.changeSpeed,
-      tooltip: 'Playback speed',
+      tooltip: context.texts.playbackSpeed,
       // Like the other actions: "Speed", or the speed when it's not 1×.
       child: LabelledIcon(
         active: status.speed != PlaybackSpeed.normal,
         icon: SpeedIcon(speed: status.speed),
         label: status.speed == PlaybackSpeed.normal
-            ? 'Speed'
+            ? context.texts.speed
             : _label(status.speed),
       ),
     );

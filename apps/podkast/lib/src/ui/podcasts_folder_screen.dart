@@ -9,6 +9,7 @@ import '../providers/services.dart';
 import '../providers/state.dart';
 import 'actions_page.dart';
 import 'folder_choice.dart';
+import 'texts.dart';
 
 /// What the podcasts folder is for, then its actions:
 /// design/podkast/feature/device-folder.md.
@@ -28,25 +29,23 @@ class PodcastsFolderScreen extends ConsumerWidget {
       // A problem comes first: its section takes the place of the header.
       header: [
         if (!problem) ...[
-          const Explanation(
-            'Podkast saves your downloads in this folder, and plays the audio '
-            'files that you put there.',
-          ),
+          Explanation(context.texts.folderText),
           ListTile(
             leading: const Icon(Icons.folder_open),
-            subtitle: Text(folder?.value ?? 'Not chosen'),
-            title: const Text('Folder now'),
+            subtitle: Text(folder?.value ?? context.texts.folderNotChosen),
+            title: Text(context.texts.folderNow),
           ),
         ],
         if (!problem && folder != null)
-          const ListTile(
-            leading: Icon(Icons.lock_outline),
-            subtitle: Text('Podkast can read and write only this folder'),
-            title: Text('Access'),
+          ListTile(
+            leading: const Icon(Icons.lock_outline),
+            subtitle: Text(context.texts.accessText),
+            title: Text(context.texts.access),
           ),
       ],
       sections: [
         _choice(
+          context.texts,
           folder,
           access: access,
           missing: folderMissing,
@@ -57,23 +56,22 @@ class PodcastsFolderScreen extends ConsumerWidget {
             actions: [
               PageAction(
                 icon: Icons.folder_off_outlined,
-                label: 'Stop using',
+                label: context.texts.stopUsing,
                 onPressed: () => _stopUsing(context, ref, folder),
               ),
             ],
-            text:
-                'Podkast gives up its access, and the podcasts of the folder '
-                'leave the list. Your files stay on this phone.',
-            title: 'Stop using this folder',
+            text: context.texts.stopUsingFolderText,
+            title: context.texts.stopUsingFolder,
           ),
       ],
-      title: 'Podcasts folder',
+      title: context.texts.podcastsFolder,
     );
   }
 }
 
 /// The section that opens the picker: its words tell why to choose a folder.
 ActionSection _choice(
+  PodkastTexts texts,
   RootFolder? folder, {
   required LocalAccess access,
   required bool missing,
@@ -82,7 +80,7 @@ ActionSection _choice(
   final actions = [
     PageAction(
       icon: Icons.folder_open,
-      label: 'Choose a folder',
+      label: texts.chooseAFolder,
       main: true,
       onPressed: onChoose,
     ),
@@ -90,31 +88,23 @@ ActionSection _choice(
   return switch (folder) {
     null => ActionSection(
       actions: actions,
-      text:
-          'Each subfolder is a podcast. Podkast can read and write only the '
-          'folder that you choose.',
-      title: 'Choose the folder',
+      text: texts.chooseTheFolderText,
+      title: texts.chooseTheFolder,
     ),
     RootFolder(:final value) when access == .lost => ActionSection(
       actions: actions,
-      text:
-          'Podkast cannot open $value. Choose the folder again to get your '
-          'podcasts back.',
-      title: 'No more access',
+      text: texts.folderLostText(folder: value),
+      title: texts.noMoreAccess,
     ),
     RootFolder(:final value) when missing => ActionSection(
       actions: actions,
-      text:
-          '$value is gone, or has another name. Choose it again, or choose '
-          'another folder.',
-      title: 'Folder not found',
+      text: texts.folderGone(folder: value),
+      title: texts.folderNotFound,
     ),
     _ => ActionSection(
       actions: actions,
-      text:
-          'Podkast shows the podcasts of the new folder. Your files stay in '
-          'the old one: choose it again to resume where you were.',
-      title: 'Change the folder',
+      text: texts.changeFolderText,
+      title: texts.changeFolder,
     ),
   };
 }
@@ -134,12 +124,9 @@ Future<void> _stopUsing(
   final library = ref.read(localLibraryProvider);
   final sure = await confirm(
     context,
-    action: 'Stop using',
-    text:
-        'Podkast gives up its access to ${folder.name.value}, and its podcasts '
-        'leave the list. Your files stay on this phone. Choose the folder again '
-        'to resume where you were.',
-    title: 'Stop using this folder?',
+    action: context.texts.stopUsing,
+    text: context.texts.stopUsingQuestionText(folder: folder.name.value),
+    title: context.texts.stopUsingQuestion,
   );
   if (sure) await library.stopUsingFolder();
 }

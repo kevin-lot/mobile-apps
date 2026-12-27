@@ -8,6 +8,7 @@ import '../../data/audio_source.dart';
 import '../../models/addresses.dart';
 import '../../models/episode.dart';
 import '../search_result_details.dart' show feedHost;
+import '../texts.dart';
 
 /// The feed's host and the audio hosts under a podcast's header. The audio
 /// host tells if the files can go away with a small server.
@@ -50,8 +51,9 @@ class FeedSources extends StatelessWidget {
         crossAxisAlignment: .start,
         children: [
           if (feedHost(feedUrl) case final host?)
-            line(Icons.rss_feed, 'Feed: ${host.value}'),
-          if (hosts.isNotEmpty) line(Icons.audio_file, 'Audio: $audio'),
+            line(Icons.rss_feed, context.texts.feedFrom(host: host.value)),
+          if (hosts.isNotEmpty)
+            line(Icons.audio_file, context.texts.audioFrom(hosts: audio)),
         ],
       ),
     );

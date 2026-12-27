@@ -12,6 +12,7 @@ import '../../models/podcast.dart';
 import '../../providers/feeds.dart';
 import '../../providers/state.dart';
 import '../formatting.dart';
+import '../texts.dart';
 
 /// The summary under a podcast's header, live: updated as episodes are
 /// played or downloaded.
@@ -85,7 +86,7 @@ class _ProgressStrip extends StatelessWidget {
             child: ColoredBox(color: color),
           );
     return Semantics(
-      label: '${stats.played} of ${stats.total} episodes played',
+      label: context.texts.playedOf(played: stats.played, total: stats.total),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(3),
         child: SizedBox(
@@ -130,6 +131,7 @@ class _StatsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final text = theme.textTheme;
+    final left = context.texts.formatDuration(stats.left);
     final allPlayed = stats.played == stats.total;
 
     return Padding(
@@ -142,7 +144,9 @@ class _StatsView extends StatelessWidget {
               Expanded(
                 child: Text.rich(
                   allPlayed
-                      ? TextSpan(text: 'All ${stats.total} played')
+                      ? TextSpan(
+                          text: context.texts.allPlayed(total: stats.total),
+                        )
                       : TextSpan(
                           children: [
                             TextSpan(
@@ -151,7 +155,10 @@ class _StatsView extends StatelessWidget {
                               ),
                               text: '${stats.played}',
                             ),
-                            TextSpan(text: ' / ${stats.total} played'),
+                            TextSpan(
+                              text:
+                                  ' ${context.texts.playedOfTotal(total: stats.total)}',
+                            ),
                           ],
                         ),
                   style: text.titleSmall,
@@ -161,7 +168,9 @@ class _StatsView extends StatelessWidget {
               // moves; off with none played. A read-only page plays nothing.
               if (!readOnly || stats.played > 0)
                 TextLink(
-                  hidePlayed ? 'Show played' : 'Hide played',
+                  hidePlayed
+                      ? context.texts.showPlayed
+                      : context.texts.hidePlayed,
                   onPressed: stats.played > 0 ? onTogglePlayed : null,
                 ),
             ],
@@ -174,19 +183,32 @@ class _StatsView extends StatelessWidget {
             spacing: 14,
             children: [
               if (stats.started > 0)
-                _Fact(Icons.timelapse, '${stats.started} in progress'),
+                _Fact(
+                  Icons.timelapse,
+                  context.texts.inProgressCount(count: stats.started),
+                ),
               if (!allPlayed && stats.left > Duration.zero)
                 _Fact(
                   Icons.hourglass_bottom,
-                  '${stats.leftIsPartial ? '≥ ' : ''}'
-                  '${formatDuration(stats.left)} left',
+                  stats.leftIsPartial
+                      ? context.texts.timeLeftAtLeast(time: left)
+                      : context.texts.timeLeft(time: left),
                 ),
               if (offline > 0)
-                _Fact(Icons.offline_pin_outlined, '$offline offline'),
+                _Fact(
+                  Icons.offline_pin_outlined,
+                  context.texts.offlineCount(count: offline),
+                ),
               if (stats.cadence case final cadence?)
-                _Fact(Icons.event_repeat, formatCadence(cadence)),
+                _Fact(
+                  Icons.event_repeat,
+                  formatCadence(context.texts, cadence),
+                ),
               if (stats.firstPublished case final first?)
-                _Fact(Icons.calendar_today_outlined, 'Since ${first.year}'),
+                _Fact(
+                  Icons.calendar_today_outlined,
+                  context.texts.since(year: first.year),
+                ),
             ],
           ),
         ],
@@ -196,11 +218,11 @@ class _StatsView extends StatelessWidget {
 }
 
 /// "Daily", "Weekly", "Every 2 weeks", "Monthly" or "Every ~10 days".
-String formatCadence(Duration cadence) {
+String formatCadence(PodkastTexts texts, Duration cadence) {
   final days = cadence.inHours / 24;
-  if (days < 1.5) return 'Daily';
-  if (days >= 6 && days <= 8) return 'Weekly';
-  if (days >= 13 && days <= 16) return 'Every 2 weeks';
-  if (days >= 27 && days <= 32) return 'Monthly';
-  return 'Every ~${days.round()} days';
+  if (days < 1.5) return texts.daily;
+  if (days >= 6 && days <= 8) return texts.weekly;
+  if (days >= 13 && days <= 16) return texts.everyTwoWeeks;
+  if (days >= 27 && days <= 32) return texts.monthly;
+  return texts.everyDays(days: days.round());
 }

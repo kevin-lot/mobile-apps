@@ -13,6 +13,7 @@ import 'library_screen.dart';
 import 'player/player_frame.dart';
 import 'settings_screen.dart';
 import 'shared_podcasts_screen.dart';
+import 'texts.dart';
 
 /// The first screen: every podcast in one grid. The logo opens the settings.
 class RootScreen extends ConsumerStatefulWidget {
@@ -37,14 +38,14 @@ class _RootScreenState extends ConsumerState<RootScreen> {
               icon: const Icon(Icons.crisis_alert_outlined),
               onPressed: () =>
                   Navigator.of(context).push(LatestEpisodesScreen.route()),
-              tooltip: 'Latest episodes',
+              tooltip: context.texts.latestEpisodes,
             ),
             IconButton(
               icon: const Icon(Icons.search),
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const DiscoverScreen()),
               ),
-              tooltip: 'Find podcasts',
+              tooltip: context.texts.findPodcasts,
             ),
           ],
           logo: (size) => AppLogo(size: size),
@@ -52,7 +53,7 @@ class _RootScreenState extends ConsumerState<RootScreen> {
           title: CountedTitle(
             count: libraryCount(ref),
             style: Theme.of(context).textTheme.titleMedium,
-            title: 'Podcasts',
+            title: context.texts.podcasts,
           ),
         ),
         body: const LibraryScreen(),

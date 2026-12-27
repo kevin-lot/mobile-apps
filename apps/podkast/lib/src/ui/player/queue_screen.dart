@@ -15,6 +15,7 @@ import '../common.dart';
 import '../episode_row.dart';
 import '../layout.dart';
 import '../swipe_to_remove.dart';
+import '../texts.dart';
 import 'player_sheet.dart';
 
 /// The "up next" queue, in the colours of each episode's podcast, so the
@@ -37,12 +38,14 @@ class _EmptyQueue extends StatelessWidget {
   const _EmptyQueue();
 
   @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.fromLTRB(screenMargin, 8, screenMargin, screenMargin),
-    child: Text(
-      'Nothing queued.\n\nUse “Play next” in an episode’s menu. Then drag to '
-      'reorder, or swipe to remove.',
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      screenMargin,
+      8,
+      screenMargin,
+      screenMargin,
     ),
+    child: Text(context.texts.queueEmpty),
   );
 }
 
@@ -60,11 +63,11 @@ class _NowPlayingHeader extends ConsumerWidget {
       crossAxisAlignment: .start,
       children: [
         if (current != null) ...[
-          const SectionHeading('Now playing'),
+          SectionHeading(context.texts.nowPlaying),
           EpisodeRow(item: current),
         ],
         SectionHeading(
-          'Up next',
+          context.texts.upNext,
           // Hidden, it keeps its place: the heading does not move.
           action: Visibility(
             maintainAnimation: true,
@@ -72,7 +75,7 @@ class _NowPlayingHeader extends ConsumerWidget {
             maintainState: true,
             visible: ref.watch(upNextProvider).isNotEmpty,
             child: TextLink(
-              'Clear',
+              context.texts.clear,
               brand: true,
               onPressed: playback.clearQueue,
             ),
@@ -110,7 +113,7 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
           final key = _keyOf(item);
           return SwipeToRemove(
             key: key,
-            label: 'Remove from queue',
+            label: context.texts.removeFromQueue,
             // Its place when it has folded: the queue may have moved. No ref:
             // the page may be closed.
             onRemove: () async {

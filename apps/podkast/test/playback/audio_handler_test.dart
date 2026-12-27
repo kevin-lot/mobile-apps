@@ -2,7 +2,6 @@
 library;
 
 import 'dart:async';
-
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +12,7 @@ import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/audio_handler.dart';
 import 'package:podkast/src/playback/audio_player.dart';
 import 'package:podkast/src/playback/playback.dart';
+import 'package:podkast/src/playback/playback_failure.dart';
 import 'package:podkast/src/playback/queue_store.dart';
 
 import 'fake_audio_platform.dart';
@@ -365,7 +365,10 @@ void main() {
 
       // No load of its own: the error stays to be seen.
       expect(loads(), hasLength(before));
-      expect(f.handler.status.value.error, 'Playback stopped: Source error');
+      expect(
+        f.handler.status.value.error,
+        isA<PlaybackCut>().having((e) => e.cause, 'cause', 'Source error'),
+      );
       expect(f.handler.status.value.playing, isFalse);
 
       await f.handler.play();

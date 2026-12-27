@@ -20,6 +20,7 @@ import 'app_logo.dart';
 import 'podcast/podcast_screen.dart';
 import 'podcast_grid.dart';
 import 'podcasts_folder_screen.dart';
+import 'texts.dart';
 
 /// The podcasts as a grid, with a card when the folder needs something.
 /// Pulling down refreshes all and scans the folder.
@@ -89,13 +90,12 @@ class LibraryScreen extends ConsumerWidget {
     final isLost = state.access == LocalAccess.lost;
     if (folder == null || !isLost && !state.folderMissing) return null;
     return SetupCard(
-      action: 'Choose folder',
+      action: context.texts.chooseFolder,
       icon: Icons.folder_off_outlined,
       onAction: () => Navigator.of(context).push(PodcastsFolderScreen.route()),
       text: isLost
-          ? 'Podkast has no more access to ${folder.name.value}. Choose the '
-                'folder again to see its podcasts.'
-          : 'Folder not found: ${folder.value}',
+          ? context.texts.folderLostCard(folder: folder.name.value)
+          : context.texts.folderNotFoundCard(folder: folder.value),
     );
   }
 
@@ -122,9 +122,10 @@ class _Empty extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ContentMessage(
     icon: Icons.podcasts,
-    text:
-        'No podcasts yet.\n\nTap the search icon to find podcasts and '
-        'subscribe from their page, or ${_ownFiles(folder)}',
+    text: switch (folder) {
+      final folder? => context.texts.libraryEmptyFolder(folder: folder.value),
+      null => context.texts.libraryEmpty,
+    },
   );
 }
 
@@ -175,9 +176,3 @@ List<Podcast> _inLibrary(List<Podcast> subscribed, LocalFolderState folder) {
       : const <Podcast>[];
   return [...subscribed, ...local];
 }
-
-/// How to see the audio files of the user.
-String _ownFiles(RootFolder? folder) => folder == null
-    ? 'choose a folder of audio files in the settings.'
-    : 'copy audio files into ${folder.value}, one subfolder per podcast, then pull '
-          'down.';

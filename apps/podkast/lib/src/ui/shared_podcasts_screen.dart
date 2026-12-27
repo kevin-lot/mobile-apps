@@ -7,8 +7,8 @@ import '../library/share_link.dart';
 import '../library/subscriptions_transfer.dart';
 import '../models/podcast.dart';
 import '../providers/services.dart';
-import 'formatting.dart';
 import 'podcast_choice_page.dart';
+import 'texts.dart';
 
 /// The podcasts of a link: the user chooses the ones to add.
 class SharedPodcastsScreen extends ConsumerStatefulWidget {
@@ -37,24 +37,24 @@ class _SharedPodcastsScreenState extends ConsumerState<SharedPodcastsScreen> {
     return PodcastChoicePage(
       canCancel: true,
       explanation: podcasts.isEmpty
-          ? 'You already have all the podcasts of this link.'
-          : 'This link has ${formatPodcastCount(widget.podcasts.length)}. '
-                'Choose the ones to add.',
+          ? context.texts.linkAllKnown
+          : context.texts.linkHas(count: widget.podcasts.length),
       icon: Icons.add,
-      label: (count) => count == 0 ? 'Add' : 'Add ${formatPodcastCount(count)}',
+      label: (count) => context.texts.addPodcastsButton(count: count),
       onAction: _add,
       others: OtherPodcasts(
         podcasts: [...widget.podcasts.where(_isKnown)],
-        title: 'Already in your library',
+        title: context.texts.alreadyInLibrary,
       ),
       podcasts: podcasts,
       showServers: true,
-      title: 'Add podcasts',
+      title: context.texts.addPodcasts,
     );
   }
 
   Future<void> _add(List<Podcast> podcasts) async {
     final messenger = ScaffoldMessenger.of(context);
+    final texts = context.texts;
     final feeds = ref.read(feedsProvider);
     final subscriptions = ref.read(subscriptionsProvider);
     // At once: a second tap must not close the page below.
@@ -64,7 +64,7 @@ class _SharedPodcastsScreenState extends ConsumerState<SharedPodcastsScreen> {
       subscriptions,
       feeds,
     );
-    messenger.say('${formatPodcastCount(added)} added.');
+    messenger.say(texts.podcastsAdded(count: added));
   }
 
   bool _isKnown(Podcast podcast) =>
@@ -76,10 +76,9 @@ void openShareLink(BuildContext context, String text) {
   switch (readShareLink(text)) {
     case Err(:final failure):
       ScaffoldMessenger.of(context).say(switch (failure) {
-        LinkDamaged() => 'This link is damaged. Copy the whole message.',
-        LinkTooNew() =>
-          'This link comes from a newer Podkast. Update the app first.',
-        NoShareLink() => 'No link of Podkast to paste. Copy the message first.',
+        LinkDamaged() => context.texts.linkDamaged,
+        LinkTooNew() => context.texts.linkTooNew,
+        NoShareLink() => context.texts.linkNone,
       });
     case Ok(value: final podcasts):
       Navigator.of(context).push(

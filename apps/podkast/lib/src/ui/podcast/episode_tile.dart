@@ -15,6 +15,7 @@ import '../formatting.dart';
 import '../motion.dart';
 import '../podcast_colors.dart';
 import '../progress_play_button.dart';
+import '../texts.dart';
 import 'episode_menu.dart';
 
 /// While selecting, a tap selects or unselects a row instead of playing it.
@@ -105,15 +106,19 @@ class EpisodeTile extends ConsumerWidget {
     // The duration measured by the player beats the one from tags.
     final duration = progress?.duration ?? episode.duration;
     final length = switch ((finished, left, duration)) {
-      (true, _, _) => 'Played',
-      (_, final left?, _) => '${formatDuration(left)} left',
-      (_, _, final duration?) => formatDuration(duration),
+      (true, _, _) => context.texts.played,
+      (_, final left?, _) => context.texts.timeLeft(
+        time: context.texts.formatDuration(left),
+      ),
+      (_, _, final duration?) => context.texts.formatDuration(duration),
       _ => null,
     };
     final meta = [
       if (showPodcast) podcast.title,
       if (episode.publishedAt case final date?)
-        podcast.feedUrl.isFolder ? formatFileDate(date) : formatDate(date),
+        podcast.feedUrl.isFolder
+            ? context.texts.formatFileDate(date)
+            : context.texts.formatDate(date),
       ?length,
     ].join(' · ');
 
@@ -185,10 +190,10 @@ class EpisodeTile extends ConsumerWidget {
                   iconSize: 36,
                   onPressed: playOrPause,
                   tooltip: playing
-                      ? 'Pause'
+                      ? context.texts.pause
                       : inProgress
-                      ? 'Resume'
-                      : 'Play',
+                      ? context.texts.resume
+                      : context.texts.play,
                 ),
                 EpisodeMenu(
                   canDownload: canDownload,
@@ -290,7 +295,7 @@ class _DownloadBadgeState extends State<DownloadBadge>
   Widget _done(BuildContext context) => Icon(
     Icons.download_done,
     color: Theme.of(context).colorScheme.primary,
-    semanticLabel: 'Downloaded',
+    semanticLabel: context.texts.downloaded,
     size: 16,
   );
 
@@ -301,7 +306,7 @@ class _DownloadBadgeState extends State<DownloadBadge>
     DownloadStatus.failed => Icon(
       Icons.error_outline,
       color: Theme.of(context).colorScheme.error,
-      semanticLabel: 'Download failed',
+      semanticLabel: context.texts.downloadFailed,
       size: 16,
     ),
   };
@@ -312,8 +317,10 @@ class _DownloadBadgeState extends State<DownloadBadge>
     final download = widget.download;
     return Tooltip(
       message: switch (download.progress) {
-        final p? => 'Downloading · ${(p * 100).round()} %',
-        null => 'Downloading',
+        final p? => context.texts.downloadingPercent(
+          percent: (p * 100).round(),
+        ),
+        null => context.texts.downloading,
       },
       child: ProgressRing(
         fraction: closed ? 1 : download.progress ?? 0,
@@ -322,7 +329,7 @@ class _DownloadBadgeState extends State<DownloadBadge>
         child: Icon(
           Icons.arrow_downward,
           color: Theme.of(context).colorScheme.primary,
-          semanticLabel: 'Downloading',
+          semanticLabel: context.texts.downloading,
           size: 11,
         ),
       ),
@@ -340,7 +347,7 @@ class _QueuedBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = Theme.of(context).colorScheme.primary;
     return Tooltip(
-      message: 'In queue (#$position)',
+      message: context.texts.inQueue(position: position),
       child: Row(
         mainAxisSize: .min,
         children: [
