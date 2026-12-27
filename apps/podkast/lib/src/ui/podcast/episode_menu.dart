@@ -69,41 +69,32 @@ class EpisodeMenu extends ConsumerWidget {
             ),
           if (canDownload)
             switch (download?.status) {
-              null => _item(
-                _EpisodeAction.download,
-                Icons.download,
-                context.texts.download,
-              ),
-              DownloadStatus.failed => _item(
-                _EpisodeAction.download,
-                Icons.refresh,
-                context.texts.retryDownload,
+              DownloadStatus.done => _item(
+                _EpisodeAction.delete,
+                Icons.delete_outline,
+                context.texts.deleteFromPhone,
               ),
               DownloadStatus.downloading => _item(
                 _EpisodeAction.cancelDownload,
                 Icons.cancel_outlined,
                 context.texts.cancelDownload,
               ),
-              DownloadStatus.done => _item(
-                _EpisodeAction.delete,
-                Icons.delete_outline,
-                context.texts.deleteFromPhone,
+              DownloadStatus.failed => _item(
+                _EpisodeAction.download,
+                Icons.refresh,
+                context.texts.retryDownload,
+              ),
+              null => _item(
+                _EpisodeAction.download,
+                Icons.download,
+                context.texts.download,
               ),
             },
         ];
       },
       onSelected: (action) => switch (action) {
-        // It flies to the compact player: where it went.
-        _EpisodeAction.playNext => () {
-          flyToPlayer(context, item.artworkUrl);
-          return playback.playNext(item);
-        }(),
-        // The episode in the player leaves it.
-        _EpisodeAction.markPlayed => playback.markPlayed(item),
-        _EpisodeAction.markUnplayed => playback.history.markUnplayed(item),
-        _EpisodeAction.removeFromQueue => playback.removeFromQueue(
-          playback.upNext.value.indexOf(item),
-        ),
+        _EpisodeAction.cancelDownload => downloads.cancel(item),
+        _EpisodeAction.delete => downloads.delete(item),
         // The same path as downloading a selection: space checked first.
         _EpisodeAction.download => downloadEpisodes(
           context,
@@ -111,8 +102,17 @@ class EpisodeMenu extends ConsumerWidget {
           item.podcast,
           [item.episode],
         ),
-        _EpisodeAction.cancelDownload => downloads.cancel(item),
-        _EpisodeAction.delete => downloads.delete(item),
+        // The episode in the player leaves it.
+        _EpisodeAction.markPlayed => playback.markPlayed(item),
+        _EpisodeAction.markUnplayed => playback.history.markUnplayed(item),
+        // It flies to the compact player: where it went.
+        _EpisodeAction.playNext => () {
+          flyToPlayer(context, item.artworkUrl);
+          return playback.playNext(item);
+        }(),
+        _EpisodeAction.removeFromQueue => playback.removeFromQueue(
+          playback.upNext.value.indexOf(item),
+        ),
       },
       tooltip: context.texts.more,
     );

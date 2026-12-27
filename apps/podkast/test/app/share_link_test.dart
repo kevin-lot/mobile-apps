@@ -32,10 +32,10 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, (call) async {
           switch (call.method) {
-            case 'Clipboard.setData':
-              clipboard = (call.arguments as Map)['text'] as String?;
             case 'Clipboard.getData':
               return clipboard == null ? null : {'text': clipboard};
+            case 'Clipboard.setData':
+              clipboard = (call.arguments as Map)['text'] as String?;
           }
           return null;
         });
@@ -93,7 +93,7 @@ void main() {
     await tapText(tester, 'Copy the link');
 
     expect(find.text('Link copied, with 1 podcast.'), findsOneWidget);
-    expect(valueOf(readShareLink(clipboard!)), [dartPodcast]);
+    expect(valueOf(readShareLink(clipboard ?? '')), [dartPodcast]);
     expect(clipboard, contains('Paste the link'));
   });
 
@@ -114,7 +114,7 @@ void main() {
 
     await tapText(tester, 'Select all');
     await tapText(tester, 'Copy the link');
-    expect(valueOf(readShareLink(clipboard!)), hasLength(2));
+    expect(valueOf(readShareLink(clipboard ?? '')), hasLength(2));
   });
 
   testWidgets('nothing to share without subscriptions', (tester) async {

@@ -11,32 +11,6 @@ const _entities = {
 final _tag = RegExp(r'<[^>]*>');
 final _whitespace = RegExp(r'\s+');
 
-/// The last part of the path of [folder]: `Download` for
-/// `/storage/emulated/0/Download/`.
-String folderName(Directory folder) => folder.path
-    .split('/')
-    .lastWhere((part) => part.isNotEmpty, orElse: () => '/');
-
-/// Clock-style position: `1:02:03` or `2:03`.
-String formatPosition(Duration position) {
-  final hours = position.inHours;
-  final minutes = position.inMinutes.remainder(60);
-  final seconds = position.inSeconds.remainder(60).toString().padLeft(2, '0');
-  if (hours > 0) return '$hours:${minutes.toString().padLeft(2, '0')}:$seconds';
-  return '$minutes:$seconds';
-}
-
-/// Turns a feed's HTML description into a single line of plain text.
-String plainText(String html) {
-  var text = html.replaceAll(_tag, ' ');
-  _entities.forEach((entity, char) => text = text.replaceAll(entity, char));
-  return text.replaceAll(_whitespace, ' ').trim();
-}
-
-/// Where the user finds [file]: `Download/podkast-backup-2026-12-10.sqlite`.
-String savedAt(Directory folder, File file) =>
-    '${folderName(folder)}/${file.uri.pathSegments.last}';
-
 /// The numbers, the dates and the durations in the language of the user.
 extension Formatting on PodkastTexts {
   /// `512 KB`, `42 MB`, `1.3 GB` (1 KB = 1024 bytes).
@@ -86,3 +60,29 @@ extension Formatting on PodkastTexts {
         : formatDate(local);
   }
 }
+
+/// The last part of the path of [folder]: `Download` for
+/// `/storage/emulated/0/Download/`.
+String folderName(Directory folder) => folder.path
+    .split('/')
+    .lastWhere((part) => part.isNotEmpty, orElse: () => '/');
+
+/// Clock-style position: `1:02:03` or `2:03`.
+String formatPosition(Duration position) {
+  final hours = position.inHours;
+  final minutes = position.inMinutes.remainder(60);
+  final seconds = position.inSeconds.remainder(60).toString().padLeft(2, '0');
+  if (hours > 0) return '$hours:${minutes.toString().padLeft(2, '0')}:$seconds';
+  return '$minutes:$seconds';
+}
+
+/// Turns a feed's HTML description into a single line of plain text.
+String plainText(String html) {
+  var text = html.replaceAll(_tag, ' ');
+  _entities.forEach((entity, char) => text = text.replaceAll(entity, char));
+  return text.replaceAll(_whitespace, ' ').trim();
+}
+
+/// Where the user finds [file]: `Download/podkast-backup-2026-12-10.sqlite`.
+String savedAt(Directory folder, File file) =>
+    '${folderName(folder)}/${file.uri.pathSegments.last}';

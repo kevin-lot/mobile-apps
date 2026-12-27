@@ -11,38 +11,6 @@ import '../rain/rain_forecast.dart';
 import '../rain/source_failure.dart';
 import 'texts.dart';
 
-/// The local time of [time], as "14:05".
-String clock(DateTime time) {
-  final local = time.toLocal();
-  return '${_twoDigits(local.hour)}:${_twoDigits(local.minute)}';
-}
-
-/// [celsius] as "9°".
-String degreesText(Celsius celsius) => '${celsius.value.round()}°';
-
-/// The time of the change of the headline, shown beside it.
-DateTime? headlineTime(RainSummary summary) => switch (summary) {
-  ForecastEnded() => null,
-  NoRain(:final until) || RainNow(stops: null, :final until) => until,
-  RainNow(stops: final stops?) => stops,
-  RainSoon(:final starts) => starts,
-};
-
-/// Only the user can end [error]: a card asks for a permission or a key.
-bool needsUser(Object error) => switch (error) {
-  LocationOff() || LocationRefused() || KeyRefused() || NoKey() => true,
-  _ => false,
-};
-
-/// At least 1, as for the minutes.
-int _hours(Duration duration) => math.max(1, (duration.inMinutes / 60).round());
-
-/// At least 1, because the event is still to come.
-int _minutes(Duration duration) =>
-    math.max(1, (duration.inSeconds / 60).round());
-
-String _twoDigits(int value) => value.toString().padLeft(2, '0');
-
 /// The sentences that depend on the weather or on a problem.
 extension RainWords on MeteokTexts {
   /// The local day and time of [time], as "Sun 10:00".
@@ -150,3 +118,35 @@ extension RainWords on MeteokTexts {
     BadStatus() || SourceUnreachable() || UnreadableAnswer() => noForecast,
   };
 }
+
+/// The local time of [time], as "14:05".
+String clock(DateTime time) {
+  final local = time.toLocal();
+  return '${_twoDigits(local.hour)}:${_twoDigits(local.minute)}';
+}
+
+/// [celsius] as "9°".
+String degreesText(Celsius celsius) => '${celsius.value.round()}°';
+
+/// The time of the change of the headline, shown beside it.
+DateTime? headlineTime(RainSummary summary) => switch (summary) {
+  ForecastEnded() => null,
+  NoRain(:final until) || RainNow(stops: null, :final until) => until,
+  RainNow(stops: final stops?) => stops,
+  RainSoon(:final starts) => starts,
+};
+
+/// Only the user can end [error]: a card asks for a permission or a key.
+bool needsUser(Object error) => switch (error) {
+  LocationOff() || LocationRefused() || KeyRefused() || NoKey() => true,
+  _ => false,
+};
+
+/// At least 1, as for the minutes.
+int _hours(Duration duration) => math.max(1, (duration.inMinutes / 60).round());
+
+/// At least 1, because the event is still to come.
+int _minutes(Duration duration) =>
+    math.max(1, (duration.inSeconds / 60).round());
+
+String _twoDigits(int value) => value.toString().padLeft(2, '0');

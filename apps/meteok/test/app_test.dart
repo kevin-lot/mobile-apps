@@ -112,20 +112,6 @@ void expectTarget(KeySource source) {
 Finder keyField(KeySource source) =>
     find.widgetWithText(TextField, '${source.label} key');
 
-/// Saves the text of the field of [source].
-Future<void> tapSave(WidgetTester tester, KeySource source) async {
-  // Save turns on with the text.
-  await tester.pump();
-  // Rainbow is the first one.
-  final save = source == .rainbow
-      ? find.text('Save').first
-      : find.text('Save').last;
-  await tester.ensureVisible(save);
-  await tester.pumpAndSettle();
-  await tester.tap(save);
-  await tester.pumpAndSettle();
-}
-
 void main() {
   late ui.FragmentProgram rainProgram;
   setUpAll(() async {
@@ -3367,4 +3353,18 @@ void main() {
       expect(find.text('Add a place'), findsOneWidget);
     });
   });
+}
+
+/// Saves the text of the field of [source].
+Future<void> tapSave(WidgetTester tester, KeySource source) async {
+  // Save turns on with the text.
+  await tester.pump();
+  // Rainbow is the first one.
+  final save = source == .rainbow
+      ? find.text('Save').first
+      : find.text('Save').last;
+  await tester.ensureVisible(save);
+  await tester.pumpAndSettle();
+  await tester.tap(save);
+  await tester.pumpAndSettle();
 }

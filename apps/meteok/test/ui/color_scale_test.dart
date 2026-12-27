@@ -25,7 +25,6 @@ void main() {
   ) async {
     await tester.pumpWidget(
       const MaterialApp(
-        localizationsDelegates: meteokTextsDelegates,
         home: Center(
           child: SizedBox(
             width: 10,
@@ -35,6 +34,7 @@ void main() {
             ),
           ),
         ),
+        localizationsDelegates: meteokTextsDelegates,
       ),
     );
     expect(tester.takeException(), isNull);
@@ -45,7 +45,6 @@ void main() {
   ) async {
     await tester.pumpWidget(
       const MaterialApp(
-        localizationsDelegates: meteokTextsDelegates,
         home: Center(
           child: SizedBox(
             width: 300,
@@ -55,6 +54,7 @@ void main() {
             ),
           ),
         ),
+        localizationsDelegates: meteokTextsDelegates,
       ),
     );
     final scale = tester.getRect(find.byType(ColorScale));
