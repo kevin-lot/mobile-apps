@@ -122,7 +122,7 @@ reads again.
 | The location of the phone is off | Turn on: the settings of Android |
 | The permission is refused | Allow access: the question of Android |
 | The permission is refused for ever | Open settings: the app in Android |
-| No key of Rainbow, or a refused one | Enter the key: the page of the keys, where the title of Rainbow blinks |
+| No key of Rainbow, or a refused one | Enter the key: the page of the keys, where the card of Rainbow blinks |
 | +24 h and +48 h: no key of the API portal, or a refused one | Enter the key: the same, for Météo-France |
 | Temperature of Now: no key of the API portal, or a key with no access to AROME-PI | Enter the key: the same |
 
