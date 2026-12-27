@@ -148,6 +148,8 @@ The texts of the screens are not in the Dart code
   of 360 dp, the headlines of Meteok first.
 - French is translated, but not offered yet. To offer it, add it to
   `AppLanguage.offered`: the line "Language" of the settings then shows.
+  Translate `res/values-fr` in the same change: Android does not know this
+  list, and gives the French resources to each phone in French.
 
 ## A new app
 
