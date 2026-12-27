@@ -14,16 +14,6 @@ import 'package:shared_ui/setup_card.dart';
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
 
-/// Saves the key and the secret of the page.
-Future<void> tapSave(WidgetTester tester) async {
-  // Save turns on with the texts.
-  await tester.pump();
-  await tester.ensureVisible(find.text('Save'));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('Save'));
-  await tester.pumpAndSettle();
-}
-
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
@@ -175,4 +165,14 @@ void main() {
     expect(find.text('Podcast Index: not set'), findsOneWidget);
     expect(storage.values, isEmpty);
   });
+}
+
+/// Saves the key and the secret of the page.
+Future<void> tapSave(WidgetTester tester) async {
+  // Save turns on with the texts.
+  await tester.pump();
+  await tester.ensureVisible(find.text('Save'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Save'));
+  await tester.pumpAndSettle();
 }

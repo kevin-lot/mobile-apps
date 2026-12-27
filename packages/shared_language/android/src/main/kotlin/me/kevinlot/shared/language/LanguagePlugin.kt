@@ -11,7 +11,9 @@ class LanguagePlugin : FlutterPlugin {
     private var channel: MethodChannel? = null
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
-        val manager = binding.applicationContext.getSystemService(LocaleManager::class.java)
+        val manager = binding
+            .applicationContext
+            .getSystemService(LocaleManager::class.java)
         channel = MethodChannel(binding.binaryMessenger, "shared_language").apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
