@@ -156,6 +156,8 @@ What the podcast app does, screen by screen.
     none. Or choose podcasts and export them to `Download/`.
 - The podcasts folder: a page tells what it is for. Choose the folder there, or
   stop using it.
+- Language: English or French. Podkast follows the language of the phone; choose
+  another one here, or in the settings of Android.
 - The sources of the data: Podcast Index, Apple Podcasts, and the servers of
   each podcast.
 

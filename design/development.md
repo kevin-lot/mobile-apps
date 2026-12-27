@@ -85,7 +85,7 @@ app adds the package as a path dependency.
   why there is none.
 - `shared_language`: the languages of the apps, and the choice of the user, that
   Android keeps (`app_language.dart`, and its Kotlin plugin;
-  [decision 0013](decision/0013-languages.md)).
+  [decision 0014](decision/0014-languages.md)).
 - `shared_result`: `Result` and `Failure` (`result.dart`), for each function that
   can fail. A test reads a result with `valueOf` or `failureOf`
   (`testing.dart`).
@@ -95,7 +95,9 @@ app adds the package as a path dependency.
   [decision 0014](meteok/decision/0014-encrypted-keys.md)).
 - `shared_testing`: the tools of the tests, in the `dev_dependencies` of an app
   ([decision 0012](decision/0012-package-for-the-tests.md)): `waitUntil` and
-  `waitFor` wait for a file or an image in real time (`real_time.dart`).
+  `waitFor` wait for a file or an image in real time (`real_time.dart`),
+  and `FakeLanguageChoice` keeps the language as Android does
+  (`language_choice.dart`).
 - `shared_ui`: the design of the two apps, the same in each
   ([decision 0002](decision/0002-one-design-for-the-apps.md)): the theme,
   the sizes, the bar at the top, the settings with the sources and the page
@@ -125,7 +127,7 @@ The rules of the common design:
 ## Texts and languages
 
 The texts of the screens are not in the Dart code
-([decision 0013](decision/0013-languages.md)).
+([decision 0014](decision/0014-languages.md)).
 
 - `lib/l10n/<name>_en.arb` has the English texts, `<name>_fr.arb` the French
   ones. A new text goes in the two files, with the same key.
@@ -146,10 +148,8 @@ The texts of the screens are not in the Dart code
   after `«`, is a no-break space.
 - A text in a narrow place is short in the two languages: look at it on a screen
   of 360 dp, the headlines of Meteok first.
-- French is translated, but not offered yet. To offer it, add it to
-  `AppLanguage.offered`: the line "Language" of the settings then shows.
-  Translate `res/values-fr` in the same change: Android does not know this
-  list, and gives the French resources to each phone in French.
+- A new language goes in `AppLanguage` when all its texts are translated, also
+  the ones of Android, and in `app_languages.xml` of `shared_language`.
 
 ## A new app
 

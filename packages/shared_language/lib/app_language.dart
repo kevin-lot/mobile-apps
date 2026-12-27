@@ -1,26 +1,22 @@
 /// The language of the app: the one of the phone, or a choice of the user that
-/// Android keeps (design/decision/0013-languages.md).
+/// Android keeps (design/decision/0014-languages.md).
 library;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show Locale;
 
-/// A language that the texts of the apps have.
+/// A language that the texts of the apps have. The list is in
+/// `app_languages.xml` too, for Android.
 enum AppLanguage {
   english(code: 'en', label: 'English'),
   french(code: 'fr', label: 'Français');
 
   const AppLanguage({required this.code, required this.label});
 
-  /// The languages that the user can get. French comes here when its texts are
-  /// translated: until then, they are the English ones.
-  static const offered = [english];
-
   static const _channel = MethodChannel('shared_language');
 
-  /// The [offered] ones, for the app. The first one is for a phone in another
-  /// language.
-  static final locales = [for (final language in offered) language.locale];
+  /// The ones of the app. The first one is for a phone in another language.
+  static final locales = [for (final language in values) language.locale];
 
   /// The code of the language, as Android writes it.
   final String code;

@@ -16,6 +16,7 @@
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:label="${appLabel}"
+        android:localeConfig="@xml/app_languages"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true">
         <activity

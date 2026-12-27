@@ -78,6 +78,7 @@ import 'package:meteok/src/ui/view_skeleton.dart';
 import 'package:shared_app/providers.dart';
 import 'package:shared_storage/secret_storage.dart';
 import 'package:shared_storage/settings.dart';
+import 'package:shared_testing/language_choice.dart';
 import 'package:shared_testing/real_time.dart';
 import 'package:shared_ui/app_theme.dart';
 import 'package:shared_ui/blinking_target.dart';
@@ -155,6 +156,8 @@ void main() {
 
   setUp(() {
     settings = MemorySettings();
+    // The settings read it.
+    FakeLanguageChoice();
     // The images of the other tests.
     TestWidgetsFlutterBinding.ensureInitialized();
     imageCache
@@ -302,6 +305,17 @@ void main() {
     expect(find.text('Paris'), findsOneWidget);
     // 5 minutes for each bar.
     expect(find.byType(RainBar), findsNWidgets(12));
+  });
+
+  testWidgets('a phone in French: the texts are in French', (tester) async {
+    tester.platformDispatcher.localesTestValue = const [Locale('fr', 'FR')];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    expect(find.text('Pluie dans 8 min'), findsOneWidget);
+    await tester.tap(find.byTooltip('Paramètres'));
+    await tester.pumpAndSettle();
+    expect(find.text('Langue du téléphone'), findsOneWidget);
   });
 
   testWidgets('the graph of the next hour: its start and its end under it, and '

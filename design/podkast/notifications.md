@@ -33,7 +33,7 @@ Notifications*.
 
 | Channel | Id | Importance | Made by | Notification |
 |---|---|---|---|---|
-| Downloads | `me.kevinlot.podkast.downloads` | DEFAULT, no sound, no vibration | `DownloadService.kt` | "Downloading N episodes", while downloads run |
+| Downloads | `me.kevinlot.podkast.downloads` | DEFAULT, no sound, no vibration | `DownloadService.kt` | "Downloading N episodes", in the language of the app, while downloads run |
 | Playback | `me.kevinlot.podkast.playback` | LOW | audio_service (`audio_handler.dart`) | The player: title, play and pause, progress |
 
 Podkast sends no other notification: not for new episodes, not for errors.

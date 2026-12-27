@@ -12,7 +12,7 @@
 - [decision/0010-playstore.md](decision/0010-playstore.md)
 - [decision/0011-shared-packages.md](decision/0011-shared-packages.md)
 - [decision/0012-package-for-the-tests.md](decision/0012-package-for-the-tests.md)
-- [decision/0013-languages.md](decision/0013-languages.md)
+- [decision/0014-languages.md](decision/0014-languages.md)
 - [design-system.md](design-system.md)
 - [development.md](development.md)
 - [meteok/architecture.md](meteok/architecture.md)
