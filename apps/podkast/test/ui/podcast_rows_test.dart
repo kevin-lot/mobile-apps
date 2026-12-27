@@ -25,6 +25,10 @@ import '../support/fakes.dart';
 const _addZone = 'Drop here: new category';
 const _deleteZone = 'Drop here: delete the category';
 
+final _tooltip = find.byWidgetPredicate(
+  (widget) => widget.runtimeType.toString() == '_TooltipBox',
+);
+
 final _shows = [for (var i = 0; i < 12; i++) _show(i)];
 
 void main() {
@@ -182,12 +186,7 @@ void main() {
     final third = tester.getCenter(tile(2));
     final gesture = await drag(tester, tile(0), []);
     expect(
-      find.descendant(
-        matching: find.text('Show 0'),
-        of: find.byWidgetPredicate(
-          (widget) => widget.runtimeType.toString() == '_TooltipBox',
-        ),
-      ),
+      find.descendant(matching: find.text('Show 0'), of: _tooltip),
       findsOneWidget,
     );
     await gesture.moveTo(third);
@@ -254,6 +253,8 @@ void main() {
     await lift(tester, gesture);
     expect(library(), 'New category: 2 / null: 0 1 3 4 5');
     expect(find.text(_addZone), findsNothing);
+    // The title of the lifted tile does not hide the field.
+    expect(_tooltip, findsNothing);
 
     // The text is selected: the user types over it.
     final field = tester.widget<TextField>(find.byType(TextField));

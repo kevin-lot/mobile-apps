@@ -249,7 +249,11 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
               ),
             ),
             onAcceptWithDetails: (_) => _drop(),
-            onLeave: (_) => _stopScroll(),
+            onLeave: (_) {
+              _stopScroll();
+              // If not, the title stays over the name of a new category.
+              Tooltip.dismissAllToolTips();
+            },
             onMove: (details) => _follow(details.offset),
           ),
         ),
