@@ -22,6 +22,7 @@ import 'package:material_ui/material_ui.dart'
         Column,
         CustomPaint,
         DecoratedBox,
+        FilledButton,
         Icons,
         LinearProgressIndicator,
         ListView,
@@ -41,7 +42,6 @@ import 'package:material_ui/material_ui.dart'
         TextField,
         TickerMode,
         Tooltip,
-        ValueKey,
         Widget,
         imageCache;
 import 'package:meteok/main.dart';
@@ -60,7 +60,7 @@ import 'package:meteok/src/ui/app_logo.dart';
 import 'package:meteok/src/ui/base_map.dart';
 import 'package:meteok/src/ui/day_view.dart';
 import 'package:meteok/src/ui/headline_icon.dart';
-import 'package:meteok/src/ui/key_forms.dart';
+import 'package:meteok/src/ui/keys_screen.dart';
 import 'package:meteok/src/ui/mercator_overlay_image.dart';
 import 'package:meteok/src/ui/place_search_screen.dart';
 import 'package:meteok/src/ui/rain_colors.dart';
@@ -78,10 +78,9 @@ import 'package:shared_storage/secret_storage.dart';
 import 'package:shared_storage/settings.dart';
 import 'package:shared_testing/real_time.dart';
 import 'package:shared_ui/app_theme.dart';
+import 'package:shared_ui/blinking_target.dart';
 import 'package:shared_ui/content_message.dart';
-import 'package:shared_ui/key_form.dart';
 import 'package:shared_ui/layout.dart';
-import 'package:shared_ui/settings.dart';
 import 'package:shared_ui/setup_card.dart';
 import 'package:shared_ui/spinning_refresh.dart';
 
@@ -96,10 +95,33 @@ void expectAboveTheForecast(WidgetTester tester, Finder card) => expect(
   lessThan(tester.getTopLeft(find.byType(DayView)).dy),
 );
 
-/// The settings are open, with no form, and the line [target] blinks.
-void expectTarget(WidgetTester tester, ValueKey<KeySource> target) {
-  expect(find.byType(KeyDialog), findsNothing);
-  expect(tester.widget<SettingsPage>(find.byType(SettingsPage)).target, target);
+/// The page of the keys is open, and only the title of [source] blinks.
+void expectTarget(KeySource source) {
+  expect(find.byType(KeysScreen), findsOneWidget);
+  final target = find.byType(BlinkingTarget);
+  expect(target, findsOneWidget);
+  expect(
+    find.descendant(matching: find.text(source.label), of: target),
+    findsOneWidget,
+  );
+}
+
+/// The field of the key of [source], in the page of the keys.
+Finder keyField(KeySource source) =>
+    find.widgetWithText(TextField, '${source.label} key');
+
+/// Saves the text of the field of [source].
+Future<void> tapSave(WidgetTester tester, KeySource source) async {
+  // Save turns on with the text.
+  await tester.pump();
+  // Rainbow is the first one.
+  final save = source == .rainbow
+      ? find.text('Save').first
+      : find.text('Save').last;
+  await tester.ensureVisible(save);
+  await tester.pumpAndSettle();
+  await tester.tap(save);
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -1757,15 +1779,10 @@ void main() {
     expect(find.byType(RainMap), findsNothing);
     await tester.tap(find.text('Enter the key'));
     await tester.pumpAndSettle();
-    expectTarget(tester, SettingsScreen.keyLine(.rainbow));
-    await tester.tap(find.text(KeySource.rainbow.title));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('on this phone, encrypted'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), ' a-key ');
-    // Save turns on with the text.
-    await tester.pump();
-    await tester.tap(find.text('Save'));
-    await tester.pumpAndSettle();
+    expectTarget(.rainbow);
+    expect(find.textContaining('encrypted'), findsOneWidget);
+    await tester.enterText(keyField(.rainbow), ' a-key ');
+    await tapSave(tester, .rainbow);
     expect(keys.key?.value, 'a-key');
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -1787,13 +1804,21 @@ void main() {
     expect(rainTime, findsOneWidget);
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(KeySource.portal.title));
+    expect(find.text('Rainbow: set · Météo-France: set'), findsOneWidget);
+    await tester.tap(find.text('API keys'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Remove'));
+    final remove = find.text('Remove').last;
+    await tester.ensureVisible(remove);
+    await tester.pumpAndSettle();
+    await tester.tap(remove);
+    await tester.pumpAndSettle();
+    expect(find.text('Remove the key of Météo-France?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
     await tester.pumpAndSettle();
     expect(keys.key, isNull);
-    expect(find.textContaining('Not set: no rain on the maps'), findsOneWidget);
-    expect(find.textContaining('no temperature now'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Rainbow: set · Météo-France: not set'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     await pumpMap(tester);
@@ -2074,7 +2099,10 @@ void main() {
     expect(find.text('Try again'), findsNothing);
     await tester.tap(find.text('Enter the key'));
     await tester.pumpAndSettle();
-    expectTarget(tester, SettingsScreen.keyLine(.rainbow));
+    expectTarget(.rainbow);
+    // The refused key is set, and the steps to get a new one show.
+    expect(find.text('Remove'), findsOneWidget);
+    expect(find.text('developer.rainbow.ai'), findsOneWidget);
   });
 
   testWidgets('the logo opens the settings', (tester) async {
@@ -2103,7 +2131,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(enter);
     await tester.pumpAndSettle();
-    expectTarget(tester, SettingsScreen.keyLine(.portal));
+    expectTarget(.portal);
   });
 
   testWidgets('the rain of the next hour, one step after the other', (
@@ -2174,7 +2202,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(enter);
     await tester.pumpAndSettle();
-    expectTarget(tester, SettingsScreen.keyLine(.portal));
+    expectTarget(.portal);
   });
 
   testWidgets('in the background, the rain map does not change', (
@@ -2553,41 +2581,44 @@ void main() {
     expect(find.text('accepted'), findsOneWidget);
   });
 
-  testWidgets('the settings: each key, what is missing without it, and where '
-      'to get it', (tester) async {
+  testWidgets('the page of the keys: what each one gives, and where to get '
+      'it', (tester) async {
     final keys = ApiKeyStore.portal(MemorySecretStorage());
     final rainbowKeys = ApiKeyStore.rainbow(MemorySecretStorage());
     await tester.pumpWidget(app(keys: keys, rainbowKeys: rainbowKeys));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
-    expect(find.text('Not set: no forecast'), findsOneWidget);
     expect(
-      find.text(
-        'Not set: no rain on the maps of +24 h and +48 h, no temperature '
-        'now, no temperature map',
-      ),
+      find.text('Rainbow: not set · Météo-France: not set'),
       findsOneWidget,
     );
-    for (final (title, address) in [
-      ('Rainbow API key', 'developer.rainbow.ai'),
-      ('Météo-France API key', 'portail-api.meteofrance.fr'),
+    await tester.tap(find.text('API keys'));
+    await tester.pumpAndSettle();
+    // Nothing blinks: no card opened the page.
+    expect(find.byType(BlinkingTarget), findsNothing);
+    for (final text in [
+      'Rain graphs',
+      'Temperature now',
+      'developer.rainbow.ai',
+      'portail-api.meteofrance.fr',
+      'Subscribe to AROME and AROME-PI',
     ]) {
-      await tester.tap(find.text(title));
-      await tester.pumpAndSettle();
-      expect(find.textContaining(address), findsOneWidget);
-      expect(find.text('Remove'), findsNothing);
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
+      expect(find.text(text), findsOneWidget);
     }
+    expect(find.text('Remove'), findsNothing);
 
     await keys.save('a-key');
     await tester.pumpAndSettle();
-    expect(find.text('Set'), findsOneWidget);
-    expect(find.text('Not set: no forecast'), findsOneWidget);
+    expect(find.text('Remove'), findsOneWidget);
+    expect(find.text('portail-api.meteofrance.fr'), findsNothing);
+    expect(find.text('developer.rainbow.ai'), findsOneWidget);
     await rainbowKeys.save('a-key');
     await tester.pumpAndSettle();
-    expect(find.text('Set'), findsNWidgets(2));
+    expect(find.text('Open the website'), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Rainbow: set · Météo-France: set'), findsOneWidget);
   });
 
   testWidgets('the key field keeps only what a header accepts', (tester) async {
@@ -2596,13 +2627,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(KeySource.portal.title));
+    await tester.tap(find.text('API keys'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('on this phone, encrypted'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'a-\u200bkey\u00e9 ');
-    await tester.pump();
-    await tester.tap(find.text('Save'));
-    await tester.pumpAndSettle();
+    await tester.enterText(keyField(.portal), 'a-\u200bkey\u00e9 ');
+    await tapSave(tester, .portal);
     expect(keys.key?.value, 'a-key');
   });
 

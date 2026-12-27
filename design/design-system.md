@@ -14,7 +14,7 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 | Action that is off | `TextLink(onPressed: null)` | Grey, as a Material control that is off |
 | Remove a row of a list | `SwipeToRemove` (Podkast) | Swipe to either side, or the action of a screen reader; a grey area with a red icon, and the row folds away |
 | Question before an action | `confirm` (Podkast) | A dialog: "Cancel", then the action as a `FilledButton` |
-| Form of a key | `KeyDialog` | The same buttons as a question |
+| Key of a service | `KeyPage` | A page of the settings: a section for each key, with small grey titles; the numbers of the steps in the grey of the icons |
 | Group of settings | `SectionHeading` in a `SettingsPage` | As a section title |
 
 ## Colors
@@ -40,7 +40,9 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 | `SpinningRefresh` | `spinning_refresh.dart` | Pull to refresh |
 | `SpinningMark` | `spinning_refresh.dart` | The logo that turns in its disc |
 | `cardRadius` | `layout.dart` | The corners of the cards, of the maps and of the inks: 12 px |
-| `KeyDialog`, `KeyTile` | `key_form.dart` | The form of a key, and its line in the settings |
+| `KeyPage` | `key_page.dart` | The page of the keys: for each service, what it gives, the steps and the link to get a key, and the fields |
+| `Explanation` | `explanation.dart` | A text that explains a page or a section |
+| `BlinkingTarget` | `blinking_target.dart` | The part of a page that a card shows: the page scrolls to it, and it blinks |
 | `SetupCard` | `setup_card.dart` | A card that asks for a setup step |
 | `confirm` | `confirm.dart` | The question before an action |
 | `Messages` | `messages.dart` | A short message at the bottom of the screen |

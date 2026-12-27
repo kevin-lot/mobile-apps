@@ -28,7 +28,7 @@ word is often incomplete (`TypeaheadDirectory`).
 - The search fails only when both fail. It then gives the error of Podcast
   Index.
 - Trending comes from Podcast Index only. Without the key, or with a refused
-  one, a card opens the settings at the line of the key, which blinks. With the
+  one, a card opens the page of the key, with the steps to get one. With the
   key, Trending loads.
 - The search asks only the directories: it does not read the address of a feed
   ([decision 0003](../decision/0003-search-by-feed-address.md)).

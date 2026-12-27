@@ -7,48 +7,30 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_app/app_flavor.dart';
-import 'package:shared_ui/key_form.dart';
 import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/settings.dart';
 
-import '../api_key.dart';
 import '../key_source.dart';
 import '../providers.dart';
 import '../slow_loading.dart';
-import 'key_forms.dart';
+import 'keys_screen.dart';
 import 'places_screen.dart';
 
 /// The logo of the first screen opens it.
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key, this.target});
+  const SettingsScreen({super.key});
 
-  /// The line that blinks: see [SettingsPage.target].
-  final Key? target;
-
-  /// The line of the key of [source], for [target].
-  static ValueKey<KeySource> keyLine(KeySource source) => ValueKey(source);
-
-  static Route<void> route({Key? target}) =>
-      MaterialPageRoute(builder: (_) => SettingsScreen(target: target));
+  static Route<void> route() =>
+      MaterialPageRoute(builder: (_) => const SettingsScreen());
 
   @override
   Widget build(BuildContext context) => SettingsPage(
     app: appTitle('Meteok'),
-    target: target,
     children: [
       const SectionHeading('Places'),
       const _PlacesTile(),
       const SectionHeading('Online'),
-      _KeyTile(
-        key: keyLine(.rainbow),
-        store: rainbowKeyStoreProvider,
-        value: rainbowKeyProvider,
-      ),
-      _KeyTile(
-        key: keyLine(.portal),
-        store: portalKeyStoreProvider,
-        value: portalKeyProvider,
-      ),
+      const _KeysTile(),
       const SectionHeading('Display'),
       const _SlowLoadingTile(),
       // Rainbow and the Licence Ouverte ask for the source. Plan IGN may use
@@ -64,21 +46,24 @@ class SettingsScreen extends StatelessWidget {
   );
 }
 
-class _KeyTile<K extends ApiKey> extends ConsumerWidget {
-  const _KeyTile({super.key, required this.store, required this.value});
-
-  final Provider<ApiKeyStore<K>> store;
-
-  final Provider<K?> value;
+/// The keys of the sources, and which ones are set. A tap opens their page.
+class _KeysTile extends ConsumerWidget {
+  const _KeysTile();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final keys = ref.watch(store);
-    final KeySource(:title, :without) = keys.source;
-    return KeyTile(
-      form: () => keyForm(keys),
-      status: ref.watch(value) == null ? 'Not set: $without' : 'Set',
-      title: title,
+    String state(KeySource source, {required bool isSet}) =>
+        '${source.label}: ${isSet ? 'set' : 'not set'}';
+    return ListTile(
+      leading: const Icon(Icons.key),
+      onTap: () => Navigator.of(context).push(KeysScreen.route()),
+      subtitle: Text(
+        [
+          state(.rainbow, isSet: ref.watch(rainbowKeyProvider) != null),
+          state(.portal, isSet: ref.watch(portalKeyProvider) != null),
+        ].join(' · '),
+      ),
+      title: const Text('API keys'),
     );
   }
 }

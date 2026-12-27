@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'layout.dart';
 
 /// A thing that the user must set, at the top of the screen with the other
-/// cards. The button, or a tap on the card, sets it or opens its settings line.
+/// cards. The button, or a tap on the card, sets it or opens its page.
 class SetupCard extends StatelessWidget {
   const SetupCard({
     super.key,

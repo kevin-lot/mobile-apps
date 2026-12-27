@@ -15,10 +15,10 @@ import '../providers/feeds.dart';
 import '../providers/state.dart';
 import 'app_logo.dart';
 import 'artwork.dart';
+import 'key_screen.dart';
 import 'player/player_frame.dart';
 import 'podcast/podcast_screen.dart';
 import 'search_result_details.dart';
-import 'settings_screen.dart';
 
 const _notReached = 'Can’t reach the podcast directory.';
 
@@ -124,11 +124,9 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                 child: SetupCard(
                   action: 'Enter the key',
                   icon: Icons.key,
-                  onAction: () => Navigator.of(context).push(
-                    SettingsScreen.route(
-                      target: SettingsScreen.podcastIndexKeyLine,
-                    ),
-                  ),
+                  onAction: () =>
+                      Navigator.of(context)
+                          .push(KeyScreen.route(isTarget: true)),
                   text: problem,
                 ),
               ),

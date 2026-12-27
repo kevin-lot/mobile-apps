@@ -122,9 +122,15 @@ reads again.
 | The location of the phone is off | Turn on: the settings of Android |
 | The permission is refused | Allow access: the question of Android |
 | The permission is refused for ever | Open settings: the app in Android |
-| No key of Rainbow, or a refused one | Enter the key: the settings, where the line of the key blinks |
-| +24 h and +48 h: no key of the API portal, or a refused one | Enter the key: the same, for the key of the portal |
+| No key of Rainbow, or a refused one | Enter the key: the page of the keys, where the title of Rainbow blinks |
+| +24 h and +48 h: no key of the API portal, or a refused one | Enter the key: the same, for Météo-France |
 | Temperature of Now: no key of the API portal, or a key with no access to AROME-PI | Enter the key: the same |
+
+The page of the keys (Settings > Online > API keys) has a section for Rainbow and
+one for Météo-France. Each one tells what the key gives. With no key, or
+when a card opens the page, it has the steps to get one, and a link that opens
+the website. One key of Météo-France
+opens AROME and AROME-PI. With a key, it has Remove, after a question.
 
 The other problems are a text with a button:
 
