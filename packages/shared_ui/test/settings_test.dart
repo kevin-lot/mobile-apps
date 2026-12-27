@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/settings.dart';
+import 'package:shared_ui/texts.dart';
 
 void main() {
   testWidgets('the settings, then the name and the version of the app', (
@@ -10,6 +11,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       const MaterialApp(
+        localizationsDelegates: sharedTextsDelegates,
         home: SettingsPage(
           app: 'Podmeteo',
           children: [
@@ -30,6 +32,7 @@ void main() {
     (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
+          localizationsDelegates: sharedTextsDelegates,
           home: SettingsPage(
             app: 'Podmeteo',
             children: [

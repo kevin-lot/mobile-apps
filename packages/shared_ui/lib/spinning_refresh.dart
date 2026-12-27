@@ -7,6 +7,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import 'motion.dart';
+import 'texts.dart';
 
 /// [mark] in a circle of [size] that turns with [turns]. Without animations,
 /// it does not turn.
@@ -163,7 +164,7 @@ class _SpinningRefreshState extends State<SpinningRefresh>
               child: Offstage(offstage: _reach == 0, child: child),
             ),
             child: Semantics(
-              label: _busy ? 'Updating' : null,
+              label: _busy ? context.sharedTexts.updating : null,
               child: ExcludeSemantics(
                 child: IgnorePointer(
                   child: Center(

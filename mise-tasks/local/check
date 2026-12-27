@@ -31,20 +31,22 @@ check_failed_test_ends() {
   exit 1
 }
 
-# The generated code must be the output of build_runner for the current
-# source. The check compares the working tree before and after the build, so
-# local changes do not make it fail. Only in an app that uses build_runner.
+# The generated code must be the output of its tools for the current source:
+# build_runner, and gen-l10n for the texts. The check compares the working tree
+# before and after them, so local changes do not make it fail.
 check_generated() {
   local before
-  if ! grep --quiet '^  build_runner:' pubspec.yaml; then
-    return
-  fi
   before="$(git status --porcelain && git diff)"
-  dart run build_runner build --delete-conflicting-outputs
+  if grep --quiet '^  build_runner:' pubspec.yaml; then
+    dart run build_runner build --delete-conflicting-outputs
+  fi
+  if [[ -f l10n.yaml ]]; then
+    flutter gen-l10n
+  fi
   if [[ "$(git status --porcelain && git diff)" == "${before}" ]]; then
     return
   fi
-  echo 'The generated code was not current: build_runner changed it.' >&2
+  echo 'The generated code was not current: its tool changed it.' >&2
   git status --short >&2
   exit 1
 }

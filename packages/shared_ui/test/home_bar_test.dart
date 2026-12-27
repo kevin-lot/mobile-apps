@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/home_bar.dart';
+import 'package:shared_ui/texts.dart';
 
 void main() {
   for (final (name, window, height, logo) in const [
@@ -17,6 +18,7 @@ void main() {
       const mark = ValueKey('mark');
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: sharedTextsDelegates,
           home: Builder(
             builder: (context) => Scaffold(
               appBar: homeBar(

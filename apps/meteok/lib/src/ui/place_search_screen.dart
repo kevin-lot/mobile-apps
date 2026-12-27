@@ -12,6 +12,7 @@ import '../place_name.dart';
 import '../providers.dart';
 import '../rain/source_failure.dart';
 import 'long_wait.dart';
+import 'texts.dart';
 
 /// A field for the name of a town, and the towns that have it. A tap on a town
 /// closes the screen with it.
@@ -56,9 +57,9 @@ class _PlaceSearchScreenState extends ConsumerState<PlaceSearchScreen> {
       ),
       title: TextField(
         autofocus: true,
-        decoration: const InputDecoration(
+        decoration: InputDecoration(
           border: InputBorder.none,
-          hintText: 'Name of a town',
+          hintText: context.texts.nameOfTown,
         ),
         onChanged: _changed,
         textInputAction: TextInputAction.search,
@@ -67,13 +68,10 @@ class _PlaceSearchScreenState extends ConsumerState<PlaceSearchScreen> {
     body: switch (_towns) {
       Err() => ContentMessage.failed(
         onRetry: () => unawaited(_search(_asked)),
-        text: "Can't search the towns. Check the connection, then try again.",
+        text: context.texts.noTownSearch,
       ),
       Ok(:final value) when value.isEmpty && _asked.isNotEmpty =>
-        const ContentMessage(
-          icon: Icons.search_off,
-          text: 'No town in France with this name.',
-        ),
+        ContentMessage(icon: Icons.search_off, text: context.texts.noTown),
       Ok(:final value) => ListView(
         children: [
           for (final town in value)
@@ -81,7 +79,9 @@ class _PlaceSearchScreenState extends ConsumerState<PlaceSearchScreen> {
               leading: const Icon(Icons.place_outlined),
               onTap: () => Navigator.of(context).pop(town),
               subtitle: switch (town.department) {
-                final department? => Text('Department $department'),
+                final department? => Text(
+                  context.texts.department(code: '$department'),
+                ),
                 null => null,
               },
               title: Text(town.name.value),

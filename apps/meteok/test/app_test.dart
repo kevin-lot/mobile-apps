@@ -26,6 +26,7 @@ import 'package:material_ui/material_ui.dart'
         Icons,
         LinearProgressIndicator,
         ListView,
+        Locale,
         Material,
         MaterialApp,
         MediaQuery,
@@ -72,6 +73,7 @@ import 'package:meteok/src/ui/rain_words.dart';
 import 'package:meteok/src/ui/settings_screen.dart';
 import 'package:meteok/src/ui/temperature_map.dart';
 import 'package:meteok/src/ui/temperature_view.dart';
+import 'package:meteok/src/ui/texts.dart';
 import 'package:meteok/src/ui/view_skeleton.dart';
 import 'package:shared_app/providers.dart';
 import 'package:shared_storage/secret_storage.dart';
@@ -1229,7 +1231,7 @@ void main() {
       await tester.tap(find.text('+24 h'));
       await tester.pumpAndSettle();
       await showTemperature(tester);
-      expect(find.text(noTemperature), findsOneWidget);
+      expect(find.text('No temperature for these hours.'), findsOneWidget);
     });
 
     testWidgets('without the key of the portal: its card', (tester) async {
@@ -2449,6 +2451,7 @@ void main() {
         ],
         retry: noRetry,
         child: MaterialApp(
+          localizationsDelegates: meteokTextsDelegates,
           home: Scaffold(
             body: SizedBox(
               width: 0,
@@ -2549,6 +2552,7 @@ void main() {
         ],
         retry: noRetry,
         child: MaterialApp(
+          localizationsDelegates: meteokTextsDelegates,
           home: Scaffold(
             body: Column(
               children: [
@@ -2667,6 +2671,7 @@ void main() {
     for (final brightness in Brightness.values) {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: meteokTextsDelegates,
           home: const RainProgress(count: 7, shown: 0),
           theme: appTheme(brightness: brightness, seed: AppLogo.color),
         ),
@@ -2693,6 +2698,7 @@ void main() {
     tester,
   ) async {
     Widget frames(Set<int> loaded) => MaterialApp(
+      localizationsDelegates: meteokTextsDelegates,
       home: RainFrames(
         view: RainView.now,
         frames: [
@@ -2784,7 +2790,9 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(RainFrames),
-          matching: find.text(dayClock(time)),
+          matching: find.text(
+            lookupMeteokTexts(const Locale('en')).dayClock(time),
+          ),
         ),
         findsOneWidget,
       );

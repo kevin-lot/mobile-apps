@@ -3,6 +3,8 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'texts.dart';
+
 /// In place of the content, in its middle: what happens, and an [action] if one
 /// can help.
 class ContentMessage extends StatelessWidget {
@@ -56,6 +58,8 @@ class TryAgainButton extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) =>
-      FilledButton.tonal(onPressed: onPressed, child: const Text('Try again'));
+  Widget build(BuildContext context) => FilledButton.tonal(
+    onPressed: onPressed,
+    child: Text(context.sharedTexts.tryAgain),
+  );
 }

@@ -14,6 +14,7 @@ import 'layout.dart';
 import 'messages.dart';
 import 'section_heading.dart';
 import 'text_link.dart';
+import 'texts.dart';
 
 /// A field of a [KeySection].
 @immutable
@@ -169,13 +170,13 @@ class _FormState extends State<_Form> {
             if (widget.section.onRemove case final remove?)
               OutlinedButton.icon(
                 icon: const Icon(Icons.delete_outline),
-                label: const Text('Remove'),
+                label: Text(context.sharedTexts.remove),
                 onPressed: () => unawaited(_remove(remove)),
               ),
             ListenableBuilder(
               builder: (context, child) => FilledButton.tonalIcon(
                 icon: const Icon(Icons.check),
-                label: const Text('Save'),
+                label: Text(context.sharedTexts.save),
                 onPressed: _texts.every((text) => text.text.trim().isNotEmpty)
                     ? () => unawaited(_save())
                     : null,
@@ -210,23 +211,25 @@ class _FormState extends State<_Form> {
   Future<void> _remove(Future<void> Function() remove) async {
     final KeySection(:loss, :service) = widget.section;
     final messenger = ScaffoldMessenger.of(context);
+    final texts = context.sharedTexts;
     final sure = await confirm(
       context,
-      action: 'Remove',
+      action: texts.remove,
       text: loss,
-      title: 'Remove the key of $service?',
+      title: texts.keyRemoveQuestion(service: service),
     );
     if (!sure) return;
     await remove();
-    messenger.sayNow('Key of $service removed.');
+    messenger.sayNow(texts.keyRemoved(service: service));
   }
 
   Future<void> _save() async {
     final KeySection(:onSave, :service) = widget.section;
     final messenger = ScaffoldMessenger.of(context);
+    final texts = context.sharedTexts;
     FocusScope.of(context).unfocus();
     await onSave([for (final text in _texts) text.text]);
-    messenger.sayNow('Key of $service saved.');
+    messenger.sayNow(texts.keySaved(service: service));
   }
 }
 
@@ -255,7 +258,9 @@ class _KeyTextFieldState extends State<_KeyTextField> {
             ? IconButton(
                 icon: Icon(_shown ? Icons.visibility_off : Icons.visibility),
                 onPressed: () => setState(() => _shown = !_shown),
-                tooltip: _shown ? 'Hide' : 'Show',
+                tooltip: _shown
+                    ? context.sharedTexts.hide
+                    : context.sharedTexts.show,
               )
             : null,
       ),
@@ -304,15 +309,15 @@ class _Section extends StatelessWidget {
       children: [
         isTarget ? BlinkingTarget(child: heading) : heading,
         Explanation(text),
-        const _SmallHeading('What it gives'),
+        _SmallHeading(context.sharedTexts.keyGives),
         for (final KeyGift(:icon, :text, :title) in gifts)
           _Line(leading: Icon(icon), text: text, title: title),
         // A refused key is set, and the user needs a new one.
         if (onRemove == null || isTarget) ...[
           _SmallHeading(
-            'Get the key',
+            context.sharedTexts.keyGet,
             action: TextLink(
-              'Open the website',
+              context.sharedTexts.openWebsite,
               onPressed: () => unawaited(_open(context, website)),
             ),
           ),
@@ -376,8 +381,9 @@ class _StepNumber extends StatelessWidget {
 /// has the address.
 Future<void> _open(BuildContext context, Uri website) async {
   final messenger = ScaffoldMessenger.of(context);
+  final texts = context.sharedTexts;
   if (await _opened(website)) return;
-  messenger.sayNow('Can’t open the browser. The address: $website');
+  messenger.sayNow(texts.browserFailed(address: '$website'));
 }
 
 Future<bool> _opened(Uri website) async {

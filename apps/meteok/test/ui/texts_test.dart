@@ -1,0 +1,19 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:meteok/src/ui/texts.dart';
+
+void main() {
+  final texts = lookupMeteokTexts(const Locale('en'));
+
+  test('the number of saved places: none, one, more', () {
+    expect(texts.savedPlacesCount(count: 0), contains('where the phone is'));
+    expect(texts.savedPlacesCount(count: 1), '1 place');
+    expect(texts.savedPlacesCount(count: 3), '3 places');
+  });
+
+  test('the degrees for a screen reader', () {
+    expect(texts.degrees(count: 1), '1 degree');
+    expect(texts.degrees(count: -3), '-3 degrees');
+    expect(texts.degreesRange(highest: 9, lowest: 3), 'from 3 to 9 degrees');
+  });
+}

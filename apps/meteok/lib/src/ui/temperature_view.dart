@@ -12,6 +12,7 @@ import 'headline_icon.dart';
 import 'rain_parts.dart';
 import 'rain_words.dart';
 import 'temperature_colors.dart';
+import 'texts.dart';
 
 /// The temperatures of [steps] as a line, with its [hours] under it. It has the
 /// height of the graph of the rain.
@@ -32,7 +33,7 @@ class TemperatureGraph extends StatelessWidget {
         size: Size.infinite,
       ),
       hours: hours,
-      words: steps.isEmpty ? null : temperatureWords(steps),
+      words: steps.isEmpty ? null : temperatureWords(context.texts, steps),
     );
   }
 }
@@ -153,7 +154,7 @@ class _LinePainter extends CustomPainter {
         Paint()..color = temperatureColor(step.value),
       );
       final text = TextPainter(
-        text: TextSpan(text: degrees(step.value), style: label),
+        text: TextSpan(text: degreesText(step.value), style: label),
         textDirection: TextDirection.ltr,
       )..layout();
       final below = step.value.value == lowest && steps.length > 6;
@@ -171,11 +172,11 @@ class _LinePainter extends CustomPainter {
 }
 
 /// The words of [temperatures] for a screen reader.
-String temperatureWords(List<Temperature> temperatures) {
+String temperatureWords(MeteokTexts texts, List<Temperature> temperatures) {
   final values = [for (final Temperature(:value) in temperatures) value.value];
   final lowest = values.reduce(math.min).round();
   final highest = values.reduce(math.max).round();
   return lowest == highest
-      ? '$lowest degrees'
-      : 'from $lowest to $highest degrees';
+      ? texts.degrees(count: lowest)
+      : texts.degreesRange(highest: highest, lowest: lowest);
 }

@@ -23,6 +23,7 @@ import 'layer_state.dart';
 import 'place_map.dart';
 import 'rain_map.dart';
 import 'temperature_colors.dart';
+import 'texts.dart';
 
 /// The image of a grid, with the edges of its cells.
 extension type const _Shown._(({LatLngBounds bounds, ui.Image image}) _value) {
@@ -187,7 +188,7 @@ class _GridLayerState extends ConsumerState<_GridLayer> {
             right: 8,
             child: MapTime(
               icon: Icons.cloud_off,
-              text: 'The temperature is not available now.',
+              text: context.texts.temperatureUnavailable,
             ),
           ),
       ],

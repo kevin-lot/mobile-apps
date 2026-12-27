@@ -15,17 +15,22 @@ resolution: workspace
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
   flutter_map: ^8.4.0
   flutter_map_vector_tiles: ^2.12.0
   flutter_riverpod: ^3.5.0
   geolocator: ^14.2.0
   http: ^1.6.0
+  intl: ^0.20.3
   latlong2: ^0.10.1
   material_ui: ^1.12.0
   shared_app:
     path: ../../packages/shared_app
   shared_http:
     path: ../../packages/shared_http
+  shared_language:
+    path: ../../packages/shared_language
   shared_result:
     path: ../../packages/shared_result
   shared_storage:
@@ -49,6 +54,8 @@ flutter:
     - assets/icon/foreground.svg
   # A build that does not name its app makes the dev one, never the official one.
   default-flavor: dev
+  # A build makes the code of the texts again: l10n.yaml.
+  generate: true
   shaders:
     - shaders/rain.frag
   uses-material-design: true

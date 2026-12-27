@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meteok/src/ui/app_logo.dart';
+import 'package:meteok/src/ui/texts.dart';
 import 'package:shared_app/app_flavor.dart';
 import 'package:shared_testing/image_bytes.dart';
 import 'package:shared_testing/real_time.dart';
@@ -142,6 +143,7 @@ Future<Color Function(int x, int y)> _render(
   final key = GlobalKey();
   await tester.pumpWidget(
     MaterialApp(
+      localizationsDelegates: meteokTextsDelegates,
       home: Center(
         child: RepaintBoundary(
           key: key,

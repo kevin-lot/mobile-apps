@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meteok/src/providers.dart';
 import 'package:meteok/src/slow_loading.dart';
 import 'package:meteok/src/ui/long_wait.dart';
+import 'package:meteok/src/ui/texts.dart';
 import 'package:shared_storage/settings.dart';
 
 void main() {
@@ -19,6 +20,7 @@ void main() {
       ),
     ],
     child: MaterialApp(
+      localizationsDelegates: meteokTextsDelegates,
       home: TickerMode(
         enabled: onScreen,
         child: LongWait(

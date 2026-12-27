@@ -1,0 +1,322 @@
+{
+  "@@locale": "en",
+  "addPlace": "Add a place",
+  "allowAccess": "Allow access",
+  "apiKeys": "API keys",
+  "aromePiRefused": "Météo-France refused the API key for AROME-PI.",
+  "aromeRefused": "Météo-France refused the API key for AROME.",
+  "changePlace": "Change the place",
+  "choosePlace": "Choose a place",
+  "dayTime": "{day} {time}",
+  "@dayTime": {
+    "description": "A short day, then the time: \"Sun 10:00\".",
+    "placeholders": {
+      "day": {
+        "type": "DateTime",
+        "format": "E"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "degrees": "{count, plural, =1{1 degree} other{{count} degrees}}",
+  "@degrees": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "degreesRange": "from {lowest} to {highest} degrees",
+  "@degreesRange": {
+    "description": "For a screen reader.",
+    "placeholders": {
+      "highest": {
+        "type": "int"
+      },
+      "lowest": {
+        "type": "int"
+      }
+    }
+  },
+  "department": "Department {code}",
+  "@department": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "dry": "dry",
+  "emptyName": "Empty: {town}",
+  "@emptyName": {
+    "description": "Under the field of a name: an empty field gives the name of the town.",
+    "placeholders": {
+      "town": {
+        "type": "String"
+      }
+    }
+  },
+  "enterKey": "Enter the key",
+  "enterKeyForForecast": "Enter the {source} API key to see the forecast.",
+  "@enterKeyForForecast": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "enterKeyForRainMap": "Enter the Météo-France API key to see the rain on the map.",
+  "enterKeyForTemperature": "Enter the Météo-France API key to see the temperature.",
+  "freeRequestsUsed": "The free requests are used for now. Try again later.",
+  "heavyRain": "heavy rain",
+  "here": "Here",
+  "keyNotSet": "{source}: not set",
+  "@keyNotSet": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "keyRefused": "{source} refused the API key.",
+  "@keyRefused": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "keySet": "{source}: set",
+  "@keySet": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "keysExplanation": "Meteok reads the weather with your own free keys. They stay on this phone, encrypted.",
+  "levelUntil": "{level} until {time}",
+  "@levelUntil": {
+    "description": "A part of rainFrom.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "lightRain": "light rain",
+  "loading": "Loading",
+  "locationNeeded": "Meteok needs your location to show the weather where you are.",
+  "locationOff": "The location of the phone is off. Turn it on.",
+  "moderateRain": "moderate rain",
+  "nameOfTown": "Name of a town",
+  "noForecast": "Can't get the forecast. Check the connection, then try again.",
+  "noForecastYet": "No forecast yet",
+  "noPosition": "Can't find where you are. Go near a window, then try again.",
+  "noRain": "No rain",
+  "noRainForecastHere": "Rainbow has no rain forecast here.",
+  "noRainForHours": "No rain for {hours} h",
+  "@noRainForHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "noRainForMinutes": "No rain for {minutes} min",
+  "@noRainForMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "noSavedPlace": "No saved place yet. Add a place, then choose it with the place name at the top of each view.",
+  "noTemperature": "No temperature for these hours.",
+  "notKnownUntil": "not known until {time}",
+  "@notKnownUntil": {
+    "description": "A part of rainFrom.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "noTown": "No town in France with this name.",
+  "noTownSearch": "Can't search the towns. Check the connection, then try again.",
+  "openSettings": "Open settings",
+  "placeName": "Name",
+  "portalGiftNow": "Temperature now",
+  "portalGiftNowText": "Each 15 minutes for one hour, from AROME-PI",
+  "portalGiftRain": "Rain maps",
+  "portalGiftRainText": "+24 h and +48 h, from AROME",
+  "portalGiftTemperature": "Temperature maps",
+  "portalGiftTemperatureText": "Now from AROME-PI, +24 h and +48 h from AROME",
+  "portalKey": "Météo-France key",
+  "portalLoss": "Meteok shows no rain on the maps of +24 h and +48 h, no temperature now and no temperature map, until you enter a key again.",
+  "portalStepAccount": "Make an account",
+  "portalStepKey": "Make one key, and paste it here",
+  "portalStepKeyText": "After the two subscriptions, so that it opens both",
+  "portalStepSubscribe": "Subscribe to AROME and AROME-PI",
+  "portalText": "One key for two forecasts: AROME for the next two days, AROME-PI for the next hour.",
+  "rain": "Rain",
+  "rainbowGiftGraphs": "Rain graphs",
+  "rainbowGiftGraphsText": "The next hour, +24 h and +48 h",
+  "rainbowGiftMap": "Rain map of now",
+  "rainbowGiftMapText": "30 minutes before and after now",
+  "rainbowGiftTemperature": "Temperature graphs",
+  "rainbowGiftTemperatureText": "+24 h and +48 h, each hour",
+  "rainbowKey": "Rainbow key",
+  "rainbowLoss": "Meteok shows no forecast until you enter a key again.",
+  "rainbowStepAccount": "Make an account, with no bank card",
+  "rainbowStepKey": "Copy the primary key, and paste it here",
+  "rainbowStepKeyText": "In API Keys, when the plan is active",
+  "rainbowStepPlan": "Start the free plan",
+  "rainbowStepPlanText": "In Subscriptions",
+  "rainbowText": "The main source. Without this key, there is no forecast.",
+  "rainForMinutes": "Rain for {minutes} min",
+  "@rainForMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "rainFrom": "From {time}: {parts}",
+  "@rainFrom": {
+    "description": "For a screen reader. The parts are levelUntil and notKnownUntil, with commas.",
+    "placeholders": {
+      "parts": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "rainInHours": "Rain in {hours} h",
+  "@rainInHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "rainInMinutes": "Rain in {minutes} min",
+  "@rainInMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "rainMapIn12Hours": "Map of the rain in 12 hours",
+  "rainMapIn36Hours": "Map of the rain in 36 hours",
+  "rainMapNow": "Map of the rain around you",
+  "rainMapUnavailable": "The rain on the map is not available now.",
+  "rainStopsInMinutes": "Rain stops in {minutes} min",
+  "@rainStopsInMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "rainThisHour": "Rain this hour",
+  "rate": "{rate}",
+  "@rate": {
+    "description": "A rate of rain under 1 mm/h, with one decimal.",
+    "placeholders": {
+      "rate": {
+        "type": "double",
+        "format": "decimalPatternDigits",
+        "optionalParameters": {
+          "decimalDigits": 1
+        }
+      }
+    }
+  },
+  "renamePlace": "Rename the place",
+  "savedPlaces": "Saved places",
+  "savedPlacesCount": "{count, plural, =0{None: the forecasts are where the phone is} =1{1 place} other{{count} places}}",
+  "@savedPlacesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sectionDisplay": "Display",
+  "sectionOnline": "Online",
+  "sectionPlaces": "Places",
+  "slowLoading": "Slow loading",
+  "slowLoadingText": "Each loading animation stays at least {seconds} seconds",
+  "@slowLoadingText": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "someHoursMissing": "Some hours are missing",
+  "sourceBaseMap": "Map: Plan IGN, cartes.gouv.fr",
+  "sourceMaps": "Maps of +24 h and +48 h, temperature: Météo-France, meteofrance.fr",
+  "sourceOpenStreetMap": "© OpenStreetMap contributors, openstreetmap.org/copyright",
+  "sourcePlaceNames": "Names of the places: geo.api.gouv.fr",
+  "sourceRainbow": "Powered by Rainbow.ai, rainbow.ai",
+  "temperature": "Temperature",
+  "temperatureMapIn12Hours": "Map of the temperature in 12 hours",
+  "temperatureMapIn36Hours": "Map of the temperature in 36 hours",
+  "temperatureMapNow": "Map of the temperature around you",
+  "temperatureRange": "{lowest} to {highest}",
+  "@temperatureRange": {
+    "description": "The headline of a day: \"3° to 9°\".",
+    "placeholders": {
+      "highest": {
+        "type": "String"
+      },
+      "lowest": {
+        "type": "String"
+      }
+    }
+  },
+  "temperatureUnavailable": "The temperature is not available now.",
+  "timeAt": "at {time}",
+  "@timeAt": {
+    "description": "For a screen reader, after the headline.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "timeUntil": "until {time}",
+  "@timeUntil": {
+    "description": "For a screen reader, after the headline.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "turnOn": "Turn on",
+  "updated": "Updated {time}",
+  "@updated": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "updating": "Updating",
+  "viewNow": "Now",
+  "viewPlus24": "+24 h",
+  "viewPlus48": "+48 h",
+  "weatherOfSavedPlace": "Or see the weather of a saved place.",
+  "wherePhoneIs": "Where the phone is"
+}

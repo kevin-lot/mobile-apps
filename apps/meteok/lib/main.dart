@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_app/app_flavor.dart';
 import 'package:shared_app/providers.dart';
+import 'package:shared_language/app_language.dart';
 import 'package:shared_storage/secret_storage.dart';
 import 'package:shared_storage/settings.dart';
 import 'package:shared_ui/app_theme.dart';
@@ -13,6 +14,7 @@ import 'src/slow_loading.dart';
 import 'src/ui/app_logo.dart';
 import 'src/ui/rain_colors.dart';
 import 'src/ui/rain_screen.dart';
+import 'src/ui/texts.dart';
 
 /// The root of the app: its theme and the first screen.
 class MeteokApp extends StatelessWidget {
@@ -22,6 +24,8 @@ class MeteokApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     darkTheme: _theme(.dark),
     home: const RainScreen(),
+    localizationsDelegates: meteokTextsDelegates,
+    supportedLocales: AppLanguage.locales,
     theme: _theme(.light),
     title: appTitle('Meteok'),
   );

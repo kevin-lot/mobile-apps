@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meteok/src/ui/color_scale.dart';
+import 'package:meteok/src/ui/texts.dart';
 
 void main() {
   const stops = <ColorStop>[
@@ -24,6 +25,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       const MaterialApp(
+        localizationsDelegates: meteokTextsDelegates,
         home: Center(
           child: SizedBox(
             width: 10,
@@ -43,6 +45,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       const MaterialApp(
+        localizationsDelegates: meteokTextsDelegates,
         home: Center(
           child: SizedBox(
             width: 300,

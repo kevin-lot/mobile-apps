@@ -38,6 +38,7 @@ import 'rain_words.dart';
 import 'settings_screen.dart';
 import 'temperature_map.dart';
 import 'temperature_view.dart';
+import 'texts.dart';
 import 'view_skeleton.dart';
 
 /// What the user can do when the app has no location.
@@ -52,22 +53,20 @@ extension type const _LocationAction._(
   VoidCallback get onAction => _value.onAction;
 }
 
-/// The text of a page of the temperature when its source gives none.
-const noTemperature = 'No temperature for these hours.';
-
 /// How often the forecast is read again while the screen is open: Rainbow has
 /// new data each 10 minutes, and this reading finds them soon after.
 const refreshPeriod = Duration(minutes: 5);
 
 /// What a view shows. The views of the rain come first, then the others.
 enum ViewKind {
-  rain('Rain'),
-  temperature('Temperature');
-
-  const ViewKind(this.label);
+  rain,
+  temperature;
 
   /// On its button.
-  final String label;
+  String label(MeteokTexts texts) => switch (this) {
+    rain => texts.rain,
+    temperature => texts.temperature,
+  };
 }
 
 /// The six views, in one row: a slide of the finger, the buttons at the top or
@@ -226,13 +225,13 @@ class _Forecast extends StatelessWidget {
             : InfoChip(
                 icon: Icons.schedule,
                 text: clock(time),
-                words: headlineTimeWords(summary, time),
+                words: context.texts.headlineTimeWords(summary, time),
               ),
         icon: HeadlineIcon(
           level: summaryLevel(summary),
           sign: summarySign(summary, sunIsUp: sunIsUp),
         ),
-        text: headline(summary, now),
+        text: context.texts.headline(summary, now),
       ),
       place: place,
       updated: forecast.updated,
@@ -250,7 +249,7 @@ class _KeyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SetupCard(
-    action: 'Enter the key',
+    action: context.texts.enterKey,
     icon: Icons.key,
     onAction: () =>
         Navigator.of(context).push(KeysScreen.route(target: source)),
@@ -293,16 +292,16 @@ class _Notices extends ConsumerWidget {
     final hasKey = ref.watch(rainbowKeyProvider) != null;
     final _LocationAction? location = switch (place) {
       LocationOff() => _LocationAction(
-        label: 'Turn on',
+        label: context.texts.turnOn,
         onAction: openLocationSettings,
       ),
       LocationRefused(forever: true) => _LocationAction(
-        label: 'Open settings',
+        label: context.texts.openSettings,
         onAction: openAppSettings,
       ),
       // A new reading shows the question of Android again.
       LocationRefused() => _LocationAction(
-        label: 'Allow access',
+        label: context.texts.allowAccess,
         onAction: onReload,
       ),
       _ => null,
@@ -323,7 +322,6 @@ class _Notices extends ConsumerWidget {
       KeyRefused(source: .rainbow) => error,
       _ => null,
     };
-    final what = temperature ? 'the temperature' : 'the rain on the map';
     final notices = [
       if (place != null)
         if (location case _LocationAction(:final label, :final onAction))
@@ -331,27 +329,28 @@ class _Notices extends ConsumerWidget {
             action: label,
             icon: Icons.location_on_outlined,
             onAction: onAction,
-            text: problem(place),
+            text: context.texts.problem(place),
           ),
       // A saved place needs no location.
       if (place is LocationFailure)
         SetupCard(
-          action: 'Choose a place',
+          action: context.texts.choosePlace,
           icon: Icons.place_outlined,
           onAction: () => unawaited(choosePlace(context)),
-          text: 'Or see the weather of a saved place.',
+          text: context.texts.weatherOfSavedPlace,
         ),
       if (keyProblem != null)
-        _KeyCard(source: .rainbow, text: problem(keyProblem)),
+        _KeyCard(source: .rainbow, text: context.texts.problem(keyProblem)),
       // The maps of AROME, and the temperature of the next hour, need the key
       // of the API portal.
       if (noPortalKey || noAromePi || refused)
         _KeyCard(
           source: .portal,
           text: switch ((noAromePi, refused)) {
-            (true, _) => 'Météo-France refused the API key for AROME-PI.',
-            (_, true) => 'Météo-France refused the API key for AROME.',
-            _ => 'Enter the Météo-France API key to see $what.',
+            (true, _) => context.texts.aromePiRefused,
+            (_, true) => context.texts.aromeRefused,
+            _ when temperature => context.texts.enterKeyForTemperature,
+            _ => context.texts.enterKeyForRainMap,
           },
         ),
       if (hasContent && error != null && !needsUser(error))
@@ -389,7 +388,10 @@ class _Problem extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: .start,
     children: [
-      Text(problem(error), style: TextTheme.of(context).titleMedium),
+      Text(
+        context.texts.problem(error),
+        style: TextTheme.of(context).titleMedium,
+      ),
       const SizedBox(height: 16),
       TryAgainButton(onPressed: onRetry),
     ],
@@ -425,7 +427,7 @@ class _RainScreenState extends ConsumerState<RainScreen> {
         onSelectionChanged: (kinds) => _open(kinds.single, _view),
         segments: [
           for (final kind in ViewKind.values)
-            ButtonSegment(label: Text(kind.label), value: kind),
+            ButtonSegment(label: Text(kind.label(context.texts)), value: kind),
         ],
         selected: {_kind},
         showSelectedIcon: false,
@@ -435,7 +437,7 @@ class _RainScreenState extends ConsumerState<RainScreen> {
     bottomNavigationBar: NavigationBar(
       destinations: [
         for (final view in RainView.values)
-          _Destination(icon: view.icon, label: view.label),
+          _Destination(icon: view.icon, label: view.label(context.texts)),
       ],
       onDestinationSelected: (index) => _open(_kind, RainView.values[index]),
       selectedIndex: _view.index,
@@ -649,7 +651,7 @@ class _ViewPageState extends ConsumerState<_ViewPage>
                               _ => Icons.cloud_off,
                             },
                             onRetry: _refreshByHand,
-                            text: problem(error),
+                            text: context.texts.problem(error),
                           ),
                         _ => null,
                       },
@@ -740,12 +742,12 @@ class _ViewPageState extends ConsumerState<_ViewPage>
     };
     return TemperatureMap(
       icon: view.icon,
-      label: view.temperatureMapLabel,
+      label: view.temperatureMapLabel(context.texts),
       model: model,
       place: place,
       refresh: _refresh,
       time: time,
-      timeText: view.timeText(time),
+      timeText: view.timeText(context.texts, time),
       zoom: view.zoom,
     );
   }
@@ -779,7 +781,7 @@ class _ViewPageState extends ConsumerState<_ViewPage>
           when reading.steps.isNotEmpty:
         final times = [for (final step in reading.steps) step.time];
         return TemperatureView(
-          headline: degrees(reading.steps.first.value),
+          headline: degreesText(reading.steps.first.value),
           hours: GraphHours(end: times.last, start: times.first, times: times),
           place: place,
           steps: reading.steps,
@@ -790,7 +792,10 @@ class _ViewPageState extends ConsumerState<_ViewPage>
         final range = day.range;
         if (range == null) return null;
         return TemperatureView(
-          headline: '${degrees(range.lowest)} to ${degrees(range.highest)}',
+          headline: context.texts.temperatureRange(
+            highest: degreesText(range.highest),
+            lowest: degreesText(range.lowest),
+          ),
           hours: day.hours,
           place: place,
           steps: day.temperatures,
@@ -815,7 +820,10 @@ class _ViewPageState extends ConsumerState<_ViewPage>
       // The data came, with no temperature in it.
       final none = view == null && data != null && !_last.isLoading;
       return none
-          ? Text(noTemperature, style: TextTheme.of(context).titleMedium)
+          ? Text(
+              context.texts.noTemperature,
+              style: TextTheme.of(context).titleMedium,
+            )
           : view;
     }
     final isDay = place == null || sunIsUp(place, now);
@@ -844,6 +852,6 @@ class _ViewPageState extends ConsumerState<_ViewPage>
     if (place == null) return null;
     final town = ref.watch(placeNameProvider(roundedPlace(place)));
     if (town.value case final name?) return name.value;
-    return town.isLoading ? null : 'Here';
+    return town.isLoading ? null : context.texts.here;
   }
 }

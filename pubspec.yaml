@@ -13,6 +13,7 @@ workspace:
   - apps/podkast/plugins/podcasts_folder
   - packages/shared_app
   - packages/shared_http
+  - packages/shared_language
   - packages/shared_result
   - packages/shared_storage
   - packages/shared_testing

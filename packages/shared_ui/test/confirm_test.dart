@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/confirm.dart';
+import 'package:shared_ui/texts.dart';
 
 void main() {
   for (final (tap, answer) in [
@@ -12,6 +13,7 @@ void main() {
       late BuildContext page;
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: sharedTextsDelegates,
           home: Builder(
             builder: (context) {
               page = context;
