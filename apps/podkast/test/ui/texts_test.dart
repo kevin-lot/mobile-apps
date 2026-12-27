@@ -62,4 +62,10 @@ void main() {
       expect(texts.shareMessage(link: 'podkast://a'), endsWith('$steps.'));
     }
   });
+
+  test('how to get a key has the link to the website, in each language', () {
+    for (final texts in [texts, french]) {
+      expect(texts.keyHow(website: 'LINK'), contains('LINK'));
+    }
+  });
 }

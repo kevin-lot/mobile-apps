@@ -10,10 +10,10 @@
   },
   "cancel": "Cancel",
   "hide": "Hide",
-  "keyCreate": "1. Create a free key",
+  "keyCreate": "Create a free key",
   "keyKept": "Key saved",
   "keyNone": "No key",
-  "keyPaste": "2. Paste it here",
+  "keyPaste": "Paste it here",
   "keyRemoved": "Key of {service} removed.",
   "@keyRemoved": {
     "placeholders": {
@@ -38,8 +38,15 @@
       }
     }
   },
+  "keyWebsite": "website of {service}",
+  "@keyWebsite": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
   "language": "Language",
-  "openWebsite": "Open the website",
   "phoneLanguage": "Language of the phone",
   "remove": "Remove",
   "save": "Save",

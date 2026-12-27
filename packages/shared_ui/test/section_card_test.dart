@@ -4,6 +4,7 @@ import 'package:shared_ui/app_theme.dart';
 import 'package:shared_ui/blinking_target.dart';
 import 'package:shared_ui/layout.dart';
 import 'package:shared_ui/section_card.dart';
+import 'package:shared_ui/section_heading.dart';
 
 void main() {
   final runs = <String>[];
@@ -32,28 +33,30 @@ void main() {
               title: 'With a pen',
               children: [button('Write', main: true), button('Read')],
             ),
-            SectionCard(
-              text: null,
-              title: 'With a machine',
-              children: [button('Print')],
-            ),
+            SectionCard(title: 'With a machine', children: [button('Print')]),
           ],
         ),
       ),
     );
   }
 
-  testWidgets('the title of a card is larger than its text, and the buttons '
-      'have the same width', (tester) async {
+  /// The grey card around [text].
+  Finder cardOf(String text) => find
+      .ancestor(
+        matching: find.byWidgetPredicate(
+          (widget) => widget is Material && widget.borderRadius == cardRadius,
+        ),
+        of: find.text(text),
+      )
+      .first;
+
+  testWidgets('the title is over its card, as in the other pages, and the '
+      'buttons have the same width', (tester) async {
     await open(tester);
-    final styles = TextTheme.of(tester.element(find.text('With a pen')));
+    final title = find.widgetWithText(SectionHeading, 'With a pen');
     expect(
-      tester.widget<Text>(find.text('With a pen')).style,
-      styles.titleMedium,
-    );
-    expect(
-      tester.widget<Text>(find.text('Two things.')).style?.fontSize,
-      lessThan(styles.titleMedium?.fontSize ?? 0),
+      tester.getBottomLeft(title).dy,
+      lessThan(tester.getTopLeft(cardOf('Two things.')).dy),
     );
     final write = find.widgetWithText(FilledButton, 'Write');
     final read = find.widgetWithText(OutlinedButton, 'Read');
@@ -78,8 +81,9 @@ void main() {
   testWidgets('the cards have the margin of the screen; only the target '
       'blinks', (tester) async {
     await open(tester, isTarget: true);
-    final card = find.byType(SectionCard).first;
+    final card = cardOf('Two things.');
     expect(tester.getTopLeft(card).dx, screenMargin);
+    expect(tester.getTopLeft(find.text('With a pen')).dx, screenMargin);
     expect(
       find.descendant(matching: find.byType(BlinkingTarget), of: card),
       findsOneWidget,

@@ -14,9 +14,9 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 | Action that is off | `TextLink(onPressed: null)` | Grey, as a Material control that is off |
 | Remove a row of a list | `SwipeToRemove` (Podkast) | Swipe to either side, or the action of a screen reader; a grey area with a red icon, and the row folds away |
 | Question before an action | `confirm` (Podkast) | A dialog: "Cancel", then the action as a `FilledButton` |
-| Subject of a page of the settings | `SectionCard` in a `CardPage` | A grey card (`surfaceContainer`), with its title in `titleMedium`, a short grey text, and its buttons as wide as the card. Colored cards are only for a setup step or a problem |
+| Subject of a page of the settings | `SectionCard` in a `CardPage` | Its title is a `SectionHeading`, over a grey card (`surfaceContainer`) with a short grey text and buttons as wide as the card. Colored cards are only for a setup step or a problem |
 | What an action or a key gives | `CardPoint` | One line, after a check in the color of the app, or a grey cross for what it does not give |
-| Key of a service | `KeyPage` | A `CardPage`: with no key, what it gives, then the two steps; with a key, only its fields |
+| Key of a service | `KeyPage` | A `CardPage` with one card for each service, and the state of the key at the right of the title. With no key: what it gives, then two steps with their numbers, the link to the website in the sentence. With a key: only its fields |
 | Group of settings | `SectionHeading` in a `SettingsPage` | As a section title |
 
 ## Colors

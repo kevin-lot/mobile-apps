@@ -84,6 +84,7 @@ import 'package:shared_ui/app_theme.dart';
 import 'package:shared_ui/blinking_target.dart';
 import 'package:shared_ui/content_message.dart';
 import 'package:shared_ui/layout.dart';
+import 'package:shared_ui/section_card.dart';
 import 'package:shared_ui/setup_card.dart';
 import 'package:shared_ui/spinning_refresh.dart';
 
@@ -103,8 +104,10 @@ void expectTarget(KeySource source) {
   expect(find.byType(KeysScreen), findsOneWidget);
   final target = find.byType(BlinkingTarget);
   expect(target, findsOneWidget);
+  // The title is over the card.
+  final section = find.ancestor(matching: find.byType(SectionCard), of: target);
   expect(
-    find.descendant(matching: find.text(source.label), of: target),
+    find.descendant(matching: find.text(source.label), of: section),
     findsOneWidget,
   );
 }
@@ -2618,7 +2621,7 @@ void main() {
     expect(find.textContaining('Start the free plan'), findsOneWidget);
     await rainbowKeys.save('a-key');
     await tester.pumpAndSettle();
-    expect(find.text('Open the website'), findsNothing);
+    expect(find.textContaining('website of'), findsNothing);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('Rainbow: set · Météo-France: set'), findsOneWidget);

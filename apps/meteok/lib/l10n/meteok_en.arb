@@ -154,14 +154,28 @@
   "portalGiftNow": "Temperature now",
   "portalGiftRain": "Rain maps of +24 h and +48 h",
   "portalGiftTemperature": "Temperature maps",
-  "portalHow": "Make an account, then subscribe to AROME and AROME-PI. After that, make one key: it opens both.",
+  "portalHow": "Make an account on the {website}, then subscribe to AROME and AROME-PI. After that, make one key: it opens both.",
+  "@portalHow": {
+    "placeholders": {
+      "website": {
+        "type": "String"
+      }
+    }
+  },
   "portalKey": "Météo-France key",
   "portalLoss": "Meteok shows no rain on the maps of +24 h and +48 h, no temperature now and no temperature map, until you enter a key again.",
   "rain": "Rain",
   "rainbowGiftGraphs": "Rain of the next hour, +24 h and +48 h",
   "rainbowGiftMap": "Rain map of now",
   "rainbowGiftTemperature": "Temperature graphs of +24 h and +48 h",
-  "rainbowHow": "Make an account, with no bank card. Start the free plan in Subscriptions. Then copy the primary key in API Keys.",
+  "rainbowHow": "Make an account on the {website}, with no bank card. Start the free plan in Subscriptions. Then copy the primary key in API Keys.",
+  "@rainbowHow": {
+    "placeholders": {
+      "website": {
+        "type": "String"
+      }
+    }
+  },
   "rainbowKey": "Rainbow key",
   "rainbowLoss": "Meteok shows no forecast until you enter a key again.",
   "rainForMinutes": "Rain for {minutes} min",

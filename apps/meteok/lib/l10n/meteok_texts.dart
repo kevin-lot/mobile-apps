@@ -387,8 +387,8 @@ abstract class MeteokTexts {
   /// No description provided for @portalHow.
   ///
   /// In en, this message translates to:
-  /// **'Make an account, then subscribe to AROME and AROME-PI. After that, make one key: it opens both.'**
-  String get portalHow;
+  /// **'Make an account on the {website}, then subscribe to AROME and AROME-PI. After that, make one key: it opens both.'**
+  String portalHow({required String website});
 
   /// No description provided for @portalKey.
   ///
@@ -429,8 +429,8 @@ abstract class MeteokTexts {
   /// No description provided for @rainbowHow.
   ///
   /// In en, this message translates to:
-  /// **'Make an account, with no bank card. Start the free plan in Subscriptions. Then copy the primary key in API Keys.'**
-  String get rainbowHow;
+  /// **'Make an account on the {website}, with no bank card. Start the free plan in Subscriptions. Then copy the primary key in API Keys.'**
+  String rainbowHow({required String website});
 
   /// No description provided for @rainbowKey.
   ///

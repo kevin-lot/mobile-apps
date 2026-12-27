@@ -440,7 +440,14 @@
   "keyGiftResults": "More results in the search",
   "keyGiftShare": "More podcasts to share",
   "keyGiftTrending": "The trending podcasts",
-  "keyHow": "Sign up on the website of Podcast Index. You get a key and a secret.",
+  "keyHow": "Sign up on the {website}. You get a key and a secret.",
+  "@keyHow": {
+    "placeholders": {
+      "website": {
+        "type": "String"
+      }
+    }
+  },
   "keyLoss": "The search uses Apple only, and there is no Trending, until you enter a key again.",
   "keyMissing": "Add your Podcast Index key in the settings.",
   "keyPrivacy": "The key stays on this phone, encrypted.",

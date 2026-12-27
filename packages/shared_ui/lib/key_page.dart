@@ -3,13 +3,17 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'app_theme.dart';
 import 'confirm.dart';
+import 'layout.dart';
 import 'messages.dart';
 import 'section_card.dart';
+import 'text_link.dart';
 import 'texts.dart';
 
 /// A field of a [KeySection].
@@ -59,12 +63,8 @@ class KeyPage extends StatelessWidget {
   Widget build(BuildContext context) => CardPage(
     title: title,
     children: [
-      for (final (index, section) in sections.indexed)
-        Padding(
-          // More space between two services than between the cards of one.
-          padding: .only(top: index == 0 ? 0 : CardPage.gap),
-          child: _Section(section, isTarget: section.service == target),
-        ),
+      for (final section in sections)
+        _Section(section, isTarget: section.service == target),
       _Privacy(privacy),
     ],
   );
@@ -90,8 +90,8 @@ class KeySection {
   /// What the service gives to the app, one short line for each.
   final List<String> gifts;
 
-  /// How to get the key, on [website].
-  final String how;
+  /// How to get the key. `website` is the text of the link to [website].
+  final String Function({required String website}) how;
 
   /// What the app does with no key: the question before Remove tells it.
   final String loss;
@@ -194,6 +194,87 @@ class _FormState extends State<_Form> {
   }
 }
 
+/// How to get the key, with the link to the website in the sentence.
+class _How extends StatefulWidget {
+  const _How(this.section);
+
+  final KeySection section;
+
+  @override
+  State<_How> createState() => _HowState();
+}
+
+class _HowState extends State<_How> {
+  late final _tap = TapGestureRecognizer()
+    ..onTap = () => unawaited(_open(context, widget.section.website));
+
+  @override
+  Widget build(BuildContext context) {
+    final KeySection(:how, :service) = widget.section;
+    final colors = ColorScheme.of(context);
+    final link = context.sharedTexts.keyWebsite(service: service);
+    final text = how(website: link);
+    final start = text.indexOf(link);
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: text.substring(0, start)),
+          TextSpan(
+            recognizer: _tap,
+            style: TextStyle(
+              color: colors.primary,
+              decoration: .underline,
+              decorationColor: colors.primary,
+            ),
+            text: link,
+          ),
+          TextSpan(text: text.substring(start + link.length)),
+        ],
+      ),
+      style: TextTheme.of(context).bodyMedium
+          ?.copyWith(color: colors.onSurfaceVariant),
+    );
+  }
+
+  @override
+  void dispose() {
+    _tap.dispose();
+    super.dispose();
+  }
+}
+
+/// If the app has the key, at the right of the name of the service.
+class _KeyState extends StatelessWidget {
+  const _KeyState(this.text, {required this.isDone});
+
+  /// The user has nothing to do: a check.
+  final bool isDone;
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    // As the text of a link: at the margin.
+    padding: const .only(right: TextLink.inset),
+    child: Row(
+      spacing: 4,
+      children: [
+        if (isDone)
+          Icon(
+            Icons.check_circle,
+            color: AppColors.of(context).brand,
+            size: 16,
+          ),
+        Text(
+          text,
+          style: TextTheme.of(context).bodySmall
+              ?.copyWith(color: ColorScheme.of(context).onSurfaceVariant),
+        ),
+      ],
+    ),
+  );
+}
+
 class _KeyTextField extends StatefulWidget {
   const _KeyTextField({required this.controller, required this.field});
 
@@ -243,22 +324,25 @@ class _Privacy extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final grey = ColorScheme.of(context).onSurfaceVariant;
-    return Row(
-      spacing: 8,
-      children: [
-        Icon(Icons.lock_outline, color: grey, size: 16),
-        Expanded(
-          child: Text(
-            text,
-            style: TextTheme.of(context).bodySmall?.copyWith(color: grey),
+    return Padding(
+      padding: const .fromLTRB(screenMargin, 4, screenMargin, screenMargin),
+      child: Row(
+        spacing: 8,
+        children: [
+          Icon(Icons.lock_outline, color: grey, size: 16),
+          Expanded(
+            child: Text(
+              text,
+              style: TextTheme.of(context).bodySmall?.copyWith(color: grey),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
 
-/// The cards of a service: what its key gives and how to get one, until the app
+/// The card of a service: what its key gives and how to get one, until the app
 /// has it, then only the fields.
 class _Section extends StatelessWidget {
   const _Section(this.section, {required this.isTarget});
@@ -268,44 +352,67 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final KeySection(:gifts, :how, :onRemove, :service, :website) = section;
+    final KeySection(:gifts, :onRemove, :service) = section;
     final texts = context.sharedTexts;
-    final state = onRemove == null ? texts.keyNone : texts.keyKept;
     // A refused key is set, and the user needs a new one.
-    if (onRemove != null && !isTarget) {
-      return SectionCard(
-        text: state,
-        title: service,
-        children: [_Form(section)],
-      );
-    }
-    return Column(
-      crossAxisAlignment: .stretch,
-      spacing: CardPage.gap,
-      children: [
-        SectionCard(
-          isTarget: isTarget,
-          points: [for (final gift in gifts) CardPoint(gift)],
-          text: state,
-          title: service,
-        ),
-        SectionCard(
-          text: how,
-          title: texts.keyCreate,
-          children: [
-            CardButton(
-              icon: Icons.open_in_new,
-              label: texts.openWebsite,
-              onPressed: () => unawaited(_open(context, website)),
-            ),
-          ],
-        ),
-        SectionCard(
-          text: null,
-          title: texts.keyPaste,
-          children: [_Form(section)],
-        ),
+    final isDone = onRemove != null && !isTarget;
+    return SectionCard(
+      isTarget: isTarget,
+      points: [
+        if (!isDone)
+          for (final gift in gifts) CardPoint(gift),
       ],
+      state: _KeyState(
+        onRemove == null ? texts.keyNone : texts.keyKept,
+        isDone: isDone,
+      ),
+      title: service,
+      children: isDone
+          ? [_Form(section)]
+          : [
+              _Step(1, title: texts.keyCreate, child: _How(section)),
+              _Step(2, title: texts.keyPaste, child: _Form(section)),
+            ],
+    );
+  }
+}
+
+/// A step to get a key, after its [number].
+class _Step extends StatelessWidget {
+  const _Step(this.number, {required this.title, required this.child});
+
+  final Widget child;
+  final int number;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = ColorScheme.of(context);
+    final styles = TextTheme.of(context);
+    return Padding(
+      padding: const .only(top: 12),
+      child: Row(
+        crossAxisAlignment: .start,
+        spacing: 12,
+        children: [
+          CircleAvatar(
+            backgroundColor: colors.secondaryContainer,
+            foregroundColor: colors.onSecondaryContainer,
+            radius: 12,
+            child: Text('$number', style: styles.labelMedium),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: .stretch,
+              spacing: 8,
+              children: [
+                Text(title, style: styles.titleSmall),
+                child,
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
