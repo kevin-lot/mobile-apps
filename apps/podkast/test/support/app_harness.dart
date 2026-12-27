@@ -36,6 +36,7 @@ import 'package:podkast/src/ratings/apple_ratings.dart';
 import 'package:shared_app/providers.dart';
 import 'package:shared_storage/secret_storage.dart';
 import 'package:shared_storage/settings.dart';
+import 'package:shared_testing/language_choice.dart';
 
 import 'fake_artworks.dart';
 import 'fake_folder.dart';
@@ -128,6 +129,8 @@ Future<TestApp> pumpApp(
   Future<void> Function(ListeningHistory history)? seedProgress,
   StorageSpace? storage,
 }) async {
+  // The settings read it.
+  FakeLanguageChoice();
   final db = memoryDatabase();
   // The app goes first: it watches the database. flutter_test leaves it
   // mounted after a failure, and it then keeps the test process alive.

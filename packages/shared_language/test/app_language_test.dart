@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
@@ -39,5 +41,14 @@ void main() {
 
   test('a phone in another language gets English', () {
     expect(AppLanguage.locales.first, const Locale('en'));
+  });
+
+  test('Android has the same languages', () {
+    final list = File('android/src/main/res/xml/app_languages.xml')
+        .readAsStringSync();
+    expect(
+      RegExp('android:name="(.+?)"').allMatches(list).map((name) => name[1]),
+      AppLanguage.values.map((language) => language.code),
+    );
   });
 }

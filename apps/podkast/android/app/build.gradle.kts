@@ -26,6 +26,10 @@ android {
         versionName = flutter.versionName
     }
 
+    // All the languages on each phone: the user can choose one that the phone does not have
+    // (design/decision/0014-languages.md).
+    bundle { language { enableSplit = false } }
+
     // Two apps on the phone: design/decision/0005-dev-and-official-apps.md.
     flavorDimensions += "app"
     productFlavors {

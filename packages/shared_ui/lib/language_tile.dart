@@ -9,11 +9,9 @@ import 'package:shared_language/app_language.dart';
 import 'texts.dart';
 
 /// The line "Language" of the settings. A tap opens the choice: the language of
-/// the phone, or one of [languages]. With one language only, there is no line.
+/// the phone, or one of [AppLanguage].
 class LanguageTile extends StatefulWidget {
-  const LanguageTile({super.key, this.languages = AppLanguage.offered});
-
-  final List<AppLanguage> languages;
+  const LanguageTile({super.key});
 
   @override
   State<LanguageTile> createState() => _LanguageTileState();
@@ -31,20 +29,17 @@ class _LanguageTileState extends State<LanguageTile> {
   AppLanguage? _chosen;
 
   @override
-  Widget build(BuildContext context) {
-    if (widget.languages.length < 2) return const SizedBox.shrink();
-    return ListTile(
-      leading: const Icon(Icons.language),
-      onTap: () => unawaited(_choose()),
-      subtitle: Text(_label(_chosen)),
-      title: Text(context.sharedTexts.language),
-    );
-  }
+  Widget build(BuildContext context) => ListTile(
+    leading: const Icon(Icons.language),
+    onTap: () => unawaited(_choose()),
+    subtitle: Text(_label(_chosen)),
+    title: Text(context.sharedTexts.language),
+  );
 
   @override
   void initState() {
     super.initState();
-    if (widget.languages.length > 1) unawaited(_read());
+    unawaited(_read());
   }
 
   Future<void> _choose() async {
@@ -52,7 +47,7 @@ class _LanguageTileState extends State<LanguageTile> {
       builder: (context) => SimpleDialog(
         title: Text(context.sharedTexts.language),
         children: [
-          for (final language in [null, ...widget.languages])
+          for (final language in [null, ...AppLanguage.values])
             ListTile(
               onTap: () => Navigator.of(context).pop(_Answer(language)),
               selected: language == _chosen,

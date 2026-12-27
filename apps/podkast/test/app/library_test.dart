@@ -31,6 +31,17 @@ List<String> gridTitles(WidgetTester tester) => [
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
+  testWidgets('a phone in French: the texts are in French', (tester) async {
+    tester.platformDispatcher.localesTestValue = const [Locale('fr', 'FR')];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    await pumpApp(tester);
+    expect(find.textContaining('Pas encore de podcast.'), findsOneWidget);
+    await tester.tap(find.byTooltip('Paramètres'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Langue du téléphone'), 200);
+    expect(find.text('Langue'), findsOneWidget);
+  });
+
   testWidgets('one grid: subscriptions and the folder, in order, counted', (
     tester,
   ) async {
