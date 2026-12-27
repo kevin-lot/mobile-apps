@@ -5,10 +5,12 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/texts.dart';
 
 import '../providers.dart';
 import '../saved_places.dart';
 import 'place_search_screen.dart';
+import 'texts.dart';
 
 /// The saved places, in the order of the menu of the places. A tap renames a
 /// place, a long press moves it.
@@ -23,7 +25,7 @@ class PlacesScreen extends ConsumerWidget {
     final store = ref.watch(savedPlacesStoreProvider);
     final places = ref.watch(savedPlacesProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Saved places')),
+      appBar: AppBar(title: Text(context.texts.savedPlaces)),
       body: SafeArea(
         top: false,
         child: ReorderableListView(
@@ -31,15 +33,10 @@ class PlacesScreen extends ConsumerWidget {
           footer: ListTile(
             leading: const Icon(Icons.add),
             onTap: () => unawaited(_add(context, store)),
-            title: const Text('Add a place'),
+            title: Text(context.texts.addPlace),
           ),
           header: places.isEmpty
-              ? const ListTile(
-                  title: Text(
-                    'No saved place yet. Add a place, then choose it with '
-                    'the place name at the top of each view.',
-                  ),
-                )
+              ? ListTile(title: Text(context.texts.noSavedPlace))
               : null,
           onReorderItem: (from, to) => unawaited(store.move(from, to)),
           children: [
@@ -57,7 +54,7 @@ class PlacesScreen extends ConsumerWidget {
                   trailing: IconButton(
                     icon: const Icon(Icons.delete_outline),
                     onPressed: () => unawaited(_remove(ref, store, saved)),
-                    tooltip: 'Remove',
+                    tooltip: context.sharedTexts.remove,
                   ),
                 ),
               ),
@@ -116,21 +113,21 @@ class _RenameDialogState extends State<_RenameDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Cancel'),
+        child: Text(context.sharedTexts.cancel),
       ),
-      TextButton(onPressed: _save, child: const Text('Save')),
+      TextButton(onPressed: _save, child: Text(context.sharedTexts.save)),
     ],
     content: TextField(
       autofocus: true,
       controller: _name,
       decoration: InputDecoration(
-        helperText: 'Empty: ${widget.saved.town}',
-        labelText: 'Name',
+        helperText: context.texts.emptyName(town: '${widget.saved.town}'),
+        labelText: context.texts.placeName,
       ),
       onSubmitted: (_) => _save(),
       textCapitalization: TextCapitalization.sentences,
     ),
-    title: const Text('Rename the place'),
+    title: Text(context.texts.renamePlace),
   );
 
   @override

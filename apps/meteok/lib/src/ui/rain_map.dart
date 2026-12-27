@@ -20,6 +20,7 @@ import 'place_map.dart';
 import 'rain_colors.dart';
 import 'rain_view.dart';
 import 'rain_words.dart';
+import 'texts.dart';
 
 /// The [layer] of the rain at one time. It is ready with all its images: a part
 /// without its image would look like dry weather.
@@ -179,7 +180,7 @@ class RainScale extends StatelessWidget {
     // The first color, the last one, and one in two between.
     final rates = [
       for (final (i, RainColor(:dbz)) in rainPalette.indexed)
-        if (i.isEven) rateText(rainRate(dbz)),
+        if (i.isEven) context.texts.rateText(rainRate(dbz)),
     ];
     return ColorScale(
       colors: [for (final RainColor(:color) in rainPalette) color],
@@ -241,7 +242,7 @@ class _RainFramesState extends State<RainFrames> {
             top: MapTime.top,
             child: MapTime(
               icon: widget.view.icon,
-              text: widget.view.timeText(frames[shown].time),
+              text: widget.view.timeText(context.texts, frames[shown].time),
             ),
           ),
       ],
@@ -329,7 +330,7 @@ class _RainMapState extends ConsumerState<RainMap> {
     final style = TextTheme.of(context).bodyMedium
         ?.copyWith(color: ColorScheme.of(context).onSurfaceVariant);
     return PlaceMap(
-      label: view.mapLabel,
+      label: view.mapLabel(context.texts),
       layers: [if (frames.isNotEmpty) RainFrames(frames: frames, view: view)],
       place: widget.place,
       refresh: widget.refresh,
@@ -337,7 +338,7 @@ class _RainMapState extends ConsumerState<RainMap> {
       // Without a word, a map with no rain looks like dry weather. The card
       // of the key is at the top of the screen.
       under: state == .failed || !isNow && (arome == null || refused)
-          ? Text('The rain on the map is not available now.', style: style)
+          ? Text(context.texts.rainMapUnavailable, style: style)
           : const RainScale(),
       zoom: view.zoom,
     );

@@ -17,7 +17,14 @@ by hand in the two apps:
 dart run build_runner build -d --workspace
 ```
 
-GitHub Actions checks the generated code of each app (`build_runner` must
+Make the code of the texts again after a change of an `.arb` file, in the
+folder of the app or of `shared_ui`:
+
+```bash
+flutter gen-l10n
+```
+
+GitHub Actions checks the generated code (`build_runner` and `gen-l10n` must
 change nothing), the analyzer, and the tests of each app and package, on each
 pull request (`.github/workflows/ci.yml`). It also builds the bundle of each
 app. A push to `main` starts the same CI, then the release
@@ -76,6 +83,9 @@ app adds the package as a path dependency.
 - `shared_http`: the HTTP client (`http_client.dart`). Each app chooses how long
   it waits, and if it tries again. `answerOf` gives the answer of a request, or
   why there is none.
+- `shared_language`: the languages of the apps, and the choice of the user, that
+  Android keeps (`app_language.dart`, and its Kotlin plugin;
+  [decision 0013](decision/0013-languages.md)).
 - `shared_result`: `Result` and `Failure` (`result.dart`), for each function that
   can fail. A test reads a result with `valueOf` or `failureOf`
   (`testing.dart`).
@@ -96,8 +106,9 @@ app adds the package as a path dependency.
   pull to refresh, and the wait of a screen with nothing to show yet), the logo
   (`logo_layers.dart`, and `logo.gradle.kts` for the launcher), the question
   before an action (`confirm.dart`), the short messages (`messages.dart`), the
-  data that did not load (`content_message.dart`), and the system setting that
-  removes the animations (`motion.dart`).
+  data that did not load (`content_message.dart`), the choice of the language
+  (`language_tile.dart`), the texts of these widgets (`texts.dart`), and the
+  system setting that removes the animations (`motion.dart`).
 
 The rules of the common design:
 
@@ -110,6 +121,26 @@ The rules of the common design:
   `NavigationDestination` puts its own at a fixed place: turn it off, and put
   a `Tooltip` around it, as Meteok does.
 - A change of `shared_ui` changes the two apps: look at both.
+
+## Texts and languages
+
+The texts of the screens are not in the Dart code
+([decision 0013](decision/0013-languages.md)). Meteok and `shared_ui` follow
+this rule; Podkast still has its own texts in its code.
+
+- `lib/l10n/<name>_en.arb` has the English texts, `<name>_fr.arb` the French
+  ones. A new text goes in the two files, with the same key.
+- A screen reads a text with `context.texts`, and a shared widget with
+  `context.sharedTexts`.
+- One key is one full sentence, with its values in it: the order of the words
+  is not the same in each language. Use `plural` for a number of things.
+- A text for the log or for an error is not for the user: it stays in the code,
+  in English.
+- A test that shows a widget gives `meteokTextsDelegates` or
+  `sharedTextsDelegates` to its `MaterialApp`.
+- French is not offered yet: its texts are the English ones. When they are
+  translated in the two apps, add French to `AppLanguage.offered`. The line
+  "Language" of the settings then shows.
 
 ## A new app
 

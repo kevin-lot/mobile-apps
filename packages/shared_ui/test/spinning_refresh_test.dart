@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/spinning_refresh.dart';
+import 'package:shared_ui/texts.dart';
 
 void main() {
   const mark = ColoredBox(color: Colors.teal, key: ValueKey('mark'));
@@ -17,6 +18,7 @@ void main() {
     final refreshed = Completer<void>();
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: sharedTextsDelegates,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
               .copyWith(disableAnimations: reduceMotion),
@@ -82,6 +84,7 @@ void main() {
     var refreshes = 0;
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: sharedTextsDelegates,
         home: SpinningRefresh(
           mark: const SizedBox.shrink(),
           onRefresh: () async => refreshes++,

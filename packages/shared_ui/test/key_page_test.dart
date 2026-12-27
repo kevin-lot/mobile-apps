@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/blinking_target.dart';
 import 'package:shared_ui/key_page.dart';
+import 'package:shared_ui/texts.dart';
 
 void main() {
   final saved = <List<String>>[];
@@ -42,6 +43,7 @@ void main() {
         );
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: sharedTextsDelegates,
         home: ValueListenableBuilder(
           builder: (_, key, _) => KeyPage(
             sections: [

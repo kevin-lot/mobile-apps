@@ -11,6 +11,7 @@ import 'package:meteok/src/slow_loading.dart';
 import 'package:meteok/src/ui/base_map.dart';
 import 'package:meteok/src/ui/layer_state.dart';
 import 'package:meteok/src/ui/place_map.dart';
+import 'package:meteok/src/ui/texts.dart';
 import 'package:meteok/src/ui/view_skeleton.dart';
 import 'package:shared_storage/settings.dart';
 
@@ -30,6 +31,7 @@ void main() {
       slowLoadingProvider.overrideWith(() => SlowLoading(MemorySettings())),
     ],
     child: MaterialApp(
+      localizationsDelegates: meteokTextsDelegates,
       home: PlaceMap(
         label: 'A map',
         layers: const [SizedBox()],

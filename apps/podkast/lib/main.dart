@@ -8,9 +8,11 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_app/app_flavor.dart';
 import 'package:shared_app/providers.dart';
 import 'package:shared_http/http_client.dart';
+import 'package:shared_language/app_language.dart';
 import 'package:shared_storage/secret_storage.dart';
 import 'package:shared_storage/settings.dart';
 import 'package:shared_ui/app_theme.dart';
+import 'package:shared_ui/texts.dart';
 
 import 'src/app_lifecycle.dart';
 import 'src/cast/cast_sync.dart';
@@ -61,6 +63,8 @@ class PodkastApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     darkTheme: _theme(.dark),
     home: const RootScreen(),
+    localizationsDelegates: sharedTextsDelegates,
+    supportedLocales: AppLanguage.locales,
     theme: _theme(.light),
     title: appTitle('Podkast'),
   );

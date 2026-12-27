@@ -41,6 +41,7 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 | `SpinningMark` | `spinning_refresh.dart` | The logo that turns in its disc |
 | `cardRadius` | `layout.dart` | The corners of the cards, of the maps and of the inks: 12 px |
 | `KeyPage` | `key_page.dart` | The page of the keys: for each service, what it gives, the steps and the link to get a key, and the fields |
+| `LanguageTile` | `language_tile.dart` | The line of the settings that changes the language |
 | `Explanation` | `explanation.dart` | A text that explains a page or a section |
 | `BlinkingTarget` | `blinking_target.dart` | The part of a page that a card shows: the page scrolls to it, and it blinks |
 | `SetupCard` | `setup_card.dart` | A card that asks for a setup step |

@@ -4,6 +4,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import 'layout.dart';
+import 'texts.dart';
 
 /// The logo, which opens the settings, then [title] and [actions]. It is
 /// lower in landscape: [logo] gives the logo at the size of the bar.
@@ -20,7 +21,7 @@ AppBar homeBar(
     leading: IconButton(
       icon: logo(low ? 24 : 32),
       onPressed: onSettings,
-      tooltip: 'Settings',
+      tooltip: context.sharedTexts.settings,
     ),
     title: title,
     titleSpacing: 4,

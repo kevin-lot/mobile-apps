@@ -5,6 +5,7 @@ import 'package:meteok/src/rain/rainbow_client.dart';
 import 'package:meteok/src/ui/day_view.dart';
 import 'package:meteok/src/ui/rain_parts.dart';
 import 'package:meteok/src/ui/rain_words.dart';
+import 'package:meteok/src/ui/texts.dart';
 import 'package:shared_result/testing.dart';
 
 import '../forecasts.dart';
@@ -18,6 +19,7 @@ void main() {
       parseHours(hoursJson(rain, start: period.start(now))),
     );
     return MaterialApp(
+      localizationsDelegates: meteokTextsDelegates,
       home: Scaffold(
         body: DayView(
           day: forecast.day(period, now),

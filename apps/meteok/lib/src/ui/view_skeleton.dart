@@ -9,6 +9,7 @@ import 'package:shared_ui/motion.dart';
 
 import 'headline_icon.dart';
 import 'rain_parts.dart';
+import 'texts.dart';
 
 /// The shape of a graph: bars for the rain, a line for the temperature.
 enum GraphShape { bars, line }
@@ -41,7 +42,7 @@ class ViewSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     container: true,
-    label: 'Loading',
+    label: context.texts.loading,
     child: ExcludeSemantics(
       child: ViewTop(
         graph: GraphFrame(

@@ -1,0 +1,49 @@
+{
+  "@@locale": "en",
+  "browserFailed": "Can’t open the browser. The address: {address}",
+  "@browserFailed": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "cancel": "Cancel",
+  "hide": "Hide",
+  "keyGet": "Get the key",
+  "keyGives": "What it gives",
+  "keyRemoved": "Key of {service} removed.",
+  "@keyRemoved": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "keyRemoveQuestion": "Remove the key of {service}?",
+  "@keyRemoveQuestion": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "keySaved": "Key of {service} saved.",
+  "@keySaved": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "language": "Language",
+  "openWebsite": "Open the website",
+  "phoneLanguage": "Language of the phone",
+  "remove": "Remove",
+  "save": "Save",
+  "settings": "Settings",
+  "show": "Show",
+  "sources": "Sources",
+  "tryAgain": "Try again",
+  "updating": "Updating"
+}

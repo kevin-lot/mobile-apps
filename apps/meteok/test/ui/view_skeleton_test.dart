@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:meteok/src/ui/texts.dart';
 import 'package:meteok/src/ui/view_skeleton.dart';
 
 void main() {
   Widget skeleton({required bool animations}) => MaterialApp(
+    localizationsDelegates: meteokTextsDelegates,
     home: MediaQuery(
       data: MediaQueryData(disableAnimations: !animations),
       child: const Scaffold(body: ViewSkeleton(shape: GraphShape.bars)),

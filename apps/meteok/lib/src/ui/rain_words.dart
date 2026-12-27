@@ -1,15 +1,15 @@
 /// The words of the views: the headlines, the lines under them, the problems.
 library;
 
+import 'dart:math' as math;
+
 import 'package:shared_http/status_code.dart';
 
 import '../place.dart';
 import '../rain/hourly_forecast.dart';
 import '../rain/rain_forecast.dart';
 import '../rain/source_failure.dart';
-
-const _noForecast =
-    "Can't get the forecast. Check the connection, then try again.";
+import 'texts.dart';
 
 /// The local time of [time], as "14:05".
 String clock(DateTime time) {
@@ -17,44 +17,8 @@ String clock(DateTime time) {
   return '${_twoDigits(local.hour)}:${_twoDigits(local.minute)}';
 }
 
-/// The local day and time of [time], as "Sun 10:00".
-String dayClock(DateTime time) {
-  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  return '${days[time.toLocal().weekday - 1]} ${clock(time)}';
-}
-
-/// The sentence of a day that the user reads first: when the rain starts.
-String dayHeadline(DayForecast day, RainPeriod period, DateTime now) {
-  if (day.steps.isEmpty) return 'No forecast yet';
-  final rain = day.steps.where((step) => step.level.isWet).firstOrNull;
-  if (rain != null) {
-    return rain.start.isAfter(now)
-        ? 'Rain in ${_hours(rain.start.difference(now))}'
-        : 'Rain this hour';
-  }
-  // An hour that is not known is not a dry hour.
-  if (!day.complete) return 'Some hours are missing';
-  return switch (period) {
-    // Not always 24: the period starts at the hour of now.
-    RainPeriod.plus24 => 'No rain for ${_hours(day.hours.end.difference(now))}',
-    // With no time: the first 24 hours can have rain.
-    RainPeriod.plus48 => 'No rain',
-  };
-}
-
 /// [celsius] as "9°".
-String degrees(Celsius celsius) => '${celsius.value.round()}°';
-
-/// The sentence that the user reads first: when the rain starts or stops.
-/// [headlineTime] gives the time of this change.
-String headline(RainSummary summary, DateTime now) => switch (summary) {
-  ForecastEnded() => 'Updating',
-  NoRain(:final until) => 'No rain for ${_minutes(until.difference(now))}',
-  RainNow(stops: final stops?) =>
-    'Rain stops in ${_minutes(stops.difference(now))}',
-  RainNow(:final until) => 'Rain for ${_minutes(until.difference(now))}',
-  RainSoon(:final starts) => 'Rain in ${_minutes(starts.difference(now))}',
-};
+String degreesText(Celsius celsius) => '${celsius.value.round()}°';
 
 /// The time of the change of the headline, shown beside it.
 DateTime? headlineTime(RainSummary summary) => switch (summary) {
@@ -64,83 +28,125 @@ DateTime? headlineTime(RainSummary summary) => switch (summary) {
   RainSoon(:final starts) => starts,
 };
 
-/// [headlineTime] for a screen reader: a time to the end, or the time of a
-/// change.
-String headlineTimeWords(RainSummary summary, DateTime time) =>
-    switch (summary) {
-      NoRain() || RainNow(stops: null) => 'until ${clock(time)}',
-      _ => 'at ${clock(time)}',
-    };
-
-/// [level] for a screen reader.
-String levelName(RainLevel level) => switch (level) {
-  RainLevel.dry => 'dry',
-  RainLevel.heavy => 'heavy rain',
-  RainLevel.light => 'light rain',
-  RainLevel.moderate => 'moderate rain',
-};
-
 /// Only the user can end [error]: a card asks for a permission or a key.
 bool needsUser(Object error) => switch (error) {
   LocationOff() || LocationRefused() || KeyRefused() || NoKey() => true,
   _ => false,
 };
 
-/// The problem of [error] for the user: what happened, then what to do.
-String problem(Object error) => switch (error) {
-  final LocationFailure failure => _locationProblem(failure),
-  final SourceFailure failure => _sourceProblem(failure),
-  _ => _noForecast,
-};
+/// At least 1, as for the minutes.
+int _hours(Duration duration) => math.max(1, (duration.inMinutes / 60).round());
 
-/// The temperatures of a period for a screen reader.
-String rangeWords(TemperatureRange range) =>
-    'from ${range.lowest.value.round()} to ${range.highest.value.round()} degrees';
-
-/// [rate] in mm/h, with no unit: one decimal under 1.
-String rateText(RainRate rate) =>
-    rate.value < 1 ? rate.value.toStringAsFixed(1) : '${rate.value.round()}';
-
-/// The rain of [steps] for a screen reader: one part for each change.
-String timelineWords(List<RainStep> steps) {
-  final parts = <String>[];
-  for (final (i, step) in steps.indexed) {
-    final next = i + 1 == steps.length ? null : steps[i + 1];
-    final gap = next != null && next.start.isAfter(step.end);
-    if (!gap && next?.level == step.level) continue;
-    parts.add('${levelName(step.level)} until ${clock(step.end)}');
-    if (gap) parts.add('not known until ${clock(next.start)}');
-  }
-  return 'From ${clock(steps.first.start)}: ${parts.join(', ')}';
-}
-
-/// "5 h": at least 1, as for the minutes.
-String _hours(Duration duration) {
-  final hours = (duration.inMinutes / 60).round();
-  return '${hours < 1 ? 1 : hours} h';
-}
-
-String _locationProblem(LocationFailure failure) => switch (failure) {
-  LocationOff() => 'The location of the phone is off. Turn it on.',
-  LocationRefused() =>
-    'Meteok needs your location to show the weather where you are.',
-  NoPosition() => "Can't find where you are. Go near a window, then try again.",
-};
-
-/// "10 min": at least 1, because the event is still to come.
-String _minutes(Duration duration) {
-  final minutes = (duration.inSeconds / 60).round();
-  return '${minutes < 1 ? 1 : minutes} min';
-}
-
-String _sourceProblem(SourceFailure failure) => switch (failure) {
-  BadStatus(statusCode: StatusCode.tooManyRequests) =>
-    'The free requests are used for now. Try again later.',
-  KeyRefused(:final source) => '${source.label} refused the API key.',
-  NoKey(:final source) =>
-    'Enter the ${source.label} API key to see the forecast.',
-  NoRainForecastHere() => 'Rainbow has no rain forecast here.',
-  BadStatus() || SourceUnreachable() || UnreadableAnswer() => _noForecast,
-};
+/// At least 1, because the event is still to come.
+int _minutes(Duration duration) =>
+    math.max(1, (duration.inSeconds / 60).round());
 
 String _twoDigits(int value) => value.toString().padLeft(2, '0');
+
+/// The sentences that depend on the weather or on a problem.
+extension RainWords on MeteokTexts {
+  /// The local day and time of [time], as "Sun 10:00".
+  String dayClock(DateTime time) =>
+      dayTime(day: time.toLocal(), time: clock(time));
+
+  /// The sentence of a day that the user reads first: when the rain starts.
+  String dayHeadline(DayForecast day, RainPeriod period, DateTime now) {
+    if (day.steps.isEmpty) return noForecastYet;
+    final rain = day.steps.where((step) => step.level.isWet).firstOrNull;
+    if (rain != null) {
+      return rain.start.isAfter(now)
+          ? rainInHours(hours: _hours(rain.start.difference(now)))
+          : rainThisHour;
+    }
+    // An hour that is not known is not a dry hour.
+    if (!day.complete) return someHoursMissing;
+    return switch (period) {
+      // Not always 24: the period starts at the hour of now.
+      RainPeriod.plus24 => noRainForHours(
+        hours: _hours(day.hours.end.difference(now)),
+      ),
+      // With no time: the first 24 hours can have rain.
+      RainPeriod.plus48 => noRain,
+    };
+  }
+
+  /// The sentence that the user reads first: when the rain starts or stops.
+  /// [headlineTime] gives the time of this change.
+  String headline(RainSummary summary, DateTime now) => switch (summary) {
+    ForecastEnded() => updating,
+    NoRain(:final until) => noRainForMinutes(
+      minutes: _minutes(until.difference(now)),
+    ),
+    RainNow(stops: final stops?) => rainStopsInMinutes(
+      minutes: _minutes(stops.difference(now)),
+    ),
+    RainNow(:final until) => rainForMinutes(
+      minutes: _minutes(until.difference(now)),
+    ),
+    RainSoon(:final starts) => rainInMinutes(
+      minutes: _minutes(starts.difference(now)),
+    ),
+  };
+
+  /// [headlineTime] for a screen reader: a time to the end, or the time of a
+  /// change.
+  String headlineTimeWords(RainSummary summary, DateTime time) =>
+      switch (summary) {
+        NoRain() || RainNow(stops: null) => timeUntil(time: clock(time)),
+        _ => timeAt(time: clock(time)),
+      };
+
+  /// [level] for a screen reader.
+  String levelName(RainLevel level) => switch (level) {
+    RainLevel.dry => dry,
+    RainLevel.heavy => heavyRain,
+    RainLevel.light => lightRain,
+    RainLevel.moderate => moderateRain,
+  };
+
+  /// The problem of [error] for the user: what happened, then what to do.
+  String problem(Object error) => switch (error) {
+    final LocationFailure failure => _locationProblem(failure),
+    final SourceFailure failure => _sourceProblem(failure),
+    _ => noForecast,
+  };
+
+  /// The temperatures of a period for a screen reader.
+  String rangeWords(TemperatureRange range) => degreesRange(
+    highest: range.highest.value.round(),
+    lowest: range.lowest.value.round(),
+  );
+
+  /// [rate] in mm/h, with no unit: one decimal under 1.
+  String rateText(RainRate rate) =>
+      rate.value < 1 ? this.rate(rate: rate.value) : '${rate.value.round()}';
+
+  /// The rain of [steps] for a screen reader: one part for each change.
+  String timelineWords(List<RainStep> steps) {
+    final parts = <String>[];
+    for (final (i, step) in steps.indexed) {
+      final next = i + 1 == steps.length ? null : steps[i + 1];
+      final gap = next != null && next.start.isAfter(step.end);
+      if (!gap && next?.level == step.level) continue;
+      parts.add(
+        levelUntil(level: levelName(step.level), time: clock(step.end)),
+      );
+      if (gap) parts.add(notKnownUntil(time: clock(next.start)));
+    }
+    return rainFrom(parts: parts.join(', '), time: clock(steps.first.start));
+  }
+
+  String _locationProblem(LocationFailure failure) => switch (failure) {
+    LocationOff() => locationOff,
+    LocationRefused() => locationNeeded,
+    NoPosition() => noPosition,
+  };
+
+  String _sourceProblem(SourceFailure failure) => switch (failure) {
+    BadStatus(statusCode: StatusCode.tooManyRequests) => freeRequestsUsed,
+    KeyRefused(:final source) => keyRefused(source: source.label),
+    NoKey(:final source) => enterKeyForForecast(source: source.label),
+    NoRainForecastHere() => noRainForecastHere,
+    BadStatus() || SourceUnreachable() || UnreadableAnswer() => noForecast,
+  };
+}

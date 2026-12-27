@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_app/app_flavor.dart';
+import 'package:shared_ui/language_tile.dart';
 import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/settings.dart';
 
@@ -15,6 +16,7 @@ import '../providers.dart';
 import '../slow_loading.dart';
 import 'keys_screen.dart';
 import 'places_screen.dart';
+import 'texts.dart';
 
 /// The logo of the first screen opens it.
 class SettingsScreen extends StatelessWidget {
@@ -27,20 +29,21 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) => SettingsPage(
     app: appTitle('Meteok'),
     children: [
-      const SectionHeading('Places'),
+      SectionHeading(context.texts.sectionPlaces),
       const _PlacesTile(),
-      const SectionHeading('Online'),
+      SectionHeading(context.texts.sectionOnline),
       const _KeysTile(),
-      const SectionHeading('Display'),
+      SectionHeading(context.texts.sectionDisplay),
+      const LanguageTile(),
       const _SlowLoadingTile(),
       // Rainbow and the Licence Ouverte ask for the source. Plan IGN may use
       // OpenStreetMap out of France: IGN does not tell.
-      const SourcesSection([
-        'Powered by Rainbow.ai, rainbow.ai',
-        'Maps of +24 h and +48 h, temperature: Météo-France, meteofrance.fr',
-        'Names of the places: geo.api.gouv.fr',
-        'Map: Plan IGN, cartes.gouv.fr',
-        '© OpenStreetMap contributors, openstreetmap.org/copyright',
+      SourcesSection([
+        context.texts.sourceRainbow,
+        context.texts.sourceMaps,
+        context.texts.sourcePlaceNames,
+        context.texts.sourceBaseMap,
+        context.texts.sourceOpenStreetMap,
       ]),
     ],
   );
@@ -52,8 +55,9 @@ class _KeysTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    String state(KeySource source, {required bool isSet}) =>
-        '${source.label}: ${isSet ? 'set' : 'not set'}';
+    String state(KeySource source, {required bool isSet}) => isSet
+        ? context.texts.keySet(source: source.label)
+        : context.texts.keyNotSet(source: source.label);
     return ListTile(
       leading: const Icon(Icons.key),
       onTap: () => Navigator.of(context).push(KeysScreen.route()),
@@ -63,7 +67,7 @@ class _KeysTile extends ConsumerWidget {
           state(.portal, isSet: ref.watch(portalKeyProvider) != null),
         ].join(' · '),
       ),
-      title: const Text('API keys'),
+      title: Text(context.texts.apiKeys),
     );
   }
 }
@@ -77,12 +81,8 @@ class _PlacesTile extends ConsumerWidget {
     return ListTile(
       leading: const Icon(Icons.place_outlined),
       onTap: () => Navigator.of(context).push(PlacesScreen.route()),
-      subtitle: Text(switch (count) {
-        0 => 'None: the forecasts are where the phone is',
-        1 => '1 place',
-        _ => '$count places',
-      }),
-      title: const Text('Saved places'),
+      subtitle: Text(context.texts.savedPlacesCount(count: count)),
+      title: Text(context.texts.savedPlaces),
     );
   }
 }
@@ -96,10 +96,9 @@ class _SlowLoadingTile extends ConsumerWidget {
         unawaited(ref.read(slowLoadingProvider.notifier).change(on: on)),
     secondary: const Icon(Icons.slow_motion_video),
     subtitle: Text(
-      'Each loading animation stays at least '
-      '${SlowLoading.shortest.inSeconds} seconds',
+      context.texts.slowLoadingText(seconds: SlowLoading.shortest.inSeconds),
     ),
-    title: const Text('Slow loading'),
+    title: Text(context.texts.slowLoading),
     value: ref.watch(slowLoadingProvider),
   );
 }

@@ -6,6 +6,7 @@ import 'package:shared_app/app_version.dart';
 
 import 'layout.dart';
 import 'section_heading.dart';
+import 'texts.dart';
 
 /// The page of the settings: [children], then the name and the version of
 /// the app.
@@ -19,7 +20,7 @@ class SettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Settings')),
+    appBar: AppBar(title: Text(context.sharedTexts.settings)),
     body: SingleChildScrollView(
       child: SafeArea(
         top: false,
@@ -52,7 +53,7 @@ class SourcesSection extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: .stretch,
     children: [
-      const SectionHeading('Sources'),
+      SectionHeading(context.sharedTexts.sources),
       ListTile(
         leading: const Icon(Icons.info_outline),
         // As the second line of the other settings.

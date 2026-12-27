@@ -6,6 +6,7 @@ import 'package:meteok/src/ui/headline_icon.dart';
 import 'package:meteok/src/ui/rain_colors.dart';
 import 'package:meteok/src/ui/rain_icons.dart';
 import 'package:meteok/src/ui/rain_parts.dart';
+import 'package:meteok/src/ui/texts.dart';
 
 /// About the curve of Android 14 at 200%: a small text grows more.
 class _LargestText extends TextScaler {
@@ -27,6 +28,7 @@ void main() {
     DateTime hour(int i) => start.add(Duration(hours: i));
     final end = hour(levels.length);
     return MaterialApp(
+      localizationsDelegates: meteokTextsDelegates,
       home: Center(
         child: RainGraph(
           hours: GraphHours(end: end, start: start, times: [start, end]),
@@ -53,6 +55,7 @@ void main() {
     Future<double> height(Widget child, Type part) async {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: meteokTextsDelegates,
           home: MediaQuery(
             data: const MediaQueryData(textScaler: _LargestText()),
             child: Center(child: child),

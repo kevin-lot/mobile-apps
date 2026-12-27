@@ -11,10 +11,15 @@ resolution: workspace
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
   flutter_svg: ^2.6.0
+  intl: ^0.20.3
   material_ui: ^1.12.0
   shared_app:
     path: ../shared_app
+  shared_language:
+    path: ../shared_language
   url_launcher: ^6.3.3
 
 dev_dependencies:
@@ -26,3 +31,5 @@ flutter:
   assets:
     - path: assets/dev_band.svg
       flavors: [dev]
+  # Makes the code of the texts: l10n.yaml.
+  generate: true

@@ -8,6 +8,7 @@ import 'headline_icon.dart';
 import 'rain_icons.dart';
 import 'rain_parts.dart';
 import 'rain_words.dart';
+import 'texts.dart';
 
 /// The rain of [day]: a sentence, then the graph.
 class DayView extends StatelessWidget {
@@ -43,8 +44,9 @@ class DayView extends StatelessWidget {
         chip: switch (day.range) {
           final range? => InfoChip(
             icon: Icons.thermostat,
-            text: '${degrees(range.lowest)} / ${degrees(range.highest)}',
-            words: rangeWords(range),
+            text:
+                '${degreesText(range.lowest)} / ${degreesText(range.highest)}',
+            words: context.texts.rangeWords(range),
           ),
           null => null,
         },
@@ -52,7 +54,7 @@ class DayView extends StatelessWidget {
           level: day.level,
           sign: daySign(day, sunIsUp: sunIsUp),
         ),
-        text: dayHeadline(day, period, now),
+        text: context.texts.dayHeadline(day, period, now),
       ),
       place: place,
       updated: updated,

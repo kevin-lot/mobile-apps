@@ -8,6 +8,7 @@ import '../place.dart';
 import '../providers.dart';
 import '../saved_places.dart';
 import 'place_search_screen.dart';
+import 'texts.dart';
 
 /// What the user picks in the menu: a [place], null for the place of the
 /// phone, or a new place to [add].
@@ -36,8 +37,8 @@ class _PlaceMenu extends ConsumerWidget {
               icon: Icons.my_location,
               onTap: () => navigator.pop(_Choice(add: false, place: null)),
               selected: shown == null,
-              subtitle: 'Where the phone is',
-              title: 'Here',
+              subtitle: context.texts.wherePhoneIs,
+              title: context.texts.here,
             ),
             for (final saved in ref.watch(savedPlacesProvider))
               _PlaceTile(
@@ -53,7 +54,7 @@ class _PlaceMenu extends ConsumerWidget {
             ListTile(
               leading: const Icon(Icons.add),
               onTap: () => navigator.pop(_Choice(add: true, place: null)),
-              title: const Text('Add a place'),
+              title: Text(context.texts.addPlace),
             ),
           ],
         ),

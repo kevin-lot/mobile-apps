@@ -1,0 +1,8 @@
+# The texts of the screens: `flutter gen-l10n` makes the Dart code of lib/l10n
+# from the .arb files (design/development.md, "Texts and languages").
+arb-dir: lib/l10n
+nullable-getter: false
+output-class: SharedTexts
+output-localization-file: shared_texts.dart
+template-arb-file: shared_en.arb
+use-named-parameters: true

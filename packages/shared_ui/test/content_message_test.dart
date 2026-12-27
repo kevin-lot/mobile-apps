@@ -1,10 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/content_message.dart';
+import 'package:shared_ui/texts.dart';
 
 void main() {
-  Future<void> pump(WidgetTester tester, Widget message) =>
-      tester.pumpWidget(MaterialApp(home: Scaffold(body: message)));
+  Future<void> pump(WidgetTester tester, Widget message) => tester.pumpWidget(
+    MaterialApp(
+      localizationsDelegates: sharedTextsDelegates,
+      home: Scaffold(body: message),
+    ),
+  );
 
   testWidgets('tells what failed, and tries again', (tester) async {
     var tries = 0;

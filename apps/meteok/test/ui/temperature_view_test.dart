@@ -6,6 +6,7 @@ import 'package:meteok/src/rain/hourly_forecast.dart';
 import 'package:meteok/src/ui/rain_parts.dart';
 import 'package:meteok/src/ui/temperature_colors.dart';
 import 'package:meteok/src/ui/temperature_view.dart';
+import 'package:meteok/src/ui/texts.dart';
 import 'package:shared_testing/image_bytes.dart';
 import 'package:shared_testing/real_time.dart';
 
@@ -18,6 +19,7 @@ void main() {
     const key = ValueKey('graph');
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: meteokTextsDelegates,
         home: Center(
           child: RepaintBoundary(
             key: key,
@@ -88,6 +90,7 @@ void main() {
     ]) {
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: meteokTextsDelegates,
           home: Center(
             child: SizedBox(
               width: 380,

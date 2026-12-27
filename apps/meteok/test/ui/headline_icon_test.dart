@@ -4,11 +4,13 @@ import 'package:meteok/src/rain/graph_hours.dart';
 import 'package:meteok/src/rain/hourly_forecast.dart';
 import 'package:meteok/src/rain/rain_forecast.dart';
 import 'package:meteok/src/ui/headline_icon.dart';
+import 'package:meteok/src/ui/texts.dart';
 
 void main() {
   final now = DateTime.utc(2026, 12, 10, 21);
 
   Widget icon(HeadlineSign sign, {bool animations = true}) => MaterialApp(
+    localizationsDelegates: meteokTextsDelegates,
     home: MediaQuery(
       data: MediaQueryData(disableAnimations: !animations),
       child: Center(

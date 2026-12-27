@@ -3,13 +3,16 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
-/// Asks before [action]. False also for a tap out of the dialog.
+import 'texts.dart';
+
+/// Asks before [action]. [cancel] is the text of the other button, "Cancel"
+/// if null. False also for a tap out of the dialog.
 Future<bool> confirm(
   BuildContext context, {
   required String action,
   required String text,
   required String title,
-  String cancel = 'Cancel',
+  String? cancel,
   IconData? icon,
 }) async =>
     await showDialog<bool>(
@@ -17,7 +20,7 @@ Future<bool> confirm(
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(cancel),
+            child: Text(cancel ?? context.sharedTexts.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),

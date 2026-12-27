@@ -13,6 +13,7 @@ import 'place_menu.dart';
 import 'rain_colors.dart';
 import 'rain_icons.dart';
 import 'rain_words.dart';
+import 'texts.dart';
 
 /// A graph and the times under it, the same for the rain and the temperature.
 /// A screen reader gets [words] in their place.
@@ -134,7 +135,7 @@ class PlaceLine extends StatelessWidget {
             alignment: .centerLeft,
             child: switch (place) {
               final place? => Tooltip(
-                message: 'Change the place',
+                message: context.texts.changePlace,
                 child: InkWell(
                   borderRadius: const .all(.circular(8)),
                   onTap: () => unawaited(choosePlace(context)),
@@ -163,7 +164,7 @@ class PlaceLine extends StatelessWidget {
           ),
         ),
         Text(switch (updated) {
-          final updated? => 'Updated ${clock(updated)}',
+          final updated? => context.texts.updated(time: clock(updated)),
           null => '',
         }, style: style),
       ],
@@ -239,7 +240,7 @@ class RainGraph extends StatelessWidget {
   Widget build(BuildContext context) => GraphFrame(
     graph: Row(crossAxisAlignment: .stretch, children: _bars()),
     hours: hours,
-    words: steps.isEmpty ? null : timelineWords(steps),
+    words: steps.isEmpty ? null : context.texts.timelineWords(steps),
   );
 
   List<Widget> _bars() {
