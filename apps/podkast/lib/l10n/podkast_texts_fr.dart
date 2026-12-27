@@ -913,9 +913,6 @@ class PodkastTextsFr extends PodkastTexts {
   String get sectionData => 'Vos données';
 
   @override
-  String get sectionDisplay => 'Affichage';
-
-  @override
   String get sectionOnline => 'En ligne';
 
   @override

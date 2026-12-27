@@ -880,9 +880,6 @@ class PodkastTextsEn extends PodkastTexts {
   String get sectionData => 'Your data';
 
   @override
-  String get sectionDisplay => 'Display';
-
-  @override
   String get sectionOnline => 'Online';
 
   @override

@@ -39,16 +39,6 @@ class SettingsScreen extends ConsumerWidget {
         context.texts.sourceEpisodes,
       ],
       children: [
-        SectionHeading(context.texts.sectionDisplay),
-        ChoiceTile(
-          choices: CategoryLines.values,
-          icon: Icons.table_rows_outlined,
-          label: (lines) =>
-              context.texts.categoryLinesCount(count: lines.count),
-          onChosen: ref.read(categoryLinesProvider.notifier).choose,
-          title: context.texts.categoryLines,
-          value: ref.watch(categoryLinesProvider),
-        ),
         SectionHeading(context.texts.sectionOnline),
         ListTile(
           leading: const Icon(Icons.key),
@@ -96,6 +86,15 @@ class SettingsScreen extends ConsumerWidget {
                 : folder?.value ?? context.texts.folderNotChosen,
           ),
           title: Text(context.texts.podcastsFolder),
+        ),
+        ChoiceTile(
+          choices: CategoryLines.values,
+          icon: Icons.table_rows_outlined,
+          label: (lines) =>
+              context.texts.categoryLinesCount(count: lines.count),
+          onChosen: ref.read(categoryLinesProvider.notifier).choose,
+          title: context.texts.categoryLines,
+          value: ref.watch(categoryLinesProvider),
         ),
         const LanguageTile(),
       ],

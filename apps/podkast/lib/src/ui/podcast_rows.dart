@@ -154,6 +154,10 @@ class _Measures {
 
   static const lineSpacing = 8.0;
   static const padding = CategoryHeading.padding;
+
+  /// Over each category but the first one: its name goes with its podcasts.
+  static const sectionSpacing = lineSpacing;
+
   static const spacing = 12.0;
 
   /// The part of the next tile that shows.
@@ -234,6 +238,7 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 child: Column(
                   crossAxisAlignment: .stretch,
+                  spacing: _Measures.sectionSpacing,
                   children: [
                     for (final section in _shown)
                       _buildSection(

@@ -13,6 +13,7 @@ import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/providers/feeds.dart';
 import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/providers/state.dart';
+import 'package:podkast/src/ui/category_heading.dart';
 import 'package:podkast/src/ui/layout.dart';
 import 'package:podkast/src/ui/motion.dart';
 import 'package:podkast/src/ui/podcast_rows.dart';
@@ -178,6 +179,28 @@ void main() {
       );
       expect(columns, closeTo(5.35, .02));
     });
+  });
+
+  testWidgets('a space separates two categories, with none over the first', (
+    tester,
+  ) async {
+    await pumpRows(
+      tester,
+      categories: {
+        'News': [0, 1],
+        'Tech': [2, 3],
+      },
+    );
+    final names = find.byType(CategoryHeading);
+    final rows = find.byType(GridView);
+    expect(tester.getTopLeft(names.first).dy, 0);
+    for (final i in [1, 2]) {
+      expect(
+        tester.getTopLeft(names.at(i)).dy -
+            tester.getBottomLeft(rows.at(i - 1)).dy,
+        8,
+      );
+    }
   });
 
   testWidgets('a long press lifts a tile and shows its title; the drag puts it '

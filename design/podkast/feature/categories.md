@@ -11,6 +11,8 @@ them in groups, and to see at once which group has new episodes.
 ### The rows
 - The first screen has one row for each category: its name, then its podcasts,
   that scroll to the side.
+- A space of 8 separates two categories: a name is nearer to its podcasts than
+  to the ones above it.
 - The podcasts with no category are in the same row, "No category", always the
   last one. With no category at all, it is the only row.
 - A part of the next tile always shows, and the row fades at each edge that
@@ -37,8 +39,8 @@ zone takes the place of the player at the bottom.
 - A screen reader has an action for each of these moves.
 
 ### The lines
-Settings > Display > "Lines for each category": 1 (the default) or 2, for all
-the rows.
+Settings > On this phone > "Lines for each category": 1 (the default) or 2, for
+all the rows.
 
 - With 2 lines, the podcasts go down, then to the right: the first ones show
   with no scroll. The two lines scroll together.
