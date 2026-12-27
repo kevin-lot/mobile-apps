@@ -1320,12 +1320,6 @@ abstract class PodkastTexts {
   /// **'Your data'**
   String get sectionData;
 
-  /// No description provided for @sectionDisplay.
-  ///
-  /// In en, this message translates to:
-  /// **'Display'**
-  String get sectionDisplay;
-
   /// No description provided for @sectionOnline.
   ///
   /// In en, this message translates to:
