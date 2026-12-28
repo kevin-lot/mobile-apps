@@ -11,6 +11,7 @@ import '../../models/episode.dart';
 import '../../models/podcast.dart';
 import '../../models/podcast_episode.dart';
 import '../../providers/services.dart';
+import '../../providers/state.dart';
 import '../row_selection.dart';
 import '../selection_bar.dart';
 import '../texts.dart';
@@ -62,8 +63,18 @@ class EpisodeSelectionBar extends ConsumerWidget
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final local = podcast.feedUrl.isFolder;
-    Future<void> run(_What what, _Action action, {bool ask = false}) =>
-        _run(context, ref, what, action, ask: ask);
+    final selected = [
+      for (final e in inOrder)
+        if (selection.contains(e)) e,
+    ];
+    final deletable = [
+      for (final episode in selected)
+        if (ref.watch(downloadInfoProvider(PodcastEpisode(podcast, episode)))
+            case final info? when !info.isProtected)
+          episode,
+    ];
+    Future<void> run(_What what, _Action action) =>
+        _run(context, ref, what, action, selected, ask: false);
     return SelectionBar(
       actions: [
         if (!local)
@@ -75,7 +86,10 @@ class EpisodeSelectionBar extends ConsumerWidget
         IconButton(
           icon: const Icon(Icons.delete_outline),
           // It deletes files: it always asks first.
-          onPressed: () => run(.delete, _delete, ask: true),
+          onPressed: deletable.isEmpty
+              ? null
+              : () =>
+                    _run(context, ref, .delete, _delete, deletable, ask: true),
           tooltip: context.texts.deleteFromPhone,
         ),
         IconButton(
@@ -104,7 +118,7 @@ class EpisodeSelectionBar extends ConsumerWidget
     final items = [
       for (final episode in episodes)
         if (PodcastEpisode(podcast, episode) case final item
-            when downloads.infoFor(item) != null)
+            when !(downloads.infoFor(item)?.isProtected ?? true))
           item,
     ];
     if (items.isEmpty) return texts.nothingToDelete;
@@ -154,19 +168,16 @@ class EpisodeSelectionBar extends ConsumerWidget
     return texts.episodesUnplayed(count: episodes.length);
   }
 
-  /// Runs [action] ([what] it does, for the question), then ends selecting
-  /// and says what was done. With [ask], it asks first for any count.
+  /// Runs [action] ([what] it does, for the question) on [episodes], then ends
+  /// selecting and says what was done. With [ask], it asks first for any count.
   Future<void> _run(
     BuildContext context,
     WidgetRef ref,
     _What what,
-    _Action action, {
+    _Action action,
+    List<Episode> episodes, {
     required bool ask,
   }) async {
-    final episodes = [
-      for (final e in inOrder)
-        if (selection.contains(e)) e,
-    ];
     if ((ask || episodes.length > askAbove) &&
         !await _confirm(context, what, episodes.length)) {
       return; // Declined: the selection stays, to change it.

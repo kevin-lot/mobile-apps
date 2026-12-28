@@ -211,6 +211,11 @@ class StoredFeeds {
     );
   }
 
+  /// The episodes of the subscribed feeds that a folder names, with what their
+  /// file name needs. Those gone from their feed are left out.
+  Future<Map<FeedUrl, List<Episode>>> linkedEpisodes() async =>
+      _byFeed(await _linkedEpisodes().get());
+
   /// Notes that shows of the device were read at [date]. No page shows this
   /// date, so nothing is told to the pages: an unchanged scan redraws nothing.
   Future<void> markScanned(Iterable<FeedUrl> feedUrls, DateTime date) async {
@@ -304,6 +309,10 @@ class StoredFeeds {
     return query.watch().map((rows) => [for (final row in rows) ?_itemOf(row)]);
   }
 
+  /// [linkedEpisodes], live.
+  Stream<Map<FeedUrl, List<Episode>>> watchLinkedEpisodes() =>
+      _linkedEpisodes().watch().map(_byFeed);
+
   /// The listening summary, computed by the database, with the rhythm of
   /// publication.
   Stream<PodcastStats> watchStats(FeedUrl feedUrl) {
@@ -345,6 +354,28 @@ class StoredFeeds {
         total: row.read<int>('total'),
       );
     });
+  }
+
+  Map<FeedUrl, List<Episode>> _byFeed(List<TypedResult> rows) {
+    final byFeed = <FeedUrl, List<Episode>>{};
+    for (final row in rows) {
+      final feed = FeedUrl.tryParse(row.read(_db.episodes.feedUrl));
+      final audioUrl = AudioUrl.tryParse(row.read(_db.episodes.audioUrl));
+      final guid = EpisodeId.tryParse(row.read(_db.episodes.guid) ?? '');
+      final title = row.read(_db.episodes.title);
+      if (feed == null || audioUrl == null || guid == null || title == null) {
+        continue;
+      }
+      final episode = Episode(
+        audioUrl: audioUrl,
+        guid: guid,
+        mimeType: row.read(_db.episodes.mimeType),
+        publishedAt: row.read(_db.episodes.publishedAt)?.toUtc(),
+        title: title,
+      );
+      byFeed.putIfAbsent(feed, () => []).add(episode);
+    }
+    return byFeed;
   }
 
   /// The median gap between the latest 12 dated episodes, so a hiatus or a
@@ -429,6 +460,28 @@ class StoredFeeds {
           _db.podcasts.feedUrl.equalsExp(_db.episodes.feedUrl),
         ),
       ]);
+
+  /// No description: it can be long, and there are many episodes.
+  JoinedSelectStatement<HasResultSet, dynamic> _linkedEpisodes() {
+    final linked = _db.selectOnly(_db.folderLinks)
+      ..addColumns([_db.folderLinks.feedUrl]);
+    final subscribed = _db.selectOnly(_db.subscriptions)
+      ..addColumns([_db.subscriptions.feedUrl]);
+    return _db.selectOnly(_db.episodes)
+      ..addColumns([
+        _db.episodes.audioUrl,
+        _db.episodes.feedUrl,
+        _db.episodes.guid,
+        _db.episodes.mimeType,
+        _db.episodes.publishedAt,
+        _db.episodes.title,
+      ])
+      ..where(
+        _db.episodes.feedUrl.isInQuery(linked) &
+            _db.episodes.feedUrl.isInQuery(subscribed) &
+            _db.episodes.removedAt.isNull(),
+      );
+  }
 
   Future<PodcastRow?> _row(String url) => (_db.select(
     _db.podcasts,

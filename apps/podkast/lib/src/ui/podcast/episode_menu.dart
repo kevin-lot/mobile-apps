@@ -60,20 +60,16 @@ class EpisodeMenu extends ConsumerWidget {
                   Icons.done_all,
                   context.texts.markAsPlayed,
                 ),
-          // A file of the folder has no download: it is on the phone.
-          if (!canDownload)
+          if (download case final info? when info.isDone && !info.isProtected)
             _item(
               _EpisodeAction.delete,
               Icons.delete_outline,
               context.texts.deleteFromPhone,
             ),
+          // A file of the folder has no download: it is on the phone.
           if (canDownload)
-            switch (download?.status) {
-              DownloadStatus.done => _item(
-                _EpisodeAction.delete,
-                Icons.delete_outline,
-                context.texts.deleteFromPhone,
-              ),
+            ?switch (download?.status) {
+              DownloadStatus.done => null,
               DownloadStatus.downloading => _item(
                 _EpisodeAction.cancelDownload,
                 Icons.cancel_outlined,

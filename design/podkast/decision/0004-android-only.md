@@ -35,7 +35,7 @@ for the tests, for example `NoCaster`, `NoDownloadKeepAlive` and
 
 "Save to computer" becomes "Save to phone", on the page of an online
 podcast. The episodes go into the podcasts folder of the phone. This feature
-is gone: see [decision 0009](0009-downloads-in-the-folder.md).
+is gone: see [decision 0010](0010-downloads-in-the-folder.md).
 
 ## Other options
 
