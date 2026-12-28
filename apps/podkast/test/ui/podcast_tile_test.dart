@@ -55,7 +55,11 @@ void main() {
     );
     expect(barsOfFirst().playing, isTrue);
     expect(tester.hasRunningAnimations, isTrue);
-    expect(find.byTooltip('Dart Weekly · now playing'), findsOneWidget);
+    // The mark has no label before the first step of its fade.
+    await tester.pump(const Duration(seconds: 1));
+    expect(_spoken(tester, dartPodcast), contains('now playing'));
+    expect(_spoken(tester, other), isNot(contains('now playing')));
+    expect(find.byTooltip('Dart Weekly'), findsOneWidget);
 
     // In pause, the bars stay still.
     playback.status.value = playback.status.value.copyWith(playing: false);
@@ -100,15 +104,21 @@ void main() {
 
     expect(find.byKey(const ValueKey('tile-counts')), findsNWidgets(2));
     expect(find.text('2'), findsOneWidget);
-    // 9+ from 10: the tooltip has the number.
+    // 9+ from 10: only a screen reader says the number.
     expect(find.text('9+'), findsOneWidget);
     expect(find.byIcon(Icons.timelapse), findsOneWidget);
     expect(find.byIcon(Icons.library_music), findsOneWidget);
     expect(find.byIcon(Icons.done_all), findsOneWidget);
     expect(
-      find.byTooltip('Dart Weekly · 3 new · 2 in progress · 37 unplayed'),
-      findsOneWidget,
+      _spoken(tester, dartPodcast),
+      allOf(
+        contains('3 new'),
+        contains('2 in progress'),
+        contains('37 unplayed'),
+      ),
     );
+    expect(_spoken(tester, other), contains('0 unplayed'));
+    expect(find.byTooltip('Dart Weekly'), findsOneWidget);
     // New episodes: a badge on the artwork's corner, only where there are.
     expect(find.byKey(const ValueKey('new-badge')), findsOneWidget);
     expect(
@@ -154,18 +164,12 @@ void main() {
 
     final mark = find.byKey(const ValueKey('local-mark'));
     expect(mark, findsOneWidget);
-    // TalkBack says it once, from the tooltip: the icon has no label.
-    final icon = tester.widget<Icon>(
-      find.descendant(matching: find.byType(Icon), of: mark),
-    );
-    expect(icon.semanticLabel, isNull);
     expect(
-      find.descendant(
-        matching: mark,
-        of: find.byTooltip('Archive Talk · on this phone'),
-      ),
+      find.descendant(matching: mark, of: find.byTooltip('Archive Talk')),
       findsOneWidget,
     );
+    expect(_spoken(tester, local), contains('on this phone'));
+    expect(_spoken(tester, online), isNot(contains('on this phone')));
     // On the artwork's top left: the new badge has the top right.
     final art = tester.getRect(find.byType(Artwork).first);
     expect(tester.getTopLeft(mark), art.topLeft + const Offset(6, 6));
@@ -267,6 +271,16 @@ void main() {
     }
   });
 }
+
+/// What a screen reader says on the tile of [podcast], besides its tooltip.
+String _spoken(WidgetTester tester, Podcast podcast) => tester
+    .getSemantics(
+      find.descendant(
+        matching: find.byType(InkWell),
+        of: find.byTooltip(podcast.title),
+      ),
+    )
+    .label;
 
 Widget _tiles(List<Podcast> podcasts) => Wrap(
   children: [

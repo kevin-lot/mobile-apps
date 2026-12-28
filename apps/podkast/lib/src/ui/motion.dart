@@ -56,17 +56,11 @@ class Entrance extends StatefulWidget {
 /// Lets the [Entrance] items come in one after another, in the first [window]
 /// only. Items scrolled to or added later show at once.
 class EntranceStagger extends StatefulWidget {
-  const EntranceStagger({
-    super.key,
-    required this.child,
-    this.replaysOnResume = false,
-    this.shuffle,
-  });
+  const EntranceStagger({super.key, required this.child, this.shuffle});
 
   static const window = Duration(milliseconds: 1000);
 
   final Widget child;
-  final bool replaysOnResume;
   final math.Random? shuffle;
 
   @override
@@ -220,7 +214,6 @@ class SwitchingAppBar extends StatelessWidget implements PreferredSizeWidget {
 
 class _EntranceStaggerState extends State<EntranceStagger> {
   late final _stagger = _Stagger(widget.shuffle);
-  AppLifecycleListener? _lifecycle;
   Timer? _timer;
 
   @override
@@ -229,29 +222,14 @@ class _EntranceStaggerState extends State<EntranceStagger> {
 
   @override
   void dispose() {
-    _lifecycle?.dispose();
     _timer?.cancel();
-    _stagger.dispose();
     super.dispose();
   }
 
   @override
   void initState() {
     super.initState();
-    _closeLater();
-    if (widget.replaysOnResume) {
-      _lifecycle = AppLifecycleListener(onResume: _replay);
-    }
-  }
-
-  void _closeLater() {
-    _timer?.cancel();
     _timer = Timer(EntranceStagger.window, () => _stagger.open = false);
-  }
-
-  void _replay() {
-    _stagger.replay();
-    _closeLater();
   }
 }
 
@@ -289,13 +267,12 @@ class _EntranceState extends State<Entrance>
         .getInheritedWidgetOfExactType<_StaggerScope>()
         ?.stagger;
     if (stagger == null) return;
-    _stagger = stagger..addListener(_enter);
-    if (!_hasScrolled()) _enter();
+    _stagger = stagger;
+    if (!_hasScrolled()) _enter(stagger);
   }
 
   @override
   void dispose() {
-    _stagger?.removeListener(_enter);
     _wait?.cancel();
     _curve.dispose();
     _controller.dispose();
@@ -303,11 +280,8 @@ class _EntranceState extends State<Entrance>
   }
 
   /// Fades in and rises, after its steps, while the stagger is open.
-  void _enter() {
-    final stagger = _stagger;
-    if (stagger == null || !stagger.open) return;
-    if (animationsOff(context)) return;
-    _wait?.cancel();
+  void _enter(_Stagger stagger) {
+    if (!stagger.open || animationsOff(context)) return;
     _controller.value = 0;
     _wait = Timer(Entrance.step * stagger.stepsOf(widget.index), () {
       if (mounted) _controller.forward();
@@ -545,22 +519,14 @@ class _SquishState extends State<Squish> with SingleTickerProviderStateMixin {
   }
 }
 
-/// Whether the items still come in one after the other, and when. It
-/// tells the items on screen when they must come in again.
-class _Stagger extends ChangeNotifier {
+/// Whether the items still come in one after the other, and when.
+class _Stagger {
   _Stagger(this._shuffle);
 
   final _steps = <int, int>{};
   var open = true;
 
   final math.Random? _shuffle;
-
-  /// The items come in again, in a new random order.
-  void replay() {
-    _steps.clear();
-    open = true;
-    notifyListeners();
-  }
 
   /// How many [Entrance.step]s the item [index] waits: its place, or a
   /// random one (the same at each rebuild).
