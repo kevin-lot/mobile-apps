@@ -629,7 +629,7 @@
     }
   },
   "podcastsFolder": "Podcasts folder",
-  "queueEmpty": "Nothing queued.\n\nUse “Play next” in an episode’s menu. Then drag to reorder, or swipe to remove.",
+  "queueEmpty": "Nothing queued.\n\nUse “Play next” in an episode’s menu. Then touch and hold an episode to move it, or swipe to remove it.",
   "readOnlyHint": "Subscribe, then open it from your podcasts to play or download episodes.",
   "removeFromQueue": "Remove from queue",
   "renameCategory": "Rename the category",

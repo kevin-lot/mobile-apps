@@ -187,7 +187,7 @@
   "podcastsAdded": "{count, plural, one{{count} podcast ajouté.} other{{count} podcasts ajoutés.}}",
   "podcastsAddedAndKnown": "{count, plural, one{{count} podcast ajouté, {known} déjà dans vos abonnements.} other{{count} podcasts ajoutés, {known} déjà dans vos abonnements.}}",
   "podcastsFolder": "Dossier des podcasts",
-  "queueEmpty": "La file d’attente est vide.\n\nUtilisez « Lire ensuite » dans le menu d’un épisode. Faites ensuite glisser pour changer l’ordre, ou balayez pour retirer.",
+  "queueEmpty": "La file d’attente est vide.\n\nUtilisez « Lire ensuite » dans le menu d’un épisode. Déplacez ensuite un épisode par un appui long, ou balayez-le pour le retirer.",
   "readOnlyHint": "Abonnez-vous, puis ouvrez-le depuis vos podcasts pour lire ou télécharger des épisodes.",
   "removeFromQueue": "Retirer de la file d’attente",
   "renameCategory": "Renommer la catégorie",

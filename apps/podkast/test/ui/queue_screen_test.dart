@@ -239,6 +239,8 @@ void main() {
       expect(find.text('Playing'), findsOneWidget);
       expect(tester.getRect(find.text('Up next')), heading);
       expect(clear, findsNothing);
+      // The rows have no handle: the text tells how to move one.
+      expect(find.textContaining('touch and hold an episode'), findsOneWidget);
       final help = tester.getRect(find.textContaining('Nothing queued'));
       expect(help.top, greaterThan(heading.bottom));
 
