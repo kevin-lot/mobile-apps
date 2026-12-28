@@ -9,11 +9,10 @@ import 'package:shared_ui/texts.dart';
 
 import '../providers.dart';
 import '../saved_places.dart';
-import 'place_search_screen.dart';
 import 'texts.dart';
 
 /// The saved places, in the order of the menu of the places. A tap renames a
-/// place, a long press moves it.
+/// place, a long press moves it. Only the menu adds one: see `choosePlace`.
 class PlacesScreen extends ConsumerWidget {
   const PlacesScreen({super.key});
 
@@ -30,11 +29,6 @@ class PlacesScreen extends ConsumerWidget {
         top: false,
         child: ReorderableListView(
           buildDefaultDragHandles: false,
-          footer: ListTile(
-            leading: const Icon(Icons.add),
-            onTap: () => unawaited(_add(context, store)),
-            title: Text(context.texts.addPlace),
-          ),
           header: places.isEmpty
               ? ListTile(title: Text(context.texts.noSavedPlace))
               : null,
@@ -53,7 +47,7 @@ class PlacesScreen extends ConsumerWidget {
                   title: Text(saved.name.value),
                   trailing: IconButton(
                     icon: const Icon(Icons.delete_outline),
-                    onPressed: () => unawaited(_remove(ref, store, saved)),
+                    onPressed: () => unawaited(store.remove(saved)),
                     tooltip: context.sharedTexts.remove,
                   ),
                 ),
@@ -62,23 +56,6 @@ class PlacesScreen extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  Future<void> _add(BuildContext context, SavedPlacesStore store) async {
-    final town = await Navigator.of(context).push(PlaceSearchScreen.route());
-    if (town == null) return;
-    await store.add(SavedPlace.of(town));
-  }
-
-  Future<void> _remove(
-    WidgetRef ref,
-    SavedPlacesStore store,
-    SavedPlace saved,
-  ) async {
-    // If not, the same place saved again would come back as the chosen one.
-    final chosen = ref.read(chosenPlaceProvider.notifier);
-    if (ref.read(chosenPlaceProvider) == saved.place) chosen.choose(null);
-    await store.remove(saved);
   }
 
   Future<void> _rename(

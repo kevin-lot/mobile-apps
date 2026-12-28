@@ -38,7 +38,7 @@
   "noRainForecastHere": "Rainbow n’a pas de prévisions de pluie ici.",
   "noRainForHours": "Sec pendant {hours} h",
   "noRainForMinutes": "Sec pendant {minutes} min",
-  "noSavedPlace": "Aucun lieu enregistré. Ajoutez un lieu, puis choisissez-le avec le nom du lieu en haut de chaque vue.",
+  "noSavedPlace": "Aucun lieu enregistré. Pour en ajouter un, touchez le nom du lieu en haut d’une vue.",
   "noTemperature": "Pas de température pour ces heures.",
   "notKnownUntil": "inconnu jusqu’à {time}",
   "noTown": "Aucune commune de France ne porte ce nom.",

@@ -136,7 +136,7 @@
       }
     }
   },
-  "noSavedPlace": "No saved place yet. Add a place, then choose it with the place name at the top of each view.",
+  "noSavedPlace": "No saved place yet. To add one, tap the place name at the top of a view.",
   "noTemperature": "No temperature for these hours.",
   "notKnownUntil": "not known until {time}",
   "@notKnownUntil": {

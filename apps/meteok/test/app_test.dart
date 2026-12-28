@@ -3293,20 +3293,9 @@ void main() {
       }
     });
 
-    testWidgets('the chosen place removed, then saved again: still Here', (
-      tester,
-    ) async {
+    testWidgets('the chosen place removed: back to Here', (tester) async {
       final store = await tester.inRealTime(() => saved([home]));
-      await tester.pumpWidget(
-        app(
-          places: store,
-          towns: () => http.Response(
-            '[{"nom":"Bordeaux","centre":{"type":"Point",'
-            '"coordinates":[-0.58,44.86]},"codeDepartement":"33"}]',
-            200,
-          ),
-        ),
-      );
+      await tester.pumpWidget(app(places: store));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Paris'));
       await tester.pumpAndSettle();
@@ -3320,24 +3309,15 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Remove'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Add a place'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), 'Bord');
-      await tester.pump(PlaceSearchScreen.pause);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Bordeaux'));
-      await tester.pumpAndSettle();
-      expect(store.places.single.place, home.place);
-
       await tester.pageBack();
       await tester.pumpAndSettle();
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.text('Paris'), findsOneWidget);
-      expect(find.text('Bordeaux'), findsNothing);
+      expect(find.text('Home'), findsNothing);
     });
 
-    testWidgets('the settings rename, remove and add the places', (
+    testWidgets('the settings rename and remove the places, and add none', (
       tester,
     ) async {
       final store = await tester.inRealTime(() => saved([home]));
@@ -3363,7 +3343,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(store.places, isEmpty);
       expect(find.textContaining('No saved place yet'), findsOneWidget);
-      expect(find.text('Add a place'), findsOneWidget);
+      expect(find.text('Add a place'), findsNothing);
     });
   });
 }
