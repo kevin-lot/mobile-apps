@@ -3350,7 +3350,7 @@ void main() {
       expect(find.text('Add a place'), findsNothing);
     });
 
-    testWidgets('the settings move a place with its handle', (tester) async {
+    testWidgets('a long press in the settings moves a place', (tester) async {
       final work = SavedPlace(
         name: PlaceName('Work'),
         place: placeAt(45.76, 4.84),
@@ -3364,11 +3364,15 @@ void main() {
       await tester.tap(find.text('Saved places'));
       await tester.pumpAndSettle();
 
-      await tester.timedDrag(
-        find.byIcon(Icons.drag_handle).first,
-        const Offset(0, 120),
-        const Duration(milliseconds: 500),
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('Home')),
       );
+      await tester.pump(const Duration(milliseconds: 600));
+      for (var step = 0; step < 4; step++) {
+        await gesture.moveBy(const Offset(0, 30));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await gesture.up();
       await tester.pumpAndSettle();
       expect(store.places, [work, home]);
     });

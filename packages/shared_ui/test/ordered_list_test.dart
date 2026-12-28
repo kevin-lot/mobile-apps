@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/list_divider.dart';
@@ -26,8 +27,7 @@ void main() {
               () => items = [...items.where((other) => other != item)],
             ),
             removeLabel: 'Remove',
-            rowBuilder: (item, index, handle) =>
-                ListTile(title: Text(item), trailing: handle),
+            rowBuilder: (item, index) => ListTile(title: Text(item)),
           ),
         ),
       ),
@@ -36,13 +36,15 @@ void main() {
 
   setUp(() => items = ['A', 'B', 'C']);
 
-  testWidgets('the handle moves a row', (tester) async {
+  testWidgets('a long press moves a row', (tester) async {
     await open(tester);
-    await tester.timedDrag(
-      find.byIcon(Icons.drag_handle).first,
-      const Offset(0, 80),
-      Durations.long2,
-    );
+    final gesture = await tester.startGesture(tester.getCenter(find.text('A')));
+    await tester.pump(kLongPressTimeout + kPressTimeout);
+    for (var step = 0; step < 4; step++) {
+      await gesture.moveBy(const Offset(0, 20));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await gesture.up();
     await tester.pumpAndSettle();
     expect(items, ['B', 'A', 'C']);
   });

@@ -249,12 +249,10 @@ void main() {
       expect(clear, findsOneWidget);
     });
 
-    testWidgets('a row has no remove button: only its drag handle', (
-      tester,
-    ) async {
+    testWidgets('a row has no button', (tester) async {
       await open(tester);
       expect(find.byType(IconButton), findsNothing);
-      expect(find.byIcon(Icons.drag_handle), findsNWidgets(2));
+      expect(find.byIcon(Icons.drag_handle), findsNothing);
     });
 
     for (final (side, dx) in [('left', -1.0), ('right', 1.0)]) {

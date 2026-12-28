@@ -6,14 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'list_divider.dart';
 import 'swipe_to_remove.dart';
 
-/// Builds the row of [item], with [handle] at its end: it moves the row.
-typedef OrderedRowBuilder<T> = Widget Function(
-  T item,
-  int index,
-  Widget handle,
-);
-
-/// The [items] in the order of the user. The handle of a row moves it, a swipe
+/// The [items] in the order of the user. A long press moves a row, a swipe
 /// removes it, and an added row unfolds: see design/design-system.md.
 class OrderedList<T> extends StatefulWidget {
   const OrderedList({
@@ -48,7 +41,7 @@ class OrderedList<T> extends StatefulWidget {
   /// The name of the removal for a screen reader.
   final String removeLabel;
 
-  final OrderedRowBuilder<T> rowBuilder;
+  final Widget Function(T item, int index) rowBuilder;
 
   @override
   State<OrderedList<T>> createState() => _OrderedListState<T>();
@@ -78,17 +71,7 @@ class _OrderedListState<T> extends State<OrderedList<T>> {
           child: Column(
             mainAxisSize: .min,
             children: [
-              widget.rowBuilder(
-                item,
-                index,
-                ReorderableDragStartListener(
-                  index: index,
-                  child: const Padding(
-                    padding: EdgeInsets.all(8),
-                    child: Icon(Icons.drag_handle),
-                  ),
-                ),
-              ),
+              widget.rowBuilder(item, index),
               if (index < items.length - 1) const ListDivider(),
             ],
           ),

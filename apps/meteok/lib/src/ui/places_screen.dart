@@ -37,22 +37,16 @@ class PlacesScreen extends ConsumerWidget {
           onMove: (from, to) => unawaited(store.move(from, to)),
           onRemove: store.remove,
           removeLabel: context.sharedTexts.remove,
-          rowBuilder: (saved, _, handle) => ListTile(
+          rowBuilder: (saved, _) => ListTile(
             leading: const Icon(Icons.place_outlined),
             subtitle: saved.name.value == saved.town.value
                 ? null
                 : Text(saved.town.value),
             title: Text(saved.name.value),
-            trailing: Row(
-              mainAxisSize: .min,
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.edit_outlined),
-                  onPressed: () => unawaited(_rename(context, store, saved)),
-                  tooltip: context.texts.renamePlace,
-                ),
-                handle,
-              ],
+            trailing: IconButton(
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () => unawaited(_rename(context, store, saved)),
+              tooltip: context.texts.renamePlace,
             ),
           ),
         ),

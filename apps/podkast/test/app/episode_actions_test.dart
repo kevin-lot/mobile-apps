@@ -439,9 +439,8 @@ void main() {
 
       // The current episode is shown above the queue.
       expect(find.text('Now playing'), findsOneWidget);
-      // No button in the rows: a drag handle only.
+      // No button in the rows.
       expect(find.byTooltip('Play now'), findsNothing);
-      expect(find.byIcon(Icons.drag_handle), findsOneWidget);
 
       // A swipe removes it. The current episode stays on the page.
       await tester.drag(

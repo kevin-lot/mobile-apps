@@ -49,11 +49,10 @@ class QueueScreen extends ConsumerWidget {
         // goes under them.
         padding: MediaQuery.paddingOf(context),
         removeLabel: context.texts.removeFromQueue,
-        rowBuilder: (item, index, handle) => EpisodeRow(
+        rowBuilder: (item, index) => EpisodeRow(
           item: item,
           // Plays it now; the current episode goes first in line.
           onTap: () => playback.playFromQueue(index),
-          trailing: handle,
         ),
       ),
     );
