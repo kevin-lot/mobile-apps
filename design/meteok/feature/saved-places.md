@@ -44,10 +44,13 @@ saved places are also the first part of the widget and of the alerts of the
 ### The settings
 - The section "Places" has the line "Saved places", with the number of
   places.
-- Its screen lists the places. A tap renames a place, the bin removes it, and
-  a long press moves it. "Add a place" is at the end of the list.
-- When the chosen place is removed, the forecasts go back to "Here". The
-  same place saved again later is not chosen again.
+- Its screen lists the places, with the gestures of the queue of Podkast
+  (`OrderedList`): a long press moves a place, and a swipe to either side
+  removes it, with no question.
+- The button with a pencil renames the place. A tap on the row does nothing.
+- It does not add a place: only the menu of the places does. With no saved
+  place, a text tells where the menu is.
+- When the chosen place is removed, the forecasts go back to "Here".
 
 ### Storage
 - The places stay on the device, in the private storage of the app, with

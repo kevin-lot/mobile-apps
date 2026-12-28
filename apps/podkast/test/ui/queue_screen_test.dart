@@ -239,6 +239,8 @@ void main() {
       expect(find.text('Playing'), findsOneWidget);
       expect(tester.getRect(find.text('Up next')), heading);
       expect(clear, findsNothing);
+      // The rows have no handle: the text tells how to move one.
+      expect(find.textContaining('touch and hold an episode'), findsOneWidget);
       final help = tester.getRect(find.textContaining('Nothing queued'));
       expect(help.top, greaterThan(heading.bottom));
 
@@ -249,12 +251,10 @@ void main() {
       expect(clear, findsOneWidget);
     });
 
-    testWidgets('a row has no remove button: only its drag handle', (
-      tester,
-    ) async {
+    testWidgets('a row has no button', (tester) async {
       await open(tester);
       expect(find.byType(IconButton), findsNothing);
-      expect(find.byIcon(Icons.drag_handle), findsNWidgets(2));
+      expect(find.byIcon(Icons.drag_handle), findsNothing);
     });
 
     for (final (side, dx) in [('left', -1.0), ('right', 1.0)]) {

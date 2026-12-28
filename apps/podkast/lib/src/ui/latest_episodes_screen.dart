@@ -5,10 +5,10 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/content_message.dart';
+import 'package:shared_ui/list_divider.dart';
 
 import '../providers/feeds.dart';
 import 'app_logo.dart';
-import 'common.dart';
 import 'motion.dart';
 import 'player/player_frame.dart';
 import 'podcast/episode_tile.dart';

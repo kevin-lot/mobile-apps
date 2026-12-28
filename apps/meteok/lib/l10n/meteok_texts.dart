@@ -327,7 +327,7 @@ abstract class MeteokTexts {
   /// No description provided for @noSavedPlace.
   ///
   /// In en, this message translates to:
-  /// **'No saved place yet. Add a place, then choose it with the place name at the top of each view.'**
+  /// **'No saved place yet. To add one, tap the place name at the top of a view.'**
   String get noSavedPlace;
 
   /// No description provided for @noTemperature.

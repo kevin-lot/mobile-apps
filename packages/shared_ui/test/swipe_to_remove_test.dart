@@ -1,7 +1,7 @@
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:podkast/src/ui/swipe_to_remove.dart';
+import 'package:shared_ui/swipe_to_remove.dart';
 
 void main() {
   testWidgets('a screen reader removes the row with its action', (

@@ -75,12 +75,12 @@ What the podcast app does, screen by screen.
   exact name of an episode: Podkast then takes it for this episode.
 - A file of the folder that is no episode of the feed (renamed, or gone from
   the feed) shows at the end of the page, under "Other files on this phone".
-- The queue ("Up next"): play next, reorder by drag, remove with a swipe of the
-  row to the left or to the right. The playing episode is above it, also when
-  the queue is empty. When an episode ends, the next one starts, also with the
-  screen off. In the last 10 minutes of an episode, the next one is fetched
-  (unless downloaded): it starts without the network. Only the playing and the
-  next episode are kept in the app's cache.
+- The queue ("Up next"): play next, touch and hold a row to move it, remove it
+  with a swipe to the left or to the right. The playing episode is above it,
+  also when the queue is empty. When an episode ends, the next one starts, also
+  with the screen off. In the last 10 minutes of an episode, the next one is
+  fetched (unless downloaded): it starts without the network. Only the playing
+  and the next episode are kept in the app's cache.
 
 ## Player
 

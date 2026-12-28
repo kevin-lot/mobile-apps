@@ -822,7 +822,7 @@ class PodkastTextsEn extends PodkastTexts {
 
   @override
   String get queueEmpty =>
-      'Nothing queued.\n\nUse “Play next” in an episode’s menu. Then drag to reorder, or swipe to remove.';
+      'Nothing queued.\n\nUse “Play next” in an episode’s menu. Then touch and hold an episode to move it, or swipe to remove it.';
 
   @override
   String get readOnlyHint =>

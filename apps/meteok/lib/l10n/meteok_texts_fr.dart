@@ -169,7 +169,7 @@ class MeteokTextsFr extends MeteokTexts {
 
   @override
   String get noSavedPlace =>
-      'Aucun lieu enregistré. Ajoutez un lieu, puis choisissez-le avec le nom du lieu en haut de chaque vue.';
+      'Aucun lieu enregistré. Pour en ajouter un, touchez le nom du lieu en haut d’une vue.';
 
   @override
   String get noTemperature => 'Pas de température pour ces heures.';

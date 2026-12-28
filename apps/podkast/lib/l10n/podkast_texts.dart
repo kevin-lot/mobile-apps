@@ -1221,7 +1221,7 @@ abstract class PodkastTexts {
   /// No description provided for @queueEmpty.
   ///
   /// In en, this message translates to:
-  /// **'Nothing queued.\n\nUse “Play next” in an episode’s menu. Then drag to reorder, or swipe to remove.'**
+  /// **'Nothing queued.\n\nUse “Play next” in an episode’s menu. Then touch and hold an episode to move it, or swipe to remove it.'**
   String get queueEmpty;
 
   /// No description provided for @readOnlyHint.

@@ -855,7 +855,7 @@ class PodkastTextsFr extends PodkastTexts {
 
   @override
   String get queueEmpty =>
-      'La file d’attente est vide.\n\nUtilisez « Lire ensuite » dans le menu d’un épisode. Faites ensuite glisser pour changer l’ordre, ou balayez pour retirer.';
+      'La file d’attente est vide.\n\nUtilisez « Lire ensuite » dans le menu d’un épisode. Déplacez ensuite un épisode par un appui long, ou balayez-le pour le retirer.';
 
   @override
   String get readOnlyHint =>
