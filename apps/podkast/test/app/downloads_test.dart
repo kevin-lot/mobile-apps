@@ -14,6 +14,7 @@ import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/podcast/episode_tile.dart';
+import 'package:podkast/src/ui/podcast_tile_marks.dart';
 import 'package:podkast/src/ui/progress_play_button.dart';
 import 'package:shared_testing/real_time.dart';
 import 'package:shared_ui/text_link.dart';
@@ -413,10 +414,9 @@ void main() {
   });
 
   /// The tile of Dart Weekly with the folder mark.
-  final markedTile = find.byWidgetPredicate(
-    (widget) =>
-        widget is Tooltip &&
-        (widget.message ?? '').startsWith('Dart Weekly · on this phone'),
+  final markedTile = find.ancestor(
+    matching: find.byTooltip('Dart Weekly'),
+    of: find.byType(LocalMark),
   );
 
   testWidgets('one tile for a podcast and its folder; unsubscribing keeps the '

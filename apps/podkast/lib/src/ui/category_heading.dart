@@ -7,7 +7,7 @@ import 'package:shared_ui/app_theme.dart';
 
 import '../library/podcast_stats.dart';
 import '../models/category.dart';
-import 'podcast_colors.dart';
+import 'podcast_tile_marks.dart';
 import 'texts.dart';
 
 /// The name of a category, and at its right how many episodes are started and
@@ -86,36 +86,13 @@ class _Counts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = ColorScheme.of(context);
-    final style = TextTheme.of(context).labelMedium;
     final ListeningCounts(:fresh, :started) = counts;
     return Row(
       spacing: 8,
       children: [
         if (started > 0)
-          Row(
-            spacing: 4,
-            children: [
-              Icon(Icons.timelapse, color: colors.started, size: 14),
-              Text(
-                context.texts.inProgressCount(count: started),
-                style: style?.copyWith(color: colors.onSurfaceVariant),
-              ),
-            ],
-          ),
-        if (fresh > 0)
-          DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              color: colors.primary,
-            ),
-            child: Padding(
-              padding: const .symmetric(horizontal: 8, vertical: 2),
-              child: Text(
-                context.texts.freshCount(count: fresh),
-                style: style?.copyWith(color: colors.onPrimary),
-              ),
-            ),
-          ),
+          StartedCount(colors: colors, count: started, exact: true),
+        if (fresh > 0) NewBadge(colors: colors, count: fresh, exact: true),
       ],
     );
   }

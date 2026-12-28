@@ -4,7 +4,6 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../library/podcast_stats.dart';
 import '../models/podcast.dart';
 import '../providers/feeds.dart';
 import '../providers/state.dart';
@@ -12,7 +11,6 @@ import 'artwork.dart';
 import 'motion.dart';
 import 'podcast_colors.dart';
 import 'podcast_tile_marks.dart';
-import 'texts.dart';
 
 /// The tile under the finger during a drag: its artwork, raised.
 class LiftedTile extends StatelessWidget {
@@ -82,20 +80,7 @@ class PodcastTile extends ConsumerWidget {
     final local = onPhone || podcast.feedUrl.isFolder;
     final shown = Tooltip(
       key: tooltip,
-      message: [
-        podcast.title,
-        if (local) context.texts.tileOnPhone,
-        if (current) context.texts.tileNowPlaying,
-        if (counts case ListeningCounts(
-          :final fresh,
-          :final started,
-          :final unplayed,
-        )) ...[
-          if (fresh > 0) context.texts.freshCount(count: fresh),
-          if (started > 0) context.texts.inProgressCount(count: started),
-          context.texts.unplayedCount(count: unplayed),
-        ],
-      ].join(' · '),
+      message: podcast.title,
       triggerMode: tooltip == null ? null : .manual,
       child: Material(
         type: MaterialType.transparency,

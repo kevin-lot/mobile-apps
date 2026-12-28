@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../library/podcast_stats.dart';
 import 'motion.dart';
 import 'podcast_colors.dart';
+import 'texts.dart';
 
 /// Three bars that move while [playing]. One small animation, drawn apart
 /// from the rest of the screen. Still without animations.
@@ -57,18 +58,30 @@ class LocalMark extends StatelessWidget {
     ),
     key: const ValueKey('local-mark'),
     padding: const EdgeInsets.all(3),
-    // No label of its own: the tile's tooltip says "on this phone".
-    child: Icon(Icons.folder, color: colors.onSecondaryContainer, size: 14),
+    child: Icon(
+      Icons.folder,
+      color: colors.onSecondaryContainer,
+      semanticLabel: context.texts.tileOnPhone,
+      size: 14,
+    ),
   );
 }
 
-/// On a tile's corner: how many episodes are new (arrived since its page
-/// was last open, not started), 9+ from 10.
+/// How many episodes are new (arrived since the page of their podcast was last
+/// open, not started). On the corner of a tile, and beside a category.
 class NewBadge extends StatelessWidget {
-  const NewBadge({super.key, required this.colors, required this.count});
+  const NewBadge({
+    super.key,
+    required this.colors,
+    required this.count,
+    this.exact = false,
+  });
 
   final ColorScheme colors;
   final int count;
+
+  /// If not, 9+ from 10: the corner of a tile is narrow.
+  final bool exact;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -80,7 +93,8 @@ class NewBadge extends StatelessWidget {
     key: const ValueKey('new-badge'),
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
     child: Text(
-      _shortCount(count),
+      _shown(count, exact: exact),
+      semanticsLabel: context.texts.freshCount(count: count),
       style: Theme.of(context).textTheme.labelSmall
           ?.copyWith(color: colors.onPrimary, fontWeight: FontWeight.bold),
       textAlign: TextAlign.center,
@@ -139,10 +153,13 @@ class NowPlayingMark extends StatelessWidget {
                 height: badge,
                 width: badge,
                 child: Center(
-                  child: EqualizerBars(
-                    color: colors.onPrimary,
-                    playing: playing,
-                    size: badge * 0.5,
+                  child: Semantics(
+                    label: context.texts.tileNowPlaying,
+                    child: EqualizerBars(
+                      color: colors.onPrimary,
+                      playing: playing,
+                      size: badge * 0.5,
+                    ),
                   ),
                 ),
               ),
@@ -152,6 +169,30 @@ class NowPlayingMark extends StatelessWidget {
       ),
     );
   }
+}
+
+/// How many episodes are started. Under a tile, and beside a category.
+class StartedCount extends StatelessWidget {
+  const StartedCount({
+    super.key,
+    required this.colors,
+    required this.count,
+    this.exact = false,
+  });
+
+  final ColorScheme colors;
+  final int count;
+
+  /// If not, 9+ from 10: the line under a tile is narrow.
+  final bool exact;
+
+  @override
+  Widget build(BuildContext context) => _Count(
+    color: colors.started,
+    icon: Icons.timelapse,
+    label: context.texts.inProgressCount(count: count),
+    text: _shown(count, exact: exact),
+  );
 }
 
 /// Under a tile: episodes started and episodes not finished, with counts.
@@ -169,6 +210,7 @@ class TileCounts extends StatelessWidget {
     final counts = this.counts;
     if (counts == null) return const SizedBox(height: height);
     final ListeningCounts(:started, :unplayed) = counts;
+    final unplayedLabel = context.texts.unplayedCount(count: unplayed);
     return SizedBox(
       height: height,
       child: Padding(
@@ -180,19 +222,21 @@ class TileCounts extends StatelessWidget {
             key: const ValueKey('tile-counts'),
             children: [
               if (started > 0) ...[
-                _Count(
-                  color: colors.started,
-                  count: started,
-                  icon: Icons.timelapse,
-                ),
+                StartedCount(colors: colors, count: started),
                 const SizedBox(width: 10),
               ],
               unplayed == 0
-                  ? Icon(Icons.done_all, color: colors.unplayed, size: 14)
+                  ? Icon(
+                      Icons.done_all,
+                      color: colors.unplayed,
+                      semanticLabel: unplayedLabel,
+                      size: 14,
+                    )
                   : _Count(
                       color: colors.unplayed,
-                      count: unplayed,
                       icon: Icons.library_music,
+                      label: unplayedLabel,
+                      text: _shown(unplayed, exact: false),
                     ),
             ],
           ),
@@ -239,11 +283,20 @@ class _BarsPainter extends CustomPainter {
 }
 
 class _Count extends StatelessWidget {
-  const _Count({required this.color, required this.count, required this.icon});
+  const _Count({
+    required this.color,
+    required this.icon,
+    required this.label,
+    required this.text,
+  });
 
   final Color color;
-  final int count;
   final IconData icon;
+
+  /// What a screen reader says: the icon has a meaning only for the eyes.
+  final String label;
+
+  final String text;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -252,7 +305,8 @@ class _Count extends StatelessWidget {
       Icon(icon, color: color, size: 14),
       const SizedBox(width: 2),
       Text(
-        _shortCount(count),
+        text,
+        semanticsLabel: label,
         style: Theme.of(context).textTheme.labelSmall
             ?.copyWith(color: color, fontWeight: FontWeight.bold),
       ),
@@ -260,5 +314,5 @@ class _Count extends StatelessWidget {
   );
 }
 
-/// Short, so the line fits narrow tiles: the tooltip has the number.
-String _shortCount(int count) => count > 9 ? '9+' : '$count';
+String _shown(int count, {required bool exact}) =>
+    count > 9 && !exact ? '9+' : '$count';

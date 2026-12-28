@@ -18,6 +18,7 @@ import 'package:podkast/src/ui/layout.dart';
 import 'package:podkast/src/ui/motion.dart';
 import 'package:podkast/src/ui/podcast_rows.dart';
 import 'package:podkast/src/ui/podcast_tile.dart';
+import 'package:podkast/src/ui/podcast_tile_marks.dart';
 import 'package:podkast/src/ui/texts.dart';
 import 'package:shared_storage/settings.dart';
 
@@ -505,20 +506,31 @@ void main() {
         _shows[0].feedUrl: const ListeningCounts(
           fresh: 2,
           started: 1,
-          unplayed: 9,
+          unplayed: 19,
         ),
         _shows[1].feedUrl: const ListeningCounts(
-          fresh: 3,
+          fresh: 9,
           started: 1,
-          unplayed: 4,
+          unplayed: 14,
         ),
       },
     );
     await tester.pumpAndSettle();
-    expect(find.text('5 new'), findsOneWidget);
-    expect(find.text('2 in progress'), findsOneWidget);
+    Finder inHeading(String name, Finder matching) => find.descendant(
+      matching: matching,
+      of: find.widgetWithText(CategoryHeading, name),
+    );
+    // The full number, not 9+: a category has more room than a tile.
+    expect(inHeading('News', find.text('11')), findsOneWidget);
+    expect(inHeading('News', find.text('2')), findsOneWidget);
+    // The words are only for a screen reader.
+    String spoken(Type mark) =>
+        tester.getSemantics(inHeading('News', find.byType(mark))).label;
+    expect(spoken(NewBadge), contains('11 new'));
+    expect(spoken(StartedCount), contains('2 in progress'));
     // Nothing for zero.
-    expect(find.textContaining('0 '), findsNothing);
+    expect(inHeading('Quiet', find.byType(NewBadge)), findsNothing);
+    expect(inHeading('Quiet', find.byType(StartedCount)), findsNothing);
   });
 
   testWidgets('a screen reader moves the podcasts and the categories', (

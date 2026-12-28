@@ -223,9 +223,7 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
         controller: _zone,
         overlayChildBuilder: _buildZone,
         child: EntranceStagger(
-          // The tiles come in a random order, and again when the app comes
-          // back.
-          replaysOnResume: true,
+          // The tiles come in a random order.
           shuffle: Random(),
           child: DragTarget<_Lifted>(
             builder: (context, _, _) => SizedBox.expand(

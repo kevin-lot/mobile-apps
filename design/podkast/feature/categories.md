@@ -18,7 +18,10 @@ them in groups, and to see at once which group has new episodes.
 - A part of the next tile always shows, and the row fades at each edge that
   hides podcasts: the user sees that it scrolls.
 - At the right of the name: how many episodes are in progress and new in the
-  category. Nothing for zero.
+  category, with the same symbols as on a podcast. The number is the full one:
+  a podcast shows 9+ from 10. Nothing for zero.
+- The words ("3 in progress", "5 new") are only for a screen reader, for a
+  category and for a podcast. The tooltip of a podcast is its title.
 
 ### Move with a finger
 A long press lifts a podcast, or a category by its name. During the drag, a

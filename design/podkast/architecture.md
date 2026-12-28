@@ -18,8 +18,7 @@ Flutter widgets.
 
 `lib/src/app_lifecycle.dart` follows the app for the services. When the user
 leaves, it saves the progress. On the return, it refreshes the old feeds and scans
-the folder. A widget can follow the app for its own animation
-(`EntranceStagger`).
+the folder.
 
 A function that can fail returns a `Result`, with a failure of its module:
 `SourceFailure` for a server, `FolderFailure` for the podcasts folder. The
