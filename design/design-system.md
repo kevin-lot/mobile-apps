@@ -12,7 +12,8 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 | Action of a section | `SectionHeading.action`, a `TextLink` | Underlined `labelLarge`, at the right of the title; a touch target of 48 dp |
 | Action of a list ("Clear", "Delete all") | `TextLink(brand: true)` | Underlined, in the violet of the app (`AppColors.brand`), as its title |
 | Action that is off | `TextLink(onPressed: null)` | Grey, as a Material control that is off |
-| Remove a row of a list | `SwipeToRemove` (Podkast) | Swipe to either side, or the action of a screen reader; a grey area with a red icon, and the row folds away |
+| Move a row of a list | `OrderedList` | The handle at the end of the row. An action of the row, such as a new name, is a button before the handle |
+| Remove a row of a list | `SwipeToRemove` | Swipe to either side, or the action of a screen reader; a grey area with a red icon, and the row folds away |
 | Question before an action | `confirm` (Podkast) | A dialog: "Cancel", then the action as a `FilledButton` |
 | Subject of a page of the settings | `PageSection` in a `SectionPage` | A `SectionHeading`, a short grey text and buttons as wide as the text, on the background of the page, as in the other screens. A card is only for a setup step or a problem (`SetupCard`) |
 | What an action or a key gives | `SectionPoint` | One line, after a check in the color of the app, or a grey cross for what it does not give |
@@ -51,6 +52,9 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 | `SetupCard` | `setup_card.dart` | A card that asks for a setup step |
 | `confirm` | `confirm.dart` | The question before an action |
 | `Messages` | `messages.dart` | A short message at the bottom of the screen |
+| `OrderedList` | `ordered_list.dart` | A list in the order of the user: a handle moves a row, `SwipeToRemove` removes it |
+| `SwipeToRemove` | `swipe_to_remove.dart` | A row that a swipe removes, and that unfolds when it comes |
+| `ListDivider` | `list_divider.dart` | The line between the rows of a list |
 | `ContentMessage` | `content_message.dart` | In place of the content: an icon, a text, and an action if one can help. `.failed` has "Try again" |
 
 ### Podkast (`apps/podkast/lib/src/ui`)
@@ -58,7 +62,6 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 | Component | File | What it is |
 |---|---|---|
 | `EpisodeRow` | `episode_row.dart` | An episode in the colors of its podcast: strip, cover, titles |
-| `SwipeToRemove` | `swipe_to_remove.dart` | A row that a swipe removes, and that unfolds when it comes |
 | `EpisodeTile` | `podcast/episode_tile.dart` | An episode of a podcast page: badges, progress, play, menu |
 | `DownloadBadge` | `podcast/episode_tile.dart` | The state of a download: ring, check, red icon |
 | `PodcastRows` | `podcast_rows.dart` | The podcasts of the library, one row for each category, with drag and drop |
@@ -72,5 +75,6 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 | List | Row | Tap | Remove |
 |---|---|---|---|
 | Episodes of a podcast | `EpisodeTile` | Plays or pauses | Menu |
-| Queue | `EpisodeRow` | Plays it | `SwipeToRemove` |
+| Queue | `EpisodeRow` in an `OrderedList` | Plays it | `SwipeToRemove` |
 | Downloads | `EpisodeRow` with a `DownloadBadge` | Nothing | `SwipeToRemove`: stops the download, deletes the file |
+| Saved places of Meteok | `ListTile` in an `OrderedList` | Nothing: a button renames it | `SwipeToRemove` |

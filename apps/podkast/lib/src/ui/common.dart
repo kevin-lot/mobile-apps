@@ -48,11 +48,3 @@ class CountedTitle extends StatelessWidget {
     return Tooltip(message: tooltip, child: row);
   }
 }
-
-/// The line between rows of episode lists.
-class ListDivider extends StatelessWidget {
-  const ListDivider({super.key});
-
-  @override
-  Widget build(BuildContext context) => const Divider(height: 1);
-}

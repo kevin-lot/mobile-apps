@@ -1,0 +1,81 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/list_divider.dart';
+import 'package:shared_ui/ordered_list.dart';
+
+void main() {
+  late List<String> items;
+
+  Future<void> open(WidgetTester tester) => tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: StatefulBuilder(
+          builder: (context, setState) => OrderedList(
+            header: TextButton(
+              onPressed: () => setState(() => items = [...items, 'New']),
+              child: const Text('Add'),
+            ),
+            items: items,
+            keyOf: ValueKey.new,
+            onMove: (from, to) => setState(() {
+              final moved = [...items];
+              moved.insert(to, moved.removeAt(from));
+              items = moved;
+            }),
+            onRemove: (item) async => setState(
+              () => items = [...items.where((other) => other != item)],
+            ),
+            removeLabel: 'Remove',
+            rowBuilder: (item, index, handle) =>
+                ListTile(title: Text(item), trailing: handle),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  setUp(() => items = ['A', 'B', 'C']);
+
+  testWidgets('the handle moves a row', (tester) async {
+    await open(tester);
+    await tester.timedDrag(
+      find.byIcon(Icons.drag_handle).first,
+      const Offset(0, 80),
+      Durations.long2,
+    );
+    await tester.pumpAndSettle();
+    expect(items, ['B', 'A', 'C']);
+  });
+
+  testWidgets('a swipe removes its row', (tester) async {
+    await open(tester);
+    expect(find.byType(ListDivider), findsNWidgets(2));
+    await tester.drag(find.text('B'), const Offset(-700, 0));
+    await tester.pumpAndSettle();
+    expect(items, ['A', 'C']);
+    expect(find.byType(ListDivider), findsOneWidget);
+  });
+
+  testWidgets('the first rows are there; an added one unfolds', (tester) async {
+    double unfoldedOf(String item) => tester
+        .widget<SizeTransition>(
+          find
+              .ancestor(
+                matching: find.byType(SizeTransition),
+                of: find.text(item),
+              )
+              .first,
+        )
+        .sizeFactor
+        .value;
+    await open(tester);
+    expect(unfoldedOf('A'), 1);
+
+    await tester.tap(find.text('Add'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(unfoldedOf('New'), inExclusiveRange(0, 1));
+    await tester.pumpAndSettle();
+    expect(unfoldedOf('New'), 1);
+  });
+}

@@ -3307,7 +3307,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Saved places'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Remove'));
+      await tester.drag(find.text('Home'), const Offset(-700, 0));
       await tester.pumpAndSettle();
       await tester.pageBack();
       await tester.pumpAndSettle();
@@ -3331,7 +3331,11 @@ void main() {
       expect(find.text('Home'), findsOneWidget);
       expect(find.text('Bordeaux'), findsOneWidget);
 
+      // Only the button renames: a tap on the row does nothing.
       await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNothing);
+      await tester.tap(find.byTooltip('Rename the place'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Work');
       await tester.tap(find.text('Save'));
@@ -3339,11 +3343,34 @@ void main() {
       expect(store.places.single.name, 'Work');
       expect(find.text('Work'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Remove'));
+      await tester.drag(find.text('Work'), const Offset(-700, 0));
       await tester.pumpAndSettle();
       expect(store.places, isEmpty);
       expect(find.textContaining('No saved place yet'), findsOneWidget);
       expect(find.text('Add a place'), findsNothing);
+    });
+
+    testWidgets('the settings move a place with its handle', (tester) async {
+      final work = SavedPlace(
+        name: PlaceName('Work'),
+        place: placeAt(45.76, 4.84),
+        town: TownName('Lyon'),
+      );
+      final store = await tester.inRealTime(() => saved([home, work]));
+      await tester.pumpWidget(app(places: store));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Saved places'));
+      await tester.pumpAndSettle();
+
+      await tester.timedDrag(
+        find.byIcon(Icons.drag_handle).first,
+        const Offset(0, 120),
+        const Duration(milliseconds: 500),
+      );
+      await tester.pumpAndSettle();
+      expect(store.places, [work, home]);
     });
   });
 }

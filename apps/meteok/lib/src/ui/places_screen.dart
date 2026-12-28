@@ -5,14 +5,15 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/ordered_list.dart';
 import 'package:shared_ui/texts.dart';
 
 import '../providers.dart';
 import '../saved_places.dart';
 import 'texts.dart';
 
-/// The saved places, in the order of the menu of the places. A tap renames a
-/// place, a long press moves it. Only the menu adds one: see `choosePlace`.
+/// The saved places, in the order of the menu of the places. Only this menu
+/// adds one: see `choosePlace`.
 class PlacesScreen extends ConsumerWidget {
   const PlacesScreen({super.key});
 
@@ -27,32 +28,33 @@ class PlacesScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(context.texts.savedPlaces)),
       body: SafeArea(
         top: false,
-        child: ReorderableListView(
-          buildDefaultDragHandles: false,
+        child: OrderedList(
           header: places.isEmpty
               ? ListTile(title: Text(context.texts.noSavedPlace))
               : null,
-          onReorderItem: (from, to) => unawaited(store.move(from, to)),
-          children: [
-            for (final (index, saved) in places.indexed)
-              ReorderableDelayedDragStartListener(
-                index: index,
-                key: ValueKey(saved.place),
-                child: ListTile(
-                  leading: const Icon(Icons.place_outlined),
-                  onTap: () => unawaited(_rename(context, store, saved)),
-                  subtitle: saved.name.value == saved.town.value
-                      ? null
-                      : Text(saved.town.value),
-                  title: Text(saved.name.value),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: () => unawaited(store.remove(saved)),
-                    tooltip: context.sharedTexts.remove,
-                  ),
+          items: places,
+          keyOf: (saved) => ValueKey(saved.place),
+          onMove: (from, to) => unawaited(store.move(from, to)),
+          onRemove: store.remove,
+          removeLabel: context.sharedTexts.remove,
+          rowBuilder: (saved, _, handle) => ListTile(
+            leading: const Icon(Icons.place_outlined),
+            subtitle: saved.name.value == saved.town.value
+                ? null
+                : Text(saved.town.value),
+            title: Text(saved.name.value),
+            trailing: Row(
+              mainAxisSize: .min,
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: () => unawaited(_rename(context, store, saved)),
+                  tooltip: context.texts.renamePlace,
                 ),
-              ),
-          ],
+                handle,
+              ],
+            ),
+          ),
         ),
       ),
     );
