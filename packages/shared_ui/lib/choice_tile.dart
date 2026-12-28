@@ -38,13 +38,19 @@ class ChoiceTile<T> extends StatelessWidget {
       builder: (context) => SimpleDialog(
         title: Text(title),
         children: [
-          for (final choice in choices)
-            ListTile(
-              onTap: () => Navigator.of(context).pop(_Answer(choice)),
-              selected: choice == value,
-              title: Text(label(choice)),
-              trailing: choice == value ? const Icon(Icons.check) : null,
+          RadioGroup<T>(
+            groupValue: value,
+            onChanged: (choice) {
+              // Null is a choice only when T permits it.
+              if (choice is T) Navigator.of(context).pop(_Answer<T>(choice));
+            },
+            child: Column(
+              children: [
+                for (final choice in choices)
+                  RadioListTile<T>(title: Text(label(choice)), value: choice),
+              ],
             ),
+          ),
         ],
       ),
       context: context,
