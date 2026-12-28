@@ -24,19 +24,11 @@ class KeyScreen extends ConsumerWidget {
     final store = ref.watch(podcastIndexKeyProvider);
     final credentials = ref.watch(podcastIndexCredentialsProvider);
     return KeyPage(
-      privacy: context.texts.keyPrivacy,
       sections: [
         KeySection(
           fields: [
-            KeyField(
-              hidden: false,
-              label: context.texts.apiKey,
-              value: credentials?.apiKey.value,
-            ),
-            KeyField(
-              label: context.texts.apiSecret,
-              value: credentials?.apiSecret.value,
-            ),
+            KeyField(hidden: false, label: context.texts.apiKey),
+            KeyField(label: context.texts.apiSecret),
           ],
           gifts: [
             context.texts.keyGiftResults,

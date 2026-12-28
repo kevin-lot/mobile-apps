@@ -5,6 +5,7 @@
   "hide": "Masquer",
   "keyKept": "Clé enregistrée",
   "keyNone": "Pas de clé",
+  "keyPrivacy": "La clé reste sur ce téléphone, chiffrée.",
   "keyRemoved": "Clé {service} supprimée.",
   "keyRemoveQuestion": "Supprimer la clé {service} ?",
   "keySaved": "Clé {service} enregistrée.",

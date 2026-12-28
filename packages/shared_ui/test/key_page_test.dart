@@ -10,7 +10,7 @@ void main() {
   final saved = <List<String>>[];
   setUp(saved.clear);
 
-  /// Two services: the key of the first one is [secret], as the app keeps it.
+  /// Two services: the app keeps [secret], the key of the first one.
   Future<ValueNotifier<String?>> open(
     WidgetTester tester, {
     double height = 2000,
@@ -42,13 +42,12 @@ void main() {
         localizationsDelegates: sharedTextsDelegates,
         home: ValueListenableBuilder(
           builder: (_, key, _) => KeyPage(
-            privacy: 'The keys stay here.',
             sections: [
               section('Sun', [
-                const KeyField(hidden: false, label: 'Name', value: 'me'),
-                KeyField(allowed: RegExp('[a-z]'), label: 'Secret', value: key),
+                const KeyField(hidden: false, label: 'Name'),
+                KeyField(allowed: RegExp('[a-z]'), label: 'Secret'),
               ], key: key),
-              section('Moon', const [KeyField(label: 'Other', value: null)]),
+              section('Moon', const [KeyField(label: 'Other')]),
             ],
             target: target,
             title: 'Keys',
@@ -66,6 +65,8 @@ void main() {
   Finder save(int index) => find.widgetWithText(FilledButton, 'Save').at(index);
 
   final how = find.textContaining('Then wait.');
+
+  final privacy = find.text('The key stays on this phone, encrypted.');
 
   bool canSave(WidgetTester tester) =>
       tester.widget<FilledButton>(save(0)).enabled;
@@ -95,8 +96,9 @@ void main() {
         'A map of Sun',
         'Sign up on the website of Sun. Then wait.',
         'Secret',
+        'The key stays on this phone, encrypted.',
+        'Save',
         'Moon',
-        'The keys stay here.',
       ])
         tester.getTopLeft(find.text(text).first).dy,
     ];
@@ -126,10 +128,12 @@ void main() {
     expect(find.textContaining('https://a.example/signup'), findsOneWidget);
   });
 
-  testWidgets('Save when each field has a text, then only the fields stay', (
+  testWidgets('Save when each field has a text, then only Remove stays', (
     tester,
   ) async {
     await open(tester);
+    await tester.enterText(find.widgetWithText(TextField, 'Name'), 'me');
+    await tester.pump();
     expect(canSave(tester), isFalse);
     await tester.enterText(find.widgetWithText(TextField, 'Secret'), ' ');
     await tester.pump();
@@ -144,17 +148,20 @@ void main() {
       ['me', 'ab'],
     ]);
     expect(find.text('Key of Sun saved.'), findsOneWidget);
-    // Only the fields stay for this service.
+    // What the key gives and Remove stay for this service.
     expect(find.text('Key saved'), findsOneWidget);
-    expect(find.text('A map of Sun'), findsNothing);
-    expect(how, findsOneWidget);
+    expect(find.text('A map of Sun'), findsOneWidget);
     expect(find.text('Remove'), findsOneWidget);
-    expect(fieldOf(tester, 'Secret').controller?.text, 'ab');
+    expect(find.widgetWithText(TextField, 'Secret'), findsNothing);
+    // The other service has no key.
+    expect(how, findsOneWidget);
+    expect(privacy, findsOneWidget);
+    expect(find.text('Save'), findsOneWidget);
     expect(fieldOf(tester, 'Other').controller?.text, 'draft');
   });
 
   testWidgets('only the hidden field has dots, until Show', (tester) async {
-    await open(tester, secret: 'abc');
+    await open(tester);
     expect(fieldOf(tester, 'Name').obscureText, isFalse);
     expect(fieldOf(tester, 'Secret').obscureText, isTrue);
     await tester.tap(find.byTooltip('Show').first);
@@ -163,7 +170,9 @@ void main() {
     expect(find.byTooltip('Hide'), findsOneWidget);
   });
 
-  testWidgets('Remove asks first, then empties the field', (tester) async {
+  testWidgets('Remove asks first, then the empty fields come back', (
+    tester,
+  ) async {
     final kept = await open(tester, secret: 'abc');
     await tester.tap(find.text('Remove'));
     await tester.pumpAndSettle();
@@ -190,6 +199,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Remove'), findsOneWidget);
     expect(how, findsNWidgets(2));
+    expect(privacy, findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Secret'), findsNothing);
   });
 
   testWidgets('only the target blinks', (tester) async {

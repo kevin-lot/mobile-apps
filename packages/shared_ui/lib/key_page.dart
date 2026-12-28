@@ -10,7 +10,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'app_theme.dart';
 import 'confirm.dart';
-import 'layout.dart';
 import 'messages.dart';
 import 'page_section.dart';
 import 'text_link.dart';
@@ -19,12 +18,7 @@ import 'texts.dart';
 /// A field of a [KeySection].
 @immutable
 class KeyField {
-  const KeyField({
-    required this.label,
-    required this.value,
-    this.allowed,
-    this.hidden = true,
-  });
+  const KeyField({required this.label, this.allowed, this.hidden = true});
 
   /// The characters that the key can have. Null: all.
   final RegExp? allowed;
@@ -33,23 +27,16 @@ class KeyField {
   final bool hidden;
 
   final String label;
-
-  /// The text that the app keeps, or null.
-  final String? value;
 }
 
 /// A page of the settings with the keys of the app, one section for each.
 class KeyPage extends StatelessWidget {
   const KeyPage({
     super.key,
-    required this.privacy,
     required this.sections,
     required this.title,
     this.target,
   });
-
-  /// How the app keeps the keys.
-  final String privacy;
 
   final List<KeySection> sections;
 
@@ -65,13 +52,12 @@ class KeyPage extends StatelessWidget {
     children: [
       for (final section in sections)
         _Section(section, isTarget: section.service == target),
-      _Privacy(privacy),
     ],
   );
 }
 
 /// The key of a service: what it gives, how to get it, and its fields. The app
-/// keeps the key.
+/// keeps the key, and does not show it again.
 @immutable
 class KeySection {
   const KeySection({
@@ -119,8 +105,7 @@ class _Form extends StatefulWidget {
 
 class _FormState extends State<_Form> {
   late final _texts = [
-    for (final field in widget.section.fields)
-      TextEditingController(text: field.value),
+    for (final _ in widget.section.fields) TextEditingController(),
   ];
 
   @override
@@ -130,6 +115,7 @@ class _FormState extends State<_Form> {
     children: [
       for (final (index, field) in widget.section.fields.indexed)
         _KeyTextField(controller: _texts[index], field: field),
+      const _Privacy(),
       ListenableBuilder(
         builder: (context, child) => SectionButton(
           icon: Icons.check,
@@ -141,25 +127,8 @@ class _FormState extends State<_Form> {
         ),
         listenable: Listenable.merge(_texts),
       ),
-      if (widget.section.onRemove case final remove?)
-        SectionButton(
-          icon: Icons.delete_outline,
-          label: context.sharedTexts.remove,
-          onPressed: () => unawaited(_remove(remove)),
-        ),
     ],
   );
-
-  /// The app keeps another key: the fields show it. The other changes of the
-  /// page keep what the user types.
-  @override
-  void didUpdateWidget(_Form oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    for (final (index, field) in widget.section.fields.indexed) {
-      if (field.value == oldWidget.section.fields[index].value) continue;
-      _texts[index].text = field.value ?? '';
-    }
-  }
 
   @override
   void dispose() {
@@ -167,21 +136,6 @@ class _FormState extends State<_Form> {
       text.dispose();
     }
     super.dispose();
-  }
-
-  Future<void> _remove(Future<void> Function() remove) async {
-    final KeySection(:loss, :service) = widget.section;
-    final messenger = ScaffoldMessenger.of(context);
-    final texts = context.sharedTexts;
-    final sure = await confirm(
-      context,
-      action: texts.remove,
-      text: loss,
-      title: texts.keyRemoveQuestion(service: service),
-    );
-    if (!sure) return;
-    await remove();
-    messenger.sayNow(texts.keyRemoved(service: service));
   }
 
   Future<void> _save() async {
@@ -315,24 +269,23 @@ class _KeyTextFieldState extends State<_KeyTextField> {
   }
 }
 
-/// The line under the sections: how the app keeps the keys.
+/// How the app keeps the key. Only with the fields: next to Remove, it reads as
+/// a key that stays after the removal.
 class _Privacy extends StatelessWidget {
-  const _Privacy(this.text);
-
-  final String text;
+  const _Privacy();
 
   @override
   Widget build(BuildContext context) {
     final grey = ColorScheme.of(context).onSurfaceVariant;
     return Padding(
-      padding: const .fromLTRB(screenMargin, 4, screenMargin, screenMargin),
+      padding: const .symmetric(vertical: 4),
       child: Row(
         spacing: 8,
         children: [
           Icon(Icons.lock_outline, color: grey, size: 16),
           Expanded(
             child: Text(
-              text,
+              context.sharedTexts.keyPrivacy,
               style: TextTheme.of(context).bodySmall?.copyWith(color: grey),
             ),
           ),
@@ -342,8 +295,38 @@ class _Privacy extends StatelessWidget {
   }
 }
 
-/// The section of a service: what its key gives and how to get one, until the
-/// app has it, then only the fields.
+/// Removes the key, after a question.
+class _RemoveButton extends StatelessWidget {
+  const _RemoveButton(this.section, {required this.onRemove});
+
+  final Future<void> Function() onRemove;
+  final KeySection section;
+
+  @override
+  Widget build(BuildContext context) => SectionButton(
+    icon: Icons.delete_outline,
+    label: context.sharedTexts.remove,
+    onPressed: () => unawaited(_remove(context)),
+  );
+
+  Future<void> _remove(BuildContext context) async {
+    final KeySection(:loss, :service) = section;
+    final messenger = ScaffoldMessenger.of(context);
+    final texts = context.sharedTexts;
+    final sure = await confirm(
+      context,
+      action: texts.remove,
+      text: loss,
+      title: texts.keyRemoveQuestion(service: service),
+    );
+    if (!sure) return;
+    await onRemove();
+    messenger.sayNow(texts.keyRemoved(service: service));
+  }
+}
+
+/// The section of a service: what its key gives, then how to get one and its
+/// fields, or the button that removes the key.
 class _Section extends StatelessWidget {
   const _Section(this.section, {required this.isTarget});
 
@@ -358,16 +341,19 @@ class _Section extends StatelessWidget {
     final isDone = onRemove != null && !isTarget;
     return PageSection(
       isTarget: isTarget,
-      points: [
-        if (!isDone)
-          for (final gift in gifts) SectionPoint(gift),
-      ],
+      points: [for (final gift in gifts) SectionPoint(gift)],
       state: _KeyState(
         onRemove == null ? texts.keyNone : texts.keyKept,
         isDone: isDone,
       ),
       title: service,
-      children: [if (!isDone) _How(section), _Form(section)],
+      children: [
+        if (!isDone) _How(section),
+        switch (onRemove) {
+          null => _Form(section),
+          final onRemove => _RemoveButton(section, onRemove: onRemove),
+        },
+      ],
     );
   }
 }

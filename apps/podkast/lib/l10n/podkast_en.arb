@@ -450,7 +450,6 @@
   },
   "keyLoss": "The search uses Apple only, and there is no Trending, until you enter a key again.",
   "keyMissing": "Add your Podcast Index key in the settings.",
-  "keyPrivacy": "The key stays on this phone, encrypted.",
   "latestEpisodes": "Latest episodes",
   "latestEpisodesNone": "No episodes yet. Subscribe to podcasts to see their latest episodes here.",
   "libraryEmpty": "No podcasts yet.\n\nTap the search icon to find podcasts and subscribe from their page, or choose a folder of audio files in the settings.",

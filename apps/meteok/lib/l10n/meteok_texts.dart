@@ -234,12 +234,6 @@ abstract class MeteokTexts {
   /// **'{source}: set'**
   String keySet({required String source});
 
-  /// No description provided for @keysPrivacy.
-  ///
-  /// In en, this message translates to:
-  /// **'The keys stay on this phone, encrypted.'**
-  String get keysPrivacy;
-
   /// A part of rainFrom.
   ///
   /// In en, this message translates to:
