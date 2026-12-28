@@ -65,7 +65,7 @@ void main() {
 
   Finder save(int index) => find.widgetWithText(FilledButton, 'Save').at(index);
 
-  final create = find.text('Create a free key');
+  final how = find.textContaining('Then wait.');
 
   bool canSave(WidgetTester tester) =>
       tester.widget<FilledButton>(save(0)).enabled;
@@ -83,7 +83,9 @@ void main() {
     return calls;
   }
 
-  testWidgets('no key: what it gives, then the two steps', (tester) async {
+  testWidgets('no key: what it gives, then how to get one, then the fields', (
+    tester,
+  ) async {
     await open(tester);
     expect(find.text('No key'), findsNWidgets(2));
     expect(find.text('Remove'), findsNothing);
@@ -91,9 +93,7 @@ void main() {
       for (final text in [
         'Sun',
         'A map of Sun',
-        'Create a free key',
         'Sign up on the website of Sun. Then wait.',
-        'Paste it here',
         'Secret',
         'Moon',
         'The keys stay here.',
@@ -126,7 +126,7 @@ void main() {
     expect(find.textContaining('https://a.example/signup'), findsOneWidget);
   });
 
-  testWidgets('Save when each field has a text, then the steps go', (
+  testWidgets('Save when each field has a text, then only the fields stay', (
     tester,
   ) async {
     await open(tester);
@@ -147,7 +147,7 @@ void main() {
     // Only the fields stay for this service.
     expect(find.text('Key saved'), findsOneWidget);
     expect(find.text('A map of Sun'), findsNothing);
-    expect(create, findsOneWidget);
+    expect(how, findsOneWidget);
     expect(find.text('Remove'), findsOneWidget);
     expect(fieldOf(tester, 'Secret').controller?.text, 'ab');
     expect(fieldOf(tester, 'Other').controller?.text, 'draft');
@@ -179,18 +179,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(kept.value, isNull);
     expect(fieldOf(tester, 'Secret').controller?.text, isEmpty);
-    expect(create, findsNWidgets(2));
+    expect(how, findsNWidgets(2));
     expect(saved, isEmpty);
   });
 
-  testWidgets('a refused key: the steps to get a new one show', (tester) async {
+  testWidgets('a refused key: the page tells how to get a new one', (
+    tester,
+  ) async {
     await open(tester, secret: 'old', target: 'Sun');
     await tester.pumpAndSettle();
     expect(find.text('Remove'), findsOneWidget);
-    expect(create, findsNWidgets(2));
+    expect(how, findsNWidgets(2));
   });
 
-  testWidgets('only the card of the target blinks', (tester) async {
+  testWidgets('only the target blinks', (tester) async {
     await open(tester, target: 'Moon');
     await tester.pumpAndSettle();
     expect(
@@ -203,8 +205,7 @@ void main() {
     expect(find.byType(BlinkingTarget), findsOneWidget);
   });
 
-  testWidgets('the page scrolls to the title of the target, not only to its '
-      'card', (tester) async {
+  testWidgets('the page scrolls to the title of the target', (tester) async {
     await open(tester, height: 500, target: 'Moon');
     await tester.pumpAndSettle();
     expect(find.text('Moon').hitTestable(), findsOneWidget);

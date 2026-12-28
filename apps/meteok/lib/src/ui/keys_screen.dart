@@ -11,7 +11,7 @@ import 'texts.dart';
 class KeysScreen extends ConsumerWidget {
   const KeysScreen({super.key, this.target});
 
-  /// The source whose card blinks: see [KeyPage.target].
+  /// The source whose section blinks: see [KeyPage.target].
   final KeySource? target;
 
   static Route<void> route({KeySource? target}) =>

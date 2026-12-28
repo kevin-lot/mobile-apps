@@ -23,16 +23,10 @@ class SharedTextsEn extends SharedTexts {
   String get hide => 'Hide';
 
   @override
-  String get keyCreate => 'Create a free key';
-
-  @override
   String get keyKept => 'Key saved';
 
   @override
   String get keyNone => 'No key';
-
-  @override
-  String get keyPaste => 'Paste it here';
 
   @override
   String keyRemoved({required String service}) {

@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/app_theme.dart';
 import 'package:shared_ui/blinking_target.dart';
 import 'package:shared_ui/layout.dart';
-import 'package:shared_ui/section_card.dart';
+import 'package:shared_ui/page_section.dart';
 import 'package:shared_ui/section_heading.dart';
 
 void main() {
@@ -11,7 +11,7 @@ void main() {
   setUp(runs.clear);
 
   Future<void> open(WidgetTester tester, {bool isTarget = false}) {
-    CardButton button(String label, {bool main = false}) => CardButton(
+    SectionButton button(String label, {bool main = false}) => SectionButton(
       icon: Icons.save_outlined,
       label: label,
       main: main,
@@ -20,43 +20,33 @@ void main() {
     return tester.pumpWidget(
       MaterialApp(
         theme: appTheme(brightness: .light, seed: Colors.deepPurple),
-        home: CardPage(
+        home: SectionPage(
           title: 'Lists',
           children: [
-            SectionCard(
+            PageSection(
               isTarget: isTarget,
               points: const [
-                CardPoint('Fast'),
-                CardPoint('No color', included: false),
+                SectionPoint('Fast'),
+                SectionPoint('No color', included: false),
               ],
               text: 'Two things.',
               title: 'With a pen',
               children: [button('Write', main: true), button('Read')],
             ),
-            SectionCard(title: 'With a machine', children: [button('Print')]),
+            PageSection(title: 'With a machine', children: [button('Print')]),
           ],
         ),
       ),
     );
   }
 
-  /// The grey card around [text].
-  Finder cardOf(String text) => find
-      .ancestor(
-        matching: find.byWidgetPredicate(
-          (widget) => widget is Material && widget.borderRadius == cardRadius,
-        ),
-        of: find.text(text),
-      )
-      .first;
-
-  testWidgets('the title is over its card, as in the other pages, and the '
-      'buttons have the same width', (tester) async {
+  testWidgets('the title is over its text, and the buttons have the same '
+      'width', (tester) async {
     await open(tester);
     final title = find.widgetWithText(SectionHeading, 'With a pen');
     expect(
       tester.getBottomLeft(title).dy,
-      lessThan(tester.getTopLeft(cardOf('Two things.')).dy),
+      lessThan(tester.getTopLeft(find.text('Two things.')).dy),
     );
     final write = find.widgetWithText(FilledButton, 'Write');
     final read = find.widgetWithText(OutlinedButton, 'Read');
@@ -78,17 +68,34 @@ void main() {
     expect(colorOf(Icons.close), ColorScheme.of(context).onSurfaceVariant);
   });
 
-  testWidgets('the cards have the margin of the screen; only the target '
-      'blinks', (tester) async {
-    await open(tester, isTarget: true);
-    final card = cardOf('Two things.');
-    expect(tester.getTopLeft(card).dx, screenMargin);
-    expect(tester.getTopLeft(find.text('With a pen')).dx, screenMargin);
+  testWidgets('all is at the margin of the screen, on the background of the '
+      'page: no card', (tester) async {
+    await open(tester);
+    for (final text in ['With a pen', 'Two things.']) {
+      expect(tester.getTopLeft(find.text(text)).dx, screenMargin);
+    }
     expect(
-      find.descendant(matching: find.byType(BlinkingTarget), of: card),
+      tester.getTopLeft(find.widgetWithText(FilledButton, 'Write')).dx,
+      screenMargin,
+    );
+    final around = find.ancestor(
+      matching: find.byType(Material),
+      of: find.text('Two things.'),
+    );
+    // Only the page.
+    expect(around, findsOneWidget);
+  });
+
+  testWidgets('only the target blinks, with its title', (tester) async {
+    await open(tester, isTarget: true);
+    expect(find.byType(BlinkingTarget), findsOneWidget);
+    expect(
+      find.descendant(
+        matching: find.text('With a pen'),
+        of: find.byType(BlinkingTarget),
+      ),
       findsOneWidget,
     );
-    expect(find.byType(BlinkingTarget), findsOneWidget);
     await tester.pumpAndSettle();
   });
 }

@@ -11,7 +11,7 @@ podcasts, in the same screens as the online podcasts. `LocalLibrary` and
 
 ### Access
 - Settings > On this phone has the line "Podcasts folder". It opens a page, a
-  `CardPage`, with two cards. The first one has the name of the folder, what it
+  `SectionPage`, with two sections. The first one has the name of the folder, what it
   is for, and the button that chooses one. The second one is "Stop using this
   folder"; with no folder, it is not there.
 - The user picks the folder in the screen of Android, from this page or

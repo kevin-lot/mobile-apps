@@ -12,7 +12,7 @@ import 'app_theme.dart';
 import 'confirm.dart';
 import 'layout.dart';
 import 'messages.dart';
-import 'section_card.dart';
+import 'page_section.dart';
 import 'text_link.dart';
 import 'texts.dart';
 
@@ -54,13 +54,13 @@ class KeyPage extends StatelessWidget {
   final List<KeySection> sections;
 
   /// The service whose key is missing or refused: the page scrolls to its
-  /// section, its card blinks, and the steps show. Null: none.
+  /// section, that blinks, and tells how to get a key. Null: none.
   final String? target;
 
   final String title;
 
   @override
-  Widget build(BuildContext context) => CardPage(
+  Widget build(BuildContext context) => SectionPage(
     title: title,
     children: [
       for (final section in sections)
@@ -131,7 +131,7 @@ class _FormState extends State<_Form> {
       for (final (index, field) in widget.section.fields.indexed)
         _KeyTextField(controller: _texts[index], field: field),
       ListenableBuilder(
-        builder: (context, child) => CardButton(
+        builder: (context, child) => SectionButton(
           icon: Icons.check,
           label: context.sharedTexts.save,
           main: true,
@@ -142,7 +142,7 @@ class _FormState extends State<_Form> {
         listenable: Listenable.merge(_texts),
       ),
       if (widget.section.onRemove case final remove?)
-        CardButton(
+        SectionButton(
           icon: Icons.delete_outline,
           label: context.sharedTexts.remove,
           onPressed: () => unawaited(_remove(remove)),
@@ -315,7 +315,7 @@ class _KeyTextFieldState extends State<_KeyTextField> {
   }
 }
 
-/// The line under the cards: how the app keeps the keys.
+/// The line under the sections: how the app keeps the keys.
 class _Privacy extends StatelessWidget {
   const _Privacy(this.text);
 
@@ -342,8 +342,8 @@ class _Privacy extends StatelessWidget {
   }
 }
 
-/// The card of a service: what its key gives and how to get one, until the app
-/// has it, then only the fields.
+/// The section of a service: what its key gives and how to get one, until the
+/// app has it, then only the fields.
 class _Section extends StatelessWidget {
   const _Section(this.section, {required this.isTarget});
 
@@ -356,63 +356,18 @@ class _Section extends StatelessWidget {
     final texts = context.sharedTexts;
     // A refused key is set, and the user needs a new one.
     final isDone = onRemove != null && !isTarget;
-    return SectionCard(
+    return PageSection(
       isTarget: isTarget,
       points: [
         if (!isDone)
-          for (final gift in gifts) CardPoint(gift),
+          for (final gift in gifts) SectionPoint(gift),
       ],
       state: _KeyState(
         onRemove == null ? texts.keyNone : texts.keyKept,
         isDone: isDone,
       ),
       title: service,
-      children: isDone
-          ? [_Form(section)]
-          : [
-              _Step(1, title: texts.keyCreate, child: _How(section)),
-              _Step(2, title: texts.keyPaste, child: _Form(section)),
-            ],
-    );
-  }
-}
-
-/// A step to get a key, after its [number].
-class _Step extends StatelessWidget {
-  const _Step(this.number, {required this.title, required this.child});
-
-  final Widget child;
-  final int number;
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = ColorScheme.of(context);
-    final styles = TextTheme.of(context);
-    return Padding(
-      padding: const .only(top: 12),
-      child: Row(
-        crossAxisAlignment: .start,
-        spacing: 12,
-        children: [
-          CircleAvatar(
-            backgroundColor: colors.secondaryContainer,
-            foregroundColor: colors.onSecondaryContainer,
-            radius: 12,
-            child: Text('$number', style: styles.labelMedium),
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: .stretch,
-              spacing: 8,
-              children: [
-                Text(title, style: styles.titleSmall),
-                child,
-              ],
-            ),
-          ),
-        ],
-      ),
+      children: [if (!isDone) _How(section), _Form(section)],
     );
   }
 }

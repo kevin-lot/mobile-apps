@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_result/result.dart';
 import 'package:shared_ui/messages.dart';
-import 'package:shared_ui/section_card.dart';
+import 'package:shared_ui/page_section.dart';
 
 import '../library/library_order.dart';
 import '../library/opml.dart';
@@ -26,36 +26,36 @@ class SubscriptionsScreen extends ConsumerWidget {
       MaterialPageRoute(builder: (_) => const SubscriptionsScreen());
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => CardPage(
+  Widget build(BuildContext context, WidgetRef ref) => SectionPage(
     title: context.texts.importAndExport,
     children: [
-      SectionCard(
+      PageSection(
         text: context.texts.withLinkText,
         title: context.texts.withLink,
         children: [
-          CardButton(
+          SectionButton(
             icon: Icons.checklist,
             label: context.texts.choosePodcasts,
             main: true,
             onPressed: () => _share(context, ref),
           ),
-          CardButton(
+          SectionButton(
             icon: Icons.content_paste,
             label: context.texts.pasteLink,
             onPressed: () => _paste(context),
           ),
         ],
       ),
-      SectionCard(
+      PageSection(
         text: context.texts.withFileText,
         title: context.texts.withFile,
         children: [
-          CardButton(
+          SectionButton(
             icon: Icons.file_open_outlined,
             label: context.texts.chooseAFile,
             onPressed: () => _import(context, ref),
           ),
-          CardButton(
+          SectionButton(
             icon: Icons.upload_file,
             label: context.texts.export,
             onPressed: () => _chooseExport(context, ref),
