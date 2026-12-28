@@ -543,6 +543,38 @@ void main() {
     expect(await rows(), isEmpty);
   });
 
+  test('a forgotten feed with a queued episode is read in full after a new '
+      'subscription', () async {
+    final repo = repository();
+    final store = SubscriptionStore(db);
+    await store.subscribe(dartPodcast);
+    valueOf(await repo.refresh(dartPodcast));
+    await db
+        .into(db.queueItems)
+        .insert(
+          QueueItemsCompanion.insert(
+            episodeKey: EpisodeKey(
+              dartPodcast.feedUrl,
+              olderEpisode.guid,
+            ).value,
+            position: 0,
+          ),
+        );
+    await store.unsubscribe(dartPodcast.feedUrl);
+    await SubscriptionStore(db).load();
+    expect(await rows(), hasLength(1));
+
+    now = now.add(const Duration(minutes: 1));
+    await store.subscribe(dartPodcast);
+    await repo.refreshStale([dartPodcast]);
+
+    // The server would answer 304 to the old ETag.
+    expect(network.requests.last.etag, isNull);
+    expect(await rows(), hasLength(2));
+    final counts = await repo.watchCounts().first;
+    expect(counts[dartPodcast.feedUrl]?.fresh, 0);
+  });
+
   test('forgetAll deletes the feeds, but not the episodes in use', () async {
     final repo = repository();
     final browsed = FeedUrl(Uri.parse('https://example.com/browsed.xml'));

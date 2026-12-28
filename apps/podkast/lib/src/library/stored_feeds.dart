@@ -442,6 +442,15 @@ class StoredFeeds {
           updates: {_db.podcasts},
           variables: variables,
         );
+        // A row that stays has lost episodes: the next read must be a full one,
+        // not a 304, and what it brings back is not new.
+        await _db.customUpdate(
+          'UPDATE podcasts SET etag = NULL, fetched_at = NULL, '
+          'last_modified = NULL, seen_at = NULL WHERE $where',
+          updateKind: UpdateKind.update,
+          updates: {_db.podcasts},
+          variables: variables,
+        );
       });
 
   PodcastEpisode? _itemOf(TypedResult row) => switch ((
