@@ -10,10 +10,8 @@
   },
   "cancel": "Cancel",
   "hide": "Hide",
-  "keyCreate": "Create a free key",
   "keyKept": "Key saved",
   "keyNone": "No key",
-  "keyPaste": "Paste it here",
   "keyRemoved": "Key of {service} removed.",
   "@keyRemoved": {
     "placeholders": {

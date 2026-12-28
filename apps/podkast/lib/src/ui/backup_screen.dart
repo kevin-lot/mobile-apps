@@ -3,14 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_result/result.dart';
 import 'package:shared_ui/confirm.dart';
 import 'package:shared_ui/messages.dart';
-import 'package:shared_ui/section_card.dart';
+import 'package:shared_ui/page_section.dart';
 
 import '../library/backup.dart';
 import '../providers/services.dart';
 import 'formatting.dart';
 import 'texts.dart';
 
-/// The backup and the restore, one card for each:
+/// The backup and the restore, one section for each:
 /// design/podkast/feature/backup.md.
 class BackupScreen extends ConsumerWidget {
   const BackupScreen({super.key});
@@ -19,18 +19,18 @@ class BackupScreen extends ConsumerWidget {
       MaterialPageRoute(builder: (_) => const BackupScreen());
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => CardPage(
+  Widget build(BuildContext context, WidgetRef ref) => SectionPage(
     title: context.texts.backupAndRestore,
     children: [
-      SectionCard(
+      PageSection(
         points: [
-          CardPoint(context.texts.backupHasText),
-          CardPoint(context.texts.backupHasNotText, included: false),
+          SectionPoint(context.texts.backupHasText),
+          SectionPoint(context.texts.backupHasNotText, included: false),
         ],
         text: context.texts.backUpText,
         title: context.texts.backUp,
         children: [
-          CardButton(
+          SectionButton(
             icon: Icons.save_outlined,
             label: context.texts.backUpNow,
             main: true,
@@ -38,11 +38,11 @@ class BackupScreen extends ConsumerWidget {
           ),
         ],
       ),
-      SectionCard(
+      PageSection(
         text: context.texts.restoreText,
         title: context.texts.restore,
         children: [
-          CardButton(
+          SectionButton(
             icon: Icons.restore,
             label: context.texts.chooseABackup,
             onPressed: () => _restore(context, ref),

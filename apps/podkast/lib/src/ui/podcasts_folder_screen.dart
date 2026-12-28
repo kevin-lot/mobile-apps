@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/confirm.dart';
-import 'package:shared_ui/section_card.dart';
+import 'package:shared_ui/page_section.dart';
 
 import '../local/local_library.dart';
 import '../models/paths.dart';
@@ -23,7 +23,7 @@ class PodcastsFolderScreen extends ConsumerWidget {
     final LocalFolderState(:access, :folder, :folderMissing) = ref.watch(
       localFolderProvider,
     );
-    return CardPage(
+    return SectionPage(
       title: context.texts.podcastsFolder,
       children: [
         _choice(
@@ -34,11 +34,11 @@ class PodcastsFolderScreen extends ConsumerWidget {
           onChoose: () => _choose(context, ref),
         ),
         if (folder != null)
-          SectionCard(
+          PageSection(
             text: context.texts.stopUsingFolderText,
             title: context.texts.stopUsingFolder,
             children: [
-              CardButton(
+              SectionButton(
                 icon: Icons.folder_off_outlined,
                 label: context.texts.stopUsing,
                 onPressed: () => _stopUsing(context, ref, folder),
@@ -50,24 +50,24 @@ class PodcastsFolderScreen extends ConsumerWidget {
   }
 }
 
-/// The card of the folder, with the button that opens the picker. A problem
+/// The section of the folder, with the button that opens the picker. A problem
 /// takes the place of its name.
-SectionCard _choice(
+PageSection _choice(
   PodkastTexts texts,
   RootFolder? folder, {
   required LocalAccess access,
   required bool missing,
   required VoidCallback onChoose,
 }) {
-  SectionCard card({
+  PageSection section({
     required String text,
     required String title,
     String? action,
-  }) => SectionCard(
+  }) => PageSection(
     text: text,
     title: title,
     children: [
-      CardButton(
+      SectionButton(
         icon: Icons.folder_open,
         label: action ?? texts.chooseAFolder,
         main: true,
@@ -76,16 +76,19 @@ SectionCard _choice(
     ],
   );
   return switch (folder) {
-    null => card(text: texts.chooseTheFolderText, title: texts.chooseTheFolder),
-    RootFolder(:final value) when access == .lost => card(
+    null => section(
+      text: texts.chooseTheFolderText,
+      title: texts.chooseTheFolder,
+    ),
+    RootFolder(:final value) when access == .lost => section(
       text: texts.folderLostText(folder: value),
       title: texts.noMoreAccess,
     ),
-    RootFolder(:final value) when missing => card(
+    RootFolder(:final value) when missing => section(
       text: texts.folderGone(folder: value),
       title: texts.folderNotFound,
     ),
-    RootFolder(:final value) => card(
+    RootFolder(:final value) => section(
       action: texts.changeFolder,
       text: texts.folderText,
       title: value,

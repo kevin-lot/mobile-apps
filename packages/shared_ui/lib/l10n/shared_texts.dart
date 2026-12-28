@@ -114,12 +114,6 @@ abstract class SharedTexts {
   /// **'Hide'**
   String get hide;
 
-  /// No description provided for @keyCreate.
-  ///
-  /// In en, this message translates to:
-  /// **'Create a free key'**
-  String get keyCreate;
-
   /// No description provided for @keyKept.
   ///
   /// In en, this message translates to:
@@ -131,12 +125,6 @@ abstract class SharedTexts {
   /// In en, this message translates to:
   /// **'No key'**
   String get keyNone;
-
-  /// No description provided for @keyPaste.
-  ///
-  /// In en, this message translates to:
-  /// **'Paste it here'**
-  String get keyPaste;
 
   /// No description provided for @keyRemoved.
   ///

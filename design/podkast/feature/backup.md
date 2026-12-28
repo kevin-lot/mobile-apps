@@ -10,7 +10,7 @@ The file and the steps of the restore:
 
 ## Feature
 - Settings > Your data has the line "Backup and restore". It opens a page, a
-  `CardPage` with two cards, each with a short text and its button. The first
+  `SectionPage` with two sections, each with a short text and its button. The first
   one also tells what is in a backup, and what is not:
   - "Back up now" writes the file. A message gives its folder and its name.
     A second tap during the backup does nothing;
