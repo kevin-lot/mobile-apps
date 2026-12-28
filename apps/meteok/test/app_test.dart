@@ -1782,10 +1782,12 @@ void main() {
     await tester.tap(find.text('Enter the key'));
     await tester.pumpAndSettle();
     expectTarget(.rainbow);
-    expect(find.textContaining('encrypted'), findsOneWidget);
+    // One for each service with no key.
+    expect(find.textContaining('encrypted'), findsNWidgets(2));
     await tester.enterText(keyField(.rainbow), ' a-key ');
     await tapSave(tester, .rainbow);
     expect(keys.key?.value, 'a-key');
+    expect(find.textContaining('encrypted'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byType(SetupCard), findsNothing);

@@ -96,7 +96,6 @@
       }
     }
   },
-  "keysPrivacy": "The keys stay on this phone, encrypted.",
   "levelUntil": "{level} until {time}",
   "@levelUntil": {
     "description": "A part of rainFrom.",

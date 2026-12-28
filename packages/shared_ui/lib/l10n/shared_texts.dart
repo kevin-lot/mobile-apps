@@ -126,6 +126,12 @@ abstract class SharedTexts {
   /// **'No key'**
   String get keyNone;
 
+  /// No description provided for @keyPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'The key stays on this phone, encrypted.'**
+  String get keyPrivacy;
+
   /// No description provided for @keyRemoved.
   ///
   /// In en, this message translates to:

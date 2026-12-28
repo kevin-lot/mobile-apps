@@ -16,7 +16,7 @@ sealed class ApiKey {
 
   static final characters = RegExp('[!-~]');
 
-  /// The secret: only for the header of a request, and for the form.
+  /// The secret: only for the header of a request, and for the storage.
   final String value;
 
   KeySource get source;

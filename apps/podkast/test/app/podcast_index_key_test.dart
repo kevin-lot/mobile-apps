@@ -107,6 +107,7 @@ void main() {
         expect(find.byType(KeyScreen), findsOneWidget);
         // Also with a refused key: the user needs a new one.
         expect(find.textContaining('website of Podcast Index'), findsOneWidget);
+        if (failure is! NoPodcastIndexKey) await tapRemove(tester);
         await tester.enterText(
           find.widgetWithText(TextField, 'API key'),
           'KEY',
@@ -154,17 +155,22 @@ void main() {
     // The message of the save is over the button for a time.
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Remove'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Remove'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
-    await tester.pumpAndSettle();
+    await tapRemove(tester);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('Podcast Index: not set'), findsOneWidget);
     expect(storage.values, isEmpty);
   });
+}
+
+/// Removes the key of the page, and answers yes to the question.
+Future<void> tapRemove(WidgetTester tester) async {
+  await tester.ensureVisible(find.text('Remove'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Remove'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
+  await tester.pumpAndSettle();
 }
 
 /// Saves the key and the secret of the page.

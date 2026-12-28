@@ -577,9 +577,6 @@ class PodkastTextsEn extends PodkastTexts {
   String get keyMissing => 'Add your Podcast Index key in the settings.';
 
   @override
-  String get keyPrivacy => 'The key stays on this phone, encrypted.';
-
-  @override
   String get latestEpisodes => 'Latest episodes';
 
   @override

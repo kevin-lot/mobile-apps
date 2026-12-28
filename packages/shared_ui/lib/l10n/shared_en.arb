@@ -12,6 +12,7 @@
   "hide": "Hide",
   "keyKept": "Key saved",
   "keyNone": "No key",
+  "keyPrivacy": "The key stays on this phone, encrypted.",
   "keyRemoved": "Key of {service} removed.",
   "@keyRemoved": {
     "placeholders": {

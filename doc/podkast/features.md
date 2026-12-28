@@ -159,7 +159,8 @@ What the podcast app does, screen by screen.
   The files that Podkast does not delete stay in the list.
 - The Podcast Index key and secret (free at
   <https://api.podcastindex.org/signup>): a page tells what they give and how to
-  get them, with a link to the website. They stay on the device,
+  get them, with a link to the website. To change them, remove the old ones
+  first. They stay on the device,
   encrypted with a key of the Android Keystore, and are not in the app: anyone with the APK could read them there.
 - Import and export subscriptions:
   - Share podcasts with a friend who has Podkast: choose them, copy the

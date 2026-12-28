@@ -29,6 +29,9 @@ class SharedTextsEn extends SharedTexts {
   String get keyNone => 'No key';
 
   @override
+  String get keyPrivacy => 'The key stays on this phone, encrypted.';
+
+  @override
   String keyRemoved({required String service}) {
     return 'Key of $service removed.';
   }

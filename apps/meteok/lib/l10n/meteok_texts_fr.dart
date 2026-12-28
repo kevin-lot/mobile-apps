@@ -112,9 +112,6 @@ class MeteokTextsFr extends MeteokTexts {
   }
 
   @override
-  String get keysPrivacy => 'Les clés restent sur ce téléphone, chiffrées.';
-
-  @override
   String levelUntil({required String level, required String time}) {
     return '$level jusqu’à $time';
   }

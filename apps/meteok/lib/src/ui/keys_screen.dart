@@ -19,7 +19,6 @@ class KeysScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => KeyPage(
-    privacy: context.texts.keysPrivacy,
     sections: [
       _rainbow(
         ref.watch(rainbowKeyProvider),
@@ -42,13 +41,7 @@ KeySection _portal(
   MeteokTexts texts, {
   required ApiKeyStore<PortalKey> store,
 }) => KeySection(
-  fields: [
-    KeyField(
-      allowed: ApiKey.characters,
-      label: texts.portalKey,
-      value: key?.value,
-    ),
-  ],
+  fields: [KeyField(allowed: ApiKey.characters, label: texts.portalKey)],
   gifts: [
     texts.portalGiftRain,
     texts.portalGiftTemperature,
@@ -67,13 +60,7 @@ KeySection _rainbow(
   MeteokTexts texts, {
   required ApiKeyStore<RainbowKey> store,
 }) => KeySection(
-  fields: [
-    KeyField(
-      allowed: ApiKey.characters,
-      label: texts.rainbowKey,
-      value: key?.value,
-    ),
-  ],
+  fields: [KeyField(allowed: ApiKey.characters, label: texts.rainbowKey)],
   gifts: [
     texts.rainbowGiftGraphs,
     texts.rainbowGiftMap,

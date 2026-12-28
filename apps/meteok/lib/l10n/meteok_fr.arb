@@ -23,7 +23,6 @@
   "keyNotSet": "{source} : pas de clé",
   "keyRefused": "{source} a refusé la clé API.",
   "keySet": "{source} : clé enregistrée",
-  "keysPrivacy": "Les clés restent sur ce téléphone, chiffrées.",
   "levelUntil": "{level} jusqu’à {time}",
   "lightRain": "pluie faible",
   "loading": "Chargement",

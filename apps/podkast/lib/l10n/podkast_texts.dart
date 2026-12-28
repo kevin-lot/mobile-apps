@@ -846,12 +846,6 @@ abstract class PodkastTexts {
   /// **'Add your Podcast Index key in the settings.'**
   String get keyMissing;
 
-  /// No description provided for @keyPrivacy.
-  ///
-  /// In en, this message translates to:
-  /// **'The key stays on this phone, encrypted.'**
-  String get keyPrivacy;
-
   /// No description provided for @latestEpisodes.
   ///
   /// In en, this message translates to:

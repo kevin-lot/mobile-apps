@@ -17,7 +17,7 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 | Question before an action | `confirm` (Podkast) | A dialog: "Cancel", then the action as a `FilledButton` |
 | Subject of a page of the settings | `PageSection` in a `SectionPage` | A `SectionHeading`, a short grey text and buttons as wide as the text, on the background of the page, as in the other screens. A card is only for a setup step or a problem (`SetupCard`) |
 | What an action or a key gives | `SectionPoint` | One line, after a check in the color of the app, or a grey cross for what it does not give |
-| Key of a service | `KeyPage` | A `SectionPage` with one section for each service, and the state of the key at the right of the title. With no key: what it gives, how to get one, with the link to the website in the sentence, then its fields. With a key: only its fields |
+| Key of a service | `KeyPage` | A `SectionPage` with one section for each service, and the state of the key at the right of the title. What the key gives always shows. With no key: how to get one, with the link to the website in the sentence, its fields, how the app keeps the key, and Save. With a key: only Remove. The page opened from the card of a refused key also tells how to get a new one |
 | Group of settings | `SectionHeading` in a `SettingsPage` | As a section title |
 
 ## Colors
@@ -43,7 +43,7 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 | `SpinningRefresh` | `spinning_refresh.dart` | Pull to refresh |
 | `SpinningMark` | `spinning_refresh.dart` | The logo that turns in its disc |
 | `cardRadius` | `layout.dart` | The corners of the cards, of the maps and of the inks: 12 px |
-| `KeyPage` | `key_page.dart` | The page of the keys: for each service, what it gives, how to get a key, and the fields |
+| `KeyPage` | `key_page.dart` | The page of the keys: for each service, what it gives, how to get a key, and the fields or Remove |
 | `SectionPage`, `PageSection`, `SectionPoint`, `SectionButton` | `page_section.dart` | A page of the settings with a section for each subject |
 | `ChoiceTile` | `choice_tile.dart` | A line of the settings with a few choices: a tap opens the list |
 | `LanguageTile` | `language_tile.dart` | The `ChoiceTile` that changes the language |

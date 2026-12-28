@@ -29,6 +29,9 @@ class SharedTextsFr extends SharedTexts {
   String get keyNone => 'Pas de clé';
 
   @override
+  String get keyPrivacy => 'La clé reste sur ce téléphone, chiffrée.';
+
+  @override
   String keyRemoved({required String service}) {
     return 'Clé $service supprimée.';
   }

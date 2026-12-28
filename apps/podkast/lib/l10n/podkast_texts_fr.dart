@@ -603,9 +603,6 @@ class PodkastTextsFr extends PodkastTexts {
       'Ajoutez votre clé Podcast Index dans les paramètres.';
 
   @override
-  String get keyPrivacy => 'La clé reste sur ce téléphone, chiffrée.';
-
-  @override
   String get latestEpisodes => 'Derniers épisodes';
 
   @override
