@@ -10,6 +10,7 @@ import 'package:http/testing.dart';
 import 'package:podkast/src/db/database.dart';
 import 'package:podkast/src/library/download_keep_alive.dart';
 import 'package:podkast/src/library/downloads.dart';
+import 'package:podkast/src/library/subscriptions.dart';
 import 'package:podkast/src/local/folder_failure.dart';
 import 'package:podkast/src/local/local_library.dart';
 import 'package:podkast/src/local/local_scanner.dart';
@@ -204,6 +205,20 @@ void main() {
     );
     addTearDown(downloads.dispose);
     return downloads;
+  }
+
+  /// Subscribes to [_show]: only then its files can go.
+  Future<void> subscribe() async {
+    final subscriptions = SubscriptionStore(db);
+    addTearDown(subscriptions.dispose);
+    await subscriptions.subscribe(_show);
+  }
+
+  Future<void> unsubscribe() async {
+    final subscriptions = SubscriptionStore(db);
+    addTearDown(subscriptions.dispose);
+    await subscriptions.load();
+    await subscriptions.unsubscribe(_show.feedUrl);
   }
 
   List<String> filesIn(String folder) => [
@@ -626,6 +641,7 @@ void main() {
   });
 
   test('a cover that is a web page, or too large, is not saved', () async {
+    await subscribe();
     final megabyte = List.filled(1024 * 1024, 7);
     for (final (body, type) in [
       (Stream.value(utf8.encode('<html>')), 'text/html; charset=utf-8'),
@@ -654,6 +670,7 @@ void main() {
   });
 
   test('delete removes the file in the folder', () async {
+    await subscribe();
     final downloads = manager(server());
     await downloads.download(_item);
 
@@ -665,18 +682,77 @@ void main() {
     expect(downloads.all, isEmpty);
   });
 
-  test('delete removes a file put in the folder by hand', () async {
+  test('a file that the user put in the folder stays', () async {
+    await subscribe();
+    final downloads = manager(server());
+    await downloads.download(_item);
     Directory('$root/Mine').createSync();
     File('$root/Mine/a.mp3').writeAsBytesSync([1]);
-    File('$root/Mine/b.mp3').writeAsBytesSync([1]);
+    // Beside the download, and with its name in a folder of the user.
+    File('$root/Show/mine.mp3').writeAsBytesSync([1]);
+    Directory('$root/Show/Own').createSync();
+    File('$root/Show/Own/Episode 1.mp3').writeAsBytesSync([1]);
     await library.rescan();
+    await downloads.load();
+    await pumpEventQueue();
+    expect(
+      {
+        for (final info in downloads.all)
+          if (info.isProtected) info.filePath.value,
+      },
+      {
+        '$root/Mine/a.mp3',
+        '$root/Show/Own/Episode 1.mp3',
+        '$root/Show/mine.mp3',
+      },
+    );
+
+    await downloads.deleteAll([for (final info in downloads.all) info.item]);
+
+    expect(filesIn('$root/Mine'), ['a.mp3']);
+    expect(filesIn('$root/Show'), [
+      '.podkast.json',
+      'Own',
+      'cover.png',
+      'mine.mp3',
+    ]);
+    expect(filesIn('$root/Show/Own'), ['Episode 1.mp3']);
+  });
+
+  test('a download stays after unsubscribing; it can go after a new '
+      'subscription', () async {
+    await subscribe();
     final downloads = manager(server());
-    final [first, ...] = downloads.all;
+    await downloads.load();
+    await downloads.download(_item);
+    await pumpEventQueue();
+    expect(downloads.infoFor(_item)?.isProtected, isFalse);
 
-    await downloads.deleteAll([first.item]);
+    await unsubscribe();
+    // Before the page knows: the answer comes from the database.
+    await downloads.delete(_item);
+    expect(filesIn('$root/Show'), contains('Episode 1.mp3'));
+    await pumpEventQueue();
+    expect(downloads.infoFor(_item)?.isProtected, isTrue);
 
-    expect(filesIn('$root/Mine'), hasLength(1));
-    expect(downloads.all, hasLength(1));
+    await subscribe();
+    await pumpEventQueue();
+    expect(downloads.infoFor(_item)?.isProtected, isFalse);
+    await downloads.delete(_item);
+    expect(filesIn('$root/Show'), isNot(contains('Episode 1.mp3')));
+  });
+
+  test('a download whose episode is gone from the feed stays', () async {
+    await subscribe();
+    final downloads = manager(server());
+    await downloads.download(_item);
+    await db
+        .update(db.episodes)
+        .write(EpisodesCompanion(removedAt: Value(DateTime(2026))));
+
+    await downloads.delete(_item);
+
+    expect(filesIn('$root/Show'), contains('Episode 1.mp3'));
   });
 
   test(
@@ -804,6 +880,7 @@ void main() {
   });
 
   test('a delete goes on when one file is gone already', () async {
+    await subscribe();
     final downloads = manager(server());
     final other = PodcastEpisode(_show, _numbered(2));
     await downloads.download(_item);

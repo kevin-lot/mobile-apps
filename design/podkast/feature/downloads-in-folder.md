@@ -5,7 +5,7 @@
 ## Context
 The downloaded episodes go into the podcasts folder, where the user sees
 them and keeps them after a new install
-([decision 0009](../decision/0009-downloads-in-the-folder.md)).
+([decision 0010](../decision/0010-downloads-in-the-folder.md)).
 `DownloadManager` does this, with `LocalLibrary` for the folder.
 
 ## Feature
@@ -44,10 +44,13 @@ them and keeps them after a new install
 - In the page of a linked podcast, an episode that has a file has the done
   badge, and plays from the file.
 - A file that is not an episode of the feed (renamed, or gone from the feed)
-  shows at the end of the page, as an episode of the phone. It plays and
-  deletes, without the progress of the feed episode.
+  shows at the end of the page, as an episode of the phone. It plays, without
+  the progress of the feed episode. The app does not delete it.
 - Unsubscribe writes nothing in the folder: the files stay, and the folder
   comes back as a tile of its own.
+- The page of this folder has the button "Subscribe": `.podkast.json` names the
+  feed. The app then reads the feed, and the grid has one tile again. A folder
+  with no link has no button.
 
 ### Running and failed downloads
 - The table `downloads` keeps only them. When the file is in the folder, the
@@ -61,9 +64,22 @@ them and keeps them after a new install
 | Failed | A red badge, until "Retry download" or a swipe in Storage |
 
 ### Delete
-- "Delete from phone" in the menu of an episode that has a file: the file in
-  the folder goes. For every podcast: linked or not.
-- "Delete" in the selection bar of a podcast page, after a confirmation.
+| File | The app can delete it |
+|---|---|
+| An episode of a subscribed feed, in the folder linked to it | Yes |
+| In this folder, with another name, or gone from the feed | No |
+| In a subfolder of this folder | No |
+| In the folder of a podcast with no subscription | No |
+| In a folder with no `.podkast.json` | No |
+
+- `FeedFiles` knows the files that can go. `DownloadManager.deleteAll` asks it
+  each time, and `DownloadInfo.isProtected` tells the screens.
+- A protected file has no action to delete it: not in its menu, not in
+  [Storage](storage.md). In the selection bar, the button is off when no
+  selected episode can go.
+- "Delete from phone" in the menu of an episode: the file in the folder goes.
+- "Delete" in the selection bar of a podcast page, after a confirmation. It
+  counts only the episodes that can go.
 - A running download is cancelled; a failed one is forgotten.
 
 ## Examples
@@ -71,4 +87,7 @@ them and keeps them after a new install
   files and `.podkast.json`; the grid shows one tile with the folder mark.
 - Good: the user unsubscribes. The 3 files stay, in a tile of their own.
 - Good: the user renames the folder to `Dart`. The link stays.
+- Good: the user puts `talk.mp3` in the folder of a podcast. "Delete all" in
+  Storage leaves it.
+- Bad: a swipe deletes a file that the user copied from a computer.
 - Bad: the grid shows the podcast two times, online and in the folder.

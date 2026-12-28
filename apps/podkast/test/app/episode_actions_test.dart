@@ -40,9 +40,9 @@ void main() {
       await settle(tester);
 
       expect(find.text('1 selected'), findsOneWidget);
-      await tester.tap(find.byTooltip('Delete from phone'));
+      await tester.tap(find.byTooltip('Mark as played'));
       await settle(tester);
-      expect(find.text('Delete 1 episode?'), findsOneWidget);
+      expect(find.text('1 episode marked as played'), findsOneWidget);
     });
 
     testWidgets('a long press selects; the bar marks them as played', (

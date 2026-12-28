@@ -67,9 +67,12 @@ What the podcast app does, screen by screen.
   the address of its feed. While you are subscribed, the podcast and its
   folder are one tile, with the folder mark. Rename the folder as you like:
   the link stays. Unsubscribe deletes nothing: the folder becomes a tile of
-  its own.
+  its own. The page of this folder has a button to subscribe again.
 - "Delete from phone", in the menu of an episode, deletes its file in the
-  folder, also for the files that you put there yourself.
+  folder. Podkast deletes only the episodes that are in the feed of a podcast
+  that you follow. It never deletes the other files, such as those that you
+  put in the folder: use the Files app for them. Do not give your own file the
+  exact name of an episode: Podkast then takes it for this episode.
 - A file of the folder that is no episode of the feed (renamed, or gone from
   the feed) shows at the end of the page, under "Other files on this phone".
 - The queue ("Up next"): play next, reorder by drag, remove with a swipe of the
@@ -153,6 +156,7 @@ What the podcast app does, screen by screen.
 - Storage: every audio file of the folder and the running downloads, with
   the space used. The newest first at each opening; a button sorts them by
   podcast. Swipe to delete one, or long press to select many, then Delete.
+  The files that Podkast does not delete stay in the list.
 - The Podcast Index key and secret (free at
   <https://api.podcastindex.org/signup>): a page tells what they give and how to
   get them, with a link to the website. They stay on the device,

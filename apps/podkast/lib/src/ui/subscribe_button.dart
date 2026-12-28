@@ -7,7 +7,8 @@ import '../providers/state.dart';
 import 'texts.dart';
 
 /// Subscribes to a podcast, or unsubscribes. The files in the folder stay:
-/// they come back as a podcast of the folder. Shown on a podcast's page only.
+/// they come back as a podcast of the folder. Shown on a podcast's page, and
+/// on the page of a folder that names its feed.
 class SubscribeButton extends ConsumerWidget {
   const SubscribeButton({super.key, required this.podcast});
 
@@ -17,10 +18,15 @@ class SubscribeButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final subscriptions = ref.watch(subscriptionsProvider);
     final downloads = ref.watch(downloadsProvider);
+    final feeds = ref.watch(feedsProvider);
     final subscribed = ref.watch(isSubscribedProvider(podcast.feedUrl));
 
     Future<void> toggle() async {
-      if (!subscribed) return subscriptions.subscribe(podcast);
+      if (!subscribed) {
+        await subscriptions.subscribe(podcast);
+        // A folder names only the feed: its episodes are not known yet.
+        return feeds.refreshStale([podcast]);
+      }
       await downloads.cancelAllFor(podcast.feedUrl);
       await subscriptions.unsubscribe(podcast.feedUrl);
     }

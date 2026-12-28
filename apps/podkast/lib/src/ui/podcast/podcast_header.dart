@@ -8,6 +8,8 @@ import 'package:shared_ui/layout.dart';
 
 import '../../models/podcast.dart';
 import '../../providers/feeds.dart';
+import '../../providers/services.dart';
+import '../../providers/state.dart';
 import '../artwork.dart';
 import '../formatting.dart';
 import '../motion.dart';
@@ -19,12 +21,24 @@ class PodcastHeader extends ConsumerWidget {
 
   final Podcast podcast;
 
+  /// What the button subscribes to: the podcast, or the feed that its folder
+  /// names. Null for a folder of the user.
+  Podcast? _toSubscribe(WidgetRef ref) {
+    final folder = podcast.feedUrl.folder;
+    if (folder == null) return podcast;
+    ref.watch(localFolderProvider);
+    return switch (ref.watch(localLibraryProvider).feedOf(folder)) {
+      final feed? => Podcast(feedUrl: feed, title: podcast.title),
+      null => null,
+    };
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
     final author = podcast.author;
     final description = podcast.description;
-    final online = !podcast.feedUrl.isFolder;
+    final toSubscribe = _toSubscribe(ref);
     return Padding(
       padding: const EdgeInsets.all(screenMargin),
       child: Column(
@@ -55,10 +69,11 @@ class PodcastHeader extends ConsumerWidget {
                       Text(author, style: text.bodyMedium),
                     ],
                     // Online podcasts only: local folders aren't feeds.
-                    if (online) ...[
+                    if (!podcast.feedUrl.isFolder)
                       _AppleRatingLine(podcast: podcast),
+                    if (toSubscribe != null) ...[
                       const SizedBox(height: 12),
-                      SubscribeButton(podcast: podcast),
+                      SubscribeButton(podcast: toSubscribe),
                     ],
                   ],
                 ),

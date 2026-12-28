@@ -92,8 +92,12 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
           )
         : newest;
     // A download that ends becomes a file of the folder, with its own key: it
-    // leaves the selection.
-    final keys = [for (final info in items) info.item.key];
+    // leaves the selection. A protected file cannot be selected.
+    final deletable = [
+      for (final info in items)
+        if (!info.isProtected) info,
+    ];
+    final keys = [for (final info in deletable) info.item.key];
     final selection = _selection.among(keys);
     // No compact player, as in the settings it comes from.
     return PopScope(
@@ -125,7 +129,7 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
                     IconButton(
                       icon: const Icon(Icons.delete_outline),
                       onPressed: () => _confirmDelete(downloads, [
-                        for (final info in items)
+                        for (final info in deletable)
                           if (selection.contains(info.item.key)) info,
                       ], all: false),
                       tooltip: context.texts.deleteFromPhone,
@@ -149,22 +153,31 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
                         count: items.length,
                         size: context.texts.formatBytes(bytesOnDisk),
                       ),
-                      action: TextLink(
-                        context.texts.deleteAll,
-                        brand: true,
-                        onPressed: () =>
-                            _confirmDelete(downloads, items, all: true),
-                      ),
+                      action: deletable.isEmpty
+                          ? null
+                          : TextLink(
+                              context.texts.deleteAll,
+                              brand: true,
+                              onPressed: () => _confirmDelete(
+                                downloads,
+                                deletable,
+                                all: true,
+                              ),
+                            ),
                     );
                   }
                   final info = items[index - 1];
                   final key = info.item.key;
                   final row = _DownloadRow(
                     info: info,
-                    onLongPress: () => _toggle(keys, key),
+                    onLongPress: info.isProtected
+                        ? null
+                        : () => _toggle(keys, key),
                     // A tap does nothing outside a selection: the list does
                     // not play.
-                    onTap: selection.isEmpty ? null : () => _toggle(keys, key),
+                    onTap: selection.isEmpty || info.isProtected
+                        ? null
+                        : () => _toggle(keys, key),
                     selected: selection.contains(key),
                   );
                   final separated = Column(
@@ -175,7 +188,7 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
                       if (index < items.length) const ListDivider(),
                     ],
                   );
-                  if (!selection.isEmpty) {
+                  if (!selection.isEmpty || info.isProtected) {
                     return KeyedSubtree(key: ValueKey(key), child: separated);
                   }
                   return SwipeToRemove(

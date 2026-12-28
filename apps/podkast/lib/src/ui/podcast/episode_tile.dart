@@ -87,7 +87,7 @@ class EpisodeTile extends ConsumerWidget {
     final queuedAt = ref.watch(
       upNextProvider.select((queue) => queue.indexOf(item) + 1),
     );
-    final download = canDownload ? ref.watch(downloadInfoProvider(item)) : null;
+    final download = ref.watch(downloadInfoProvider(item));
     final isCurrent = ref.watch(
       nowPlayingProvider.select((current) => current == item),
     );
@@ -159,7 +159,8 @@ class EpisodeTile extends ConsumerWidget {
         TextSpan(
           children: [
             if (queuedAt > 0) _badge(_QueuedBadge(position: queuedAt)),
-            if (download != null) _badge(DownloadBadge(download: download)),
+            if (canDownload && download != null)
+              _badge(DownloadBadge(download: download)),
             TextSpan(text: meta),
           ],
         ),

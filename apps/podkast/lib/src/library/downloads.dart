@@ -19,6 +19,7 @@ import '../models/byte_size.dart';
 import '../models/paths.dart';
 import '../models/podcast_episode.dart';
 import 'download_keep_alive.dart';
+import 'feed_files.dart';
 import 'stored_feeds.dart';
 
 /// Why an episode is not downloaded.
@@ -57,20 +58,32 @@ class DownloadInfo {
     required this.filePath,
     required this.item,
     required this.status,
+    this.isProtected = false,
     this.receivedBytes = ByteSize.zero,
     this.totalBytes,
   });
 
   final DateTime createdAt;
   final FilePath filePath;
+
+  /// A file that the app does not delete: it can be the user's own.
+  final bool isProtected;
+
   final PodcastEpisode item;
   final ByteSize receivedBytes;
   final DownloadStatus status;
   final ByteSize? totalBytes;
 
   @override
-  int get hashCode =>
-      Object.hash(item, status, createdAt, filePath, receivedBytes, totalBytes);
+  int get hashCode => Object.hash(
+    item,
+    status,
+    createdAt,
+    filePath,
+    isProtected,
+    receivedBytes,
+    totalBytes,
+  );
 
   bool get isDone => status == DownloadStatus.done;
   bool get isDownloading => status == DownloadStatus.downloading;
@@ -89,6 +102,7 @@ class DownloadInfo {
   }) => DownloadInfo(
     createdAt: createdAt,
     filePath: filePath,
+    isProtected: isProtected,
     item: item,
     receivedBytes: receivedBytes ?? this.receivedBytes,
     status: status ?? this.status,
@@ -103,6 +117,7 @@ class DownloadInfo {
       other.status == status &&
       other.createdAt == createdAt &&
       other.filePath == filePath &&
+      other.isProtected == isProtected &&
       other.receivedBytes == receivedBytes &&
       other.totalBytes == totalBytes;
 }
@@ -121,6 +136,7 @@ class DownloadManager extends ChangeNotifier {
   }) : _clock = clock ?? DateTime.now,
        _http = httpClient ?? newHttpClient(),
        _keepAlive = keepAlive ?? const NoDownloadKeepAlive(),
+       _feedFiles = FeedFiles(library: _library, stored: StoredFeeds(_db)),
        _stored = StoredFeeds(_db) {
     // A new file changes the badges and the lists.
     _library.addListener(notifyListeners);
@@ -150,6 +166,7 @@ class DownloadManager extends ChangeNotifier {
 
   final DateTime Function() _clock;
   final AppDatabase _db;
+  final FeedFiles _feedFiles;
   final PodcastFolders _folders;
   final http.Client _http;
   final DownloadKeepAlive _keepAlive;
@@ -173,6 +190,7 @@ class DownloadManager extends ChangeNotifier {
           DownloadInfo(
             createdAt: modified,
             filePath: path,
+            isProtected: !_feedFiles.holds(path),
             item: item,
             receivedBytes: sizeInBytes,
             status: DownloadStatus.done,
@@ -204,14 +222,21 @@ class DownloadManager extends ChangeNotifier {
   Future<void> delete(PodcastEpisode item) => deleteAll([item]);
 
   /// Deletes the files of [items] in the folder, and stops or forgets their
-  /// downloads.
+  /// downloads. A file that is no episode of a subscribed feed stays.
   Future<void> deleteAll(Iterable<PodcastEpisode> items) async {
+    await _feedFiles.read();
     final paths = <FilePath>[];
     for (final item in items) {
       if (_byKey.containsKey(item.key)) await cancel(item);
       final audio = item.episode.audioUrl;
       final file = audio.isFile ? audio : localFileFor(item);
-      if (file?.file case final path?) paths.add(path);
+      final path = file?.file;
+      if (path == null) continue;
+      if (_feedFiles.holds(path)) {
+        paths.add(path);
+        continue;
+      }
+      debugPrint('Not deleted, no episode of a feed: ${path.value}');
     }
     if (paths.isEmpty) return;
     if (await _library.deleteFiles(paths) case Err(:final failure)) {
@@ -222,6 +247,7 @@ class DownloadManager extends ChangeNotifier {
   @override
   void dispose() {
     _library.removeListener(notifyListeners);
+    unawaited(_feedFiles.dispose());
     for (final fetch in _fetches.values) {
       fetch.stop();
     }
@@ -276,6 +302,7 @@ class DownloadManager extends ChangeNotifier {
     return DownloadInfo(
       createdAt: DateTime.fromMillisecondsSinceEpoch(0),
       filePath: path,
+      isProtected: !_feedFiles.holds(path),
       item: item,
       receivedBytes: size,
       status: DownloadStatus.done,
@@ -288,6 +315,7 @@ class DownloadManager extends ChangeNotifier {
   Future<void> load() async {
     // Nothing runs yet: a service that a destroyed engine held must stop.
     unawaited(_keepAlive.release());
+    await _feedFiles.follow(notifyListeners);
     // And no part file is written: they are leftovers.
     await _deleteParts();
     final rows = await _db.select(_db.downloads).get();
