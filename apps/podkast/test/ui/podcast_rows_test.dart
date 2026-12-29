@@ -27,11 +27,11 @@ import '../support/fakes.dart';
 const _addZone = 'Drop here: new category';
 const _deleteZone = 'Drop here: delete the category';
 
+final _shows = [for (var i = 0; i < 12; i++) _show(i)];
+
 final _tooltip = find.byWidgetPredicate(
   (widget) => widget.runtimeType.toString() == '_TooltipBox',
 );
-
-final _shows = [for (var i = 0; i < 12; i++) _show(i)];
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -49,8 +49,8 @@ void main() {
   /// A library of [count] podcasts, with [categories] made of the first ones.
   Future<void> pumpRows(
     WidgetTester tester, {
-    int count = 6,
     Map<String, List<int>> categories = const {},
+    int count = 6,
     Map<FeedUrl, ListeningCounts> counts = const {},
     CategoryLines lines = CategoryLines.one,
     double side = 0,

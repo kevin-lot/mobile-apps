@@ -9,42 +9,39 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:material_ui/material_ui.dart'
-    show
-        AppBar,
-        AppLifecycleState,
-        BoxDecoration,
-        Brightness,
-        Builder,
-        Color,
-        ColorFiltered,
-        ColorScheme,
-        Column,
-        CustomPaint,
-        DecoratedBox,
-        FilledButton,
-        Icons,
-        LinearProgressIndicator,
-        ListView,
-        Locale,
-        Material,
-        MaterialApp,
-        MediaQuery,
-        NavigationBar,
-        Offset,
-        PageController,
-        PageView,
-        Scaffold,
-        SegmentedButton,
-        Size,
-        SizedBox,
-        SwitchListTile,
-        Text,
-        TextField,
-        TickerMode,
-        Tooltip,
-        Widget,
-        imageCache;
+import 'package:material_ui/material_ui.dart' show AppBar;
+import 'package:material_ui/material_ui.dart' show AppLifecycleState;
+import 'package:material_ui/material_ui.dart' show BoxDecoration;
+import 'package:material_ui/material_ui.dart' show Brightness;
+import 'package:material_ui/material_ui.dart' show Builder;
+import 'package:material_ui/material_ui.dart' show Color;
+import 'package:material_ui/material_ui.dart' show ColorFiltered;
+import 'package:material_ui/material_ui.dart' show ColorScheme;
+import 'package:material_ui/material_ui.dart' show Column;
+import 'package:material_ui/material_ui.dart' show CustomPaint;
+import 'package:material_ui/material_ui.dart' show DecoratedBox;
+import 'package:material_ui/material_ui.dart' show FilledButton;
+import 'package:material_ui/material_ui.dart' show Icons;
+import 'package:material_ui/material_ui.dart' show imageCache;
+import 'package:material_ui/material_ui.dart' show LinearProgressIndicator;
+import 'package:material_ui/material_ui.dart' show ListView;
+import 'package:material_ui/material_ui.dart' show Locale;
+import 'package:material_ui/material_ui.dart' show Material;
+import 'package:material_ui/material_ui.dart' show MaterialApp;
+import 'package:material_ui/material_ui.dart' show MediaQuery;
+import 'package:material_ui/material_ui.dart' show NavigationBar;
+import 'package:material_ui/material_ui.dart' show PageController;
+import 'package:material_ui/material_ui.dart' show PageView;
+import 'package:material_ui/material_ui.dart' show Scaffold;
+import 'package:material_ui/material_ui.dart' show SegmentedButton;
+import 'package:material_ui/material_ui.dart' show Size;
+import 'package:material_ui/material_ui.dart' show SizedBox;
+import 'package:material_ui/material_ui.dart' show SwitchListTile;
+import 'package:material_ui/material_ui.dart' show Text;
+import 'package:material_ui/material_ui.dart' show TextField;
+import 'package:material_ui/material_ui.dart' show TickerMode;
+import 'package:material_ui/material_ui.dart' show Tooltip;
+import 'package:material_ui/material_ui.dart' show Widget;
 import 'package:meteok/main.dart';
 import 'package:meteok/src/api_key.dart';
 import 'package:meteok/src/key_source.dart';

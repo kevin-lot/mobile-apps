@@ -14,11 +14,11 @@ class PageSection extends StatelessWidget {
   const PageSection({
     super.key,
     required this.title,
+    this.children = const [],
     this.isTarget = false,
     this.points = const [],
     this.state,
     this.text,
-    this.children = const [],
   });
 
   final List<Widget> children;
@@ -101,7 +101,7 @@ class SectionButton extends StatelessWidget {
 
 /// A page of the settings, with a [PageSection] for each subject.
 class SectionPage extends StatelessWidget {
-  const SectionPage({super.key, required this.title, required this.children});
+  const SectionPage({super.key, required this.children, required this.title});
 
   final List<Widget> children;
   final String title;

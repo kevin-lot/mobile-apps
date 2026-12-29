@@ -63,14 +63,31 @@ class PodcastSection {
 
   CategoryId? get id => category?.id;
 
+  PodcastSection withPodcasts(List<Podcast> podcasts) =>
+      PodcastSection(category: category, podcasts: podcasts);
+
   @override
   bool operator ==(Object other) =>
       other is PodcastSection &&
       other.category == category &&
       listEquals(other.podcasts, podcasts);
+}
 
-  PodcastSection withPodcasts(List<Podcast> podcasts) =>
-      PodcastSection(category: category, podcasts: podcasts);
+/// What the finger moves.
+sealed class _Lifted {
+  const _Lifted();
+}
+
+final class _LiftedCategory extends _Lifted {
+  const _LiftedCategory(this.category);
+
+  final PodcastCategory category;
+}
+
+final class _LiftedPodcast extends _Lifted {
+  const _LiftedPodcast(this.podcast);
+
+  final Podcast podcast;
 }
 
 /// Where a lifted podcast or category makes a category, or removes it: over
@@ -119,23 +136,6 @@ class _DropZone extends StatelessWidget {
       onAcceptWithDetails: (_) => onDrop(),
     );
   }
-}
-
-/// What the finger moves.
-sealed class _Lifted {
-  const _Lifted();
-}
-
-final class _LiftedCategory extends _Lifted {
-  const _LiftedCategory(this.category);
-
-  final PodcastCategory category;
-}
-
-final class _LiftedPodcast extends _Lifted {
-  const _LiftedPodcast(this.podcast);
-
-  final Podcast podcast;
 }
 
 /// The size of the tiles for a width: a part of the next one always shows, so
@@ -191,6 +191,10 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
   final _tooltips = <FeedUrl, GlobalKey<TooltipState>>{};
 
   final _zone = OverlayPortalController();
+  var _measures = const _Measures(columns: 4, tile: 68);
+
+  /// The place of the zone in the overlay.
+  Rect _zoneAt = .zero;
 
   Timer? _autoScroll;
 
@@ -199,16 +203,11 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
 
   _Lifted? _lifted;
 
-  var _measures = const _Measures(columns: 4, tile: 68);
-
   /// During a drag, the sections with what the finger moves at its new place.
   List<PodcastSection>? _moved;
 
   /// The category that the user names.
   CategoryId? _naming;
-
-  /// The place of the zone in the overlay.
-  Rect _zoneAt = .zero;
 
   List<PodcastSection> get _shown => _moved ?? widget.sections;
 

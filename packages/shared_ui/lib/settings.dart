@@ -13,8 +13,8 @@ class SettingsPage extends StatelessWidget {
   const SettingsPage({
     super.key,
     required this.app,
-    required this.sources,
     required this.children,
+    required this.sources,
   });
 
   /// The name of the app.

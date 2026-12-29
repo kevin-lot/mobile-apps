@@ -9,7 +9,6 @@ void main() {
       'line', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
-        localizationsDelegates: sharedTextsDelegates,
         home: SettingsPage(
           app: 'Podmeteo',
           sources: ['Rain: a.example', 'Map: b.example'],
@@ -18,6 +17,7 @@ void main() {
             ListTile(title: Text('Key')),
           ],
         ),
+        localizationsDelegates: sharedTextsDelegates,
       ),
     );
     final tops = [
