@@ -11,6 +11,7 @@ import 'generated/schema_v11.dart' as v11;
 import 'generated/schema_v12.dart' as v12;
 import 'generated/schema_v13.dart' as v13;
 import 'generated/schema_v14.dart' as v14;
+import 'generated/schema_v15.dart' as v15;
 import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
 import 'generated/schema_v5.dart' as v5;
@@ -543,6 +544,26 @@ void main() {
           [(first, 0, null), (second, 1, null)],
         );
         expect(await newDb.select(newDb.categories).get(), isEmpty);
+      },
+    );
+  });
+
+  test('v14 to v15 keeps the links, with no known download', () async {
+    const link = v14.FolderLinksData(
+      feedUrl: 'https://example.com/feed.xml',
+      folderUrl: 'file:///music/Show/',
+    );
+    await verifier.testWithDataIntegrity(
+      createItems: (batch, oldDb) => batch.insert(oldDb.folderLinks, link),
+      createNew: v15.DatabaseAtV15.new,
+      createOld: v14.DatabaseAtV14.new,
+      newVersion: 15,
+      oldVersion: 14,
+      openTestedDatabase: AppDatabase.new,
+      validateItems: (newDb) async {
+        final links = await newDb.select(newDb.folderLinks).get();
+        expect([for (final row in links) row.folderUrl], [link.folderUrl]);
+        expect(await newDb.select(newDb.downloadedFiles).get(), isEmpty);
       },
     );
   });

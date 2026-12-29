@@ -69,6 +69,17 @@ class LocalShowStore {
     )..where((l) => l.folderUrl.isIn(urls))).go();
   }
 
+  /// The files that the app downloaded, in every folder.
+  Future<Set<FilePath>> downloadedFiles() async => {
+    for (final row in await _db.select(_db.downloadedFiles).get())
+      ?FilePath.tryParse(row.path),
+  };
+
+  /// Forgets that the app downloaded the files at [paths]: they are gone.
+  Future<void> forgetDownloaded(Iterable<FilePath> paths) => (_db.delete(
+    _db.downloadedFiles,
+  )..where((f) => f.path.isIn([for (final path in paths) path.value]))).go();
+
   /// What the previous scans read, for the shows matching [inFeed].
   Future<KnownFiles> knownFiles(bool Function(FeedUrl feedUrl) inFeed) async {
     final rows = await _db.select(_db.localFiles).join([

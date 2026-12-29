@@ -122,7 +122,8 @@ class EpisodeSelectionBar extends ConsumerWidget
           item,
     ];
     if (items.isEmpty) return texts.nothingToDelete;
-    await downloads.deleteAll(items);
+    final left = await downloads.deleteAll(items);
+    if (left > 0) return texts.episodesNotDeleted(count: left);
     return texts.episodesDeleted(count: items.length);
   }
 

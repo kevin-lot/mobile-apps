@@ -344,6 +344,9 @@ class PodkastTextsFr extends PodkastTexts {
   }
 
   @override
+  String get episodeDeleted => 'Épisode supprimé';
+
+  @override
   String episodesDeleted({required int count}) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -383,6 +386,17 @@ class PodkastTextsFr extends PodkastTexts {
       locale: localeName,
       other: 'Télécharger $count épisodes ?',
       one: 'Télécharger $count épisode ?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String episodesNotDeleted({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count épisodes ne sont pas supprimés : Android a refusé.',
+      one: '$count épisode n’est pas supprimé : Android a refusé.',
     );
     return '$_temp0';
   }
@@ -581,6 +595,31 @@ class PodkastTextsFr extends PodkastTexts {
   }
 
   @override
+  String get keep => 'Garder';
+
+  @override
+  String keepFilesQuestion({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Garder les $count épisodes téléchargés ?',
+      one: 'Garder l’épisode téléchargé ?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String keepFilesText({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Si vous les gardez, Podkast ne pourra plus les supprimer. Ils resteront dans votre dossier de podcasts.',
+      one: 'Si vous le gardez, Podkast ne pourra plus le supprimer. Il restera dans votre dossier de podcasts.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get keyGiftResults => 'Plus de résultats dans la recherche';
 
   @override
@@ -729,7 +768,7 @@ class PodkastTextsFr extends PodkastTexts {
   String get notABackup => 'Ce n’est pas une sauvegarde Podkast.';
 
   @override
-  String get nothingOnPhone => 'Rien sur ce téléphone';
+  String get nothingOnPhone => 'Aucun téléchargement';
 
   @override
   String get nothingPlaying => 'Aucune lecture';
@@ -1072,7 +1111,7 @@ class PodkastTextsFr extends PodkastTexts {
 
   @override
   String get storageEmpty =>
-      'Rien sur ce téléphone.\n\nTéléchargez des épisodes depuis leur menu (⋮), ou sélectionnez-les par un appui long.';
+      'Aucun téléchargement.\n\nTéléchargez des épisodes depuis leur menu (⋮), ou sélectionnez-les par un appui long.';
 
   @override
   String storageUsed({required int count, required String size}) {
@@ -1117,6 +1156,9 @@ class PodkastTextsFr extends PodkastTexts {
 
   @override
   String get turnOff => 'Désactiver';
+
+  @override
+  String get undo => 'Annuler';
 
   @override
   String get unexpectedFormat => 'Format de réponse inattendu';

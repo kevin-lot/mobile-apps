@@ -1,11 +1,11 @@
 # Downloads in the folder
-- Date: 2026-12-16
+- Date: 2026-12-29
 - Status: accepted
 
 ## Context
 The downloaded episodes go into the podcasts folder, where the user sees
 them and keeps them after a new install
-([decision 0010](../decision/0010-downloads-in-the-folder.md)).
+([decision 0011](../decision/0011-downloads-in-the-folder.md)).
 `DownloadManager` does this, with `LocalLibrary` for the folder.
 
 ## Feature
@@ -45,9 +45,9 @@ them and keeps them after a new install
   badge, and plays from the file.
 - A file that is not an episode of the feed (renamed, or gone from the feed)
   shows at the end of the page, as an episode of the phone. It plays, without
-  the progress of the feed episode. The app does not delete it.
-- Unsubscribe writes nothing in the folder: the files stay, and the folder
-  comes back as a tile of its own.
+  the progress of the feed episode.
+- Unsubscribe writes nothing in the folder. The files that stay come back as a
+  tile of their own.
 - The page of this folder has the button "Subscribe": `.podkast.json` names the
   feed. The app then reads the feed, and the grid has one tile again. A folder
   with no link has no button.
@@ -66,28 +66,50 @@ them and keeps them after a new install
 ### Delete
 | File | The app can delete it |
 |---|---|
-| An episode of a subscribed feed, in the folder linked to it | Yes |
-| In this folder, with another name, or gone from the feed | No |
+| Downloaded by the app, in the folder linked to a subscribed feed | Yes, also when its title changed or when it is gone from the feed |
+| In this folder, with the name of an episode of the feed | Yes |
+| In this folder, any other file | No |
 | In a subfolder of this folder | No |
 | In the folder of a podcast with no subscription | No |
 | In a folder with no `.podkast.json` | No |
 
+- The table `downloaded_files` has the path of each file that the app
+  downloaded. The scan forgets the files that are gone, also when another app
+  deleted them. A renamed file is a new file, of the user.
 - `FeedFiles` knows the files that can go. `DownloadManager.deleteAll` asks it
   each time, and `DownloadInfo.isProtected` tells the screens.
 - A protected file has no action to delete it: not in its menu, not in
   [Storage](storage.md). In the selection bar, the button is off when no
   selected episode can go.
-- "Delete from phone" in the menu of an episode: the file in the folder goes.
+- "Delete from phone" in the menu of an episode, or a swipe in Storage: the
+  episode leaves the lists, with the message "Episode deleted" and "Undo". The
+  file goes when the message goes. If the app closes before, the file stays.
 - "Delete" in the selection bar of a podcast page, after a confirmation. It
   counts only the episodes that can go.
-- A running download is cancelled; a failed one is forgotten.
+- A running download is cancelled; a failed one is forgotten. No undo.
+- When Android does not delete a file, a message tells it, and the episode comes
+  back in the lists.
+
+### Unsubscribe
+- When the podcast has files that the app can delete, a dialog asks to keep
+  them. If not, the unsubscribe is immediate.
+
+| Answer | What the app does |
+|---|---|
+| Cancel | The user stays subscribed |
+| Delete | These files go, then the user is unsubscribed. When one does not go, the user stays subscribed |
+| Keep | The files become files of the user: not in Storage, no delete in the app |
+
+- After a new subscription, the kept files can go again.
 
 ## Examples
 - Good: the user downloads 3 episodes of a podcast of 300. The folder gets 3
   files and `.podkast.json`; the grid shows one tile with the folder mark.
-- Good: the user unsubscribes. The 3 files stay, in a tile of their own.
+- Good: the user unsubscribes and taps "Keep". The 3 files stay, in a tile of their own.
 - Good: the user renames the folder to `Dart`. The link stays.
 - Good: the user puts `talk.mp3` in the folder of a podcast. "Delete all" in
   Storage leaves it.
+- Good: the feed changes the title of an episode. Its download is still in
+  Storage, and a swipe deletes it.
 - Bad: a swipe deletes a file that the user copied from a computer.
 - Bad: the grid shows the podcast two times, online and in the folder.

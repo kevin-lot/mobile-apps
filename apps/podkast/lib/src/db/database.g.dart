@@ -5317,6 +5317,167 @@ class FolderLinksCompanion extends UpdateCompanion<FolderLinkRow> {
   }
 }
 
+class $DownloadedFilesTable extends DownloadedFiles
+    with TableInfo<$DownloadedFilesTable, DownloadedFileRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DownloadedFilesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _pathMeta = const VerificationMeta('path');
+  @override
+  late final GeneratedColumn<String> path = GeneratedColumn<String>(
+    'path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [path];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'downloaded_files';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DownloadedFileRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('path')) {
+      context.handle(
+        _pathMeta,
+        path.isAcceptableOrUnknown(data['path']!, _pathMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pathMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {path};
+  @override
+  DownloadedFileRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DownloadedFileRow(
+      path: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}path'],
+      )!,
+    );
+  }
+
+  @override
+  $DownloadedFilesTable createAlias(String alias) {
+    return $DownloadedFilesTable(attachedDatabase, alias);
+  }
+}
+
+class DownloadedFileRow extends DataClass
+    implements Insertable<DownloadedFileRow> {
+  final String path;
+  const DownloadedFileRow({required this.path});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['path'] = Variable<String>(path);
+    return map;
+  }
+
+  DownloadedFilesCompanion toCompanion(bool nullToAbsent) {
+    return DownloadedFilesCompanion(path: Value(path));
+  }
+
+  factory DownloadedFileRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DownloadedFileRow(path: serializer.fromJson<String>(json['path']));
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{'path': serializer.toJson<String>(path)};
+  }
+
+  DownloadedFileRow copyWith({String? path}) =>
+      DownloadedFileRow(path: path ?? this.path);
+  DownloadedFileRow copyWithCompanion(DownloadedFilesCompanion data) {
+    return DownloadedFileRow(
+      path: data.path.present ? data.path.value : this.path,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DownloadedFileRow(')
+          ..write('path: $path')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => path.hashCode;
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DownloadedFileRow && other.path == this.path);
+}
+
+class DownloadedFilesCompanion extends UpdateCompanion<DownloadedFileRow> {
+  final Value<String> path;
+  final Value<int> rowid;
+  const DownloadedFilesCompanion({
+    this.path = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DownloadedFilesCompanion.insert({
+    required String path,
+    this.rowid = const Value.absent(),
+  }) : path = Value(path);
+  static Insertable<DownloadedFileRow> custom({
+    Expression<String>? path,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (path != null) 'path': path,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DownloadedFilesCompanion copyWith({Value<String>? path, Value<int>? rowid}) {
+    return DownloadedFilesCompanion(
+      path: path ?? this.path,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (path.present) {
+      map['path'] = Variable<String>(path.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DownloadedFilesCompanion(')
+          ..write('path: $path, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -5339,6 +5500,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $CategoriesTable categories = $CategoriesTable(this);
   late final $LibraryOrderTable libraryOrder = $LibraryOrderTable(this);
   late final $FolderLinksTable folderLinks = $FolderLinksTable(this);
+  late final $DownloadedFilesTable downloadedFiles = $DownloadedFilesTable(
+    this,
+  );
   late final Index episodesByFeed = Index(
     'episodes_by_feed',
     'CREATE INDEX episodes_by_feed ON episodes (feed_url, published_at)',
@@ -5362,6 +5526,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     categories,
     libraryOrder,
     folderLinks,
+    downloadedFiles,
     episodesByFeed,
   ];
 }
@@ -8358,6 +8523,131 @@ typedef $$FolderLinksTableProcessedTableManager =
       FolderLinkRow,
       PrefetchHooks Function()
     >;
+typedef $$DownloadedFilesTableCreateCompanionBuilder =
+    DownloadedFilesCompanion Function({required String path, Value<int> rowid});
+typedef $$DownloadedFilesTableUpdateCompanionBuilder =
+    DownloadedFilesCompanion Function({Value<String> path, Value<int> rowid});
+
+class $$DownloadedFilesTableFilterComposer
+    extends Composer<_$AppDatabase, $DownloadedFilesTable> {
+  $$DownloadedFilesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get path => $composableBuilder(
+    column: $table.path,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DownloadedFilesTableOrderingComposer
+    extends Composer<_$AppDatabase, $DownloadedFilesTable> {
+  $$DownloadedFilesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get path => $composableBuilder(
+    column: $table.path,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DownloadedFilesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DownloadedFilesTable> {
+  $$DownloadedFilesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get path =>
+      $composableBuilder(column: $table.path, builder: (column) => column);
+}
+
+class $$DownloadedFilesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DownloadedFilesTable,
+          DownloadedFileRow,
+          $$DownloadedFilesTableFilterComposer,
+          $$DownloadedFilesTableOrderingComposer,
+          $$DownloadedFilesTableAnnotationComposer,
+          $$DownloadedFilesTableCreateCompanionBuilder,
+          $$DownloadedFilesTableUpdateCompanionBuilder,
+          (
+            DownloadedFileRow,
+            BaseReferences<
+              _$AppDatabase,
+              $DownloadedFilesTable,
+              DownloadedFileRow
+            >,
+          ),
+          DownloadedFileRow,
+          PrefetchHooks Function()
+        > {
+  $$DownloadedFilesTableTableManager(
+    _$AppDatabase db,
+    $DownloadedFilesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DownloadedFilesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DownloadedFilesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DownloadedFilesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> path = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => DownloadedFilesCompanion(path: path, rowid: rowid),
+          createCompanionCallback: ({
+            required String path,
+            Value<int> rowid = const Value.absent(),
+          }) => DownloadedFilesCompanion.insert(path: path, rowid: rowid),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DownloadedFilesTable, DownloadedFileRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $DownloadedFilesTable,
+                    DownloadedFileRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DownloadedFilesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DownloadedFilesTable,
+      DownloadedFileRow,
+      $$DownloadedFilesTableFilterComposer,
+      $$DownloadedFilesTableOrderingComposer,
+      $$DownloadedFilesTableAnnotationComposer,
+      $$DownloadedFilesTableCreateCompanionBuilder,
+      $$DownloadedFilesTableUpdateCompanionBuilder,
+      (
+        DownloadedFileRow,
+        BaseReferences<_$AppDatabase, $DownloadedFilesTable, DownloadedFileRow>,
+      ),
+      DownloadedFileRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -8393,4 +8683,6 @@ class $AppDatabaseManager {
       $$LibraryOrderTableTableManager(_db, _db.libraryOrder);
   $$FolderLinksTableTableManager get folderLinks =>
       $$FolderLinksTableTableManager(_db, _db.folderLinks);
+  $$DownloadedFilesTableTableManager get downloadedFiles =>
+      $$DownloadedFilesTableTableManager(_db, _db.downloadedFiles);
 }

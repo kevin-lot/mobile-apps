@@ -66,11 +66,14 @@ What the podcast app does, screen by screen.
 - The first download of a podcast writes `.podkast.json` in its folder:
   the address of its feed. While you are subscribed, the podcast and its
   folder are one tile, with the folder mark. Rename the folder as you like:
-  the link stays. Unsubscribe deletes nothing: the folder becomes a tile of
-  its own. The page of this folder has a button to subscribe again.
+  the link stays. The page of a folder with no subscription has a button to
+  subscribe again.
+- Unsubscribe asks whether to keep the downloads. "Delete" deletes them. With
+  "Keep", they become your own files, in a tile of their own: Podkast deletes
+  them only if you subscribe again.
 - "Delete from phone", in the menu of an episode, deletes its file in the
-  folder. Podkast deletes only the episodes that are in the feed of a podcast
-  that you follow. It never deletes the other files, such as those that you
+  folder. "Undo" shows for some seconds. Podkast deletes only the episodes that
+  it downloaded, of the podcasts that you follow. It never deletes the other files, such as those that you
   put in the folder: use the Files app for them. Do not give your own file the
   exact name of an episode: Podkast then takes it for this episode.
 - A file of the folder that is no episode of the feed (renamed, or gone from
@@ -153,10 +156,9 @@ What the podcast app does, screen by screen.
   finish. A backup from a newer Podkast is refused. When the podcasts
   folder of the backup does not exist on this phone, the folder of this
   phone stays.
-- Storage: every audio file of the folder and the running downloads, with
-  the space used. The newest first at each opening; a button sorts them by
+- Storage: the downloads that Podkast can delete, with the space used. The newest first at each opening; a button sorts them by
   podcast. Swipe to delete one, or long press to select many, then Delete.
-  The files that Podkast does not delete stay in the list.
+  Your own files are not in this list.
 - The Podcast Index key and secret (free at
   <https://api.podcastindex.org/signup>): a page tells what they give and how to
   get them, with a link to the website. To change them, remove the old ones

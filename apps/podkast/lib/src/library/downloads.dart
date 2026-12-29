@@ -136,7 +136,7 @@ class DownloadManager extends ChangeNotifier {
   }) : _clock = clock ?? DateTime.now,
        _http = httpClient ?? newHttpClient(),
        _keepAlive = keepAlive ?? const NoDownloadKeepAlive(),
-       _feedFiles = FeedFiles(library: _library, stored: StoredFeeds(_db)),
+       _feedFiles = FeedFiles(_db, library: _library),
        _stored = StoredFeeds(_db) {
     // A new file changes the badges and the lists.
     _library.addListener(notifyListeners);
@@ -154,6 +154,9 @@ class DownloadManager extends ChangeNotifier {
 
   /// The downloads that the end of the app cut: [resume] starts them again.
   final _interrupted = <EpisodeKey>[];
+
+  /// The files out of the lists while the user can undo: see [setAside].
+  final _aside = <FilePath>{};
 
   final Map<EpisodeKey, AudioFetch> _fetches = {};
 
@@ -179,29 +182,34 @@ class DownloadManager extends ChangeNotifier {
   /// Where a download is fetched, before its copy into the folder.
   final Directory _tempDirectory;
 
-  /// The running and failed downloads first, then every audio file of the
-  /// folder; the newest first in each.
+  /// The running and failed downloads first, then every file that the app can
+  /// delete; the newest first in each.
   List<DownloadInfo> get all => [
     ..._byKey.values.toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
-    ...[
-      for (final PhoneFile(:item, :modified, :sizeInBytes) in _library.files)
-        if (item.episode.audioUrl.file case final path?)
-          DownloadInfo(
-            createdAt: modified,
-            filePath: path,
-            isProtected: !_feedFiles.holds(path),
-            item: item,
-            receivedBytes: sizeInBytes,
-            status: DownloadStatus.done,
-            totalBytes: sizeInBytes,
-          ),
-    ]..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
+    ..._files.where((info) => !_aside.contains(info.filePath)).toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
   ];
 
-  /// The space that the audio files of the folder use.
-  ByteSize get totalBytesOnDisk =>
-      _library.files.fold(ByteSize.zero, (sum, file) => sum + file.sizeInBytes);
+  /// The space that the files of [all] use.
+  ByteSize get totalBytesOnDisk => all
+      .where((info) => info.isDone)
+      .fold(ByteSize.zero, (sum, info) => sum + info.receivedBytes);
+
+  /// The files of the folder that the app can delete.
+  List<DownloadInfo> get _files => [
+    for (final PhoneFile(:item, :modified, :sizeInBytes) in _library.files)
+      if (item.episode.audioUrl.file case final path?
+          when _feedFiles.holds(path))
+        DownloadInfo(
+          createdAt: modified,
+          filePath: path,
+          item: item,
+          receivedBytes: sizeInBytes,
+          status: DownloadStatus.done,
+          totalBytes: sizeInBytes,
+        ),
+  ];
 
   /// Stops a download in progress, or forgets a failed one.
   Future<void> cancel(PodcastEpisode item) async {
@@ -217,13 +225,10 @@ class DownloadManager extends ChangeNotifier {
     }
   }
 
-  /// Deletes the file of [item] in the folder, and stops or forgets its
-  /// download.
-  Future<void> delete(PodcastEpisode item) => deleteAll([item]);
-
   /// Deletes the files of [items] in the folder, and stops or forgets their
-  /// downloads. A file that is no episode of a subscribed feed stays.
-  Future<void> deleteAll(Iterable<PodcastEpisode> items) async {
+  /// downloads. A file that is no download of a subscribed feed stays. Returns
+  /// how many files Android did not delete.
+  Future<int> deleteAll(Iterable<PodcastEpisode> items) async {
     await _feedFiles.read();
     final paths = <FilePath>[];
     for (final item in items) {
@@ -236,11 +241,27 @@ class DownloadManager extends ChangeNotifier {
         paths.add(path);
         continue;
       }
-      debugPrint('Not deleted, no episode of a feed: ${path.value}');
+      debugPrint('Not deleted, no download of a feed: ${path.value}');
     }
-    if (paths.isEmpty) return;
+    if (paths.isEmpty) return 0;
     if (await _library.deleteFiles(paths) case Err(:final failure)) {
       debugPrint('Not deleted: $failure');
+    }
+    // The scan after the delete tells what is still there.
+    final there = {
+      for (final file in _library.files) ?file.item.episode.audioUrl.file,
+    };
+    return paths.where(there.contains).length;
+  }
+
+  /// Deletes the file at [path], of [item], unless [putBack] came first.
+  /// Returns whether the file is gone, or back in the lists.
+  Future<bool> deleteAside(PodcastEpisode item, FilePath path) async {
+    if (!_aside.contains(path)) return true;
+    try {
+      return await deleteAll([item]) == 0;
+    } finally {
+      putBack(path);
     }
   }
 
@@ -260,7 +281,11 @@ class DownloadManager extends ChangeNotifier {
   /// it ends.
   Future<void> download(PodcastEpisode item) async {
     final key = item.key;
-    if (hasFile(item)) return;
+    if (hasFile(item)) {
+      // Asked again before the end of its delete.
+      if (localFileFor(item)?.file case final path?) putBack(path);
+      return;
+    }
     if (_byKey[key]?.isDownloading ?? false) return;
 
     final fetch = AudioFetch(item, client: _http, directory: _tempDirectory);
@@ -285,6 +310,14 @@ class DownloadManager extends ChangeNotifier {
     }
   }
 
+  /// The files of [feed] that the app can delete, also those set aside.
+  List<PodcastEpisode> filesOf(FeedUrl feed) => [
+    for (final DownloadInfo(:item) in _files)
+      if (item.podcast.feedUrl.folder case final folder?
+          when _library.feedOf(folder) == feed)
+        item,
+  ];
+
   /// Whether [item] has a file in the folder: a file of the folder itself,
   /// or the file of a feed episode in its linked folder.
   bool hasFile(PodcastEpisode item) =>
@@ -297,7 +330,7 @@ class DownloadManager extends ChangeNotifier {
         ? item.episode
         : _library.fileOf(item);
     final path = file?.audioUrl.file;
-    if (file == null || path == null) return null;
+    if (file == null || path == null || _aside.contains(path)) return null;
     final size = file.sizeInBytes ?? ByteSize.zero;
     return DownloadInfo(
       createdAt: DateTime.fromMillisecondsSinceEpoch(0),
@@ -356,6 +389,11 @@ class DownloadManager extends ChangeNotifier {
         null => null,
       };
 
+  /// Shows the file at [path] again, after [setAside].
+  void putBack(FilePath path) {
+    if (_aside.remove(path)) notifyListeners();
+  }
+
   /// Downloads again from zero what the end of the app cut, after the first
   /// scan: a file there wins. Completes when they end.
   Future<void> resume() async {
@@ -384,6 +422,16 @@ class DownloadManager extends ChangeNotifier {
     } finally {
       await resume();
     }
+  }
+
+  /// Takes the file of [item] out of the lists, before [deleteAside] or
+  /// [putBack]. Returns its path, or null when there is no file to delete.
+  FilePath? setAside(PodcastEpisode item) {
+    final info = infoFor(item);
+    if (info == null || !info.isDone || info.isProtected) return null;
+    _aside.add(info.filePath);
+    notifyListeners();
+    return info.filePath;
   }
 
   Future<void> _acquire() async {
@@ -417,6 +465,16 @@ class DownloadManager extends ChangeNotifier {
     // First: a new download of the same episode can write its row just after.
     await _deleteRow(key);
     if (info != null) await File(info.filePath.value).deleteIfThere();
+  }
+
+  /// Keeps that the app downloaded the file at [path]. The file is the truth
+  /// now: the row of its download goes once the scan has it.
+  Future<Result<void, FolderFailure>> _keepDownloaded(
+    RootFolder root,
+    FilePath path,
+  ) async {
+    await _feedFiles.addDownloaded(path);
+    return _library.scanChanged([?root.showOf(path)]);
   }
 
   /// Shows the bytes of the download of [key], from time to time.
@@ -518,8 +576,7 @@ class DownloadManager extends ChangeNotifier {
       Ok(value: final path) when fetch.isStopped => await _library.deleteFiles([
         path,
       ]),
-      // The file is the truth now: the row goes once the scan has it.
-      Ok(value: final path) => await _library.scanChanged([?root.showOf(path)]),
+      Ok(value: final path) => await _keepDownloaded(root, path),
     };
     if (saved case Err(:final failure)) return Err(AudioNotSaved(failure));
     if (fetch.isStopped) return const Ok(null);

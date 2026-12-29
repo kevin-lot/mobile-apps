@@ -3,54 +3,89 @@ library;
 
 import 'dart:async';
 
+import 'package:drift/drift.dart' show InsertMode;
 import 'package:flutter/foundation.dart';
 
+import '../db/database.dart';
 import '../local/folder_names.dart';
 import '../local/local_library.dart';
 import '../models/addresses.dart';
-import '../models/episode.dart';
 import '../models/paths.dart';
 import 'stored_feeds.dart';
 
-/// Knows the files that are an episode of a subscribed feed. Every other file
-/// can be the user's own: design/podkast/feature/downloads-in-folder.md.
+/// Knows the downloads of the subscribed feeds. Every other file can be the
+/// user's own: design/podkast/feature/downloads-in-folder.md.
 class FeedFiles {
-  FeedFiles({required this._library, required this._stored});
+  FeedFiles(this._db, {required this._library}) : _stored = StoredFeeds(_db);
 
-  /// The names that the app gives to the episodes of each feed. Empty before
-  /// the first read: then no file can go.
+  /// The files that the app downloaded: [DownloadedFiles].
+  Set<FilePath> _downloaded = const {};
+
+  /// The names that the app gives to the episodes of each feed.
   Map<FeedUrl, Set<FileKey>> _names = const {};
 
-  StreamSubscription<void>? _following;
+  /// Empty before the first read: then no file can go.
+  Set<FeedUrl> _subscribed = const {};
 
+  final AppDatabase _db;
+  StreamSubscription<void>? _following;
   final LocalLibrary _library;
   final StoredFeeds _stored;
 
-  Future<void> dispose() async => _following?.cancel();
-
-  /// Keeps the names up to date, and tells [onChange].
-  Future<void> follow(VoidCallback onChange) async {
-    await _following?.cancel();
-    _following = _stored.watchLinkedEpisodes().listen((episodes) {
-      _setNames(episodes);
-      onChange();
-    });
+  /// Keeps that the app downloaded the file at [path].
+  Future<void> addDownloaded(FilePath path) async {
+    _downloaded = {..._downloaded, path};
+    await _db
+        .into(_db.downloadedFiles)
+        .insert(
+          DownloadedFilesCompanion.insert(path: path.value),
+          mode: InsertMode.insertOrIgnore,
+        );
   }
 
-  /// Whether the file at [path] is an episode of a subscribed feed: directly in
-  /// the folder linked to this feed, with the name that the app gives.
+  Future<void> dispose() async => _following?.cancel();
+
+  /// Reads again at each change, and tells [onChange].
+  Future<void> follow(VoidCallback onChange) async {
+    await _following?.cancel();
+    _following = _db
+        .customSelect(
+          'SELECT 1',
+          readsFrom: {
+            _db.downloadedFiles,
+            _db.episodes,
+            _db.folderLinks,
+            _db.subscriptions,
+          },
+        )
+        .watch()
+        .asyncMap((_) => read())
+        .listen((_) => onChange());
+  }
+
+  /// Whether the app can delete the file at [path]: directly in the folder of
+  /// a subscribed feed, downloaded by the app or named as an episode.
   bool holds(FilePath path) {
     final show = _library.folder?.showOf(path);
     if (show == null || show.file(path.name) != path) return false;
     final feed = _library.feedOf(FolderUrl.ofShow(show));
-    return _names[feed]?.contains(path.name.key) ?? false;
+    if (feed == null || !_subscribed.contains(feed)) return false;
+    return _downloaded.contains(path) ||
+        (_names[feed]?.contains(path.name.key) ?? false);
   }
 
-  /// Reads the names now: a change can be on its way to [follow].
-  Future<void> read() async => _setNames(await _stored.linkedEpisodes());
-
-  void _setNames(Map<FeedUrl, List<Episode>> episodes) => _names = {
-    for (final MapEntry(key: feed, :value) in episodes.entries)
-      feed: {for (final episode in value) episodeFileName(episode).key},
-  };
+  /// Reads the database now: a change can be on its way to [follow].
+  Future<void> read() async {
+    final episodes = await _stored.linkedEpisodes();
+    final subscriptions = await _db.select(_db.subscriptions).get();
+    final downloaded = await _db.select(_db.downloadedFiles).get();
+    _names = {
+      for (final MapEntry(key: feed, :value) in episodes.entries)
+        feed: {for (final episode in value) episodeFileName(episode).key},
+    };
+    _subscribed = {
+      for (final row in subscriptions) ?FeedUrl.tryParse(row.feedUrl),
+    };
+    _downloaded = {for (final row in downloaded) ?FilePath.tryParse(row.path)};
+  }
 }

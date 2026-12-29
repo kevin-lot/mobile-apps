@@ -255,8 +255,8 @@ void main() {
 
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
-    // Storage counts the files of the folder too.
-    expect(find.textContaining(RegExp(r'^\d+ episodes? · ')), findsOneWidget);
+    // Storage does not count the files of the user.
+    expect(find.text('No downloads'), findsOneWidget);
     // The folder and the version are at the end of the list.
     await tester.scrollUntilVisible(find.text('Podkast Dev dev'), 200);
     // Not built by a `local:` build task: no version from a git tag.

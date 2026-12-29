@@ -240,7 +240,9 @@ void main() {
 
       return http.StreamedResponse(body(), 200, contentLength: _bytes.length);
     });
+    await subscribe();
     final downloads = manager(client);
+    await downloads.load();
     final episodes = [for (var i = 0; i < 4; i++) _numbered(i)];
 
     final all = Future.wait([
@@ -278,7 +280,9 @@ void main() {
 
   test('a download goes into the folder of its podcast, with its link and '
       'its cover; no row stays', () async {
+    await subscribe();
     final downloads = manager(server());
+    await downloads.load();
     expect(downloads.localFileFor(_item), isNull);
 
     await downloads.download(_item);
@@ -666,7 +670,7 @@ void main() {
       await downloads.download(_item);
 
       expect(filesIn('$root/Show'), ['.podkast.json', 'Episode 1.mp3']);
-      await downloads.delete(_item);
+      await downloads.deleteAll([_item]);
     }
   });
 
@@ -675,7 +679,7 @@ void main() {
     final downloads = manager(server());
     await downloads.download(_item);
 
-    await downloads.delete(_item);
+    await downloads.deleteAll([_item]);
 
     expect(downloads.infoFor(_item), isNull);
     expect(downloads.localFileFor(_item), isNull);
@@ -697,18 +701,12 @@ void main() {
     await downloads.load();
     await pumpEventQueue();
     expect(
-      {
-        for (final info in downloads.all)
-          if (info.isProtected) info.filePath.value,
-      },
-      {
-        '$root/Mine/a.mp3',
-        '$root/Show/Own/Episode 1.mp3',
-        '$root/Show/mine.mp3',
-      },
+      [for (final info in downloads.all) info.filePath.value],
+      ['$root/Show/Episode 1.mp3'],
     );
+    expect(downloads.totalBytesOnDisk, _bytes.length);
 
-    await downloads.deleteAll([for (final info in downloads.all) info.item]);
+    await downloads.deleteAll([for (final file in library.files) file.item]);
 
     expect(filesIn('$root/Mine'), ['a.mp3']);
     expect(filesIn('$root/Show'), [
@@ -731,7 +729,7 @@ void main() {
 
     await unsubscribe();
     // Before the page knows: the answer comes from the database.
-    await downloads.delete(_item);
+    await downloads.deleteAll([_item]);
     expect(filesIn('$root/Show'), contains('Episode 1.mp3'));
     await pumpEventQueue();
     expect(downloads.infoFor(_item)?.isProtected, isTrue);
@@ -739,21 +737,126 @@ void main() {
     await subscribe();
     await pumpEventQueue();
     expect(downloads.infoFor(_item)?.isProtected, isFalse);
-    await downloads.delete(_item);
+    await downloads.deleteAll([_item]);
     expect(filesIn('$root/Show'), isNot(contains('Episode 1.mp3')));
   });
 
-  test('a download whose episode is gone from the feed stays', () async {
+  Future<List<String>> downloadedPaths() async => [
+    for (final row in await db.select(db.downloadedFiles).get()) row.path,
+  ];
+
+  test('a download goes, also when the feed changed its title or has it no '
+      'more', () async {
+    await subscribe();
+    for (final change in [
+      const EpisodesCompanion(title: Value('New title')),
+      EpisodesCompanion(removedAt: Value(DateTime(2026))),
+    ]) {
+      final downloads = manager(server());
+      await downloads.load();
+      await downloads.download(_item);
+      await db.update(db.episodes).write(change);
+      await pumpEventQueue();
+      final file = downloads.all.single;
+      expect(file.filePath, '$root/Show/Episode 1.mp3');
+
+      expect(await downloads.deleteAll([file.item]), 0);
+
+      expect(filesIn('$root/Show'), isNot(contains('Episode 1.mp3')));
+      expect(await downloadedPaths(), isEmpty);
+    }
+  });
+
+  test('a file with the name of an episode can go, with no download', () async {
+    await subscribe();
+    final downloads = manager(server());
+    await downloads.load();
+    await downloads.download(_item);
+    // As after a new install.
+    await db.delete(db.downloadedFiles).go();
+    await pumpEventQueue();
+
+    expect(downloads.all, hasLength(1));
+    expect(downloads.infoFor(_item)?.isProtected, isFalse);
+  });
+
+  test('a file deleted out of the app is no download any more', () async {
+    await subscribe();
+    final downloads = manager(server());
+    await downloads.load();
+    await downloads.download(_item);
+    expect(await downloadedPaths(), ['$root/Show/Episode 1.mp3']);
+
+    // Also when the user unsubscribed.
+    await unsubscribe();
+    File('$root/Show/Episode 1.mp3').deleteSync();
+    await library.rescan();
+    expect(await downloadedPaths(), isEmpty);
+
+    // A new file there, which is no episode of the feed, is the user's.
+    await db
+        .update(db.episodes)
+        .write(const EpisodesCompanion(title: Value('New title')));
+    File('$root/Show/Episode 1.mp3').writeAsBytesSync([1]);
+    await library.rescan();
+    await subscribe();
+    await pumpEventQueue();
+    expect(downloads.all, isEmpty);
+  });
+
+  test('a scan of a show keeps the downloads of the other shows', () async {
     await subscribe();
     final downloads = manager(server());
     await downloads.download(_item);
-    await db
-        .update(db.episodes)
-        .write(EpisodesCompanion(removedAt: Value(DateTime(2026))));
+    Directory('$root/Mine').createSync();
+    File('$root/Mine/a.mp3').writeAsBytesSync([1]);
 
-    await downloads.delete(_item);
+    await library.scanChanged([RootFolder(root).show(FileName('Mine'))]);
 
+    expect(await downloadedPaths(), ['$root/Show/Episode 1.mp3']);
+  });
+
+  test('a file set aside is out of the lists until it is put back', () async {
+    await subscribe();
+    final downloads = manager(server());
+    await downloads.load();
+    await downloads.download(_item);
+
+    final path = downloads.setAside(_item) ?? fail('The file can go');
+    expect(downloads.all, isEmpty);
+    expect(downloads.totalBytesOnDisk, 0);
+    expect(downloads.infoFor(_item), isNull);
+    // The question of an unsubscribe counts it.
+    expect(downloads.filesOf(_show.feedUrl), hasLength(1));
+
+    downloads.putBack(path);
+    expect(downloads.infoFor(_item)?.isDone, isTrue);
+    // Too late: nothing goes.
+    expect(await downloads.deleteAside(_item, path), isTrue);
     expect(filesIn('$root/Show'), contains('Episode 1.mp3'));
+
+    // A new download asks for the file again: no transfer, and it stays.
+    downloads.setAside(_item);
+    fetched.clear();
+    await downloads.download(_item);
+    expect(fetched, isEmpty);
+    expect(downloads.infoFor(_item)?.isDone, isTrue);
+  });
+
+  test('a file that Android does not delete is counted, and comes '
+      'back', () async {
+    await subscribe();
+    final downloads = manager(server());
+    await downloads.load();
+    await downloads.download(_item);
+    access.refuses = (path) => path.endsWith('.mp3');
+
+    expect(await downloads.deleteAll([_item]), 1);
+    final path = downloads.setAside(_item) ?? fail('The file can go');
+    expect(await downloads.deleteAside(_item, path), isFalse);
+
+    expect(downloads.all, hasLength(1));
+    expect(await downloadedPaths(), ['$root/Show/Episode 1.mp3']);
   });
 
   test(

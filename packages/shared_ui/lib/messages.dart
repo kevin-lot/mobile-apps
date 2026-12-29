@@ -14,4 +14,19 @@ extension Messages on ScaffoldMessengerState {
     hideCurrentSnackBar();
     say(text);
   }
+
+  /// Shows [text] in place of the current message, with a button. Ends with the
+  /// message: true for a tap on [undo].
+  Future<bool> sayWithUndo(String text, {required String undo}) async {
+    hideCurrentSnackBar();
+    final message = showSnackBar(
+      SnackBar(
+        action: SnackBarAction(label: undo, onPressed: () {}),
+        content: Text(text),
+        // With an action, the default is to stay until a tap.
+        persist: false,
+      ),
+    );
+    return await message.closed == .action;
+  }
 }
