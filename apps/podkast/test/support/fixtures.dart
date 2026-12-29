@@ -2,7 +2,9 @@
 library;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_test/flutter_test.dart' show Matcher, isA, predicate;
+import 'package:flutter_test/flutter_test.dart' show isA;
+import 'package:flutter_test/flutter_test.dart' show Matcher;
+import 'package:flutter_test/flutter_test.dart' show predicate;
 import 'package:podkast/src/data/rss_feed.dart';
 import 'package:podkast/src/data/source_failure.dart';
 import 'package:podkast/src/models/addresses.dart';

@@ -6,8 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/addresses.dart';
 import '../../models/podcast_episode.dart';
-import '../../playback/audio_player.dart'
-    show fastForwardInterval, rewindInterval;
+import '../../playback/audio_player.dart' show fastForwardInterval;
+import '../../playback/audio_player.dart' show rewindInterval;
 import '../../playback/playback_failure.dart';
 import '../../providers/services.dart';
 import '../../providers/state.dart';

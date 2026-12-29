@@ -3,7 +3,8 @@ library;
 
 import 'dart:io';
 
-import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show Value;
 import 'package:file/file.dart' as disk;
 import 'package:file/local.dart' as disk;
 import 'package:file/memory.dart' as disk;

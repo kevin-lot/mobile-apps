@@ -7,7 +7,9 @@ import 'dart:ui' as ui;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_color_utilities/material_color_utilities.dart'
-    show QuantizerCelebi, Score;
+    show QuantizerCelebi;
+import 'package:material_color_utilities/material_color_utilities.dart'
+    show Score;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_app/providers.dart';
 import 'package:shared_result/result.dart';
