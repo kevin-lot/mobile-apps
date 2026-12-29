@@ -193,6 +193,7 @@
   "podcastsFolder": "Dossier des podcasts",
   "queueEmpty": "La file d’attente est vide.\n\nUtilisez « Lire ensuite » dans le menu d’un épisode. Déplacez ensuite un épisode par un appui long, ou balayez-le pour le retirer.",
   "readOnlyHint": "Abonnez-vous, puis ouvrez-le depuis vos podcasts pour lire ou télécharger des épisodes.",
+  "readOnlyUnsubscribedHint": "Abonnez-vous pour lire ou télécharger des épisodes.",
   "removeFromQueue": "Retirer de la file d’attente",
   "renameCategory": "Renommer la catégorie",
   "requestRejected": "Requête refusée",

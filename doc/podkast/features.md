@@ -50,6 +50,8 @@ What the podcast app does, screen by screen.
   played episodes.
 - A podcast opened from "Find podcasts" is read only: no play, queue or
   download.
+- The page of a podcast becomes read only too when you unsubscribe on it. A new
+  subscription gives the actions back.
 
 ## Episodes
 

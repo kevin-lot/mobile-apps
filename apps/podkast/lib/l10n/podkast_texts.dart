@@ -1254,6 +1254,12 @@ abstract class PodkastTexts {
   /// **'Subscribe, then open it from your podcasts to play or download episodes.'**
   String get readOnlyHint;
 
+  /// No description provided for @readOnlyUnsubscribedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe to play or download episodes.'**
+  String get readOnlyUnsubscribedHint;
+
   /// No description provided for @removeFromQueue.
   ///
   /// In en, this message translates to:

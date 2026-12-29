@@ -101,6 +101,9 @@ them and keeps them after a new install
 | Keep | The files become files of the user: not in Storage, no delete in the app |
 
 - After a new subscription, the kept files can go again.
+- The page of the podcast becomes read only: no play, queue, download or
+  selection. So every download has a subscription. The kept files play from the
+  page of their folder.
 
 ## Examples
 - Good: the user downloads 3 episodes of a podcast of 300. The folder gets 3

@@ -34,7 +34,8 @@ import 'podcast_stats.dart';
 import 'scroll_to_row.dart';
 
 /// A podcast's details and episodes. Opened from Find podcasts it is
-/// [readOnly]: no play, queue, download or selection.
+/// [readOnly]: no play, queue, download or selection. An online podcast is also
+/// read only while the user is not subscribed.
 class PodcastScreen extends ConsumerStatefulWidget {
   const PodcastScreen({
     super.key,
@@ -120,7 +121,14 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
               if (!played.contains(e.guid)) e,
           ]
         : all;
-    final selection = _selection.among(items);
+    final local = widget.podcast.feedUrl.isFolder;
+    final subscribed = ref.watch(isSubscribedProvider(widget.podcast.feedUrl));
+    final readOnly = widget.readOnly || !local && !subscribed;
+    // It must not come back with a new subscription.
+    ref.listen(isSubscribedProvider(widget.podcast.feedUrl), (_, subscribed) {
+      if (!subscribed && !local) _endSelection();
+    });
+    final selection = _selection.among(readOnly ? const [] : items);
     if (!_opened && items.isNotEmpty) {
       _opened = true;
       final index = items.indexWhere((e) => e.guid == _opening?.episode.guid);
@@ -128,7 +136,6 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
     }
     // The colours of the podcast's tile.
     final look = widget.podcast.artworkUrl == null ? podcast : widget.podcast;
-    final local = podcast.feedUrl.isFolder;
     // A subscription is stored before its first read, a folder after it.
     final neverRead =
         feed == null || !local && feed.cachedAt == null && all.isEmpty;
@@ -136,7 +143,7 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
     // gone from it. They keep the show of the folder.
     final folder = ref.watch(localFolderProvider);
     final others = switch (folder.linkedFolders[podcast.feedUrl]) {
-      final linked? when !local && !widget.readOnly && feed != null => [
+      final linked? when !local && !readOnly && feed != null => [
         for (final PodcastFeed(podcast: show) in folder.shows ?? const [])
           if (show.feedUrl == linked.feed)
             for (final file
@@ -186,10 +193,8 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
             index: i,
             child: EpisodeTile(
               item: PodcastEpisode(podcast, episode),
-              onLongPress: widget.readOnly
-                  ? null
-                  : () => _toggle(items, episode),
-              readOnly: widget.readOnly,
+              onLongPress: readOnly ? null : () => _toggle(items, episode),
+              readOnly: readOnly,
               selection: selection.isEmpty
                   ? null
                   : EpisodeSelection(
@@ -262,7 +267,7 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
                         SliverToBoxAdapter(
                           child: PodcastStatsCard(
                             podcast: podcast,
-                            readOnly: widget.readOnly,
+                            readOnly: readOnly,
                           ),
                         ),
                       if (feed?.cachedAt case final savedAt?
@@ -270,8 +275,14 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
                         SliverToBoxAdapter(
                           child: _OfflineBanner(savedAt: savedAt),
                         ),
-                      if (widget.readOnly)
-                        const SliverToBoxAdapter(child: _ReadOnlyHint()),
+                      if (readOnly)
+                        SliverToBoxAdapter(
+                          child: _ReadOnlyHint(
+                            widget.readOnly
+                                ? context.texts.readOnlyHint
+                                : context.texts.readOnlyUnsubscribedHint,
+                          ),
+                        ),
                       episodes(),
                       if (others.isNotEmpty) ...[
                         SliverToBoxAdapter(
@@ -345,17 +356,16 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
       setState(() => _selection = _selection.toggled(episode, listed: listed));
 }
 
-/// In the read-only page (from "Find podcasts"): where to act on episodes.
+/// In a read-only page: how to act on the episodes.
 class _ReadOnlyHint extends StatelessWidget {
-  const _ReadOnlyHint();
+  const _ReadOnlyHint(this.text);
+
+  final String text;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(screenMargin, 0, screenMargin, 8),
-    child: Text(
-      context.texts.readOnlyHint,
-      style: Theme.of(context).textTheme.bodyMedium,
-    ),
+    child: Text(text, style: Theme.of(context).textTheme.bodyMedium),
   );
 }
 

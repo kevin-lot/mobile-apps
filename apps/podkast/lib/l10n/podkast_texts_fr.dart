@@ -898,6 +898,10 @@ class PodkastTextsFr extends PodkastTexts {
       'Abonnez-vous, puis ouvrez-le depuis vos podcasts pour lire ou télécharger des épisodes.';
 
   @override
+  String get readOnlyUnsubscribedHint =>
+      'Abonnez-vous pour lire ou télécharger des épisodes.';
+
+  @override
   String get removeFromQueue => 'Retirer de la file d’attente';
 
   @override

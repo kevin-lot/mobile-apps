@@ -865,6 +865,10 @@ class PodkastTextsEn extends PodkastTexts {
       'Subscribe, then open it from your podcasts to play or download episodes.';
 
   @override
+  String get readOnlyUnsubscribedHint =>
+      'Subscribe to play or download episodes.';
+
+  @override
   String get removeFromQueue => 'Remove from queue';
 
   @override
