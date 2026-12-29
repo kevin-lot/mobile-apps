@@ -136,7 +136,7 @@ class DownloadManager extends ChangeNotifier {
   }) : _clock = clock ?? DateTime.now,
        _http = httpClient ?? newHttpClient(),
        _keepAlive = keepAlive ?? const NoDownloadKeepAlive(),
-       _feedFiles = FeedFiles(_db, library: _library),
+       _feedFiles = FeedFiles(db: _db, library: _library),
        _stored = StoredFeeds(_db) {
     // A new file changes the badges and the lists.
     _library.addListener(notifyListeners);
