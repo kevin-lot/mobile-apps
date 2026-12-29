@@ -49,7 +49,7 @@ The six views are in one row, from left to right:
   [the map of the rain](rain-map.md#rain). Its first line is now, in amber.
   With the animations off, it shows only now.
 - The loop goes over a step with no grid. At new steps, the old grids stay
-  until the new ones come.
+  until the first new one. Then the loop goes over the ones that still load.
 - The colors go from blue (cold) to red (hot), the same on the three maps. A
   scale under the map gives the degrees of the colors.
 - The line of the graph has the same colors: at each height, the color of its

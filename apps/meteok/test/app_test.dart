@@ -826,6 +826,44 @@ void main() {
       expect(mapLoader, findsNothing);
     });
 
+    testWidgets('a new place: no step with the grid of the old one', (
+      tester,
+    ) async {
+      var place = placeAt(48.86, 2.35);
+      var answer = Completer<void>()..complete();
+      await tester.pumpWidget(
+        app(
+          animations: true,
+          map: (request) async {
+            if (!isStep(request, 0)) await answer.future;
+            return temperatures(request);
+          },
+          place: () async => place,
+          portalKey: 'a-key',
+        ),
+      );
+      await showMovingMap(tester);
+      Future<Set<int>> loop() async {
+        final seen = <int>{};
+        for (var i = 0; i < 7; i++) {
+          seen.add(tester.widget<MapProgress>(find.byType(MapProgress)).shown);
+          await tester.pump(MapFrames.stepTime);
+        }
+        return seen;
+      }
+
+      expect(await loop(), hasLength(7));
+      place = placeAt(44.84, -0.58);
+      answer = Completer<void>();
+      await tester.pump(refreshPeriod);
+      await pumpMap(tester);
+      // Only the first step has the grid of the new place.
+      expect(await loop(), {0});
+      answer.complete();
+      await pumpMap(tester);
+      expect(await loop(), hasLength(7));
+    });
+
     testWidgets('new steps: the old grids stay until the new ones', (
       tester,
     ) async {

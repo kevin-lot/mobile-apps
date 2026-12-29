@@ -251,8 +251,8 @@ class _GridPainter extends CustomPainter {
 }
 
 class _TemperatureMapState extends State<TemperatureMap> {
-  /// The last end of each step, ready or failed: a grid that loads again stays
-  /// on the map.
+  /// The last end of each step, ready or failed: the old grids stay on the map
+  /// until the first new one.
   final _ends = <int, LayerState>{};
 
   /// The state of each step, for the loader of the map.
@@ -262,7 +262,9 @@ class _TemperatureMapState extends State<TemperatureMap> {
   Widget build(BuildContext context) {
     final steps = widget.steps;
     final view = widget.view;
-    LayerState endOf(int step) => _ends[step] ?? .loads;
+    // With one new grid, an old one can be of another place: the loop goes
+    // over it.
+    final shown = _states.containsValue(LayerState.ready) ? _states : _ends;
     return PlaceMap(
       label: view.temperatureMapLabel(context.texts),
       layers: [
@@ -276,7 +278,7 @@ class _TemperatureMapState extends State<TemperatureMap> {
                   onState: (state) => _follow(i, state),
                   time: time,
                 ),
-                state: endOf(i),
+                state: shown[i] ?? .loads,
                 time: time,
               ),
           ],
@@ -286,7 +288,7 @@ class _TemperatureMapState extends State<TemperatureMap> {
       ],
       overlays: [
         if (LayerState.ofSteps([
-              for (var i = 0; i < steps.length; i++) endOf(i),
+              for (var i = 0; i < steps.length; i++) _ends[i] ?? .loads,
             ]) ==
             .failed)
           Positioned(
