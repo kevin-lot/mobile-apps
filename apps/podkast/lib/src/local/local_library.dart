@@ -13,6 +13,7 @@ import '../library/stored_source.dart';
 import '../models/addresses.dart';
 import '../models/byte_size.dart';
 import '../models/episode.dart';
+import '../models/ids.dart';
 import '../models/paths.dart';
 import '../models/podcast.dart';
 import '../models/podcast_episode.dart';
@@ -387,9 +388,11 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     return hasAccess;
   }
 
-  /// Forgets the progress of files the scan did not find, and tells
-  /// [_onFilesGone] those it had stored.
-  Future<void> _forgetGone({
+  /// Forgets the progress of files the scan of [folder] did not find, and that
+  /// the app [downloaded] them. Tells [_onFilesGone] those it had stored.
+  Future<void> _forgetGone(
+    RootFolder folder, {
+    required Set<FilePath> downloaded,
     required List<ScannedShow> found,
     required bool Function(EpisodeKey key) inFeed,
     required KnownFiles known,
@@ -405,6 +408,13 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
       for (final file in known.files)
         if (!present.contains(file.episode.guid)) file.episode.audioUrl,
     };
+    await _rows.forgetDownloaded([
+      for (final path in downloaded)
+        if (folder.showOf(path) case final show?)
+          if (EpisodeKey(FolderUrl.ofShow(show).feed, EpisodeId(path.value))
+              case final key when inFeed(key) && !present.contains(key.id))
+            path,
+    ]);
     if (gone.isNotEmpty) await _onFilesGone?.call(gone);
   }
 
@@ -498,6 +508,7 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     final url = FolderUrl.ofRoot(folder);
     try {
       final known = await _rows.knownFiles((feed) => url.holds(feed.value));
+      final downloaded = await _rows.downloadedFiles();
       var links = const <FolderUrl, FeedUrl>{};
       _linksDuringScan = {};
       final scan = await _checkAccess(folder)
@@ -520,7 +531,13 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
         case Err(:final failure):
           debugPrint('Scan of the folder: $failure');
         case Ok(value: final shows):
-          await _storeAll(folder, shows, known: known, links: links);
+          await _storeAll(
+            folder,
+            shows,
+            downloaded: downloaded,
+            known: known,
+            links: links,
+          );
       }
     } finally {
       _linksDuringScan = null;
@@ -536,6 +553,8 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     final folder = _folder;
     if (folder == null) return Err(FolderMissing(url.show.value));
     final known = await _rows.knownFiles((feed) => feed == url.feed);
+    // Before the scan: it does not see a download that ends during it.
+    final downloaded = await _rows.downloadedFiles();
     final ScannedShow show;
     switch (await _scanner.scanShow(
       folder,
@@ -552,6 +571,8 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
     await _noteRead([show]);
     if (!changed) return const Ok(null);
     await _forgetGone(
+      folder,
+      downloaded: downloaded,
       found: [show],
       inFeed: (key) => key.idIn(url.feed) != null,
       known: known,
@@ -599,6 +620,7 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
   Future<void> _storeAll(
     RootFolder folder,
     List<ScannedShow> shows, {
+    required Set<FilePath> downloaded,
     required KnownFiles known,
     required Map<FolderUrl, FeedUrl> links,
   }) async {
@@ -615,6 +637,8 @@ class LocalLibrary extends ChangeNotifier with StoredSource {
       );
     });
     await _forgetGone(
+      folder,
+      downloaded: downloaded,
       found: shows,
       inFeed: (key) => key.isIn(url),
       known: known,

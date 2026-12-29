@@ -224,6 +224,16 @@ class Downloads extends Table {
   Set<Column> get primaryKey => {episodeKey};
 }
 
+/// The files that the app downloaded into the podcasts folder. The app can
+/// delete them, also under a title that the feed changed after.
+@DataClassName('DownloadedFileRow')
+class DownloadedFiles extends Table {
+  TextColumn get path => text()();
+
+  @override
+  Set<Column> get primaryKey => {path};
+}
+
 /// Episodes to play after the current one, in order: their [Episodes]
 /// rows, kept while queued.
 @DataClassName('QueueRow')
@@ -298,6 +308,7 @@ class AppleRatingCache extends Table {
     Categories,
     LibraryOrder,
     FolderLinks,
+    DownloadedFiles,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -316,7 +327,7 @@ class AppDatabase extends _$AppDatabase {
   /// To change it: edit the tables, bump this, run `dart run drift_dev
   /// make-migrations`, then write the step. History: design/podkast/database-schema.md.
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 15;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -342,6 +353,10 @@ class AppDatabase extends _$AppDatabase {
         // No category yet: each podcast keeps its place.
         await m.createTable(schema.categories);
         await m.addColumn(schema.libraryOrder, schema.libraryOrder.categoryId);
+      },
+      from14To15: (m, schema) async {
+        // Empty: the names in the feeds tell the downloads of before.
+        await m.createTable(schema.downloadedFiles);
       },
       from3To4: (m, schema) async {
         await m.createTable(schema.appleRatings);

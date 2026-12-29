@@ -247,14 +247,30 @@ void main() {
       expect(find.byTooltip('Save to phone'), findsNothing);
       expect(find.text('Hide played'), findsOneWidget);
 
-      // Unsubscribing from this page keeps the actions here.
+      // Unsubscribing makes this page read only, and ends the selection.
+      await tester.episode('Null safety deep dive').longPress();
+      expect(find.text('1 selected'), findsOneWidget);
       await tester.tap(find.widgetWithText(OutlinedButton, 'Subscribed'));
       await tester.pumpAndSettle();
       expect(app.subscriptions.podcasts, isEmpty);
+      expect(find.text('1 selected'), findsNothing);
+      const unsubscribed = 'Subscribe to play or download episodes.';
+      expect(find.text(unsubscribed), findsOneWidget);
+      expect(find.byTooltip('Play'), findsNothing);
+      expect(find.byTooltip('More'), findsNothing);
+      await tester.episode('Null safety deep dive').tap();
+      expect(playback.calls, isEmpty);
+
+      // A new subscription gives the actions back, here too.
+      await tester.tap(find.widgetWithText(FilledButton, 'Subscribe'));
+      await tester.pumpAndSettle();
+      expect(find.text(unsubscribed), findsNothing);
       expect(find.byTooltip('Play'), findsNWidgets(2));
       await tester.episode('Null safety deep dive').tap();
       expect(playback.calls, ['playEpisode 1']);
 
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Subscribed'));
+      await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.textContaining('No podcasts yet'), findsOneWidget);

@@ -23,7 +23,7 @@ class FakeFolderAccess implements FolderAccess {
   /// What [open] was asked for, one list for each call.
   final opened = <List<AudioUrl>>[];
 
-  /// Files that Android lists but does not open, or does not write.
+  /// Files that Android lists but does not open, write or delete.
   bool Function(String path) refuses = (_) => false;
 
   var released = 0;
@@ -63,6 +63,9 @@ class FakeFolderAccess implements FolderAccess {
   ) async {
     final file = File(path.value);
     if (!file.existsSync()) return Err(FolderMissing(path.value));
+    if (refuses(path.value)) {
+      return const Err(FolderCallFailed('delete', 'refused'));
+    }
     file.deleteSync();
     return const Ok(null);
   }

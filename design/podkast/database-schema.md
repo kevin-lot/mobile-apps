@@ -27,3 +27,5 @@ What each version of the database (`AppDatabase.schemaVersion`) added.
   downloads.
 - 14: `Categories`, and `LibraryOrder.categoryId`. After the upgrade, no podcast
   has a category.
+- 15: `DownloadedFiles`, the files that the app downloaded into the podcasts
+  folder. Empty after the upgrade: the names in the feeds tell the downloads.

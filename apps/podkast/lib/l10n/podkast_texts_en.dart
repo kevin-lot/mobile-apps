@@ -327,6 +327,9 @@ class PodkastTextsEn extends PodkastTexts {
   }
 
   @override
+  String get episodeDeleted => 'Episode deleted';
+
+  @override
   String episodesDeleted({required int count}) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -366,6 +369,17 @@ class PodkastTextsEn extends PodkastTexts {
       locale: localeName,
       other: 'Download $count episodes?',
       one: 'Download 1 episode?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String episodesNotDeleted({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count episodes are not deleted: Android refused.',
+      one: '1 episode is not deleted: Android refused.',
     );
     return '$_temp0';
   }
@@ -556,6 +570,31 @@ class PodkastTextsEn extends PodkastTexts {
   }
 
   @override
+  String get keep => 'Keep';
+
+  @override
+  String keepFilesQuestion({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Keep the $count downloaded episodes?',
+      one: 'Keep the downloaded episode?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String keepFilesText({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'If you keep them, Podkast cannot delete them any more. They stay in your podcasts folder.',
+      one: 'If you keep it, Podkast cannot delete it any more. It stays in your podcasts folder.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get keyGiftResults => 'More results in the search';
 
   @override
@@ -702,7 +741,7 @@ class PodkastTextsEn extends PodkastTexts {
   String get notABackup => 'Not a Podkast backup.';
 
   @override
-  String get nothingOnPhone => 'Nothing on this phone';
+  String get nothingOnPhone => 'No downloads';
 
   @override
   String get nothingPlaying => 'Nothing playing';
@@ -824,6 +863,10 @@ class PodkastTextsEn extends PodkastTexts {
   @override
   String get readOnlyHint =>
       'Subscribe, then open it from your podcasts to play or download episodes.';
+
+  @override
+  String get readOnlyUnsubscribedHint =>
+      'Subscribe to play or download episodes.';
 
   @override
   String get removeFromQueue => 'Remove from queue';
@@ -1022,7 +1065,7 @@ class PodkastTextsEn extends PodkastTexts {
 
   @override
   String get storageEmpty =>
-      'Nothing on this phone.\n\nDownload episodes from their menu (⋮), or select them with a long press.';
+      'No downloads.\n\nDownload episodes from their menu (⋮), or select them with a long press.';
 
   @override
   String storageUsed({required int count, required String size}) {
@@ -1067,6 +1110,9 @@ class PodkastTextsEn extends PodkastTexts {
 
   @override
   String get turnOff => 'Turn off';
+
+  @override
+  String get undo => 'Undo';
 
   @override
   String get unexpectedFormat => 'Unexpected response format';

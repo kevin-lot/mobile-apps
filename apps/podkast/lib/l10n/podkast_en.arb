@@ -218,6 +218,7 @@
       }
     }
   },
+  "episodeDeleted": "Episode deleted",
   "episodesDeleted": "{count, plural, =1{1 episode deleted} other{{count} episodes deleted}}",
   "@episodesDeleted": {
     "placeholders": {
@@ -244,6 +245,14 @@
   },
   "episodesDownloadQuestion": "{count, plural, =1{Download 1 episode?} other{Download {count} episodes?}}",
   "@episodesDownloadQuestion": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "episodesNotDeleted": "{count, plural, =1{1 episode is not deleted: Android refused.} other{{count} episodes are not deleted: Android refused.}}",
+  "@episodesNotDeleted": {
     "placeholders": {
       "count": {
         "type": "int"
@@ -437,6 +446,23 @@
       }
     }
   },
+  "keep": "Keep",
+  "keepFilesQuestion": "{count, plural, =1{Keep the downloaded episode?} other{Keep the {count} downloaded episodes?}}",
+  "@keepFilesQuestion": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "keepFilesText": "{count, plural, =1{If you keep it, Podkast cannot delete it any more. It stays in your podcasts folder.} other{If you keep them, Podkast cannot delete them any more. They stay in your podcasts folder.}}",
+  "@keepFilesText": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "keyGiftResults": "More results in the search",
   "keyGiftShare": "More podcasts to share",
   "keyGiftTrending": "The trending podcasts",
@@ -535,7 +561,7 @@
   "noSubscriptionsToExport": "No subscriptions to export.",
   "noSubscriptionsToShare": "No subscriptions to share.",
   "notABackup": "Not a Podkast backup.",
-  "nothingOnPhone": "Nothing on this phone",
+  "nothingOnPhone": "No downloads",
   "nothingPlaying": "Nothing playing",
   "nothingToDelete": "Nothing to delete",
   "nothingToDownload": "Nothing to download",
@@ -630,6 +656,7 @@
   "podcastsFolder": "Podcasts folder",
   "queueEmpty": "Nothing queued.\n\nUse “Play next” in an episode’s menu. Then touch and hold an episode to move it, or swipe to remove it.",
   "readOnlyHint": "Subscribe, then open it from your podcasts to play or download episodes.",
+  "readOnlyUnsubscribedHint": "Subscribe to play or download episodes.",
   "removeFromQueue": "Remove from queue",
   "renameCategory": "Rename the category",
   "requestRejected": "Request rejected",
@@ -789,7 +816,7 @@
     }
   },
   "storage": "Storage",
-  "storageEmpty": "Nothing on this phone.\n\nDownload episodes from their menu (⋮), or select them with a long press.",
+  "storageEmpty": "No downloads.\n\nDownload episodes from their menu (⋮), or select them with a long press.",
   "storageUsed": "{count, plural, =1{1 episode} other{{count} episodes}} · {size}",
   "@storageUsed": {
     "placeholders": {
@@ -838,6 +865,7 @@
   },
   "trending": "Trending",
   "turnOff": "Turn off",
+  "undo": "Undo",
   "unexpectedFormat": "Unexpected response format",
   "unplayedCount": "{count} unplayed",
   "@unplayedCount": {

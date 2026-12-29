@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/confirm.dart';
 import 'package:shared_ui/content_message.dart';
 import 'package:shared_ui/list_divider.dart';
+import 'package:shared_ui/messages.dart';
 import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/swipe_to_remove.dart';
 import 'package:shared_ui/text_link.dart';
@@ -15,6 +16,7 @@ import '../models/byte_size.dart';
 import '../models/podcast_episode.dart';
 import '../providers/services.dart';
 import '../providers/state.dart';
+import 'delete_episode.dart';
 import 'episode_row.dart';
 import 'formatting.dart';
 import 'motion.dart';
@@ -23,7 +25,7 @@ import 'row_selection.dart';
 import 'selection_bar.dart';
 import 'texts.dart';
 
-/// Every episode on the phone and every download, to free up space:
+/// Every download, done or not, to free up space:
 /// design/podkast/feature/storage.md.
 class StorageScreen extends ConsumerStatefulWidget {
   const StorageScreen({super.key});
@@ -92,13 +94,11 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
           )
         : newest;
     // A download that ends becomes a file of the folder, with its own key: it
-    // leaves the selection. A protected file cannot be selected.
-    final deletable = [
-      for (final info in items)
-        if (!info.isProtected) info,
-    ];
-    final keys = [for (final info in deletable) info.item.key];
+    // leaves the selection.
+    final keys = [for (final info in items) info.item.key];
     final selection = _selection.among(keys);
+    final messenger = ScaffoldMessenger.of(context);
+    final texts = context.texts;
     // No compact player, as in the settings it comes from.
     return PopScope(
       // Back ends selecting first.
@@ -129,7 +129,7 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
                     IconButton(
                       icon: const Icon(Icons.delete_outline),
                       onPressed: () => _confirmDelete(downloads, [
-                        for (final info in deletable)
+                        for (final info in items)
                           if (selection.contains(info.item.key)) info,
                       ], all: false),
                       tooltip: context.texts.deleteFromPhone,
@@ -153,31 +153,22 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
                         count: items.length,
                         size: context.texts.formatBytes(bytesOnDisk),
                       ),
-                      action: deletable.isEmpty
-                          ? null
-                          : TextLink(
-                              context.texts.deleteAll,
-                              brand: true,
-                              onPressed: () => _confirmDelete(
-                                downloads,
-                                deletable,
-                                all: true,
-                              ),
-                            ),
+                      action: TextLink(
+                        context.texts.deleteAll,
+                        brand: true,
+                        onPressed: () =>
+                            _confirmDelete(downloads, items, all: true),
+                      ),
                     );
                   }
                   final info = items[index - 1];
                   final key = info.item.key;
                   final row = _DownloadRow(
                     info: info,
-                    onLongPress: info.isProtected
-                        ? null
-                        : () => _toggle(keys, key),
+                    onLongPress: () => _toggle(keys, key),
                     // A tap does nothing outside a selection: the list does
                     // not play.
-                    onTap: selection.isEmpty || info.isProtected
-                        ? null
-                        : () => _toggle(keys, key),
+                    onTap: selection.isEmpty ? null : () => _toggle(keys, key),
                     selected: selection.contains(key),
                   );
                   final separated = Column(
@@ -188,14 +179,19 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
                       if (index < items.length) const ListDivider(),
                     ],
                   );
-                  if (!selection.isEmpty || info.isProtected) {
+                  if (!selection.isEmpty) {
                     return KeyedSubtree(key: ValueKey(key), child: separated);
                   }
                   return SwipeToRemove(
                     key: ValueKey(key),
                     label: context.texts.deleteFromPhone,
-                    // No ref: the page may be closed.
-                    onRemove: () => downloads.delete(info.item),
+                    // No context: the page may be closed.
+                    onRemove: () => deleteWithUndo(
+                      info.item,
+                      downloads: downloads,
+                      messenger: messenger,
+                      texts: texts,
+                    ),
                     child: separated,
                   );
                 },
@@ -228,9 +224,14 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
           ? context.texts.deleteAllQuestion
           : context.texts.deleteQuestion,
     );
-    if (!confirmed) return;
-    if (mounted) _endSelection();
-    await downloads.deleteAll([for (final DownloadInfo(:item) in items) item]);
+    if (!confirmed || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final texts = context.texts;
+    _endSelection();
+    final left = await downloads.deleteAll([
+      for (final DownloadInfo(:item) in items) item,
+    ]);
+    if (left > 0) messenger.sayNow(texts.episodesNotDeleted(count: left));
   }
 
   void _endSelection() => setState(() => _selection = const RowSelection());

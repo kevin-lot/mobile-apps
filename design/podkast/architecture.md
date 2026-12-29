@@ -111,4 +111,4 @@ fails, the app keeps its current data. The decision:
   restore of Android cannot read the encrypted key.
 - The audio files stay out too. A restore deletes none: they are in the
   podcasts folder, and the scan finds them again
-  ([decision 0010](decision/0010-downloads-in-the-folder.md)).
+  ([decision 0011](decision/0011-downloads-in-the-folder.md)).

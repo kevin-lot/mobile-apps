@@ -309,10 +309,6 @@ class StoredFeeds {
     return query.watch().map((rows) => [for (final row in rows) ?_itemOf(row)]);
   }
 
-  /// [linkedEpisodes], live.
-  Stream<Map<FeedUrl, List<Episode>>> watchLinkedEpisodes() =>
-      _linkedEpisodes().watch().map(_byFeed);
-
   /// The listening summary, computed by the database, with the rhythm of
   /// publication.
   Stream<PodcastStats> watchStats(FeedUrl feedUrl) {

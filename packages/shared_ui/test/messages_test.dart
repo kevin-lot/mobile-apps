@@ -24,4 +24,44 @@ void main() {
     expect(find.text('three'), findsNothing);
     expect(find.text('four'), findsOneWidget);
   });
+
+  testWidgets('a message with an undo ends with the tap, or alone', (
+    tester,
+  ) async {
+    final key = GlobalKey<ScaffoldMessengerState>();
+    await tester.pumpWidget(
+      MaterialApp(home: const Scaffold(), scaffoldMessengerKey: key),
+    );
+    final undone = <bool>[];
+    Future<void> show() async {
+      key.currentState
+          ?.sayWithUndo('Deleted', undo: 'Undo')
+          .then(undone.add)
+          .ignore();
+      await tester.pumpAndSettle();
+      expect(undone, isEmpty);
+    }
+
+    await show();
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(undone, [true]);
+
+    undone.clear();
+    await show();
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('Deleted'), findsNothing);
+    expect(undone, [false]);
+
+    // Another message during the exit of this one: the tap still counts.
+    undone.clear();
+    await show();
+    await tester.tap(find.text('Undo'));
+    await tester.pump(const Duration(milliseconds: 50));
+    key.currentState?.sayNow('Other');
+    await tester.pumpAndSettle();
+    expect(find.text('Other'), findsOneWidget);
+    expect(undone, [true]);
+  });
 }

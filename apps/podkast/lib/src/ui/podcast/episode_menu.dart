@@ -8,6 +8,7 @@ import '../../db/database.dart' show DownloadStatus;
 import '../../library/downloads.dart';
 import '../../models/podcast_episode.dart';
 import '../../providers/services.dart';
+import '../delete_episode.dart';
 import '../queue_flight.dart';
 import '../texts.dart';
 import 'download_episodes.dart';
@@ -90,7 +91,12 @@ class EpisodeMenu extends ConsumerWidget {
       },
       onSelected: (action) => switch (action) {
         _EpisodeAction.cancelDownload => downloads.cancel(item),
-        _EpisodeAction.delete => downloads.delete(item),
+        _EpisodeAction.delete => deleteWithUndo(
+          item,
+          downloads: downloads,
+          messenger: ScaffoldMessenger.of(context),
+          texts: context.texts,
+        ),
         // The same path as downloading a selection: space checked first.
         _EpisodeAction.download => downloadEpisodes(
           context,

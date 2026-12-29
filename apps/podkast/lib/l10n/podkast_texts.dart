@@ -558,6 +558,12 @@ abstract class PodkastTexts {
   /// **'{count, plural, =1{1 episode} other{{count} episodes}}'**
   String episodeCount({required int count});
 
+  /// No description provided for @episodeDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Episode deleted'**
+  String get episodeDeleted;
+
   /// No description provided for @episodesDeleted.
   ///
   /// In en, this message translates to:
@@ -581,6 +587,12 @@ abstract class PodkastTexts {
   /// In en, this message translates to:
   /// **'{count, plural, =1{Download 1 episode?} other{Download {count} episodes?}}'**
   String episodesDownloadQuestion({required int count});
+
+  /// No description provided for @episodesNotDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 episode is not deleted: Android refused.} other{{count} episodes are not deleted: Android refused.}}'**
+  String episodesNotDeleted({required int count});
 
   /// No description provided for @episodesNotLoaded.
   ///
@@ -809,6 +821,24 @@ abstract class PodkastTexts {
   /// In en, this message translates to:
   /// **'In queue (#{position})'**
   String inQueue({required int position});
+
+  /// No description provided for @keep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep'**
+  String get keep;
+
+  /// No description provided for @keepFilesQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Keep the downloaded episode?} other{Keep the {count} downloaded episodes?}}'**
+  String keepFilesQuestion({required int count});
+
+  /// No description provided for @keepFilesText.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{If you keep it, Podkast cannot delete it any more. It stays in your podcasts folder.} other{If you keep them, Podkast cannot delete them any more. They stay in your podcasts folder.}}'**
+  String keepFilesText({required int count});
 
   /// No description provided for @keyGiftResults.
   ///
@@ -1041,7 +1071,7 @@ abstract class PodkastTexts {
   /// No description provided for @nothingOnPhone.
   ///
   /// In en, this message translates to:
-  /// **'Nothing on this phone'**
+  /// **'No downloads'**
   String get nothingOnPhone;
 
   /// No description provided for @nothingPlaying.
@@ -1223,6 +1253,12 @@ abstract class PodkastTexts {
   /// In en, this message translates to:
   /// **'Subscribe, then open it from your podcasts to play or download episodes.'**
   String get readOnlyHint;
+
+  /// No description provided for @readOnlyUnsubscribedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe to play or download episodes.'**
+  String get readOnlyUnsubscribedHint;
 
   /// No description provided for @removeFromQueue.
   ///
@@ -1517,7 +1553,7 @@ abstract class PodkastTexts {
   /// No description provided for @storageEmpty.
   ///
   /// In en, this message translates to:
-  /// **'Nothing on this phone.\n\nDownload episodes from their menu (⋮), or select them with a long press.'**
+  /// **'No downloads.\n\nDownload episodes from their menu (⋮), or select them with a long press.'**
   String get storageEmpty;
 
   /// No description provided for @storageUsed.
@@ -1579,6 +1615,12 @@ abstract class PodkastTexts {
   /// In en, this message translates to:
   /// **'Turn off'**
   String get turnOff;
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
 
   /// No description provided for @unexpectedFormat.
   ///
