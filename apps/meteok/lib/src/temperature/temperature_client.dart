@@ -129,6 +129,9 @@ class TemperatureClient {
   /// The last run that answered, for each model.
   final _runs = <TemperatureModel, _KeptRun>{};
 
+  /// The first request with no kept run, for each model: it finds the run.
+  final _searches = <TemperatureModel, Future<void>>{};
+
   final DateTime Function() _clock;
 
   final http.Client _http;
@@ -175,10 +178,34 @@ class TemperatureClient {
     GridZone zone,
     DateTime time,
   ) async {
+    // If not, each step of a map tries the same missing runs.
+    final search = _searches[model];
+    if (search != null) await search;
+    if (search != null || _freshRun(model) != null) {
+      return _grid(model, zone, time);
+    }
+    final first = _grid(model, zone, time);
+    _searches[model] = first;
+    try {
+      return await first;
+    } finally {
+      unawaited(_searches.remove(model));
+    }
+  }
+
+  _KeptRun? _freshRun(TemperatureModel model) => switch (_runs[model]) {
+    final kept? when _clock().difference(kept.found) < _runKept => kept,
+    _ => null,
+  };
+
+  Future<Result<TemperatureGrid, SourceFailure>> _grid(
+    TemperatureModel model,
+    GridZone zone,
+    DateTime time,
+  ) async {
     final now = _clock();
-    final kept = _runs[model];
-    final fresh = kept != null && now.difference(kept.found) < _runKept;
-    final first = fresh ? kept.run : model.runOf(now);
+    final kept = _freshRun(model);
+    final first = kept?.run ?? model.runOf(now);
     for (var i = 0; i < _runsTried; i++) {
       final run = first.before(model.runEach * i);
       final body = await bodyWithKey(
@@ -194,7 +221,7 @@ class TemperatureClient {
           return Err(failure);
         case Ok(value: final bytes):
           // A use of the kept run does not make it newer.
-          _runs[model] = _KeptRun(found: fresh ? kept.found : now, run: run);
+          _runs[model] = _KeptRun(found: kept?.found ?? now, run: run);
           // A large grid takes time to read: not in the isolate of the screen.
           return bytes.length < _readHere
               ? parseGrib(bytes)
@@ -207,12 +234,14 @@ class TemperatureClient {
 
 /// The steps of the graph of the next hour at [now]: the step of now, then
 /// each 15 minutes to one hour after it.
-List<DateTime> nextHourSteps(DateTime now) {
-  final first = TemperatureModel.aromePi.stepOf(now);
-  return [
-    for (var i = 0; i <= 4; i++) first.add(const Duration(minutes: 15) * i),
-  ];
-}
+List<DateTime> nextHourSteps(DateTime now) =>
+    _stepsFrom(now, count: 5, each: const Duration(minutes: 15));
+
+/// The steps of the map of now at [now]: the step of now, then each 30 minutes
+/// to 3 hours after it. AROME-PI always has them: its last run is less than 2
+/// hours old, and goes to 6 hours.
+List<DateTime> nextHoursSteps(DateTime now) =>
+    _stepsFrom(now, count: 7, each: const Duration(minutes: 30));
 
 /// The address of the temperatures of [model] in [zone] at [time], from [run].
 Uri temperatureCoverage(
@@ -239,3 +268,12 @@ Uri temperatureCoverage(
 
 /// "2026-12-16T23.00.00Z": the run in the name of the data.
 String _runName(ModelRun run) => portalTime(run.time).replaceAll(':', '.');
+
+List<DateTime> _stepsFrom(
+  DateTime now, {
+  required int count,
+  required Duration each,
+}) {
+  final first = TemperatureModel.aromePi.stepOf(now);
+  return [for (var i = 0; i < count; i++) first.add(each * i)];
+}

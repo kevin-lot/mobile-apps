@@ -59,18 +59,19 @@ for the one of the next 48 hours,
   after it are its forecast.
 - The map of Now is made of tiles. A step with a missing tile counts as a step
   with no image: half of a map would look like dry weather.
-- The time of the step shows at the top left of the map, with the icon of
-  the button of the view: a clock for Now, a calendar for +24 h and +48 h.
-  Their hour can be on another day, so the day is before it: "Sun 10:00".
-- The map of Now shows each step for 1 second, in a loop. Above the time,
-  one line for each step, always 7: full to the step on the screen, empty
-  after it. After the last step, the loop starts again with one full line.
+- The map of Now shows each step for 1 second, in a loop. At its top, one
+  line for each step, always 7: full to the step on the screen, empty after
+  it. After the last step, the loop starts again with one full line.
+- The time of the step is under its line, and goes on with it. It is as wide as
+  the line, with no icon. A larger text gets smaller to stay in it.
 - The line in the middle is now: it is amber, and darker until its step.
 - The lines have a dark track in light mode too: the base is always light.
-- The time is at the same place on the three maps. +24 h and +48 h have
-  one step, so no lines: their place stays empty.
+- +24 h and +48 h have one step, so no lines: their place stays empty. The
+  time shows under it, at the top left, with the calendar of the button of the
+  view. The hour can be on another day, so the day is before it: "Sun 10:00".
 - With the animations off, the map of Now shows one step only, the
-  one of now, with no lines. If it has no image, the next one that has one.
+  one of now, with no lines: its time is at the top left, with a clock. If it
+  has no image, the next one that has one.
 - The layers of flutter_map put the rain at its place
   ([decision 0009](../decision/0009-rain-in-the-layers-of-flutter-map.md)).
   The tiles of Rainbow have the grid of the base. The shader puts each row of
@@ -109,6 +110,8 @@ for the one of the next 48 hours,
 - In the background, or under another screen, the loop stops.
 
 ## Examples
+- Good: at the step of 15:00, the fourth line is full, and "15:00" is under it.
+- Bad: "15:00" is wider than its line, and goes under the next one.
 - Good: the phone is in Lyon. The map shows Lyon in its middle, with the
   main roads around it.
 - Good: a rain of 26 dBZ is green on the map of Now and on the one of +24 h.

@@ -20,8 +20,9 @@ import '../temperature/temperature_client.dart';
 import 'arome_layer.dart';
 import 'color_scale.dart';
 import 'layer_state.dart';
+import 'map_frames.dart';
 import 'place_map.dart';
-import 'rain_map.dart';
+import 'rain_view.dart';
 import 'temperature_colors.dart';
 import 'texts.dart';
 
@@ -38,7 +39,7 @@ extension type const _Shown._(({LatLngBounds bounds, ui.Image image}) _value) {
 const _opacity = 0.65;
 
 /// The temperatures of [model] at [time], on the part of the map that shows.
-/// Nothing while they load; a sentence when they fail.
+/// Nothing while they load, or when they fail.
 class TemperatureLayer extends StatelessWidget {
   const TemperatureLayer({
     super.key,
@@ -50,7 +51,8 @@ class TemperatureLayer extends StatelessWidget {
   final TemperatureModel model;
 
   /// A grid loads: the same one again, or the one of a new place or time. Then
-  /// it is drawn, or it failed. Never called in a build.
+  /// it is drawn, or it failed with no old one to keep. Never called in a
+  /// build.
   final ValueChanged<LayerState> onState;
 
   final DateTime time;
@@ -74,25 +76,17 @@ class TemperatureLayer extends StatelessWidget {
   );
 }
 
-/// The temperatures of [model] at [time] around [place].
+/// The temperatures of [model] at [steps] around [place]: one after the other,
+/// from now, or only one.
 class TemperatureMap extends StatefulWidget {
   const TemperatureMap({
     super.key,
-    required this.icon,
-    required this.label,
     required this.model,
     required this.place,
-    required this.time,
-    required this.timeText,
-    required this.zoom,
+    required this.steps,
+    required this.view,
     this.refresh = noRefresh,
   });
-
-  /// Beside the time on the map.
-  final IconData icon;
-
-  /// What a screen reader says of the map.
-  final String label;
 
   final TemperatureModel model;
 
@@ -100,11 +94,10 @@ class TemperatureMap extends StatefulWidget {
 
   final HandRefresh refresh;
 
-  final DateTime time;
+  /// Always the same number of times for one [view].
+  final List<DateTime> steps;
 
-  final String timeText;
-
-  final double zoom;
+  final RainView view;
 
   @override
   State<TemperatureMap> createState() => _TemperatureMapState();
@@ -165,7 +158,9 @@ class _GridLayerState extends ConsumerState<_GridLayer> {
     // After the first answer: the map waits for the next one too.
     ref.listen(request, (old, next) {
       if (next.isLoading) return widget.onState(.loads);
-      if (next.hasError) widget.onState(.failed);
+      if (!next.hasError) return;
+      // The last grid of this place and time stays on the map.
+      widget.onState(next.hasValue && _shown != null ? .ready : .failed);
     });
     if (grid.error case final error?) {
       debugPrint('No temperature map: $error');
@@ -176,23 +171,13 @@ class _GridLayerState extends ConsumerState<_GridLayer> {
       _grid = value;
       unawaited(_draw(value));
     }
-    final shown = _shown;
-    return Stack(
-      fit: .expand,
-      children: [
-        if (shown != null) CustomPaint(painter: _GridPainter(shown, camera)),
-        if (grid.hasError && shown == null)
-          Positioned(
-            bottom: 8,
-            left: 8,
-            right: 8,
-            child: MapTime(
-              icon: Icons.cloud_off,
-              text: context.texts.temperatureUnavailable,
-            ),
-          ),
-      ],
-    );
+    return switch (_shown) {
+      final shown? => CustomPaint(
+        painter: _GridPainter(shown, camera),
+        size: .infinite,
+      ),
+      null => const SizedBox.shrink(),
+    };
   }
 
   @override
@@ -266,34 +251,73 @@ class _GridPainter extends CustomPainter {
 }
 
 class _TemperatureMapState extends State<TemperatureMap> {
-  var _state = LayerState.loads;
+  /// The last end of each step, ready or failed: the old grids stay on the map
+  /// until the first new one.
+  final _ends = <int, LayerState>{};
+
+  /// The state of each step, for the loader of the map.
+  final _states = <int, LayerState>{};
 
   @override
-  Widget build(BuildContext context) => PlaceMap(
-    label: widget.label,
-    layers: [
-      TemperatureLayer(
-        model: widget.model,
-        onState: (state) {
-          if (!mounted || _state == state) return;
-          setState(() => _state = state);
-        },
-        time: widget.time,
-      ),
-    ],
-    overlays: [
-      Positioned(
-        left: MapTime.left,
-        top: MapTime.top,
-        child: MapTime(icon: widget.icon, text: widget.timeText),
-      ),
-    ],
-    place: widget.place,
-    refresh: widget.refresh,
-    state: _state,
-    under: const TemperatureScale(),
-    zoom: widget.zoom,
-  );
+  Widget build(BuildContext context) {
+    final steps = widget.steps;
+    final view = widget.view;
+    // With one new grid, an old one can be of another place: the loop goes
+    // over it.
+    final shown = _states.containsValue(LayerState.ready) ? _states : _ends;
+    return PlaceMap(
+      label: view.temperatureMapLabel(context.texts),
+      layers: [
+        MapFrames(
+          frames: [
+            // With no key: a step keeps its grid until the one of its new time.
+            for (final (i, time) in steps.indexed)
+              MapFrame(
+                layer: TemperatureLayer(
+                  model: widget.model,
+                  onState: (state) => _follow(i, state),
+                  time: time,
+                ),
+                state: shown[i] ?? .loads,
+                time: time,
+              ),
+          ],
+          now: 0,
+          view: view,
+        ),
+      ],
+      overlays: [
+        if (LayerState.ofSteps([
+              for (var i = 0; i < steps.length; i++) _ends[i] ?? .loads,
+            ]) ==
+            .failed)
+          Positioned(
+            bottom: 8,
+            left: 8,
+            right: 8,
+            child: MapTime(
+              icon: Icons.cloud_off,
+              text: context.texts.temperatureUnavailable,
+            ),
+          ),
+      ],
+      place: widget.place,
+      refresh: widget.refresh,
+      state: .ofSteps([
+        for (var i = 0; i < steps.length; i++) _states[i] ?? .loads,
+      ]),
+      under: const TemperatureScale(),
+      zoom: view.zoom,
+    );
+  }
+
+  void _follow(int step, LayerState state) {
+    if (!mounted || _states[step] == state) return;
+    setState(() {
+      _states[step] = state;
+      if (state != .loads) _ends[step] = state;
+    });
+  }
 }
 
 /// The image of [grid], each row at its place on a map in Mercator: the rows

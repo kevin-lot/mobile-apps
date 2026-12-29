@@ -25,6 +25,8 @@ test/                  Same layout as lib/src
 Each map of the app is a `PlaceMap` (`src/ui/place_map.dart`): the base
 map, the place in the middle, the zoom, and the move to a new place. The rain
 and the temperature give only their layers, and tell when they are `ready`.
+The steps of a map are the `MapFrames` (`src/ui/map_frames.dart`): the loop,
+its lines and its time, the same for the rain and the temperature.
 Until then, and until the style of the base loads, `MapSkeleton` (a light
 wave, `src/ui/view_skeleton.dart`) covers the map: the base and the layers show
 together. Under each map, a `ColorScale` (`src/ui/color_scale.dart`) gives
@@ -74,7 +76,7 @@ The sources, with one client each
 |---|---|---|
 | Rainbow | `rainbow_client.dart` | The forecasts for a point, and the map of Now |
 | API portal of Météo-France, model AROME | `arome.dart` | The rain maps of +24 h and +48 h |
-| API portal of Météo-France, AROME and AROME-PI (WCS) | `temperature_client.dart` | The temperature of the next hour, and the temperature maps ([decision 0012](decision/0012-temperature-from-rainbow-and-arome.md)) |
+| API portal of Météo-France, AROME and AROME-PI (WCS) | `temperature_client.dart` | The temperature of the next hour, and the temperature maps ([decision 0015](decision/0015-temperature-from-rainbow-and-arome.md)) |
 | Géoplateforme of IGN | `base_map.dart` | The base map, in vector tiles ([decision 0011](decision/0011-plan-ign-vector-in-gray.md)) |
 | geo.api.gouv.fr | `place_name.dart` | The name of the town, and the towns of a name |
 

@@ -6,8 +6,6 @@ import 'dart:async';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_ui/layout.dart';
-import 'package:shared_ui/motion.dart';
 
 import '../place.dart';
 import '../providers.dart';
@@ -16,86 +14,12 @@ import '../rain/rainbow_client.dart';
 import 'arome_layer.dart';
 import 'color_scale.dart';
 import 'layer_state.dart';
+import 'map_frames.dart';
 import 'place_map.dart';
 import 'rain_colors.dart';
 import 'rain_view.dart';
 import 'rain_words.dart';
 import 'texts.dart';
-
-/// The [layer] of the rain at one time. It is ready with all its images: a part
-/// without its image would look like dry weather.
-extension type const RainFrame._(
-  ({Widget layer, LayerState state, DateTime time}) _value,
-) {
-  const RainFrame({
-    required Widget layer,
-    required LayerState state,
-    required DateTime time,
-  }) : this._((layer: layer, state: state, time: time));
-
-  bool get isReady => state == .ready;
-
-  Widget get layer => _value.layer;
-
-  LayerState get state => _value.state;
-
-  DateTime get time => _value.time;
-}
-
-/// The time of the step on a map, at its top left.
-class MapTime extends StatelessWidget {
-  const MapTime({super.key, required this.icon, required this.text});
-
-  static const left = 8.0;
-
-  /// Under the lines of the rain, on each map: with or without the lines.
-  static const top = 8.0 + RainProgress.height + 6;
-
-  final IconData icon;
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = ColorScheme.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: cardRadius,
-        color: colors.surface.withValues(alpha: 0.85),
-      ),
-      child: Padding(
-        padding: const .symmetric(horizontal: 8, vertical: 2),
-        child: Row(
-          mainAxisSize: .min,
-          children: [
-            Icon(icon, color: colors.onSurface, size: 16),
-            const SizedBox(width: 4),
-            Flexible(
-              child: Text(text, style: TextTheme.of(context).labelLarge),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The rain of [frames] on the map, one after the other, in a loop, with a
-/// line for each one. Without animations, the one in the middle only: now.
-class RainFrames extends StatefulWidget {
-  const RainFrames({super.key, required this.frames, required this.view});
-
-  /// The time of one frame on the screen.
-  static const stepTime = Duration(seconds: 1);
-
-  final List<RainFrame> frames;
-
-  /// It gives the icon and the words of the time.
-  final RainView view;
-
-  @override
-  State<RainFrames> createState() => _RainFramesState();
-}
 
 /// The map of the rain of [view] around [place], in its middle. The finger
 /// does not move it: the place comes from the phone, or from the saved ones.
@@ -117,60 +41,6 @@ class RainMap extends ConsumerStatefulWidget {
   ConsumerState<RainMap> createState() => _RainMapState();
 }
 
-/// The time that goes on: a line for each of the [count] frames, full to the
-/// one on the screen. The line in the middle is now: it has its own color.
-class RainProgress extends StatelessWidget {
-  const RainProgress({super.key, required this.count, required this.shown});
-
-  static const height = 5.0;
-
-  /// The color of now, not the one of the lines. The track keeps it apart from
-  /// the rain.
-  static const nowColor = Color(0xFFFFB300);
-
-  final int count;
-
-  /// The frame on the screen, from 0.
-  final int shown;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = ColorScheme.of(context);
-    // The base map is light in the two themes: the lines are dark on it.
-    final (full, surface) = switch (colors.brightness) {
-      Brightness.dark => (colors.primary, colors.surface),
-      Brightness.light => (colors.inversePrimary, colors.inverseSurface),
-    };
-    final track = surface.withValues(alpha: 0.85);
-    return Row(
-      spacing: 4,
-      children: [
-        for (var i = 0; i < count; i++)
-          Expanded(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                // It shows on the rain, the sea and the roads.
-                border: .all(color: track),
-                borderRadius: .circular(height / 2),
-                color: _color(i, full: full, track: track),
-              ),
-              child: const SizedBox(height: height),
-            ),
-          ),
-      ],
-    );
-  }
-
-  Color _color(int line, {required Color full, required Color track}) {
-    final isNow = line == count ~/ 2;
-    if (line <= shown) return isNow ? nowColor : full;
-    // Now stays easy to find before its step.
-    return isNow
-        ? Color.alphaBlend(nowColor.withValues(alpha: 0.45), track)
-        : track;
-  }
-}
-
 /// The colors of the rain on the maps and their mm/h, under each map.
 class RainScale extends StatelessWidget {
   const RainScale({super.key});
@@ -186,106 +56,6 @@ class RainScale extends StatelessWidget {
       colors: [for (final RainColor(:color) in rainPalette) color],
       labels: [...rates.take(rates.length - 1), '${rates.last} mm/h'],
     );
-  }
-}
-
-class _RainFramesState extends State<RainFrames> {
-  static const _margin = 8.0;
-
-  late final AppLifecycleListener _lifecycle;
-
-  /// The step of the loop. The map shows the first one from it with an image.
-  var _step = 0;
-
-  /// A timer, not a ticker: one build for each step, not for each frame.
-  Timer? _timer;
-
-  bool get _isReady => widget.frames.any((frame) => frame.isReady);
-
-  int get _shown {
-    final frames = widget.frames;
-    var shown = _step % frames.length;
-    // The image is late, or missing: the loop goes over its step.
-    for (var i = 0; i < frames.length && !frames[shown].isReady; i++) {
-      shown = (shown + 1) % frames.length;
-    }
-    return shown;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final frames = widget.frames;
-    final shown = _shown;
-    return Stack(
-      fit: .expand,
-      children: [
-        IndexedStack(
-          // The layers that are not on the screen load their images.
-          index: _isReady ? shown : null,
-          sizing: .expand,
-          children: [
-            for (final RainFrame(:layer, :time) in frames)
-              // A new time does not keep the images of the old one.
-              KeyedSubtree(key: ValueKey(time), child: layer),
-          ],
-        ),
-        if (_isReady && frames.length > 1 && !animationsOff(context))
-          Positioned(
-            left: _margin,
-            right: _margin,
-            top: _margin,
-            child: RainProgress(count: frames.length, shown: shown),
-          ),
-        if (_isReady)
-          Positioned(
-            left: MapTime.left,
-            top: MapTime.top,
-            child: MapTime(
-              icon: widget.view.icon,
-              text: widget.view.timeText(context.texts, frames[shown].time),
-            ),
-          ),
-      ],
-    );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _follow();
-  }
-
-  @override
-  void dispose() {
-    _stop();
-    _lifecycle.dispose();
-    super.dispose();
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _lifecycle = AppLifecycleListener(onHide: _stop, onShow: _follow);
-  }
-
-  void _follow() {
-    if (animationsOff(context)) {
-      _stop();
-      // A build follows a change of the setting.
-      _step = widget.frames.length ~/ 2;
-      return;
-    }
-    // Off under another screen, as a ticker.
-    if (!TickerMode.valuesOf(context).enabled) return _stop();
-    _timer ??= Timer.periodic(
-      RainFrames.stepTime,
-      (_) => setState(() => _step = _isReady ? _shown + 1 : 0),
-    );
-  }
-
-  void _stop() {
-    _timer?.cancel();
-    _timer = null;
   }
 }
 
@@ -314,7 +84,7 @@ class _RainMapState extends ConsumerState<RainMap> {
     final frames = switch (isNow) {
       true => _rainbow(steps),
       false when arome != null && !refused => _arome(arome, steps),
-      false => const <RainFrame>[],
+      false => const <MapFrame>[],
     };
     // Rainbow has no frame while the first data load.
     final snapshot = isNow ? ref.watch(snapshotProvider) : null;
@@ -331,7 +101,11 @@ class _RainMapState extends ConsumerState<RainMap> {
         ?.copyWith(color: ColorScheme.of(context).onSurfaceVariant);
     return PlaceMap(
       label: view.mapLabel(context.texts),
-      layers: [if (frames.isNotEmpty) RainFrames(frames: frames, view: view)],
+      layers: [
+        if (frames.isNotEmpty)
+          // Now is in the middle, also of one step.
+          MapFrames(frames: frames, now: frames.length ~/ 2, view: view),
+      ],
       place: widget.place,
       refresh: widget.refresh,
       state: state,
@@ -345,14 +119,16 @@ class _RainMapState extends ConsumerState<RainMap> {
   }
 
   /// The images of AROME, a layer for each of [steps].
-  List<RainFrame> _arome(AromeClient client, List<DateTime> steps) {
+  List<MapFrame> _arome(AromeClient client, List<DateTime> steps) {
     // The key is read again with the forecast.
     listenPortalKey(ref, () => setState(() => _readings++));
     _images.removeWhere((time, _) => !steps.contains(time));
     return [
       for (final time in steps)
-        RainFrame(
+        MapFrame(
           layer: AromeLayer(
+            // A new time does not keep the image of the old one.
+            key: ValueKey(time),
             cache: ref.watch(tileCacheProvider),
             client: client,
             onState: (state) => setState(() => _images[time] = state),
@@ -368,7 +144,7 @@ class _RainMapState extends ConsumerState<RainMap> {
   }
 
   /// The tiles of Rainbow, a layer for each of [steps].
-  List<RainFrame> _rainbow(List<DateTime> next) {
+  List<MapFrame> _rainbow(List<DateTime> next) {
     ref.listen(snapshotProvider, (_, next) {
       if (next.hasValue && !next.isLoading) setState(() => _readings++);
     });
@@ -391,8 +167,10 @@ class _RainMapState extends ConsumerState<RainMap> {
     }
     return [
       for (final time in steps)
-        RainFrame(
+        MapFrame(
           layer: TileLayer(
+            // A new time does not keep the tiles of the old one.
+            key: ValueKey(time),
             // Another value loads the tiles again, and keeps the old ones.
             additionalOptions: {'reading': '$_readings'},
             maxNativeZoom: rainbowZoom,
