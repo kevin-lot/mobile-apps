@@ -53,5 +53,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Deleted'), findsNothing);
     expect(undone, [false]);
+
+    // Another message during the exit of this one: the tap still counts.
+    undone.clear();
+    await show();
+    await tester.tap(find.text('Undo'));
+    await tester.pump(const Duration(milliseconds: 50));
+    key.currentState?.sayNow('Other');
+    await tester.pumpAndSettle();
+    expect(find.text('Other'), findsOneWidget);
+    expect(undone, [true]);
   });
 }
