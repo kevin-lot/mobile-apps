@@ -49,16 +49,6 @@ extension type const CastState._(
   List<CastTarget> get targets => _value.targets;
 }
 
-/// The lines of a category that does not fit on one line. They scroll together.
-enum CategoryLines {
-  one(1),
-  two(2);
-
-  const CategoryLines(this.count);
-
-  final int count;
-}
-
 /// The downloads, and the space that the files use.
 extension type const DownloadList._(
   ({List<DownloadInfo> all, ByteSize bytesOnDisk}) _value,
@@ -134,6 +124,12 @@ final castStateProvider = Provider.autoDispose<CastState>((ref) {
   );
 });
 
+/// How many lines of podcasts a category has in the library.
+final categoryLinesProvider =
+    NotifierProvider<CategoryLinesChoice, CategoryLines>(
+      CategoryLinesChoice.new,
+    );
+
 /// The chapters of the episode in the player, in order; empty without.
 final chaptersProvider = Provider.autoDispose<List<Chapter>>(
   (ref) => _value(ref, ref.watch(playerChaptersProvider).chapters),
@@ -177,12 +173,6 @@ final downloadListProvider = Provider.autoDispose<DownloadList>((ref) {
     bytesOnDisk: downloads.totalBytesOnDisk,
   );
 });
-
-/// How many lines of podcasts a category has in the library.
-final categoryLinesProvider =
-    NotifierProvider<CategoryLinesChoice, CategoryLines>(
-      CategoryLinesChoice.new,
-    );
 
 /// Saved progress of one episode.
 final episodeProgressProvider = Provider.autoDispose
@@ -275,6 +265,16 @@ final subscribedPodcastsProvider = Provider.autoDispose<List<Podcast>>((ref) {
 final upNextProvider = Provider.autoDispose<List<PodcastEpisode>>(
   (ref) => _value(ref, ref.watch(playbackProvider).upNext),
 );
+
+/// The lines of a category that does not fit on one line. They scroll together.
+enum CategoryLines {
+  one(1),
+  two(2);
+
+  const CategoryLines(this.count);
+
+  final int count;
+}
 
 /// The choice of [categoryLinesProvider], kept across runs.
 class CategoryLinesChoice extends Notifier<CategoryLines> {

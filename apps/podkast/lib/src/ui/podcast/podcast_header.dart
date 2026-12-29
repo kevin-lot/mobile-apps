@@ -21,18 +21,6 @@ class PodcastHeader extends ConsumerWidget {
 
   final Podcast podcast;
 
-  /// What the button subscribes to: the podcast, or the feed that its folder
-  /// names. Null for a folder of the user.
-  Podcast? _toSubscribe(WidgetRef ref) {
-    final folder = podcast.feedUrl.folder;
-    if (folder == null) return podcast;
-    ref.watch(localFolderProvider);
-    return switch (ref.watch(localLibraryProvider).feedOf(folder)) {
-      final feed? => Podcast(feedUrl: feed, title: podcast.title),
-      null => null,
-    };
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
@@ -92,6 +80,18 @@ class PodcastHeader extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  /// What the button subscribes to: the podcast, or the feed that its folder
+  /// names. Null for a folder of the user.
+  Podcast? _toSubscribe(WidgetRef ref) {
+    final folder = podcast.feedUrl.folder;
+    if (folder == null) return podcast;
+    ref.watch(localFolderProvider);
+    return switch (ref.watch(localLibraryProvider).feedOf(folder)) {
+      final feed? => Podcast(feedUrl: feed, title: podcast.title),
+      null => null,
+    };
   }
 }
 
