@@ -5,7 +5,7 @@
 ## Context
 The rain tells if the user can go out. The temperature tells how to dress.
 The user wants it as the rain: a graph, then a map, for the next hour, +24 h
-and +48 h ([decision 0012](../decision/0012-temperature-from-rainbow-and-arome.md)).
+and +48 h ([decision 0015](../decision/0015-temperature-from-rainbow-and-arome.md)).
 
 ## Feature
 ### Row of views
@@ -31,7 +31,7 @@ The six views are in one row, from left to right:
 ### Views
 | View | Headline | Graph | Map |
 |---|---|---|---|
-| Now | The temperature now | Now, then each 15 minutes to +1 h, from AROME-PI | The step of now, from AROME-PI |
+| Now | The temperature now | Now, then each 15 minutes to +1 h, from AROME-PI | Now, then each 30 minutes to +3 h, in a loop, from AROME-PI |
 | +24 h | The lowest and the highest | Each hour, from Rainbow | 12 hours after the hour of now, from AROME |
 | +48 h | The lowest and the highest | Each hour, from Rainbow | 36 hours after the hour of now, from AROME |
 
@@ -45,6 +45,11 @@ The six views are in one row, from left to right:
   animations, the line does not move.
 - A light wave goes over a gray map until the base and the temperatures are
   there: they show together, as on the rain map.
+- The map of Now has the loop, the 7 lines and the time of
+  [the map of the rain](rain-map.md#rain). Its first line is now, in amber.
+  With the animations off, it shows only now.
+- The loop goes over a step with no grid. At new steps, the old grids stay
+  until the new ones come.
 - The colors go from blue (cold) to red (hot), the same on the three maps. A
   scale under the map gives the degrees of the colors.
 - The line of the graph has the same colors: at each height, the color of its
@@ -55,8 +60,8 @@ The six views are in one row, from left to right:
 - When a source fails, the view tells it, with a button "Try again", as the
   rain. A refused key has its card: of Rainbow for the graphs of +24 h and
   +48 h, of Météo-France for the graph of Now.
-- When the map of a new place or of a new hour fails, the old one goes away: a
-  sentence on the map tells the problem.
+- When the map of a new place or of a new hour fails, the old one goes away.
+  When no step has a grid, a sentence on the map tells the problem.
 
 ## Examples
 - Good: on the rain of +24 h, a tap on "Temperature" shows the temperature of
@@ -64,6 +69,7 @@ The six views are in one row, from left to right:
 - Good: on the temperature of Now, a tap on +48 h shows the temperature of
   +48 h.
 - Good: at 14:05, the graph of Now has 14:00, 14:15, 14:30, 14:45 and 15:00.
+- Good: at 14:05, the map of Now goes from 14:00 to 17:00, then starts again.
 - Bad: the map of the temperature is under the graph, and the user must
   scroll to see it.
 - Bad: the app opens on the temperature, because the user left it there.

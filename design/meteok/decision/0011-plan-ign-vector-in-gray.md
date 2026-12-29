@@ -7,7 +7,7 @@
 its colors, as raster tiles. The user finds this map ugly: the forests, the
 roads and the names have strong colors, near the ones of the rain. The
 temperature maps
-([decision 0012](0012-temperature-from-rainbow-and-arome.md)) add a second
+([decision 0015](0015-temperature-from-rainbow-and-arome.md)) add a second
 layer of colors on it.
 
 The Géoplateforme also gives Plan IGN as vector tiles, with styles: `standard`,

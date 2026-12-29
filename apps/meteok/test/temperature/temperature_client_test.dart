@@ -50,6 +50,43 @@ void main() {
     ]);
   });
 
+  test('the map of now: now, then each 30 minutes to 3 hours', () {
+    expect(nextHoursSteps(_now), [
+      for (final minute in [0, 30, 60, 90, 120, 150, 180])
+        DateTime.utc(2026, 12, 17, 14).add(Duration(minutes: minute)),
+    ]);
+  });
+
+  test('the steps of a map look for the run one time', () async {
+    final runs = <String>[];
+    final client = TemperatureClient(
+      MockClient((request) async {
+        final run = _runOf(request);
+        runs.add(run);
+        return run == '2026-12-17T13.00.00Z'
+            ? http.Response.bytes(_grib, 200)
+            : http.Response('no such data', 404);
+      }),
+      clock: () => _now,
+      key: _key,
+    );
+    final zone = GridZone(
+      east: Longitude(1),
+      north: Latitude(46),
+      south: Latitude(44),
+      west: Longitude(-2),
+    );
+    final grids = await Future.wait([
+      for (final time in nextHoursSteps(_now))
+        client.grid(TemperatureModel.aromePi, zone, time),
+    ]);
+    expect(grids.map(valueOf), hasLength(7));
+    expect(runs, [
+      '2026-12-17T14.00.00Z',
+      for (var i = 0; i < 7; i++) '2026-12-17T13.00.00Z',
+    ]);
+  });
+
   test('tries the runs from the newest, then keeps the one found', () async {
     final runs = <String>[];
     final client = TemperatureClient(

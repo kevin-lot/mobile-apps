@@ -736,19 +736,16 @@ class _ViewPageState extends ConsumerState<_ViewPage>
     }
     if (ref.watch(temperatureProvider) == null) return null;
     final now = ref.watch(clockProvider)();
-    final (model, time) = switch (view.period) {
-      null => (TemperatureModel.aromePi, TemperatureModel.aromePi.stepOf(now)),
-      final period => (TemperatureModel.arome, period.middle(now)),
+    final (model, steps) = switch (view.period) {
+      null => (TemperatureModel.aromePi, nextHoursSteps(now)),
+      final period => (TemperatureModel.arome, [period.middle(now)]),
     };
     return TemperatureMap(
-      icon: view.icon,
-      label: view.temperatureMapLabel(context.texts),
       model: model,
       place: place,
       refresh: _refresh,
-      time: time,
-      timeText: view.timeText(context.texts, time),
-      zoom: view.zoom,
+      steps: steps,
+      view: view,
     );
   }
 
