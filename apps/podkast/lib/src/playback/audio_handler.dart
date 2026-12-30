@@ -553,7 +553,9 @@ class PodkastAudioHandler extends BaseAudioHandler
     _position.value = position;
     _broadcast();
     final duration = _status.value.duration;
-    if (EpisodeProgress.reachedEnd(position, duration: duration)) return;
+    if (EpisodeProgress.reachedEnd(duration: duration, position: position)) {
+      return;
+    }
     await history.record(current, duration: duration, position: position);
   }
 

@@ -74,11 +74,11 @@ class EpisodeSelectionBar extends ConsumerWidget
           episode,
     ];
     Future<void> run(_What what, _Action action) => _run(
-      context,
-      ref,
       action: action,
       ask: false,
+      context: context,
       episodes: selected,
+      ref: ref,
       what: what,
     );
     return SelectionBar(
@@ -95,11 +95,11 @@ class EpisodeSelectionBar extends ConsumerWidget
           onPressed: deletable.isEmpty
               ? null
               : () => _run(
-                  context,
-                  ref,
                   action: _delete,
                   ask: true,
+                  context: context,
                   episodes: deletable,
+                  ref: ref,
                   what: .delete,
                 ),
           tooltip: context.texts.deleteFromPhone,
@@ -146,10 +146,10 @@ class EpisodeSelectionBar extends ConsumerWidget
   ) async {
     final texts = context.texts;
     final started = await downloadEpisodes(
-      context,
-      ref,
+      context: context,
       episodes: episodes,
       podcast: podcast,
+      ref: ref,
     );
     return started == 0
         ? texts.nothingToDownload
@@ -188,12 +188,12 @@ class EpisodeSelectionBar extends ConsumerWidget
 
   /// Runs [action] ([what] it does, for the question) on [episodes], then ends
   /// selecting and says what was done. With [ask], it asks first for any count.
-  Future<void> _run(
-    BuildContext context,
-    WidgetRef ref, {
+  Future<void> _run({
     required _Action action,
     required bool ask,
+    required BuildContext context,
     required List<Episode> episodes,
+    required WidgetRef ref,
     required _What what,
   }) async {
     if ((ask || episodes.length > askAbove) &&

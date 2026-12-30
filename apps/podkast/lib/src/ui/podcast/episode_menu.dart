@@ -99,10 +99,10 @@ class EpisodeMenu extends ConsumerWidget {
         ),
         // The same path as downloading a selection: space checked first.
         _EpisodeAction.download => downloadEpisodes(
-          context,
-          ref,
+          context: context,
           episodes: [item.episode],
           podcast: item.podcast,
+          ref: ref,
         ),
         // The episode in the player leaves it.
         _EpisodeAction.markPlayed => playback.markPlayed(item),

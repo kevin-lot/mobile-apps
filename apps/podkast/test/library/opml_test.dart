@@ -132,8 +132,8 @@ void main() {
 
       final ImportCount(:added, :already) = valueOf(
         await importSubscriptions(
-          opml,
           feeds: feeds,
+          opml: opml,
           subscriptions: subscriptions,
         ),
       );

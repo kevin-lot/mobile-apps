@@ -53,18 +53,23 @@ class FeedCacheImporter {
         case Err(:final failure):
           debugPrint('Feed import: skipping $url: $failure');
         case Ok(value: final feed):
-          await _insert(url, feed: feed, fetchedAt: fetchedAt, ids: ids[url]);
+          await _insert(
+            feed: feed,
+            fetchedAt: fetchedAt,
+            ids: ids[url],
+            url: url,
+          );
           imported++;
       }
     }
     return imported;
   }
 
-  Future<void> _insert(
-    FeedUrl url, {
+  Future<void> _insert({
     required PodcastFeed feed,
     required int fetchedAt,
     required _PodcastIds? ids,
+    required FeedUrl url,
   }) async {
     final podcast = feed.podcast;
     await _db

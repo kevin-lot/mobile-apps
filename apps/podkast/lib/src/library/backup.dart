@@ -193,7 +193,7 @@ Future<bool> applyPendingRestore(
       try {
         final current = await settings.getAll();
         await settings.replaceAll(
-          _withLocalFolder(preferences, current: current),
+          _withLocalFolder(current: current, restored: preferences),
         );
       } on PlatformException catch (e) {
         // The data is back: only some small choices are lost.
@@ -371,9 +371,9 @@ Result<Map<SettingKey, Object?>, BackupFailure> _readPreferences(
 }
 
 /// A missing folder of another device gives way to this one.
-Map<SettingKey, Object?> _withLocalFolder(
-  Map<SettingKey, Object?> restored, {
+Map<SettingKey, Object?> _withLocalFolder({
   required Map<SettingKey, Object?> current,
+  required Map<SettingKey, Object?> restored,
 }) {
   final folder = restored[localFolderKey];
   if (folder is! String || Directory(folder).existsSync()) return restored;

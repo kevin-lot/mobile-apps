@@ -125,8 +125,8 @@ Future<void> _import(BuildContext context, WidgetRef ref) async {
   }
   if (opml == null) return;
   messenger.say(switch (await importSubscriptions(
-    opml,
     feeds: feeds,
+    opml: opml,
     subscriptions: subscriptions,
   )) {
     Err(failure: NotOpml()) => texts.notOpml,

@@ -108,7 +108,7 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
     final refreshFailed =
         ref.watch(feedRefreshProvider(widget.podcast))?.hasError ?? false;
     final feed = feedValue.value;
-    final podcast = _merge(feed?.podcast, known: widget.podcast);
+    final podcast = _merge(fromFeed: feed?.podcast, known: widget.podcast);
     final failed = feedValue.hasError || refreshFailed;
 
     final all = feed?.episodes ?? const <Episode>[];
@@ -371,7 +371,7 @@ class _ReadOnlyHint extends StatelessWidget {
 
 /// The feed's details, completed with what the directory knew (artwork,
 /// Podcast Index id) when the feed lacks them.
-Podcast _merge(Podcast? fromFeed, {required Podcast known}) {
+Podcast _merge({required Podcast? fromFeed, required Podcast known}) {
   if (fromFeed == null) return known;
   return Podcast(
     artworkUrl: fromFeed.artworkUrl ?? known.artworkUrl,

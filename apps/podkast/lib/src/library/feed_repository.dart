@@ -157,7 +157,7 @@ class FeedRepository with StoredSource {
         // No validators were sent: a 304 makes no sense.
         return const Err(UnreadableAnswer('Unexpected "not modified"'));
       case Ok(value: final FeedFetched fetched):
-        await _merge(known, fetched: fetched, now: now, stored: stored);
+        await _merge(fetched: fetched, known: known, now: now, stored: stored);
     }
     return const Ok(null);
   }
@@ -184,9 +184,9 @@ class FeedRepository with StoredSource {
     return {for (final row in rows) EpisodeKey.stored(row.read<String>('k'))};
   }
 
-  Future<void> _merge(
-    Podcast known, {
+  Future<void> _merge({
     required FeedFetched fetched,
+    required Podcast known,
     required DateTime now,
     required PodcastRow? stored,
   }) async {

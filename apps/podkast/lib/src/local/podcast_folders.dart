@@ -75,8 +75,8 @@ class PodcastFolders {
   ) async => switch (await folderFor(root, item.podcast)) {
     Err(:final failure) => Err(failure),
     Ok(value: final folder) => await _saveIn(
-      item,
       folder: folder,
+      item: item,
       root: root,
       source: source,
     ),
@@ -149,10 +149,10 @@ class PodcastFolders {
 
   /// `cover.jpg` (or `.png`, `.webp`), unless the folder has one; in the app
   /// when the folder refuses it. A failure is fine: file covers show.
-  Future<void> _saveCover(
-    Podcast podcast, {
+  Future<void> _saveCover({
     required List<FolderFile> files,
     required ShowFolder folder,
+    required Podcast podcast,
     required RootFolder root,
   }) async {
     final artwork = podcast.artworkUrl;
@@ -176,7 +176,7 @@ class PodcastFolders {
       case Ok(value: final bytes):
         final path = folder.file(FileName('cover$extension'));
         await _storeCover(
-          bytes,
+          bytes: bytes,
           inApp: inApp,
           path: path,
           root: root,
@@ -186,9 +186,9 @@ class PodcastFolders {
   }
 
   /// Copies [source] of [item] into its [folder].
-  Future<Result<FilePath, FolderFailure>> _saveIn(
-    PodcastEpisode item, {
+  Future<Result<FilePath, FolderFailure>> _saveIn({
     required ShowFolder folder,
+    required PodcastEpisode item,
     required RootFolder root,
     required File source,
   }) async {
@@ -214,13 +214,18 @@ class PodcastFolders {
       root: root,
     );
     if (saved case Err(:final failure)) return Err(failure);
-    await _saveCover(item.podcast, files: files, folder: folder, root: root);
+    await _saveCover(
+      files: files,
+      folder: folder,
+      podcast: item.podcast,
+      root: root,
+    );
     return Ok(path);
   }
 
   /// Copies the image [bytes] to [path], through [temp], or to [inApp].
-  Future<void> _storeCover(
-    Uint8List bytes, {
+  Future<void> _storeCover({
+    required Uint8List bytes,
     required File inApp,
     required FilePath path,
     required RootFolder root,
