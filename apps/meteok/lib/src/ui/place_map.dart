@@ -129,17 +129,19 @@ class _PlaceMapState extends ConsumerState<PlaceMap> {
                     // It fades out, then leaves the tree: it stops its wave.
                     IgnorePointer(
                       child: LongWait(
-                        builder: (context, {required held}) => AnimatedSwitcher(
-                          duration: motionDuration(
-                            context,
-                            const Duration(milliseconds: 200),
-                          ),
-                          child:
-                              (_shown |=
-                                  !held || ready && widget.state == .failed)
-                              ? const SizedBox.shrink()
-                              : const MapSkeleton(),
-                        ),
+                        builder: (context, {required held}) {
+                          final failed = ready && widget.state == .failed;
+                          if (!held || failed) _shown = true;
+                          return AnimatedSwitcher(
+                            duration: motionDuration(
+                              context,
+                              const Duration(milliseconds: 200),
+                            ),
+                            child: _shown
+                                ? const SizedBox.shrink()
+                                : const MapSkeleton(),
+                          );
+                        },
                         run: widget.refresh.count,
                         waiting: !ready,
                       ),

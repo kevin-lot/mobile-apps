@@ -407,6 +407,8 @@ ScannedFile _readFile(FolderFile file, File opened, Directory artworkCache) {
 
   final name = file.path.name.withoutExtension;
   final dated = _datedName.firstMatch(name);
+  final named = _dateOf(dated);
+  final tagged = _tagDate(opened, tags);
   return ScannedFile(
     artist: _nonEmpty(tags?.albumArtist) ?? _nonEmpty(tags?.artist),
     episode: Episode(
@@ -415,10 +417,7 @@ ScannedFile _readFile(FolderFile file, File opened, Directory artworkCache) {
       guid: EpisodeId(file.path.value),
       imageUrl: _embeddedCover(tags, file, artworkCache),
       mimeType: audioMimeTypes[file.path.name.extension],
-      publishedAt: _published(
-        named: _dateOf(dated),
-        tagged: _tagDate(opened, tags),
-      ),
+      publishedAt: _published(named: named, tagged: tagged),
       sizeInBytes: file.sizeInBytes,
       title: _nonEmpty(tags?.title) ?? dated?.namedGroup('title') ?? name,
     ),

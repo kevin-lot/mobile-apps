@@ -373,9 +373,10 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(schema.localFiles);
       },
       from6To7: (m, schema) async {
+        final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
         await JsonCopiesImporter(
           db: m.database,
-          now: DateTime.now().millisecondsSinceEpoch ~/ 1000,
+          now: now,
           schema: schema,
         ).run();
         // `feed_url#guid`, as `episodeKey` builds it.

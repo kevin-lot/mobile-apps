@@ -153,13 +153,13 @@ Result<TemperatureGrid, SourceFailure> _grid({
   final celsius = Float32List(count);
   var next = 0;
   for (var cell = 0; cell < count; cell++) {
-    celsius[cell] = known(cell)
-        ? (reference +
-                      _packed(values: values, index: next++, bits: bits) *
-                          scale) /
-                  divisor -
-              _kelvin
-        : double.nan;
+    if (!known(cell)) {
+      celsius[cell] = double.nan;
+      continue;
+    }
+    final packed = _packed(bits: bits, index: next, values: values);
+    next++;
+    celsius[cell] = (reference + packed * scale) / divisor - _kelvin;
   }
 
   return Ok(
