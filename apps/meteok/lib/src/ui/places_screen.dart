@@ -34,7 +34,7 @@ class PlacesScreen extends ConsumerWidget {
               : null,
           items: places,
           keyOf: (saved) => ValueKey(saved.place),
-          onMove: (from, to) => unawaited(store.move(from, to)),
+          onMove: (from, to) => unawaited(store.move(from: from, to: to)),
           onRemove: store.remove,
           removeLabel: context.sharedTexts.remove,
           rowBuilder: (saved, _) => ListTile(

@@ -18,7 +18,6 @@ void main() {
     final refreshed = Completer<void>();
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: sharedTextsDelegates,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
               .copyWith(disableAnimations: reduceMotion),
@@ -39,6 +38,7 @@ void main() {
             ),
           ),
         ),
+        localizationsDelegates: sharedTextsDelegates,
       ),
     );
     return refreshed;
@@ -84,7 +84,6 @@ void main() {
     var refreshes = 0;
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: sharedTextsDelegates,
         home: SpinningRefresh(
           mark: const SizedBox.shrink(),
           onRefresh: () async => refreshes++,
@@ -102,6 +101,7 @@ void main() {
             ),
           ),
         ),
+        localizationsDelegates: sharedTextsDelegates,
       ),
     );
     await tester.fling(find.text('Row 1'), const Offset(0, 300), 1000);

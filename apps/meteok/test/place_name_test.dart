@@ -87,12 +87,12 @@ void main() {
         Town(
           department: DepartmentCode('33'),
           name: TownName('Bordeaux'),
-          place: placeAt(44.8624, -0.5848),
+          place: placeAt(latitude: 44.8624, longitude: -0.5848),
         ),
         Town(
           department: null,
           name: TownName('Bords'),
-          place: placeAt(45.8956, -0.7824),
+          place: placeAt(latitude: 45.8956, longitude: -0.7824),
         ),
       ]);
     });

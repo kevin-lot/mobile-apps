@@ -14,7 +14,10 @@ void main() {
   testWidgets('a condition that is true already: no frame', (tester) async {
     final frames = tester.binding.transientCallbackCount;
     var asked = 0;
-    await tester.waitUntil('nothing', () => ++asked == 1);
+    await tester.waitUntil('nothing', () {
+      asked++;
+      return asked == 1;
+    });
     expect(asked, 1);
     expect(tester.binding.transientCallbackCount, frames);
   });
@@ -48,7 +51,10 @@ void main() {
 
   testWidgets('a condition can wait too', (tester) async {
     var asked = 0;
-    await tester.waitUntil('the third time', () async => ++asked == 3);
+    await tester.waitUntil('the third time', () async {
+      asked++;
+      return asked == 3;
+    });
     expect(asked, 3);
   });
 

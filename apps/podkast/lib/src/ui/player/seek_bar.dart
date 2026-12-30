@@ -70,6 +70,9 @@ class _SeekBarState extends ConsumerState<SeekBar> {
                     .copyWith(trackHeight: SeekBar.trackHeight),
                 child: Slider(
                   max: sliderMax,
+                  onChanged: totalMs == 0
+                      ? null
+                      : (value) => setState(() => _dragMs = value),
                   onChangeEnd: totalMs == 0
                       ? null
                       : (value) async {
@@ -77,9 +80,6 @@ class _SeekBarState extends ConsumerState<SeekBar> {
                           await ref.read(episodePlayerProvider).seek(to);
                           if (mounted) setState(() => _dragMs = null);
                         },
-                  onChanged: totalMs == 0
-                      ? null
-                      : (value) => setState(() => _dragMs = value),
                   secondaryTrackValue: buffered?.inMilliseconds
                       .toDouble()
                       .clamp(0.0, sliderMax),

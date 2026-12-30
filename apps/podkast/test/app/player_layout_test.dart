@@ -47,11 +47,11 @@ void main() {
         if (element.renderObject case final RenderParagraph paragraph
             when paragraph.hasSize && paragraph.size.width > 0)
           _ShownText(
-            text: paragraph.text.toPlainText(),
             place: MatrixUtils.transformRect(
               paragraph.getTransformTo(null),
               Offset.zero & paragraph.size,
             ),
+            text: paragraph.text.toPlainText(),
           ),
   ];
 

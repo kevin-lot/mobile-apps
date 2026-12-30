@@ -15,7 +15,7 @@ final _grib = File('test/temperature/small.grib').readAsBytesSync();
 final _key =
     PortalKey.tryParse('a-key') ?? (throw StateError('This key is correct'));
 final _now = DateTime.utc(2026, 12, 17, 14, 5);
-final _place = placeAt(44.84, -0.58);
+final _place = placeAt(latitude: 44.84, longitude: -0.58);
 
 void main() {
   test('the address names the run and the time, with no key', () {

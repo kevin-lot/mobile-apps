@@ -33,9 +33,8 @@ import 'podcast_header.dart';
 import 'podcast_stats.dart';
 import 'scroll_to_row.dart';
 
-/// A podcast's details and episodes. Opened from Find podcasts it is
-/// [readOnly]: no play, queue, download or selection. An online podcast is also
-/// read only while the user is not subscribed.
+/// A podcast's details and episodes. Read only from Find podcasts, or online
+/// with no subscription: no play, queue, download or selection.
 class PodcastScreen extends ConsumerStatefulWidget {
   const PodcastScreen({
     super.key,
@@ -189,8 +188,8 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
         itemBuilder: (_, i) {
           final episode = items[i];
           return Entrance(
-            key: episode.guid == _opening?.episode.guid ? _scroll.rowKey : null,
             index: i,
+            key: episode.guid == _opening?.episode.guid ? _scroll.rowKey : null,
             child: EpisodeTile(
               item: PodcastEpisode(podcast, episode),
               onLongPress: readOnly ? null : () => _toggle(items, episode),
@@ -198,9 +197,9 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
               selection: selection.isEmpty
                   ? null
                   : EpisodeSelection(
-                      selected: selection.contains(episode),
-                      onToggle: () => _toggle(items, episode),
                       onRange: () => _extend(items, episode),
+                      onToggle: () => _toggle(items, episode),
+                      selected: selection.contains(episode),
                     ),
             ),
           );

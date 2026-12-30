@@ -19,7 +19,6 @@ void main() {
     const key = ValueKey('graph');
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: meteokTextsDelegates,
         home: Center(
           child: RepaintBoundary(
             key: key,
@@ -39,6 +38,7 @@ void main() {
             ),
           ),
         ),
+        localizationsDelegates: meteokTextsDelegates,
       ),
     );
     final boundary = tester.renderObject<RenderRepaintBoundary>(
@@ -60,7 +60,7 @@ void main() {
       );
     }
 
-    void near(Color color, Color expected) {
+    void near({required Color color, required Color expected}) {
       expect(color.r, closeTo(expected.r, 0.03));
       expect(color.g, closeTo(expected.g, 0.03));
       expect(color.b, closeTo(expected.b, 0.03));
@@ -68,13 +68,16 @@ void main() {
 
     // The point of 15° is in the middle of the graph, on its dot.
     near(
-      at(const Offset(100, RainGraph.barHeight / 2)),
-      temperatureColor(const Celsius(15)),
+      color: at(const Offset(100, RainGraph.barHeight / 2)),
+      expected: temperatureColor(const Celsius(15)),
     );
     // Higher on the line, at 22.5°: the color of these degrees.
     final labels = 12 * 1.6;
     final y = RainGraph.barHeight / 2 - (RainGraph.barHeight - 2 * labels) / 4;
-    near(at(Offset(150, y)), temperatureColor(const Celsius(22.5)));
+    near(
+      color: at(Offset(150, y)),
+      expected: temperatureColor(const Celsius(22.5)),
+    );
   });
 
   testWidgets('each time is under its point, also with a point missing', (
@@ -90,7 +93,6 @@ void main() {
     ]) {
       await tester.pumpWidget(
         MaterialApp(
-          localizationsDelegates: meteokTextsDelegates,
           home: Center(
             child: SizedBox(
               width: 380,
@@ -103,6 +105,7 @@ void main() {
               ),
             ),
           ),
+          localizationsDelegates: meteokTextsDelegates,
         ),
       );
       final graph = tester.getRect(find.byType(TemperatureGraph));

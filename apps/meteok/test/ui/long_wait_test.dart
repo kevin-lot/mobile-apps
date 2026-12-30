@@ -20,7 +20,6 @@ void main() {
       ),
     ],
     child: MaterialApp(
-      localizationsDelegates: meteokTextsDelegates,
       home: TickerMode(
         enabled: onScreen,
         child: LongWait(
@@ -29,6 +28,7 @@ void main() {
           waiting: waiting,
         ),
       ),
+      localizationsDelegates: meteokTextsDelegates,
     ),
   );
 

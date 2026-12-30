@@ -59,7 +59,7 @@ mixin QueueControl on BaseAudioHandler {
   Future<void> clearQueue() => setQueue(const []);
 
   /// See `Playback.moveInQueue`.
-  Future<void> moveInQueue(int from, int to) async {
+  Future<void> moveInQueue({required int from, required int to}) async {
     final items = [..._upNext.value];
     if (from < 0 || from >= items.length) return;
     final item = items.removeAt(from);

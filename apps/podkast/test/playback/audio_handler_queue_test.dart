@@ -128,7 +128,7 @@ void main() {
       for (final id in ['a', 'b', 'c']) {
         await f.handler.addToQueue(PodcastEpisode(podcast, anEpisode(id)));
       }
-      await f.handler.moveInQueue(2, 0);
+      await f.handler.moveInQueue(from: 2, to: 0);
       expect(f.handler.upNext.value.map((i) => i.episode.guid), [
         'c',
         'a',

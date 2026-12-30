@@ -25,6 +25,7 @@ import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:shared_http/http_client.dart';
 import 'package:shared_result/result.dart';
+import 'package:shared_result/testing.dart';
 
 import '../support/fake_folder.dart';
 import '../support/fake_local.dart';
@@ -811,7 +812,9 @@ void main() {
     Directory('$root/Mine').createSync();
     File('$root/Mine/a.mp3').writeAsBytesSync([1]);
 
-    await library.scanChanged([RootFolder(root).show(FileName('Mine'))]);
+    valueOf(
+      await library.scanChanged([RootFolder(root).show(FileName('Mine'))]),
+    );
 
     expect(await downloadedPaths(), ['$root/Show/Episode 1.mp3']);
   });

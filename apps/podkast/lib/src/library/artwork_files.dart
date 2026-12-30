@@ -62,9 +62,9 @@ class ArtworkSource extends FileService {
   /// The image is read before the answer: one that does not open leaves no
   /// broken copy.
   FileServiceResponse _ofDevice(FolderImageRead image) => _DeviceImage(
+    bytes: image.bytes,
     eTag: image.version.value,
     validTill: _clock().add(MaxAge.device),
-    bytes: image.bytes,
   );
 
   Future<FolderImageRead> _readFile(File file, ImageVersion? known) async {

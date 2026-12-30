@@ -26,9 +26,8 @@ import 'podcast_tile.dart';
 import 'podcast_tile_marks.dart';
 import 'texts.dart';
 
-/// Each category is a row of artworks that scrolls to the side. A long press
-/// lifts a podcast or a category, to move it:
-/// design/podkast/feature/categories.md.
+/// The categories, each a row of artworks. A long press lifts a podcast or a
+/// category, to move it: design/podkast/feature/categories.md.
 class PodcastRows extends ConsumerStatefulWidget {
   const PodcastRows({
     super.key,
@@ -227,8 +226,8 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
             builder: (context, _, _) => SizedBox.expand(
               // The place under the rows takes a drop too.
               child: SingleChildScrollView(
-                key: _list,
                 controller: _scroll,
+                key: _list,
                 padding: const .only(bottom: _Measures.padding),
                 // Pull-to-refresh needs it scrollable even when it fits.
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -326,13 +325,13 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
     }
     final podcasts = section.podcasts;
     return Column(
-      key: row.section,
       crossAxisAlignment: .stretch,
+      key: row.section,
       children: [
         _heading(section, _sum(podcasts, counts)),
         SizedBox(
-          key: row.grid,
           height: _measures.heightOf(row.lines),
+          key: row.grid,
           child: EdgeFade(
             child: GridView.builder(
               controller: row.scroll,
@@ -353,8 +352,8 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
                 mainAxisSpacing: _Measures.spacing,
               ),
               itemBuilder: (context, place) => Entrance(
-                key: ValueKey(podcasts[place].feedUrl),
                 index: first + place,
+                key: ValueKey(podcasts[place].feedUrl),
                 child: _tile(section, place),
               ),
               itemCount: podcasts.length,
@@ -502,8 +501,8 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
             ),
           ),
         ),
-        onDragStarted: () => _start(_LiftedCategory(category)),
         onDraggableCanceled: (_, _) => _end(),
+        onDragStarted: () => _start(_LiftedCategory(category)),
         child: CategoryHeading(
           counts: counts,
           name: category.name.value,
@@ -662,11 +661,11 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
       child: LongPressDraggable<_Lifted>(
         data: _LiftedPodcast(podcast),
         feedback: LiftedTile(podcast: podcast, size: _measures.tile),
+        onDraggableCanceled: (_, _) => _end(),
         onDragStarted: () {
           tooltip.currentState?.ensureTooltipVisible();
           _start(_LiftedPodcast(podcast));
         },
-        onDraggableCanceled: (_, _) => _end(),
         child: PodcastTile(
           lifted: switch (_lifted) {
             _LiftedPodcast(podcast: final lifted) => lifted == podcast,

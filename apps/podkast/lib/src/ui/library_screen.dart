@@ -125,9 +125,8 @@ int libraryCount(WidgetRef ref) => _inLibrary(
   ref.watch(localFolderProvider),
 ).length;
 
-/// The subscriptions and the folder's shows, in the categories of the user: a
-/// podcast is a podcast, wherever its episodes come from. A category with no
-/// podcast to show (its folder is gone) stays out.
+/// The subscriptions and the folder's shows, in the categories of the user. A
+/// category with no podcast to show (its folder is gone) stays out.
 List<PodcastSection> librarySections(
   List<Podcast> subscribed,
   LocalFolderState folder,

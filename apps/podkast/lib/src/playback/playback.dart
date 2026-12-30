@@ -37,7 +37,7 @@ abstract interface class Playback {
   Future<void> markPlayed(PodcastEpisode item);
 
   /// Moves the item at [from] so it ends up at index [to].
-  Future<void> moveInQueue(int from, int to);
+  Future<void> moveInQueue({required int from, required int to});
 
   Future<void> pause();
 

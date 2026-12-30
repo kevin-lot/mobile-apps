@@ -101,7 +101,7 @@ class SavedPlacesStore extends ChangeNotifier {
   }
 
   /// Moves the place at [from] to [to], its index after the move.
-  Future<void> move(int from, int to) async {
+  Future<void> move({required int from, required int to}) async {
     final places = [..._places];
     places.insert(to, places.removeAt(from));
     await _save(places);

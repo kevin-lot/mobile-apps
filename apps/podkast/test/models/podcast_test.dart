@@ -54,7 +54,10 @@ void main() {
   });
 
   group('fromItunes', () {
-    Map<String, dynamic> result(Object? count, Object? idValue) => {
+    Map<String, dynamic> result({
+      required Object? count,
+      required Object? idValue,
+    }) => {
       'collectionId': idValue,
       'feedUrl': 'https://x/f.xml',
       'trackCount': count,
@@ -62,7 +65,7 @@ void main() {
 
     test('keeps positive counts and ids, and the small artwork', () {
       final podcast = Podcast.fromItunes({
-        ...result(3, 42),
+        ...result(count: 3, idValue: 42),
         'artworkUrl100': 'https://x/100.jpg',
         'artworkUrl600': '',
       });
@@ -73,7 +76,7 @@ void main() {
 
     test('drops zero, negative or other counts and ids', () {
       for (final (count, id) in [(0, 0), (-1, -5), ('3', '42')]) {
-        final podcast = Podcast.fromItunes(result(count, id));
+        final podcast = Podcast.fromItunes(result(count: count, idValue: id));
         expect(podcast, isNotNull);
         expect(podcast?.artworkUrl, isNull);
         expect(podcast?.episodeCount, isNull, reason: '$count');

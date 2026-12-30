@@ -127,10 +127,10 @@ class _RainMapState extends ConsumerState<RainMap> {
       for (final time in steps)
         MapFrame(
           layer: AromeLayer(
-            // A new time does not keep the image of the old one.
-            key: ValueKey(time),
             cache: ref.watch(tileCacheProvider),
             client: client,
+            // A new time does not keep the image of the old one.
+            key: ValueKey(time),
             onState: (state) => setState(() => _images[time] = state),
             opacity: _opacity,
             program: ref.watch(rainProgramProvider),
@@ -169,10 +169,10 @@ class _RainMapState extends ConsumerState<RainMap> {
       for (final time in steps)
         MapFrame(
           layer: TileLayer(
-            // A new time does not keep the tiles of the old one.
-            key: ValueKey(time),
             // Another value loads the tiles again, and keeps the old ones.
             additionalOptions: {'reading': '$_readings'},
+            // A new time does not keep the tiles of the old one.
+            key: ValueKey(time),
             maxNativeZoom: rainbowZoom,
             panBuffer: 0,
             tileBuilder: _rainTile,

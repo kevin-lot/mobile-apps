@@ -230,7 +230,7 @@ class ListeningHistory extends ChangeNotifier {
       _recordAll(
         podcast,
         episodes,
-        (item) => _Mark(position: _endOf(item), completed: true),
+        (item) => _Mark(completed: true, position: _endOf(item)),
       );
 
   /// [episodes] of [podcast] back to unplayed, at once (see

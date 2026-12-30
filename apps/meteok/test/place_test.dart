@@ -77,7 +77,10 @@ void main() {
   });
 
   test('the sources get the place to about 100 m', () {
-    expect(roundedPlace(placeAt(44.83784, -0.57916)), placeAt(44.838, -0.579));
+    expect(
+      roundedPlace(placeAt(latitude: 44.83784, longitude: -0.57916)),
+      placeAt(latitude: 44.838, longitude: -0.579),
+    );
   });
 
   test(
@@ -90,8 +93,8 @@ void main() {
       await pumpEventQueue();
       expect(geolocator.requests, 1);
       geolocator.answer.complete(LocationPermission.whileInUse);
-      expect(valueOf(await first), placeAt(48.86, 2.35));
-      expect(valueOf(await second), placeAt(48.86, 2.35));
+      expect(valueOf(await first), placeAt(latitude: 48.86, longitude: 2.35));
+      expect(valueOf(await second), placeAt(latitude: 48.86, longitude: 2.35));
     },
   );
 
@@ -115,7 +118,7 @@ void main() {
     final container = ProviderContainer.test();
     expect(
       await container.read(devicePlaceProvider.future),
-      placeAt(48.86, 2.35),
+      placeAt(latitude: 48.86, longitude: 2.35),
     );
   });
 

@@ -30,17 +30,29 @@ void main() {
     expect(grid.west, -1);
     expect(grid.south, 44.5);
     expect(grid.east, -0.5);
-    expect(grid.at(placeAt(45, -1))?.value, closeTo(0, 1e-4));
-    expect(grid.at(placeAt(45, -0.5))?.value, closeTo(10, 1e-4));
-    expect(grid.at(placeAt(44.5, -1))?.value, closeTo(20, 1e-4));
+    expect(
+      grid.at(placeAt(latitude: 45, longitude: -1))?.value,
+      closeTo(0, 1e-4),
+    );
+    expect(
+      grid.at(placeAt(latitude: 45, longitude: -0.5))?.value,
+      closeTo(10, 1e-4),
+    );
+    expect(
+      grid.at(placeAt(latitude: 44.5, longitude: -1))?.value,
+      closeTo(20, 1e-4),
+    );
     // The nearest cell.
-    expect(grid.at(placeAt(44.6, -0.6))?.value, closeTo(30, 1e-4));
+    expect(
+      grid.at(placeAt(latitude: 44.6, longitude: -0.6))?.value,
+      closeTo(30, 1e-4),
+    );
   });
 
   test('out of the grid, no value', () {
     final grid = valueOf(parseGrib(grib()));
-    expect(grid.at(placeAt(46, -1)), isNull);
-    expect(grid.at(placeAt(45, 1)), isNull);
+    expect(grid.at(placeAt(latitude: 46, longitude: -1)), isNull);
+    expect(grid.at(placeAt(latitude: 45, longitude: 1)), isNull);
   });
 
   test('another format is an error', () {
@@ -64,9 +76,15 @@ void main() {
         gribGrid(known: [true, false, false, true], packed: [5, 7], west: 359),
       ),
     );
-    expect(grid.at(placeAt(45, -1))?.value, closeTo(5, 1e-4));
-    expect(grid.at(placeAt(45, -0.5)), isNull);
+    expect(
+      grid.at(placeAt(latitude: 45, longitude: -1))?.value,
+      closeTo(5, 1e-4),
+    );
+    expect(grid.at(placeAt(latitude: 45, longitude: -0.5)), isNull);
     expect(grid.celsius[2].isNaN, isTrue);
-    expect(grid.at(placeAt(44.5, -0.5))?.value, closeTo(7, 1e-4));
+    expect(
+      grid.at(placeAt(latitude: 44.5, longitude: -0.5))?.value,
+      closeTo(7, 1e-4),
+    );
   });
 }

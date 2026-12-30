@@ -435,14 +435,6 @@ class _RainScreenState extends ConsumerState<RainScreen> {
         style: const ButtonStyle(visualDensity: VisualDensity.compact),
       ),
     ),
-    bottomNavigationBar: NavigationBar(
-      destinations: [
-        for (final view in RainView.values)
-          _Destination(icon: view.icon, label: view.label(context.texts)),
-      ],
-      onDestinationSelected: (index) => _open(_kind, RainView.values[index]),
-      selectedIndex: _view.index,
-    ),
     body: SafeArea(
       child: PageView.builder(
         controller: _pages,
@@ -458,6 +450,14 @@ class _RainScreenState extends ConsumerState<RainScreen> {
         key: RainScreen.viewsKey,
         onPageChanged: _onPage,
       ),
+    ),
+    bottomNavigationBar: NavigationBar(
+      destinations: [
+        for (final view in RainView.values)
+          _Destination(icon: view.icon, label: view.label(context.texts)),
+      ],
+      onDestinationSelected: (index) => _open(_kind, RainView.values[index]),
+      selectedIndex: _view.index,
     ),
   );
 

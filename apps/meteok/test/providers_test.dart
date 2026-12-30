@@ -31,10 +31,10 @@ void main() {
   group('the place of the forecasts', () {
     final home = SavedPlace(
       name: PlaceName('Home'),
-      place: placeAt(44.86, -0.58),
+      place: placeAt(latitude: 44.86, longitude: -0.58),
       town: TownName('Bordeaux'),
     );
-    final phone = placeAt(48.86, 2.35);
+    final phone = placeAt(latitude: 48.86, longitude: 2.35);
 
     late SavedPlacesStore store;
     late int asked;

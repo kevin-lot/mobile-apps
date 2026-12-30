@@ -128,14 +128,14 @@ void main() {
 
   /// The time of the step that the map shows.
   Finder mapTime(DateTime step) => find.descendant(
-    of: find.byType(MapFrames),
     matching: find.text(clock(step)),
+    of: find.byType(MapFrames),
   );
 
   /// The place of the time on [map], from the top left of its map.
   Offset timePlace(WidgetTester tester, Type map) {
     Finder inMap(Type type) =>
-        find.descendant(of: find.byType(map), matching: find.byType(type));
+        find.descendant(matching: find.byType(type), of: find.byType(map));
     return tester.getTopLeft(inMap(MapTime)) -
         tester.getTopLeft(inMap(FlutterMap));
   }
@@ -148,8 +148,8 @@ void main() {
 
   /// The time on the map: it shows with the rain only.
   final rainTime = find.descendant(
-    of: find.byType(MapFrames),
     matching: find.byType(Text),
+    of: find.byType(MapFrames),
   );
 
   late MemorySettings settings;
@@ -212,8 +212,8 @@ void main() {
 
   /// The logo in its disc, at the top of the screen: a reading runs.
   final loader = find.descendant(
-    of: find.byType(SpinningRefresh),
     matching: find.byType(AppLogo),
+    of: find.byType(SpinningRefresh),
   );
 
   /// The gray wave on a map: its base or its layers load.
@@ -267,7 +267,9 @@ void main() {
       ),
       tileCacheProvider.overrideWithValue(const DisabledMapCachingProvider()),
       devicePlaceProvider.overrideWith(
-        (ref) => place?.call() ?? Future.value(placeAt(48.86, 2.35)),
+        (ref) =>
+            place?.call() ??
+            Future.value(placeAt(latitude: 48.86, longitude: 2.35)),
       ),
       if (keys == null)
         portalKeyProvider.overrideWithValue(PortalKey.tryParse(portalKey)),
@@ -347,10 +349,13 @@ void main() {
   ) async {
     final signs = <HeadlineSign>{};
     // Paris, then the other side of the world.
-    for (final place in [placeAt(48.86, 2.35), placeAt(-48.86, -177.65)]) {
+    for (final place in [
+      placeAt(latitude: 48.86, longitude: 2.35),
+      placeAt(latitude: -48.86, longitude: -177.65),
+    ]) {
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(
-        app(hours: dryDays, rain: List.filled(9, 0), place: () async => place),
+        app(hours: dryDays, place: () async => place, rain: List.filled(9, 0)),
       );
       final expected = sunIsUp(place, now)
           ? HeadlineSign.dryDay
@@ -829,7 +834,7 @@ void main() {
     testWidgets('a new place: no step with the grid of the old one', (
       tester,
     ) async {
-      var place = placeAt(48.86, 2.35);
+      var place = placeAt(latitude: 48.86, longitude: 2.35);
       var answer = Completer<void>()..complete();
       await tester.pumpWidget(
         app(
@@ -853,7 +858,7 @@ void main() {
       }
 
       expect(await loop(), hasLength(7));
-      place = placeAt(44.84, -0.58);
+      place = placeAt(latitude: 44.84, longitude: -0.58);
       answer = Completer<void>();
       await tester.pump(refreshPeriod);
       await pumpMap(tester);
@@ -1074,7 +1079,7 @@ void main() {
     });
 
     testWidgets('the map follows a new place', (tester) async {
-      var place = placeAt(48.86, 2.35);
+      var place = placeAt(latitude: 48.86, longitude: 2.35);
       await tester.pumpWidget(
         app(
           hours: dryDays,
@@ -1089,7 +1094,7 @@ void main() {
       MapCamera camera() =>
           MapCamera.of(tester.element(find.byType(TemperatureLayer)));
       expect(camera().center.latitude, closeTo(48.86, 1e-6));
-      place = placeAt(44.84, -0.58);
+      place = placeAt(latitude: 44.84, longitude: -0.58);
       await tester.pump(refreshPeriod);
       await tester.pumpAndSettle();
       expect(camera().center.latitude, closeTo(44.84, 1e-6));
@@ -1099,7 +1104,7 @@ void main() {
     testWidgets('a pull at a new place: the map waits for its new grid', (
       tester,
     ) async {
-      var place = Future.value(placeAt(48.86, 2.35));
+      var place = Future.value(placeAt(latitude: 48.86, longitude: 2.35));
       var answer = Completer<void>()..complete();
       var forecast = Completer<void>()..complete();
       await tester.pumpWidget(
@@ -1145,7 +1150,7 @@ void main() {
       }
       await pumpMap(tester);
       answer = Completer<void>();
-      moved.complete(placeAt(44.84, -0.58));
+      moved.complete(placeAt(latitude: 44.84, longitude: -0.58));
       await pumpMap(tester);
       forecast.complete();
       await pumpMap(tester);
@@ -1161,7 +1166,7 @@ void main() {
     testWidgets('out of the zone of AROME: a map with no grid, no problem', (
       tester,
     ) async {
-      var place = placeAt(40.71, -74.01);
+      var place = placeAt(latitude: 40.71, longitude: -74.01);
       var asked = 0;
       await tester.pumpWidget(
         app(
@@ -1180,8 +1185,8 @@ void main() {
       await showTemperature(tester);
       await pumpMap(tester);
       final grid = find.descendant(
-        of: find.byType(TemperatureLayer),
         matching: find.byType(CustomPaint),
+        of: find.byType(TemperatureLayer),
       );
       const failed = 'The temperature is not available now.';
       expect(asked, 0);
@@ -1190,7 +1195,7 @@ void main() {
       expect(find.text(failed), findsNothing);
       expect(grid, findsNothing);
 
-      place = placeAt(48.86, 2.35);
+      place = placeAt(latitude: 48.86, longitude: 2.35);
       await tester.pump(refreshPeriod);
       await pumpMap(tester);
       await tester.pumpAndSettle();
@@ -1200,7 +1205,7 @@ void main() {
     });
 
     testWidgets('out of the zone two times: the loader ends', (tester) async {
-      final newYork = placeAt(40.71, -74.01);
+      final newYork = placeAt(latitude: 40.71, longitude: -74.01);
       var place = newYork;
       var answer = Completer<void>()..complete();
       await tester.pumpWidget(
@@ -1222,7 +1227,7 @@ void main() {
       await pumpMap(tester);
       expect(mapLoader, findsNothing);
 
-      place = placeAt(48.86, 2.35);
+      place = placeAt(latitude: 48.86, longitude: 2.35);
       await tester.pump(refreshPeriod);
       await pumpMap(tester);
       expect(mapLoader, findsNothing);
@@ -1252,7 +1257,7 @@ void main() {
     testWidgets('back in the zone after a pull: the loader waits', (
       tester,
     ) async {
-      var place = placeAt(40.71, -74.01);
+      var place = placeAt(latitude: 40.71, longitude: -74.01);
       var answer = Completer<void>()..complete();
       await tester.pumpWidget(
         app(
@@ -1272,7 +1277,7 @@ void main() {
       await pumpMap(tester);
       expect(mapLoader, findsNothing);
 
-      place = placeAt(48.86, 2.35);
+      place = placeAt(latitude: 48.86, longitude: 2.35);
       answer = Completer<void>();
       await tester.fling(
         find.byType(TemperatureMap),
@@ -1326,7 +1331,7 @@ void main() {
       testWidgets('a new $change with no grid: the old grid goes', (
         tester,
       ) async {
-        var place = placeAt(48.86, 2.35);
+        var place = placeAt(latitude: 48.86, longitude: 2.35);
         var time = now;
         var fails = false;
         await tester.pumpWidget(
@@ -1346,15 +1351,17 @@ void main() {
         await showTemperature(tester);
         await pumpMap(tester);
         final grid = find.descendant(
-          of: find.byType(TemperatureLayer),
           matching: find.byType(CustomPaint),
+          of: find.byType(TemperatureLayer),
         );
         const failed = 'The temperature is not available now.';
         expect(grid, findsOneWidget);
         expect(find.text(failed), findsNothing);
 
         fails = true;
-        if (change == 'place') place = placeAt(44.84, -0.58);
+        if (change == 'place') {
+          place = placeAt(latitude: 44.84, longitude: -0.58);
+        }
         if (change == 'time') time = now.add(const Duration(hours: 1));
         await tester.pump(refreshPeriod);
         await pumpMap(tester);
@@ -1548,7 +1555,7 @@ void main() {
         place: () async {
           calls++;
           if (calls > 1) throw const LocationOff();
-          return placeAt(48.86, 2.35);
+          return placeAt(latitude: 48.86, longitude: 2.35);
         },
       ),
     );
@@ -1570,7 +1577,7 @@ void main() {
         place: () async {
           calls++;
           if (calls == 2) throw const NoPosition();
-          return placeAt(48.86, 2.35);
+          return placeAt(latitude: 48.86, longitude: 2.35);
         },
       ),
     );
@@ -1600,7 +1607,7 @@ void main() {
         place: () {
           calls++;
           return calls == 1
-              ? Future.value(placeAt(48.86, 2.35))
+              ? Future.value(placeAt(latitude: 48.86, longitude: 2.35))
               : second.future;
         },
       ),
@@ -1612,7 +1619,7 @@ void main() {
     expect(loader, findsOneWidget);
     expect(find.text('Rain in 8 min'), findsOneWidget);
     expect(find.byType(ViewSkeleton), findsNothing);
-    second.complete(placeAt(48.86, 2.35));
+    second.complete(placeAt(latitude: 48.86, longitude: 2.35));
     await pumpMoving(tester);
     expect(loader, findsNothing);
   });
@@ -1709,7 +1716,7 @@ void main() {
     expect(find.byType(ViewSkeleton), findsOneWidget);
     expect(loader, findsOneWidget);
     expect(find.bySemanticsLabel('Updating'), findsOneWidget);
-    second.complete(placeAt(48.86, 2.35));
+    second.complete(placeAt(latitude: 48.86, longitude: 2.35));
     await pumpMoving(tester);
     expect(find.text('Rain in 8 min'), findsOneWidget);
     expect(loader, findsNothing);
@@ -1724,13 +1731,13 @@ void main() {
     expect(find.byType(ViewSkeleton), findsOneWidget);
     expect(loader, findsNothing);
     final logo = find.descendant(
-      of: find.byType(AppBar),
       matching: find.byType(AppLogo),
+      of: find.byType(AppBar),
     );
     expect(logo, findsOneWidget);
     expect(tester.getCenter(logo).dx, lessThan(56));
     expect(find.bySemanticsLabel('Meteok'), findsWidgets);
-    place.complete(placeAt(48.86, 2.35));
+    place.complete(placeAt(latitude: 48.86, longitude: 2.35));
     await pumpMoving(tester);
     expect(find.text('Rain in 8 min'), findsOneWidget);
     expect(loader, findsNothing);
@@ -1747,7 +1754,7 @@ void main() {
         place: () {
           calls++;
           return calls == 1
-              ? Future.value(placeAt(48.86, 2.35))
+              ? Future.value(placeAt(latitude: 48.86, longitude: 2.35))
               : second.future;
         },
       ),
@@ -1759,14 +1766,14 @@ void main() {
     expect(loader, findsOneWidget);
     expect(tester.getSize(loader), const Size.square(SpinningRefresh.size));
     final disc = tester.widget<Material>(
-      find.ancestor(of: loader, matching: find.byType(Material)).first,
+      find.ancestor(matching: find.byType(Material), of: loader).first,
     );
     expect(disc.color, AppLogo.color);
     expect(calls, 2);
     // The user asked: the graph and the map show their loader again.
     expect(find.byType(ViewSkeleton), findsOneWidget);
     expect(mapLoader, findsOneWidget);
-    second.complete(placeAt(48.86, 2.35));
+    second.complete(placeAt(latitude: 48.86, longitude: 2.35));
     await pumpMoving(tester);
     expect(find.text('Rain in 8 min'), findsOneWidget);
     expect(loader, findsNothing);
@@ -1780,7 +1787,7 @@ void main() {
       app(
         place: () async {
           calls++;
-          return placeAt(48.86, 2.35);
+          return placeAt(latitude: 48.86, longitude: 2.35);
         },
       ),
     );
@@ -1812,7 +1819,7 @@ void main() {
       app(
         place: () async {
           calls++;
-          return placeAt(48.86, 2.35);
+          return placeAt(latitude: 48.86, longitude: 2.35);
         },
       ),
     );
@@ -1864,7 +1871,7 @@ void main() {
         place: () async {
           calls++;
           if (calls == 1) throw const LocationRefused(forever: false);
-          return placeAt(48.86, 2.35);
+          return placeAt(latitude: 48.86, longitude: 2.35);
         },
       ),
     );
@@ -1904,7 +1911,7 @@ void main() {
         place: () async {
           calls++;
           if (calls == 1) throw const NoPosition();
-          return placeAt(48.86, 2.35);
+          return placeAt(latitude: 48.86, longitude: 2.35);
         },
       ),
     );
@@ -1977,7 +1984,7 @@ void main() {
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
     final map = tester.widget<RainMap>(find.byType(RainMap));
-    expect(map.place, placeAt(48.86, 2.35));
+    expect(map.place, placeAt(latitude: 48.86, longitude: 2.35));
     expect(
       tester.getTopLeft(find.byType(RainMap)).dy,
       greaterThan(tester.getBottomLeft(find.byType(RainGraph)).dy),
@@ -2020,7 +2027,7 @@ void main() {
         // As a true reading: it takes more than one frame.
         place: () => Future.delayed(
           const Duration(milliseconds: 500),
-          () => placeAt(48.86, 2.35),
+          () => placeAt(latitude: 48.86, longitude: 2.35),
         ),
         slow: true,
       ),
@@ -2060,7 +2067,7 @@ void main() {
         // As a true reading: it takes more than one frame.
         place: () => Future.delayed(
           const Duration(milliseconds: 50),
-          () => placeAt(48.86, 2.35),
+          () => placeAt(latitude: 48.86, longitude: 2.35),
         ),
         slow: true,
       ),
@@ -2229,9 +2236,9 @@ void main() {
     );
     expect(skeleton, findsOneWidget);
     final graph = tester.getRect(
-      find.descendant(of: skeleton, matching: find.byType(GraphFrame)),
+      find.descendant(matching: find.byType(GraphFrame), of: skeleton),
     );
-    place.complete(placeAt(48.86, 2.35));
+    place.complete(placeAt(latitude: 48.86, longitude: 2.35));
     await tester.pumpAndSettle();
     expect(skeleton, findsNothing);
     expect(tester.getRect(find.byType(GraphFrame)), graph);
@@ -2319,7 +2326,6 @@ void main() {
     for (final scale in [1.0, 2.0]) {
       await tester.pumpWidget(
         MaterialApp(
-          localizationsDelegates: meteokTextsDelegates,
           home: MediaQuery(
             data: MediaQueryData(textScaler: .linear(scale)),
             child: Center(
@@ -2327,8 +2333,6 @@ void main() {
                 height: 200,
                 width: 328,
                 child: MapFrames(
-                  now: 3,
-                  view: RainView.now,
                   frames: [
                     for (var i = 0; i < 7; i++)
                       MapFrame(
@@ -2337,10 +2341,13 @@ void main() {
                         time: loopStep(i),
                       ),
                   ],
+                  now: 3,
+                  view: RainView.now,
                 ),
               ),
             ),
           ),
+          localizationsDelegates: meteokTextsDelegates,
         ),
       );
       Finder boxes(Type parent) => find.descendant(
@@ -2435,10 +2442,10 @@ void main() {
   });
 
   testWidgets('the phone moves: the map follows it', (tester) async {
-    var place = placeAt(48.86, 2.35);
+    var place = placeAt(latitude: 48.86, longitude: 2.35);
     await tester.pumpWidget(app(place: () async => place));
     await tester.pumpAndSettle();
-    place = placeAt(45.76, 4.84);
+    place = placeAt(latitude: 45.76, longitude: 4.84);
     await tester.pump(refreshPeriod);
     await tester.pumpAndSettle();
     final camera = MapCamera.of(
@@ -2532,7 +2539,7 @@ void main() {
   testWidgets('a tile that left the map does not stop its step', (
     tester,
   ) async {
-    var place = placeAt(48.86, 2.35);
+    var place = placeAt(latitude: 48.86, longitude: 2.35);
     var moved = false;
     final oldTiles = <String>{};
     await tester.pumpWidget(
@@ -2550,7 +2557,7 @@ void main() {
     );
     await pumpMap(tester);
     expect(rainTime, findsNothing);
-    place = placeAt(43.3, -11);
+    place = placeAt(latitude: 43.3, longitude: -11);
     moved = true;
     await tester.pump(refreshPeriod);
     await pumpMap(tester);
@@ -2641,13 +2648,13 @@ void main() {
         ],
         retry: noRetry,
         child: MaterialApp(
-          localizationsDelegates: meteokTextsDelegates,
           home: Scaffold(
             body: SizedBox(
               width: 0,
               child: RainMap(place: bordeaux, view: .now),
             ),
           ),
+          localizationsDelegates: meteokTextsDelegates,
         ),
       ),
     );
@@ -2698,8 +2705,8 @@ void main() {
     expect(find.byType(BaseMapLayer), findsWidgets);
     expect(
       find.ancestor(
-        of: find.byType(BaseMapLayer).first,
         matching: find.byType(ColorFiltered),
+        of: find.byType(BaseMapLayer).first,
       ),
       findsNothing,
     );
@@ -2742,7 +2749,6 @@ void main() {
         ],
         retry: noRetry,
         child: MaterialApp(
-          localizationsDelegates: meteokTextsDelegates,
           home: Scaffold(
             body: Column(
               children: [
@@ -2762,6 +2768,7 @@ void main() {
               ],
             ),
           ),
+          localizationsDelegates: meteokTextsDelegates,
         ),
       ),
     );
@@ -2860,8 +2867,8 @@ void main() {
     for (final brightness in Brightness.values) {
       await tester.pumpWidget(
         MaterialApp(
-          localizationsDelegates: meteokTextsDelegates,
           home: const MapProgress(count: 7, now: 3, shown: 0),
+          localizationsDelegates: meteokTextsDelegates,
           theme: appTheme(brightness: brightness, seed: AppLogo.color),
         ),
       );
@@ -2887,10 +2894,7 @@ void main() {
     tester,
   ) async {
     Widget frames(Set<int> loaded) => MaterialApp(
-      localizationsDelegates: meteokTextsDelegates,
       home: MapFrames(
-        now: 3,
-        view: RainView.now,
         frames: [
           for (var i = 0; i < 7; i++)
             MapFrame(
@@ -2899,7 +2903,10 @@ void main() {
               time: loopStep(i),
             ),
         ],
+        now: 3,
+        view: RainView.now,
       ),
+      localizationsDelegates: meteokTextsDelegates,
     );
     void expectShown(int shown) {
       final lines = tester.widget<MapProgress>(find.byType(MapProgress));
@@ -2932,8 +2939,8 @@ void main() {
       await tester.tap(find.text(view));
       await pumpMap(tester);
       final time = find.descendant(
-        of: find.byType(MapFrames),
         matching: find.byIcon(icon),
+        of: find.byType(MapFrames),
       );
       // The same icon is on the button of the view.
       expect(find.byIcon(icon), findsAtLeast(2));
@@ -2979,10 +2986,10 @@ void main() {
       );
       expect(
         find.descendant(
-          of: find.byType(MapFrames),
           matching: find.text(
             lookupMeteokTexts(const Locale('en')).dayClock(time),
           ),
+          of: find.byType(MapFrames),
         ),
         findsOneWidget,
       );
@@ -2995,7 +3002,7 @@ void main() {
   testWidgets('out of the zone of AROME: a map with no rain, no problem', (
     tester,
   ) async {
-    var place = placeAt(40.71, -74.01);
+    var place = placeAt(latitude: 40.71, longitude: -74.01);
     var asked = 0;
     await tester.pumpWidget(
       app(
@@ -3021,7 +3028,7 @@ void main() {
     expect(rainTime, findsOneWidget);
     expect(find.text(failed), findsNothing);
 
-    place = placeAt(48.86, 2.35);
+    place = placeAt(latitude: 48.86, longitude: 2.35);
     await tester.pump(refreshPeriod);
     await pumpMap(tester);
     await tester.pumpAndSettle();
@@ -3160,7 +3167,7 @@ void main() {
     }
 
     Finder rain(Finder images) =>
-        find.descendant(of: find.byType(MapFrames), matching: images);
+        find.descendant(matching: images, of: find.byType(MapFrames));
     final tiles = find.byWidgetPredicate(
       (widget) => widget is CustomPaint && widget.painter is RainPainter,
     );
@@ -3178,7 +3185,7 @@ void main() {
   group('saved places', () {
     final home = SavedPlace(
       name: PlaceName('Home'),
-      place: placeAt(44.86, -0.58),
+      place: placeAt(latitude: 44.86, longitude: -0.58),
       town: TownName('Bordeaux'),
     );
 
@@ -3204,7 +3211,7 @@ void main() {
         app(
           place: () async {
             asked++;
-            return placeAt(48.86, 2.35);
+            return placeAt(latitude: 48.86, longitude: 2.35);
           },
           places: store,
         ),
@@ -3266,7 +3273,10 @@ void main() {
       await pumpMap(tester);
       expect(find.byType(PlaceSearchScreen), findsNothing);
       expect(find.text('Bordeaux'), findsOneWidget);
-      expect(store.places.single.place, placeAt(44.8624, -0.5848));
+      expect(
+        store.places.single.place,
+        placeAt(latitude: 44.8624, longitude: -0.5848),
+      );
       expect(camera(tester).center.latitude, closeTo(44.8624, 0.01));
     });
 
@@ -3544,7 +3554,7 @@ void main() {
     testWidgets('a long press in the settings moves a place', (tester) async {
       final work = SavedPlace(
         name: PlaceName('Work'),
-        place: placeAt(45.76, 4.84),
+        place: placeAt(latitude: 45.76, longitude: 4.84),
         town: TownName('Lyon'),
       );
       final store = await tester.inRealTime(() => saved([home, work]));

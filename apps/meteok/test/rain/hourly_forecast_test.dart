@@ -120,7 +120,11 @@ void main() {
   });
 
   group('with the minutes', () {
-    RainStep minutes(int from, int to, RainLevel level) => RainStep(
+    RainStep minutes({
+      required int from,
+      required RainLevel level,
+      required int to,
+    }) => RainStep(
       end: start.add(Duration(minutes: to)),
       level: level,
       start: start.add(Duration(minutes: from)),
@@ -137,9 +141,9 @@ void main() {
         levels(
           [0, 9, 0, 1],
           [
-            minutes(40, 100, RainLevel.light),
-            minutes(100, 105, RainLevel.moderate),
-            minutes(105, 180, RainLevel.dry),
+            minutes(from: 40, level: RainLevel.light, to: 100),
+            minutes(from: 100, level: RainLevel.moderate, to: 105),
+            minutes(from: 105, level: RainLevel.dry, to: 180),
           ],
         ),
         [RainLevel.light, RainLevel.moderate, RainLevel.dry, RainLevel.light],
@@ -147,7 +151,7 @@ void main() {
     });
 
     test('they stop in an hour: its end is in the hourly forecast', () {
-      expect(levels([0, 1], [minutes(0, 80, RainLevel.dry)]), [
+      expect(levels([0, 1], [minutes(from: 0, level: RainLevel.dry, to: 80)]), [
         RainLevel.dry,
         RainLevel.light,
       ]);
