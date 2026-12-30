@@ -217,7 +217,6 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
       _measures = .of(constraints.maxWidth, landscape: isLandscape(context));
       final counts = ref.watch(listeningCountsProvider).value ?? const {};
       final lines = ref.watch(categoryLinesProvider);
-      var index = 0;
       return OverlayPortal(
         controller: _zone,
         overlayChildBuilder: _buildZone,
@@ -237,13 +236,11 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
                   crossAxisAlignment: .stretch,
                   spacing: _Measures.sectionSpacing,
                   children: [
-                    for (final section in _shown)
+                    for (final (i, section) in _shown.indexed)
                       _buildSection(
                         section,
                         counts,
-                        first:
-                            (index += section.podcasts.length) -
-                            section.podcasts.length,
+                        first: _countBefore(i),
                         lines: lines,
                       ),
                   ],
@@ -393,6 +390,11 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
       null => const SizedBox.shrink(),
     },
   );
+
+  /// How many podcasts are in the sections before the one at [place].
+  int _countBefore(int place) => _shown
+      .take(place)
+      .fold(0, (count, section) => count + section.podcasts.length);
 
   Future<void> _delete(PodcastCategory category) async {
     final order = ref.read(libraryOrderProvider);

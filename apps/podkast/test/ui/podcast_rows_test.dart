@@ -401,6 +401,32 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the tiles keep their places in the entrance during a drag', (
+    tester,
+  ) async {
+    await pumpRows(
+      tester,
+      categories: {
+        'News': [0, 1],
+      },
+      count: 4,
+    );
+    Map<Key?, int> places() => {
+      for (final entrance in tester.widgetList<Entrance>(find.byType(Entrance)))
+        entrance.key: entrance.index,
+    };
+    final before = places();
+    expect(before.values.toSet(), {0, 1, 2, 3});
+
+    final gesture = await drag(tester, tile(0), [
+      tester.getCenter(tile(0)) + const Offset(0, 4),
+      const Offset(-50, -50),
+      tester.getCenter(tile(0)) + const Offset(0, 4),
+    ]);
+    expect(places(), before);
+    await lift(tester, gesture);
+  });
+
   testWidgets('a lifted tile at the edge scrolls its row', (tester) async {
     await pumpRows(tester, count: 12);
     final y = tester.getCenter(tile(0)).dy;
