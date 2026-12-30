@@ -8,9 +8,8 @@ import '../providers/services.dart';
 import '../providers/state.dart';
 import 'texts.dart';
 
-/// Subscribes to a podcast, or unsubscribes: then it asks whether to keep the
-/// downloads. Shown on a podcast's page, and on the page of a folder that names
-/// its feed.
+/// Subscribes to a podcast, or unsubscribes and asks whether to keep the
+/// downloads. Also on the page of a folder that names its feed.
 class SubscribeButton extends ConsumerWidget {
   const SubscribeButton({super.key, required this.podcast});
 

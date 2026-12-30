@@ -50,9 +50,8 @@ class TemperatureLayer extends StatelessWidget {
 
   final TemperatureModel model;
 
-  /// A grid loads: the same one again, or the one of a new place or time. Then
-  /// it is drawn, or it failed with no old one to keep. Never called in a
-  /// build.
+  /// A grid loads, then it is drawn, or it failed with no old one to keep.
+  /// Never called in a build.
   final ValueChanged<LayerState> onState;
 
   final DateTime time;

@@ -232,9 +232,8 @@ class TemperatureClient {
   }
 }
 
-/// The steps of the map of now at [now]: the step of now, then each 30 minutes
-/// to 3 hours after it. AROME-PI always has them: its last run is less than 2
-/// hours old, and goes to 6 hours.
+/// The steps of the map of now at [now]: each 30 minutes, from now to 3 hours
+/// after. AROME-PI has them: its run is under 2 hours old, and goes to 6 hours.
 List<DateTime> nextHoursSteps(DateTime now) =>
     _stepsFrom(now, count: 7, each: const Duration(minutes: 30));
 

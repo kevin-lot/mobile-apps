@@ -26,9 +26,8 @@ import 'podcast_tile.dart';
 import 'podcast_tile_marks.dart';
 import 'texts.dart';
 
-/// Each category is a row of artworks that scrolls to the side. A long press
-/// lifts a podcast or a category, to move it:
-/// design/podkast/feature/categories.md.
+/// The categories, each a row of artworks. A long press lifts a podcast or a
+/// category, to move it: design/podkast/feature/categories.md.
 class PodcastRows extends ConsumerStatefulWidget {
   const PodcastRows({
     super.key,

@@ -225,9 +225,8 @@ class DownloadManager extends ChangeNotifier {
     }
   }
 
-  /// Deletes the files of [items] in the folder, and stops or forgets their
-  /// downloads. A file that is no download of a subscribed feed stays. Returns
-  /// how many files Android did not delete.
+  /// Stops or deletes the downloads of [items], but no file of the user.
+  /// Returns how many files Android did not delete.
   Future<int> deleteAll(Iterable<PodcastEpisode> items) async {
     await _feedFiles.read();
     final paths = <FilePath>[];
