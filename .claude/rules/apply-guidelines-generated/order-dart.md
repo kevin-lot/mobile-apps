@@ -121,9 +121,11 @@ before the others.
 The named arguments of a call are in alphabetical order, without case.
 `child` and `children` come last: Flutter asks for it
 (`sort_child_properties_last`). The positional arguments stay in their
-places. Sort a call only when no named value runs code: a literal, a name,
-a function or a reference. When a value runs code, the arguments keep their
-order, because Dart runs the arguments in the order of the text.
+places.
+
+Sort each call, also when a value runs code. Dart runs the arguments in the
+order of the text. Thus, before the sort, move each value that changes
+something out of the call: see [no-effect-in-value.md](no-effect-in-value.md).
 
 ## Parameters
 
@@ -223,8 +225,11 @@ Kotlin:
 
 ## Fix
 
-Move the declarations and the named arguments by hand. Do not move what can
-change the behaviour: see the fields and the arguments above.
+Move the declarations and the named arguments by hand. Do not move a field
+that can change the behaviour: see the fields above.
+
+Before you sort a call, look at each value that calls a method. When two of
+them change something, or wait with `await`, put them in variables first.
 
 ## Exceptions
 
