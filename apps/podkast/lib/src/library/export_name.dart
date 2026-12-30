@@ -2,7 +2,11 @@
 library;
 
 /// `podkast-<kind>-<yyyy-mm-dd>.<extension>`, with the day of [at].
-String exportName(String kind, String extension, DateTime at) {
+String exportName({
+  required DateTime at,
+  required String extension,
+  required String kind,
+}) {
   final day =
       '${at.year.toString().padLeft(4, '0')}-'
       '${at.month.toString().padLeft(2, '0')}-'

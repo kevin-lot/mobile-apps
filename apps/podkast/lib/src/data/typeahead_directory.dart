@@ -13,11 +13,11 @@ class TypeaheadDirectory implements PodcastDirectory {
 
   /// [exact], and the podcasts of [broader] with a word that starts as
   /// [partial].
-  static List<Podcast> _completed(
-    String term,
-    String partial, {
+  static List<Podcast> _completed({
     required List<Podcast> broader,
     required List<Podcast> exact,
+    required String partial,
+    required String term,
   }) {
     final completions = broader.where(
       (p) =>
@@ -70,7 +70,12 @@ class TypeaheadDirectory implements PodcastDirectory {
     ).wait;
     return exact.andThen(
       (exact) => broader.map(
-        (broader) => _completed(term, partial, broader: broader, exact: exact),
+        (broader) => _completed(
+          broader: broader,
+          exact: exact,
+          partial: partial,
+          term: term,
+        ),
       ),
     );
   }

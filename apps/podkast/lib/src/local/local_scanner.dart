@@ -390,7 +390,7 @@ String? _nonEmpty(String? value) {
 
 /// The date of an episode: of the tags, or of the file name ([named]) when the
 /// tags have none, or a year only.
-DateTime? _published(DateTime? tagged, DateTime? named) =>
+DateTime? _published({required DateTime? named, required DateTime? tagged}) =>
     tagged == null || isYearOnly(tagged) ? named ?? tagged : tagged;
 
 /// What the tags of [file] say, read from [opened].
@@ -415,7 +415,10 @@ ScannedFile _readFile(FolderFile file, File opened, Directory artworkCache) {
       guid: EpisodeId(file.path.value),
       imageUrl: _embeddedCover(tags, file, artworkCache),
       mimeType: audioMimeTypes[file.path.name.extension],
-      publishedAt: _published(_tagDate(opened, tags), _dateOf(dated)),
+      publishedAt: _published(
+        named: _dateOf(dated),
+        tagged: _tagDate(opened, tags),
+      ),
       sizeInBytes: file.sizeInBytes,
       title: _nonEmpty(tags?.title) ?? dated?.namedGroup('title') ?? name,
     ),

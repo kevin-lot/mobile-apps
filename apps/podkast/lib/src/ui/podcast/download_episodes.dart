@@ -22,10 +22,10 @@ import '../texts.dart';
 /// and when space runs short, first. Returns how many started.
 Future<int> downloadEpisodes(
   BuildContext context,
-  WidgetRef ref,
-  Podcast podcast,
-  Iterable<Episode> episodes,
-) async {
+  WidgetRef ref, {
+  required Iterable<Episode> episodes,
+  required Podcast podcast,
+}) async {
   final downloads = ref.read(downloadsProvider);
   final storage = ref.read(storageSpaceProvider);
   bool isWanted(Episode episode) {

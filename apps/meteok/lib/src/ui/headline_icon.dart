@@ -320,13 +320,13 @@ class _UmbrellaPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width);
     final open = _open.transform(loop.value);
-    double part(double closed, double opened) =>
+    double part({required double closed, required double opened}) =>
         closed + (opened - closed) * open;
 
     const middle = 0.5;
     const top = 0.1;
-    final half = part(0.1, 0.43);
-    final edge = part(0.72, 0.52);
+    final half = part(closed: 0.1, opened: 0.43);
+    final edge = part(closed: 0.72, opened: 0.52);
     final line = Paint()
       ..color = color
       ..strokeCap = StrokeCap.round
@@ -348,17 +348,17 @@ class _UmbrellaPainter extends CustomPainter {
       ..moveTo(middle - half, edge)
       ..cubicTo(
         middle - half,
-        part(0.4, 0.26),
-        middle - part(0.03, 0.25),
+        part(closed: 0.4, opened: 0.26),
+        middle - part(closed: 0.03, opened: 0.25),
         top,
         middle,
         top,
       )
       ..cubicTo(
-        middle + part(0.03, 0.25),
+        middle + part(closed: 0.03, opened: 0.25),
         top,
         middle + half,
-        part(0.4, 0.26),
+        part(closed: 0.4, opened: 0.26),
         middle + half,
         edge,
       );
@@ -368,7 +368,7 @@ class _UmbrellaPainter extends CustomPainter {
       final from = middle + half - wave * i;
       canopy.quadraticBezierTo(
         from - wave / 2,
-        edge - part(0.03, 0.11),
+        edge - part(closed: 0.03, opened: 0.11),
         from - wave,
         edge,
       );

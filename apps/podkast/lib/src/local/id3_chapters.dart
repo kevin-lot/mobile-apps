@@ -109,7 +109,7 @@ _ListedChapter? _chapter(Uint8List data, int version) {
   final element = latin1.decode(data.sublist(0, end));
   final startMs = ByteData.sublistView(data, end + 1).getUint32(0);
   final title = [
-    for (final sub in id3Frames(data, end + 17, version))
+    for (final sub in id3Frames(data, start: end + 17, version: version))
       if (sub.id == Id3FrameId.title) id3Text(sub.data),
   ].firstOrNull;
   if (title == null) return null;

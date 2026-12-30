@@ -190,18 +190,23 @@ void main() {
       fetchedAt: savedAt,
       xml: '<rss version="2.0"><channel><title>$name</title></channel></rss>',
     );
-    v4.SubscriptionsData subscribed(String name, String ids) =>
-        v4.SubscriptionsData(
-          feedUrl: feedUrl(name),
-          podcastJson: '{"title":"$name","feedUrl":"${feedUrl(name)}"$ids}',
-          subscribedAt: savedAt,
-        );
+    v4.SubscriptionsData subscribed({
+      required String ids,
+      required String name,
+    }) => v4.SubscriptionsData(
+      feedUrl: feedUrl(name),
+      podcastJson: '{"title":"$name","feedUrl":"${feedUrl(name)}"$ids}',
+      subscribedAt: savedAt,
+    );
 
     await verifier.testWithDataIntegrity(
       createItems: (batch, oldDb) {
         batch
-          ..insert(oldDb.subscriptions, subscribed('index', ',"id":7'))
-          ..insert(oldDb.subscriptions, subscribed('none', ''))
+          ..insert(
+            oldDb.subscriptions,
+            subscribed(ids: ',"id":7', name: 'index'),
+          )
+          ..insert(oldDb.subscriptions, subscribed(ids: '', name: 'none'))
           ..insert(oldDb.feedCache, saved('index'))
           ..insert(oldDb.feedCache, saved('none'))
           // Not subscribed: no ids to read.

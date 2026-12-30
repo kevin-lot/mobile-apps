@@ -108,7 +108,7 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
     final refreshFailed =
         ref.watch(feedRefreshProvider(widget.podcast))?.hasError ?? false;
     final feed = feedValue.value;
-    final podcast = _merge(feed?.podcast, widget.podcast);
+    final podcast = _merge(feed?.podcast, known: widget.podcast);
     final failed = feedValue.hasError || refreshFailed;
 
     final all = feed?.episodes ?? const <Episode>[];
@@ -132,7 +132,7 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
     if (!_opened && items.isNotEmpty) {
       _opened = true;
       final index = items.indexWhere((e) => e.guid == _opening?.episode.guid);
-      if (index >= 0) _scrollTo(index, items.length);
+      if (index >= 0) _scrollTo(count: items.length, index: index);
     }
     // The colours of the podcast's tile.
     final look = widget.podcast.artworkUrl == null ? podcast : widget.podcast;
@@ -346,7 +346,7 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
   }
 
   /// After the frame: the list must be laid out.
-  void _scrollTo(int index, int count) =>
+  void _scrollTo({required int count, required int index}) =>
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         unawaited(_scroll.show(context, count: count, index: index));
@@ -371,7 +371,7 @@ class _ReadOnlyHint extends StatelessWidget {
 
 /// The feed's details, completed with what the directory knew (artwork,
 /// Podcast Index id) when the feed lacks them.
-Podcast _merge(Podcast? fromFeed, Podcast known) {
+Podcast _merge(Podcast? fromFeed, {required Podcast known}) {
   if (fromFeed == null) return known;
   return Podcast(
     artworkUrl: fromFeed.artworkUrl ?? known.artworkUrl,

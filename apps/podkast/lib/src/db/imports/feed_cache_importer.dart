@@ -31,7 +31,7 @@ extension type const _PodcastIds._(
 /// Writes through the version-5 shapes, not the app's current tables, so
 /// this step keeps working whatever later versions change.
 class FeedCacheImporter {
-  FeedCacheImporter(this._db, this._schema);
+  FeedCacheImporter({required this._db, required this._schema});
 
   final GeneratedDatabase _db;
   final Schema5 _schema;
@@ -53,7 +53,7 @@ class FeedCacheImporter {
         case Err(:final failure):
           debugPrint('Feed import: skipping $url: $failure');
         case Ok(value: final feed):
-          await _insert(url, feed, fetchedAt, ids[url]);
+          await _insert(url, feed: feed, fetchedAt: fetchedAt, ids: ids[url]);
           imported++;
       }
     }
@@ -61,11 +61,11 @@ class FeedCacheImporter {
   }
 
   Future<void> _insert(
-    FeedUrl url,
-    PodcastFeed feed,
-    int fetchedAt,
-    _PodcastIds? ids,
-  ) async {
+    FeedUrl url, {
+    required PodcastFeed feed,
+    required int fetchedAt,
+    required _PodcastIds? ids,
+  }) async {
     final podcast = feed.podcast;
     await _db
         .into(_schema.podcasts)

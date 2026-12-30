@@ -22,7 +22,10 @@ class PodcastIndexKeyStore extends ChangeNotifier {
   /// The key and secret, null while none are entered.
   PodcastIndexCredentials? get credentials => _credentials;
 
-  static PodcastIndexCredentials? _parsed(String? apiKey, String? apiSecret) {
+  static PodcastIndexCredentials? _parsed({
+    required String? apiKey,
+    required String? apiSecret,
+  }) {
     final key = PodcastIndexKey.tryParse(apiKey);
     final secret = PodcastIndexSecret.tryParse(apiSecret);
     if (key == null || secret == null) return null;
@@ -47,7 +50,7 @@ class PodcastIndexKeyStore extends ChangeNotifier {
         _storage.read(_keyName),
         _storage.read(_secretName),
       ]);
-      _credentials = _parsed(key, secret);
+      _credentials = _parsed(apiKey: key, apiSecret: secret);
     } on PlatformException catch (e) {
       debugPrint('Podcast Index key not readable: ${e.message}');
       _credentials = null;
@@ -57,7 +60,7 @@ class PodcastIndexKeyStore extends ChangeNotifier {
 
   /// Keeps [apiKey] and [apiSecret]. When one is empty, forgets the old ones.
   Future<void> save({required String apiKey, required String apiSecret}) async {
-    final credentials = _parsed(apiKey, apiSecret);
+    final credentials = _parsed(apiKey: apiKey, apiSecret: apiSecret);
     if (credentials == null) return clear();
     await _storage.write(_keyName, credentials.apiKey.value);
     await _storage.write(_secretName, credentials.apiSecret.value);

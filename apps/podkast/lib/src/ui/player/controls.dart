@@ -160,7 +160,9 @@ class PlayedOutline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Built once: the position changes only the outline.
-    final artwork = builder(ProgressOutline.innerSide(size, strokeWidth));
+    final artwork = builder(
+      ProgressOutline.innerSide(size, strokeWidth: strokeWidth),
+    );
     return Consumer(
       builder: (context, ref, _) => ProgressOutline(
         fraction: ref.watch(

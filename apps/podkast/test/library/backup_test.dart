@@ -184,7 +184,7 @@ void main() {
 
   test('staged choices of a wrong type are dropped at the start', () async {
     final file = await export();
-    _setPreferences(file.path, '[]');
+    _setPreferences(file.path, json: '[]');
     await File(file.path).copy('$support/restore-pending.sqlite');
 
     expect(await applyPendingRestore(Directory(support), settings), isFalse);
@@ -299,7 +299,7 @@ void main() {
     ]) {
       test('refuses choices that are $name', () async {
         final file = await export();
-        _setPreferences(file.path, preferences);
+        _setPreferences(file.path, json: preferences);
         expect(
           failureOf(await backupsOf(db).check(File(file.path))),
           isA<BackupDamaged>(),
@@ -355,7 +355,7 @@ void _breakPreferences(String path) => sqlite3.open(path)
   )
   ..close();
 
-void _setPreferences(String path, String json) => sqlite3.open(path)
+void _setPreferences(String path, {required String json}) => sqlite3.open(path)
   ..execute("UPDATE podkast_backup SET value = ? WHERE key = 'preferences'", [
     json,
   ])

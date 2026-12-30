@@ -131,7 +131,11 @@ void main() {
       ], now: DateTime.utc(2026));
 
       final ImportCount(:added, :already) = valueOf(
-        await importSubscriptions(opml, subscriptions, feeds),
+        await importSubscriptions(
+          opml,
+          feeds: feeds,
+          subscriptions: subscriptions,
+        ),
       );
       expect((added, already), (1, 1));
       expect(subscriptions.isSubscribed(dartPodcast.feedUrl), isTrue);

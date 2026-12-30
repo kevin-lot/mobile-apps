@@ -14,7 +14,7 @@ import '../database.steps.dart';
 /// Adds or completes a row for each subscribed podcast before the JSON goes.
 /// Uses version 9 shapes, so later versions do not break it.
 class SubscriptionsImporter {
-  SubscriptionsImporter(this._db, this._schema);
+  SubscriptionsImporter({required this._db, required this._schema});
 
   final GeneratedDatabase _db;
   final Schema9 _schema;

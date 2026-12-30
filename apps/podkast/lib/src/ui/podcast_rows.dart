@@ -308,8 +308,9 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
       list.globalToLocal(_zoneAt.topLeft).dy,
     );
     final moved = [
-      _scrollNear(_scroll, place.dy, bottom),
-      if (row != null) _scrollNear(row.scroll, place.dx, list.size.width),
+      _scrollNear(_scroll, at: place.dy, length: bottom),
+      if (row != null)
+        _scrollNear(row.scroll, at: place.dx, length: list.size.width),
     ];
     if (!moved.contains(true)) return _stopScroll();
     _place(at);
@@ -569,7 +570,11 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
   _Row _rowOf(CategoryId? id) => _rows.putIfAbsent(id, _Row.new);
 
   /// Whether [scroll] moved: [at] is near one of its edges, 0 and [length].
-  bool _scrollNear(ScrollController scroll, double at, double length) {
+  bool _scrollNear(
+    ScrollController scroll, {
+    required double at,
+    required double length,
+  }) {
     if (!scroll.hasClients) return false;
     final step = switch (at) {
       < _edge => -_scrollStep,

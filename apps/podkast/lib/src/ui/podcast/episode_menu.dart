@@ -101,8 +101,8 @@ class EpisodeMenu extends ConsumerWidget {
         _EpisodeAction.download => downloadEpisodes(
           context,
           ref,
-          item.podcast,
-          [item.episode],
+          episodes: [item.episode],
+          podcast: item.podcast,
         ),
         // The episode in the player leaves it.
         _EpisodeAction.markPlayed => playback.markPlayed(item),

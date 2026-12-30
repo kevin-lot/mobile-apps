@@ -40,10 +40,10 @@ final class ExportNotWritten implements Failure {
 /// Subscribes to the new ones of [podcasts], in their order, then reads their
 /// feeds for artwork and episodes.
 Future<ImportCount> addPodcasts(
-  List<Podcast> podcasts,
-  SubscriptionStore subscriptions,
-  FeedRepository feeds,
-) async {
+  List<Podcast> podcasts, {
+  required FeedRepository feeds,
+  required SubscriptionStore subscriptions,
+}) async {
   final added = [
     for (final podcast in podcasts)
       if (!subscriptions.isSubscribed(podcast.feedUrl)) podcast,
@@ -67,7 +67,7 @@ Future<Result<File, ExportNotWritten>> exportSubscriptions(
 }) async {
   final at = now ?? DateTime.now();
   final file = File(
-    '${folder.path}/${exportName('subscriptions', 'opml', at)}',
+    '${folder.path}/${exportName(at: at, extension: 'opml', kind: 'subscriptions')}',
   );
   try {
     await file.parent.create(recursive: true);
@@ -79,12 +79,14 @@ Future<Result<File, ExportNotWritten>> exportSubscriptions(
 
 /// Subscribes to the new feeds of [opml], as [addPodcasts].
 Future<Result<ImportCount, NotOpml>> importSubscriptions(
-  String opml,
-  SubscriptionStore subscriptions,
-  FeedRepository feeds,
-) async => switch (readOpml(opml)) {
+  String opml, {
+  required FeedRepository feeds,
+  required SubscriptionStore subscriptions,
+}) async => switch (readOpml(opml)) {
   Err(:final failure) => Err(failure),
-  Ok(:final value) => Ok(await addPodcasts(value, subscriptions, feeds)),
+  Ok(:final value) => Ok(
+    await addPodcasts(value, feeds: feeds, subscriptions: subscriptions),
+  ),
 };
 
 /// An OPML file or a link names only a feed and a title. Reading the feed fills the

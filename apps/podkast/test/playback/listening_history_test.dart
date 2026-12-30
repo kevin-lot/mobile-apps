@@ -49,7 +49,7 @@ void main() {
       expect(
         EpisodeProgress.reachedEnd(
           const Duration(seconds: 1791),
-          const Duration(seconds: 1800),
+          duration: const Duration(seconds: 1800),
         ),
         isTrue,
       );

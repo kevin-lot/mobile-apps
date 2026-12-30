@@ -12,7 +12,7 @@ sealed class FolderFailure implements Failure {
 
 /// Android does not do [operation], for another reason than [FolderMissing].
 final class FolderCallFailed extends FolderFailure {
-  const FolderCallFailed(this.operation, this.cause);
+  const FolderCallFailed({required this.cause, required this.operation});
 
   final String? cause;
   final String operation;

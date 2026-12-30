@@ -343,7 +343,7 @@ class AppDatabase extends _$AppDatabase {
       },
       from11To12: (m, schema) async {
         await m.createTable(schema.libraryOrder);
-        await LibraryOrderImporter(m.database, schema).run();
+        await LibraryOrderImporter(db: m.database, schema: schema).run();
       },
       from12To13: (m, schema) async {
         // The next scan of the folder reads the links.
@@ -366,7 +366,7 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(schema.episodes);
         await m.create(schema.episodesByFeed);
         await m.createTable(schema.trending);
-        await FeedCacheImporter(m.database, schema).run();
+        await FeedCacheImporter(db: m.database, schema: schema).run();
         await m.deleteTable('feed_cache');
       },
       from5To6: (m, schema) async {
@@ -374,9 +374,9 @@ class AppDatabase extends _$AppDatabase {
       },
       from6To7: (m, schema) async {
         await JsonCopiesImporter(
-          m.database,
-          schema,
+          db: m.database,
           now: DateTime.now().millisecondsSinceEpoch ~/ 1000,
+          schema: schema,
         ).run();
         // `feed_url#guid`, as `episodeKey` builds it.
         const key = CustomExpression<String>(
@@ -409,7 +409,7 @@ class AppDatabase extends _$AppDatabase {
         );
       },
       from8To9: (m, schema) async {
-        await SubscriptionsImporter(m.database, schema).run();
+        await SubscriptionsImporter(db: m.database, schema: schema).run();
         await m.alterTable(TableMigration(schema.subscriptions));
       },
       from9To10: (m, schema) async {

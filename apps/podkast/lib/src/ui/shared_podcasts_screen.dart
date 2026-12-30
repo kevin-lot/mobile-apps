@@ -61,8 +61,8 @@ class _SharedPodcastsScreenState extends ConsumerState<SharedPodcastsScreen> {
     Navigator.of(context).pop();
     final ImportCount(:added) = await addPodcasts(
       podcasts,
-      subscriptions,
-      feeds,
+      feeds: feeds,
+      subscriptions: subscriptions,
     );
     messenger.say(texts.podcastsAdded(count: added));
   }
