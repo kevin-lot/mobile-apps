@@ -156,19 +156,19 @@ void main() {
 
   test('AROME and Rainbow: one color for one intensity', () async {
     for (final RainColor(:color, :dbz) in _arome) {
-      expectColor(
-        await rainOf(_aromeFormat, color),
-        await rainOf(const RainbowFormat(), raw(dbz.value.round())),
-        reason: '$dbz dBZ',
+      final arome = await rainOf(_aromeFormat, color);
+      final rainbow = await rainOf(
+        const RainbowFormat(),
+        raw(dbz.value.round()),
       );
+      expectColor(arome, rainbow, reason: '$dbz dBZ');
     }
   });
 
   test('the snow has the color of its intensity', () async {
-    expectColor(
-      await rainOf(const RainbowFormat(), raw(24, snow: true)),
-      await rainOf(const RainbowFormat(), raw(24)),
-    );
+    final snow = await rainOf(const RainbowFormat(), raw(24, snow: true));
+    final rain = await rainOf(const RainbowFormat(), raw(24));
+    expectColor(snow, rain);
   });
 
   test('no rain and no data are transparent', () async {
@@ -193,10 +193,9 @@ void main() {
     // The server mixes the two colors there.
     final side =
         Color.lerp(_arome[3].color, _arome[4].color, 0.5) ?? fail('No color');
-    expectColor(
-      await rainOf(_aromeFormat, side),
-      await rainOf(const RainbowFormat(), raw(28)),
-    );
+    final arome = await rainOf(_aromeFormat, side);
+    final rainbow = await rainOf(const RainbowFormat(), raw(28));
+    expectColor(arome, rainbow);
   });
 
   test('the side of the rain is the weak color, not a black line', () async {

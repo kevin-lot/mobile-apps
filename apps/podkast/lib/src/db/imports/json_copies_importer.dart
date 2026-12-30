@@ -14,7 +14,11 @@ import '../database.steps.dart';
 /// Adds a row for each copied episode and podcast before the JSON goes. Uses
 /// version 7 shapes, so later versions do not break it.
 class JsonCopiesImporter {
-  JsonCopiesImporter(this._db, this._schema, {required this.now});
+  JsonCopiesImporter({
+    required this._db,
+    required this.now,
+    required this._schema,
+  });
 
   /// Seconds since 1970: when the added episodes were "first seen".
   final int now;

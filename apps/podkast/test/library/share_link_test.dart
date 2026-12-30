@@ -13,8 +13,8 @@ import '../support/fakes.dart';
 
 void main() {
   final french = _podcast(
-    'https://rf.net/a?b=1&c=2',
-    'Les pieds sur « terre »',
+    feed: 'https://rf.net/a?b=1&c=2',
+    title: 'Les pieds sur « terre »',
   );
 
   test('a link gives back the titles and the feeds, in the same order', () {
@@ -91,7 +91,10 @@ void main() {
     final random = Random(7);
     final podcasts = [
       for (var i = 0; i < 300; i++)
-        _podcast('https://example.com/${random.nextInt(1 << 32)}', 'Show $i'),
+        _podcast(
+          feed: 'https://example.com/${random.nextInt(1 << 32)}',
+          title: 'Show $i',
+        ),
     ];
     final link = writeShareLink(podcasts);
     expect(link.length, greaterThan(3000));
@@ -128,5 +131,5 @@ String _linkOf(String text) {
   return 'podkast://import/1/${data.replaceAll('=', '')}';
 }
 
-Podcast _podcast(String feed, String title) =>
+Podcast _podcast({required String feed, required String title}) =>
     Podcast(feedUrl: FeedUrl(Uri.parse(feed)), title: title);

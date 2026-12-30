@@ -74,7 +74,12 @@ class PodcastFolders {
     File source,
   ) async => switch (await folderFor(root, item.podcast)) {
     Err(:final failure) => Err(failure),
-    Ok(value: final folder) => await _saveIn(folder, root, item, source),
+    Ok(value: final folder) => await _saveIn(
+      folder: folder,
+      item: item,
+      root: root,
+      source: source,
+    ),
   };
 
   /// Deletes the hidden copies among [files] that a killed download left. A
@@ -144,12 +149,12 @@ class PodcastFolders {
 
   /// `cover.jpg` (or `.png`, `.webp`), unless the folder has one; in the app
   /// when the folder refuses it. A failure is fine: file covers show.
-  Future<void> _saveCover(
-    RootFolder root,
-    ShowFolder folder,
-    Podcast podcast,
-    List<FolderFile> files,
-  ) async {
+  Future<void> _saveCover({
+    required List<FolderFile> files,
+    required ShowFolder folder,
+    required Podcast podcast,
+    required RootFolder root,
+  }) async {
     final artwork = podcast.artworkUrl;
     if (artwork == null) return;
     final hasCover = files.any(
@@ -170,17 +175,23 @@ class PodcastFolders {
         debugPrint('Cover of ${podcast.title} not read: $failure');
       case Ok(value: final bytes):
         final path = folder.file(FileName('cover$extension'));
-        await _storeCover(bytes, temp, root, path, inApp);
+        await _storeCover(
+          bytes: bytes,
+          inApp: inApp,
+          path: path,
+          root: root,
+          temp: temp,
+        );
     }
   }
 
   /// Copies [source] of [item] into its [folder].
-  Future<Result<FilePath, FolderFailure>> _saveIn(
-    ShowFolder folder,
-    RootFolder root,
-    PodcastEpisode item,
-    File source,
-  ) async {
+  Future<Result<FilePath, FolderFailure>> _saveIn({
+    required ShowFolder folder,
+    required PodcastEpisode item,
+    required RootFolder root,
+    required File source,
+  }) async {
     final path = folder.file(episodeFileName(item.episode));
     final List<FolderFile> files;
     switch (await _folder.files(root, folder, recursive: false)) {
@@ -203,18 +214,23 @@ class PodcastFolders {
       root: root,
     );
     if (saved case Err(:final failure)) return Err(failure);
-    await _saveCover(root, folder, item.podcast, files);
+    await _saveCover(
+      files: files,
+      folder: folder,
+      podcast: item.podcast,
+      root: root,
+    );
     return Ok(path);
   }
 
   /// Copies the image [bytes] to [path], through [temp], or to [inApp].
-  Future<void> _storeCover(
-    Uint8List bytes,
-    File temp,
-    RootFolder root,
-    FilePath path,
-    File inApp,
-  ) async {
+  Future<void> _storeCover({
+    required Uint8List bytes,
+    required File inApp,
+    required FilePath path,
+    required RootFolder root,
+    required File temp,
+  }) async {
     try {
       await temp.parent.create(recursive: true);
       await temp.writeAsBytes(bytes, flush: true);

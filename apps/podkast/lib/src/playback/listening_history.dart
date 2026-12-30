@@ -135,7 +135,10 @@ class EpisodeProgress {
       isFinished || position < minResumePosition ? null : position;
 
   /// Whether [position] is at the end of an episode lasting [duration].
-  static bool reachedEnd(Duration position, Duration? duration) =>
+  static bool reachedEnd({
+    required Duration? duration,
+    required Duration position,
+  }) =>
       duration != null &&
       duration > Duration.zero &&
       position >= duration - finishedThreshold;
@@ -301,7 +304,9 @@ class ListeningHistory extends ChangeNotifier {
     final previous = _entries[item.key];
     final total = duration ?? previous?.duration ?? item.episode.duration;
     final progress = EpisodeProgress(
-      completed: completed || EpisodeProgress.reachedEnd(position, total),
+      completed:
+          completed ||
+          EpisodeProgress.reachedEnd(duration: total, position: position),
       duration: total,
       position: position,
       updatedAt: _clock(),

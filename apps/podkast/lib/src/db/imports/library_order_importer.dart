@@ -18,7 +18,7 @@ extension type const _Show._(({String title, String url}) _value) {
 /// Gives each podcast of the library its place by title: the subscriptions and
 /// the shows of the folder. Uses version 12 shapes, so later versions work.
 class LibraryOrderImporter {
-  LibraryOrderImporter(this._db, this._schema);
+  LibraryOrderImporter({required this._db, required this._schema});
 
   final GeneratedDatabase _db;
   final Schema12 _schema;

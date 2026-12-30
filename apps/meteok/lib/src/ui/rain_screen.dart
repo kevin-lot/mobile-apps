@@ -142,7 +142,8 @@ class _FittedState extends State<_Fitted> {
         final message = widget.message;
         final wide = box.maxWidth > box.maxHeight * 1.2;
         final top = widget.top;
-        final map = (_started |= top != null) ? widget.map : null;
+        if (top != null) _started = true;
+        final map = _started ? widget.map : null;
         // Hidden, not removed: the map keeps its tiles.
         final fit = map == null
             ? null

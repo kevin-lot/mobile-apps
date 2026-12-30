@@ -56,17 +56,17 @@ void main() {
   group('uniqueEpisodes', () {
     test('an episode published twice is kept once', () {
       final unique = uniqueEpisodes([
-        _episode('a', 'https://x/a.mp3'),
-        _episode('a', 'https://x/a.mp3?utm_medium=feed'),
-        _episode('b', 'https://x/b.mp3'),
+        _episode(audio: 'https://x/a.mp3', guid: 'a'),
+        _episode(audio: 'https://x/a.mp3?utm_medium=feed', guid: 'a'),
+        _episode(audio: 'https://x/b.mp3', guid: 'b'),
       ]);
       expect(unique.map((e) => e.guid), ['a', 'b']);
     });
 
     test('a guid reused for another file gets a suffix', () {
       final unique = uniqueEpisodes([
-        _episode('a', 'https://x/a.mp3'),
-        _episode('a', 'https://x/other.mp3'),
+        _episode(audio: 'https://x/a.mp3', guid: 'a'),
+        _episode(audio: 'https://x/other.mp3', guid: 'a'),
       ]);
       expect(unique.first.guid, 'a');
       expect(unique.last.guid, startsWith('a#$computedIdPrefix'));
@@ -75,7 +75,7 @@ void main() {
   });
 }
 
-Episode _episode(String guid, String audio) => Episode(
+Episode _episode({required String audio, required String guid}) => Episode(
   audioUrl: AudioUrl(Uri.parse(audio)),
   guid: EpisodeId(guid),
   title: guid,

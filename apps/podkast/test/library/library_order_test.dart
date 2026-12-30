@@ -241,8 +241,8 @@ void main() {
     test('changes one after the other, with no wait: all stay', () async {
       final adding = order.addCategory(news, _beta.feedUrl);
       final other = order.addCategory(science, _gamma.feedUrl);
-      await Future.wait([adding, other]);
-      expect(await adding, isNot(await other));
+      final [added, otherAdded] = await Future.wait([adding, other]);
+      expect(added, isNot(otherAdded));
       expect(await stored(), ['News: Beta', 'Science: Gamma', 'null: Alpha']);
     });
   });

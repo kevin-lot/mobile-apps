@@ -60,9 +60,9 @@ class _SharedPodcastsScreenState extends ConsumerState<SharedPodcastsScreen> {
     // At once: a second tap must not close the page below.
     Navigator.of(context).pop();
     final ImportCount(:added) = await addPodcasts(
-      podcasts,
-      subscriptions,
-      feeds,
+      feeds: feeds,
+      podcasts: podcasts,
+      subscriptions: subscriptions,
     );
     messenger.say(texts.podcastsAdded(count: added));
   }

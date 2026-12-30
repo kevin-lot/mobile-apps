@@ -73,8 +73,14 @@ class EpisodeSelectionBar extends ConsumerWidget
             case final info? when !info.isProtected)
           episode,
     ];
-    Future<void> run(_What what, _Action action) =>
-        _run(context, ref, what, action, selected, ask: false);
+    Future<void> run(_What what, _Action action) => _run(
+      action: action,
+      ask: false,
+      context: context,
+      episodes: selected,
+      ref: ref,
+      what: what,
+    );
     return SelectionBar(
       actions: [
         if (!local)
@@ -88,8 +94,14 @@ class EpisodeSelectionBar extends ConsumerWidget
           // It deletes files: it always asks first.
           onPressed: deletable.isEmpty
               ? null
-              : () =>
-                    _run(context, ref, .delete, _delete, deletable, ask: true),
+              : () => _run(
+                  action: _delete,
+                  ask: true,
+                  context: context,
+                  episodes: deletable,
+                  ref: ref,
+                  what: .delete,
+                ),
           tooltip: context.texts.deleteFromPhone,
         ),
         IconButton(
@@ -133,7 +145,12 @@ class EpisodeSelectionBar extends ConsumerWidget
     List<Episode> episodes,
   ) async {
     final texts = context.texts;
-    final started = await downloadEpisodes(context, ref, podcast, episodes);
+    final started = await downloadEpisodes(
+      context: context,
+      episodes: episodes,
+      podcast: podcast,
+      ref: ref,
+    );
     return started == 0
         ? texts.nothingToDownload
         : texts.episodesDownloading(count: started);
@@ -171,13 +188,13 @@ class EpisodeSelectionBar extends ConsumerWidget
 
   /// Runs [action] ([what] it does, for the question) on [episodes], then ends
   /// selecting and says what was done. With [ask], it asks first for any count.
-  Future<void> _run(
-    BuildContext context,
-    WidgetRef ref,
-    _What what,
-    _Action action,
-    List<Episode> episodes, {
+  Future<void> _run({
+    required _Action action,
     required bool ask,
+    required BuildContext context,
+    required List<Episode> episodes,
+    required WidgetRef ref,
+    required _What what,
   }) async {
     if ((ask || episodes.length > askAbove) &&
         !await _confirm(context, what, episodes.length)) {

@@ -123,7 +123,7 @@ class AndroidFolderAccess implements FolderAccess {
       return Err(switch (e.code) {
         // Refused: the user took the access back.
         'missing' || 'refused' => FolderMissing(path),
-        _ => FolderCallFailed(operation, e.message),
+        _ => FolderCallFailed(cause: e.message, operation: operation),
       });
     }
   }

@@ -40,7 +40,10 @@ DateTime? parseId3Date(Uint8List tag) {
     for (final text in [
       texts[Id3FrameId.releaseDate],
       texts[Id3FrameId.recordingDate],
-      _yearAndDay(texts[Id3FrameId.year], texts[Id3FrameId.dayAndMonth]),
+      _yearAndDay(
+        day: texts[Id3FrameId.dayAndMonth],
+        year: texts[Id3FrameId.year],
+      ),
       texts[Id3FrameId.year],
     ])
       ?parseTagDate(text),
@@ -70,7 +73,7 @@ DateTime? parseTagDate(String? text) {
 }
 
 /// ID3v2.3 has the year in `TYER`, and the day and the month in `TDAT`: `DDMM`.
-String? _yearAndDay(String? year, String? day) =>
+String? _yearAndDay({required String? day, required String? year}) =>
     year?.length == 4 && day != null && day.length == 4
     ? '$year-${day.substring(2)}-${day.substring(0, 2)}'
     : null;

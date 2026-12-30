@@ -217,7 +217,6 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
       _measures = .of(constraints.maxWidth, landscape: isLandscape(context));
       final counts = ref.watch(listeningCountsProvider).value ?? const {};
       final lines = ref.watch(categoryLinesProvider);
-      var index = 0;
       return OverlayPortal(
         controller: _zone,
         overlayChildBuilder: _buildZone,
@@ -237,13 +236,11 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
                   crossAxisAlignment: .stretch,
                   spacing: _Measures.sectionSpacing,
                   children: [
-                    for (final section in _shown)
+                    for (final (i, section) in _shown.indexed)
                       _buildSection(
                         section,
                         counts,
-                        first:
-                            (index += section.podcasts.length) -
-                            section.podcasts.length,
+                        first: _countBefore(i),
                         lines: lines,
                       ),
                   ],
@@ -308,8 +305,9 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
       list.globalToLocal(_zoneAt.topLeft).dy,
     );
     final moved = [
-      _scrollNear(_scroll, place.dy, bottom),
-      if (row != null) _scrollNear(row.scroll, place.dx, list.size.width),
+      _scrollNear(at: place.dy, length: bottom, scroll: _scroll),
+      if (row != null)
+        _scrollNear(at: place.dx, length: list.size.width, scroll: row.scroll),
     ];
     if (!moved.contains(true)) return _stopScroll();
     _place(at);
@@ -392,6 +390,11 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
       null => const SizedBox.shrink(),
     },
   );
+
+  /// How many podcasts are in the sections before the one at [place].
+  int _countBefore(int place) => _shown
+      .take(place)
+      .fold(0, (count, section) => count + section.podcasts.length);
 
   Future<void> _delete(PodcastCategory category) async {
     final order = ref.read(libraryOrderProvider);
@@ -569,7 +572,11 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
   _Row _rowOf(CategoryId? id) => _rows.putIfAbsent(id, _Row.new);
 
   /// Whether [scroll] moved: [at] is near one of its edges, 0 and [length].
-  bool _scrollNear(ScrollController scroll, double at, double length) {
+  bool _scrollNear({
+    required double at,
+    required double length,
+    required ScrollController scroll,
+  }) {
     if (!scroll.hasClients) return false;
     final step = switch (at) {
       < _edge => -_scrollStep,

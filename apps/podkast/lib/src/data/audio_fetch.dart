@@ -24,7 +24,7 @@ typedef OnBytes = void Function(ByteSize received, ByteSize? total);
 /// the file, and deletes what stays.
 class AudioFetch {
   AudioFetch(this.item, {required Directory directory, required this._client})
-    : part = File('${directory.path}/${_count++}-${nameOf(item)}.part');
+    : part = File('${directory.path}/${_nextNumber()}-${nameOf(item)}.part');
 
   /// Each fetch has its own file: a stopped one of the same episode can still
   /// write.
@@ -45,6 +45,12 @@ class AudioFetch {
     final segment = item.episode.audioUrl.value.pathSegments.lastOrNull ?? '';
     final match = RegExp(r'\.([A-Za-z0-9]{2,4})$').firstMatch(segment);
     return FileName('$hash.${match?.group(1)?.toLowerCase() ?? 'mp3'}');
+  }
+
+  static int _nextNumber() {
+    final number = _count;
+    _count++;
+    return number;
   }
 
   /// Ends when the audio is whole in [part], or at once after a [stop]: look

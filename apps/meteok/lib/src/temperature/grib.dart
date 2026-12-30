@@ -153,10 +153,13 @@ Result<TemperatureGrid, SourceFailure> _grid({
   final celsius = Float32List(count);
   var next = 0;
   for (var cell = 0; cell < count; cell++) {
-    celsius[cell] = known(cell)
-        ? (reference + _packed(values, next++, bits) * scale) / divisor -
-              _kelvin
-        : double.nan;
+    if (!known(cell)) {
+      celsius[cell] = double.nan;
+      continue;
+    }
+    final packed = _packed(bits: bits, index: next, values: values);
+    next++;
+    celsius[cell] = (reference + packed * scale) / divisor - _kelvin;
   }
 
   return Ok(
@@ -172,7 +175,7 @@ Result<TemperatureGrid, SourceFailure> _grid({
 
 /// The [index]th number of [bits] bits after the 5 bytes of the header of
 /// [values]. AROME gives 16 bits: they are read at once.
-int _packed(ByteData values, int index, int bits) {
+int _packed({required int bits, required int index, required ByteData values}) {
   if (bits == 16) return values.getUint16(5 + index * 2);
   var packed = 0;
   for (var bit = 40 + index * bits, end = bit + bits; bit < end; bit++) {

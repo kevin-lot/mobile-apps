@@ -16,12 +16,13 @@ Uint8List gribGrid({
   double west = -1,
 }) {
   final values = packed ?? List.filled(columns * rows, 12);
-  ByteData section(int number, int length) => ByteData(length)
-    ..setUint32(0, length)
-    ..setUint8(4, number);
+  ByteData section({required int length, required int number}) =>
+      ByteData(length)
+        ..setUint32(0, length)
+        ..setUint8(4, number);
   int degrees(double value) =>
       value < 0 ? 0x80000000 | (-value * 1e6).round() : (value * 1e6).round();
-  final grid = section(3, 72)
+  final grid = section(length: 72, number: 3)
     ..setUint32(30, columns)
     ..setUint32(34, rows)
     ..setUint32(46, degrees(north))
@@ -29,18 +30,18 @@ Uint8List gribGrid({
     ..setUint32(63, (step * 1e6).round())
     ..setUint32(67, (step * 1e6).round())
     ..setUint8(71, scan);
-  final packing = section(5, 21)
+  final packing = section(length: 21, number: 5)
     ..setUint32(5, values.length)
     ..setFloat32(11, 273.15)
     ..setUint8(19, 8);
-  final bitmap = section(6, 6 + ((known?.length ?? 0) + 7) ~/ 8)
+  final bitmap = section(length: 6 + ((known?.length ?? 0) + 7) ~/ 8, number: 6)
     ..setUint8(5, known == null ? 255 : 0);
   for (final (i, isKnown) in (known ?? const <bool>[]).indexed) {
     if (isKnown) {
       bitmap.setUint8(6 + i ~/ 8, bitmap.getUint8(6 + i ~/ 8) | 0x80 >> i % 8);
     }
   }
-  final data = section(7, 5 + values.length);
+  final data = section(length: 5 + values.length, number: 7);
   for (final (i, value) in values.indexed) {
     data.setUint8(5 + i, value);
   }

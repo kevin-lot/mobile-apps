@@ -20,12 +20,12 @@ import '../texts.dart';
 
 /// Starts downloading [episodes] that are not on the phone; asks for a folder,
 /// and when space runs short, first. Returns how many started.
-Future<int> downloadEpisodes(
-  BuildContext context,
-  WidgetRef ref,
-  Podcast podcast,
-  Iterable<Episode> episodes,
-) async {
+Future<int> downloadEpisodes({
+  required BuildContext context,
+  required Iterable<Episode> episodes,
+  required Podcast podcast,
+  required WidgetRef ref,
+}) async {
   final downloads = ref.read(downloadsProvider);
   final storage = ref.read(storageSpaceProvider);
   bool isWanted(Episode episode) {

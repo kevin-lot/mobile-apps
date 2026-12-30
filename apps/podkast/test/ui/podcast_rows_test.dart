@@ -401,6 +401,32 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the tiles keep their places in the entrance during a drag', (
+    tester,
+  ) async {
+    await pumpRows(
+      tester,
+      categories: {
+        'News': [0, 1],
+      },
+      count: 4,
+    );
+    Map<Key?, int> places() => {
+      for (final entrance in tester.widgetList<Entrance>(find.byType(Entrance)))
+        entrance.key: entrance.index,
+    };
+    final before = places();
+    expect(before.values.toSet(), {0, 1, 2, 3});
+
+    final gesture = await drag(tester, tile(0), [
+      tester.getCenter(tile(0)) + const Offset(0, 4),
+      const Offset(-50, -50),
+      tester.getCenter(tile(0)) + const Offset(0, 4),
+    ]);
+    expect(places(), before);
+    await lift(tester, gesture);
+  });
+
   testWidgets('a lifted tile at the edge scrolls its row', (tester) async {
     await pumpRows(tester, count: 12);
     final y = tester.getCenter(tile(0)).dy;
@@ -559,7 +585,7 @@ void main() {
         )
         .evaluate()
         .single;
-    Future<void> act(String label, String action) async {
+    Future<void> act({required String action, required String label}) async {
       final node = nodeOf(label);
       final ids = node.getSemanticsData().customSemanticsActionIds ?? const [];
       tester.binding.performSemanticsAction(
@@ -575,24 +601,24 @@ void main() {
 
     // The first has no left.
     expect(labels(nodeOf('Show 0')), isNot(contains('Move left')));
-    await act('Show 0', 'Move right');
+    await act(action: 'Move right', label: 'Show 0');
     expect(library(), 'A: 1 0 / B: 2 / null: 3');
-    await act('Show 0', 'Move left');
-    await act('Show 0', 'Move to “B”');
+    await act(action: 'Move left', label: 'Show 0');
+    await act(action: 'Move to “B”', label: 'Show 0');
     expect(library(), 'A: 1 / B: 2 0 / null: 3');
-    await act('Show 0', 'Move to “No category”');
+    await act(action: 'Move to “No category”', label: 'Show 0');
     expect(library(), 'A: 1 / B: 2 / null: 3 0');
 
     expect(labels(nodeOf('A')), isNot(contains('Move up')));
-    await act('A', 'Move down');
+    await act(action: 'Move down', label: 'A');
     expect(library(), 'B: 2 / A: 1 / null: 3 0');
-    await act('A', 'Move up');
+    await act(action: 'Move up', label: 'A');
     expect(library(), 'A: 1 / B: 2 / null: 3 0');
-    await act('A', 'Delete the category');
+    await act(action: 'Delete the category', label: 'A');
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
     expect(library(), 'B: 2 / null: 1 3 0');
-    await act('Show 3', 'Move to a new category');
+    await act(action: 'Move to a new category', label: 'Show 3');
     expect(library(), 'B: 2 / New category: 3 / null: 1 0');
     handle.dispose();
   });

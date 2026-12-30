@@ -25,7 +25,7 @@ void main() {
     tester,
   ) async {
     const size = 56.0;
-    final inner = ProgressOutline.innerSide(size, 2);
+    final inner = ProgressOutline.innerSide(size: size, strokeWidth: 2);
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(

@@ -196,7 +196,8 @@ class PlayerChapters {
   }
 
   void _reload(PodcastEpisode item) {
-    final number = ++_lastLoad;
+    _lastLoad++;
+    final number = _lastLoad;
     _loadedForSpeaker = _onSpeaker;
     unawaited(_loadAs(number, item));
   }

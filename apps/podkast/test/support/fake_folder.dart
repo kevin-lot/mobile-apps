@@ -64,7 +64,7 @@ class FakeFolderAccess implements FolderAccess {
     final file = File(path.value);
     if (!file.existsSync()) return Err(FolderMissing(path.value));
     if (refuses(path.value)) {
-      return const Err(FolderCallFailed('delete', 'refused'));
+      return const Err(FolderCallFailed(cause: 'refused', operation: 'delete'));
     }
     file.deleteSync();
     return const Ok(null);
@@ -176,7 +176,7 @@ class FakeFolderAccess implements FolderAccess {
         refuses(path.value) ||
         target.existsSync() ||
         !source.existsSync()) {
-      return const Err(FolderCallFailed('save', 'refused'));
+      return const Err(FolderCallFailed(cause: 'refused', operation: 'save'));
     }
     target.parent.createSync(recursive: true);
     source

@@ -260,7 +260,8 @@ void main() {
         gate.future,
         onEnd: () => running--,
         onStart: () {
-          maxRunning = (++running) > maxRunning ? running : maxRunning;
+          running++;
+          if (running > maxRunning) maxRunning = running;
         },
       );
       final repo = FeedRepository(clock: () => now, db: db, fetcher: slow);

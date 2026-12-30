@@ -48,8 +48,8 @@ void main() {
       expect(_progress(900, durationSeconds: null).fraction, isNull);
       expect(
         EpisodeProgress.reachedEnd(
-          const Duration(seconds: 1791),
-          const Duration(seconds: 1800),
+          duration: const Duration(seconds: 1800),
+          position: const Duration(seconds: 1791),
         ),
         isTrue,
       );

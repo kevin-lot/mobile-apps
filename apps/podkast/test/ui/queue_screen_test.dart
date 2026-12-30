@@ -16,7 +16,7 @@ import '../support/fakes.dart';
 
 void main() {
   testWidgets('each queued episode in its own podcast colours', (tester) async {
-    PodcastEpisode item(String show, String title) {
+    PodcastEpisode item({required String show, required String title}) {
       final podcast = Podcast(
         feedUrl: FeedUrl(Uri.parse('https://example.com/$show.xml')),
         title: show,
@@ -32,11 +32,11 @@ void main() {
     }
 
     final playback = FakePlayback()
-      ..nowPlaying.value = item('Alpha', 'Playing')
+      ..nowPlaying.value = item(show: 'Alpha', title: 'Playing')
       ..upNext.value = [
-        item('Alpha', 'A1'),
-        item('Zebra Talk', 'Z1'),
-        item('Alpha', 'A2'),
+        item(show: 'Alpha', title: 'A1'),
+        item(show: 'Zebra Talk', title: 'Z1'),
+        item(show: 'Alpha', title: 'A2'),
       ];
     await tester.pumpWidget(
       ProviderScope(

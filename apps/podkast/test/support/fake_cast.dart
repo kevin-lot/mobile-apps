@@ -76,7 +76,8 @@ class FakeCaster extends Caster {
       failNextCast = false;
       return const Err(EpisodeNotCast('speaker unreachable'));
     }
-    final load = ++_loads;
+    _loads++;
+    final load = _loads;
     _item = null;
     if (loading case final loading?) {
       _connecting = true;

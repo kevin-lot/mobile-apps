@@ -218,13 +218,14 @@ class LibraryOrderStore extends ChangeNotifier {
           );
         }
         batch.insertAll(_db.libraryOrder, [
-          for (final url in podcasts)
+          for (final (i, url) in podcasts.indexed)
             LibraryOrderCompanion.insert(
               categoryId: Value(category?.id.value),
               feedUrl: '$url',
-              position: place++,
+              position: place + i,
             ),
         ]);
+        place += podcasts.length;
       }
     });
   }

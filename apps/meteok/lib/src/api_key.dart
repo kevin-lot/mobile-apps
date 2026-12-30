@@ -74,7 +74,11 @@ final class RainbowKey extends ApiKey {
 /// A key of the user, in the encrypted storage of the device. Never in the
 /// code: anyone with the APK could read it.
 class ApiKeyStore<K extends ApiKey> extends ChangeNotifier {
-  ApiKeyStore._(this._storage, this.source, this._parse);
+  ApiKeyStore._({
+    required this._parse,
+    required this.source,
+    required this._storage,
+  });
 
   final KeySource source;
 
@@ -86,11 +90,18 @@ class ApiKeyStore<K extends ApiKey> extends ChangeNotifier {
   /// Null while none is entered.
   K? get key => _key;
 
-  static ApiKeyStore<PortalKey> portal(SecretStorage storage) =>
-      ApiKeyStore._(storage, .portal, PortalKey.tryParse);
+  static ApiKeyStore<PortalKey> portal(SecretStorage storage) => ApiKeyStore._(
+    parse: PortalKey.tryParse,
+    source: .portal,
+    storage: storage,
+  );
 
   static ApiKeyStore<RainbowKey> rainbow(SecretStorage storage) =>
-      ApiKeyStore._(storage, .rainbow, RainbowKey.tryParse);
+      ApiKeyStore._(
+        parse: RainbowKey.tryParse,
+        source: .rainbow,
+        storage: storage,
+      );
 
   /// Reads the stored key. A key that the storage cannot read (its Keystore
   /// key is lost) is not there: the app starts, and the user enters it again.

@@ -36,8 +36,16 @@ void main() {
 
   test('a failure stops the steps', () {
     var calls = 0;
-    expect(failureOf(lost.map((_) => calls++)), isA<_Lost>());
-    expect(failureOf(lost.andThen((_) => Ok(calls++))), isA<_Lost>());
+    final mapped = lost.map((value) {
+      calls++;
+      return value;
+    });
+    final chained = lost.andThen((value) {
+      calls++;
+      return Ok<int, _Lost>(value);
+    });
+    expect(failureOf(mapped), isA<_Lost>());
+    expect(failureOf(chained), isA<_Lost>());
     expect(calls, 0);
   });
 

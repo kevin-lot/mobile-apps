@@ -139,7 +139,8 @@ mixin _LastRefresh<T> {
   set state(AsyncValue<T>? value);
 
   Future<void> _run(Future<Result<T, Failure>> Function() read) async {
-    final run = ++_started;
+    _started++;
+    final run = _started;
     state = const AsyncLoading();
     final result = await AsyncValue.guard(
       () async => valueOrThrow(await read()),

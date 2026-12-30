@@ -77,13 +77,15 @@ class ProgressOutline extends StatelessWidget {
   final double strokeWidth;
 
   /// The side of the artwork in an outline of [size].
-  static double innerSide(double size, double strokeWidth) =>
-      math.max(0, size - 2 * (strokeWidth + gap));
+  static double innerSide({
+    required double size,
+    required double strokeWidth,
+  }) => math.max(0, size - 2 * (strokeWidth + gap));
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final inner = innerSide(size, strokeWidth);
+    final inner = innerSide(size: size, strokeWidth: strokeWidth);
     return SizedBox.square(
       dimension: size,
       child: CustomPaint(

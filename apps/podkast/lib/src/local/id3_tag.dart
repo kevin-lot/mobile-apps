@@ -49,17 +49,21 @@ const _maxTagBytes = 64 * 1024 * 1024;
 
 /// The frames from [start], with their data unsynchronised and without
 /// their extra bytes. Compressed and encrypted frames are left out.
-List<Id3Frame> id3Frames(Uint8List body, int start, int version) {
+List<Id3Frame> id3Frames({
+  required Uint8List body,
+  required int start,
+  required int version,
+}) {
   final frames = <Id3Frame>[];
   var at = start;
   while (at + 10 <= body.length && body[at] != 0) {
     final id = Id3FrameId(latin1.decode(body.sublist(at, at + 4)));
-    final size = _frameSize(body, at, version);
+    final size = _frameSize(at: at, body: body, version: version);
     final flags = body[at + 9];
     final dataStart = at + 10;
     at = dataStart + size;
     if (at > body.length) break;
-    if (_skipped(flags, version)) continue;
+    if (_skipped(formatFlags: flags, version: version)) continue;
     // Version 2.4: a group byte, then a data length, come first.
     final extra = version == 4
         ? (flags & 0x40 == 0 ? 0 : 1) + (flags & 0x01 == 0 ? 0 : 4)
@@ -97,7 +101,10 @@ Id3Tag? parseId3Tag(Uint8List tag) {
   if (version == 3 && flags & 0x80 != 0) body = _resync(body);
   final start = flags & 0x40 == 0 ? 0 : _extendedHeaderSize(body, version);
   if (start == null) return null;
-  return Id3Tag(frames: id3Frames(body, start, version), version: version);
+  return Id3Tag(
+    frames: id3Frames(body: body, start: start, version: version),
+    version: version,
+  );
 }
 
 /// The ID3v2 tag at the start of [file], header included, in one buffer.
@@ -130,7 +137,11 @@ int? _extendedHeaderSize(Uint8List body, int version) {
 
 /// The size of the frame at [at]. Some writers put a plain size in a
 /// version 2.4 tag: it wins when only it ends on a frame boundary.
-int _frameSize(Uint8List body, int at, int version) {
+int _frameSize({
+  required int at,
+  required Uint8List body,
+  required int version,
+}) {
   final plain = ByteData.sublistView(body).getUint32(at + 4);
   if (version != 4) return plain;
   final syncsafe = _syncsafe(body, at + 4);
@@ -163,7 +174,7 @@ Uint8List _resync(Uint8List bytes) {
   return out.takeBytes();
 }
 
-bool _skipped(int formatFlags, int version) =>
+bool _skipped({required int formatFlags, required int version}) =>
     version == 4 ? formatFlags & 0x0C != 0 : formatFlags & 0xC0 != 0;
 
 int _syncsafe(Uint8List bytes, int at) =>
