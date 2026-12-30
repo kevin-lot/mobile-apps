@@ -29,8 +29,10 @@ import 'package:podkast/src/local/local_scanner.dart';
 import 'package:podkast/src/local/podcast_folders.dart';
 import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/paths.dart';
+import 'package:podkast/src/playback/episode_player.dart';
 import 'package:podkast/src/playback/listening_history.dart';
 import 'package:podkast/src/playback/player_chapters.dart';
+import 'package:podkast/src/playback/sleep_timer.dart';
 import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ratings/apple_ratings.dart';
 import 'package:shared_app/providers.dart';
@@ -52,6 +54,7 @@ class TestApp {
     required this.playback,
     required this.root,
     required this.settings,
+    required this.sleepTimer,
     required this.subscriptions,
     required this.supportFolder,
   });
@@ -66,6 +69,7 @@ class TestApp {
   final String root;
 
   final MemorySettings settings;
+  final SleepTimer sleepTimer;
   final SubscriptionStore subscriptions;
 
   /// Where a restore waits for the next start.
@@ -190,7 +194,14 @@ Future<TestApp> pumpApp(
   );
   await downloads.load();
   final speaker = caster ?? NoCaster();
-  final castSync = CastSync(caster: speaker, playback: playback)..start();
+  final sleepTimer = SleepTimer()
+    ..follow(EpisodePlayer(caster: speaker, playback: playback));
+  addTearDown(sleepTimer.dispose);
+  final castSync = CastSync(
+    caster: speaker,
+    playback: playback,
+    sleepTimer: sleepTimer,
+  )..start();
   addTearDown(castSync.dispose);
   final chapters = PlayerChapters(
     audioUriFor: (item) => localLibrary.playableUrl(
@@ -210,6 +221,7 @@ Future<TestApp> pumpApp(
         artworksProvider.overrideWithValue(FakeArtworks()),
         folderAccessProvider.overrideWithValue(access),
         playbackProvider.overrideWithValue(playback),
+        sleepTimerProvider.overrideWithValue(sleepTimer),
         podcastIndexKeyProvider.overrideWithValue(
           podcastIndexKey ?? PodcastIndexKeyStore(MemorySecretStorage()),
         ),
@@ -267,6 +279,7 @@ Future<TestApp> pumpApp(
     playback: playback,
     root: root.path,
     settings: settings,
+    sleepTimer: sleepTimer,
     subscriptions: subscriptions,
     supportFolder: supportFolder,
   );

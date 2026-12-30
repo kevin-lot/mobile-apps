@@ -4,7 +4,6 @@ import '../models/podcast_episode.dart';
 import 'listening_history.dart';
 import 'playback_failure.dart';
 import 'podcast_sound.dart';
-import 'sleep_timer.dart';
 
 /// What the UI needs from the audio player.
 abstract interface class Playback {
@@ -15,9 +14,6 @@ abstract interface class Playback {
 
   /// Updated several times per second while playing.
   ValueListenable<Duration> get position;
-
-  /// The running sleep timer, if any.
-  ValueListenable<SleepTimerState?> get sleepTimer;
 
   /// Each podcast's speed and boost, applied to its episodes.
   PodcastSoundStore get sounds;
@@ -30,8 +26,6 @@ abstract interface class Playback {
   /// Adds to the end of the queue (moving it there if already queued).
   /// With nothing in the player, plays it instead.
   Future<void> addToQueue(PodcastEpisode item);
-
-  void cancelSleepTimer();
 
   /// The speed, kept for the podcast playing.
   Future<void> changeSpeed(PlaybackSpeed speed);
@@ -74,12 +68,6 @@ abstract interface class Playback {
 
   /// The gain boost, kept for the podcast playing.
   Future<void> setBoost(BoostLevel boost);
-
-  /// Pauses after [duration] of listening.
-  void setSleepTimer(Duration duration);
-
-  /// Pauses when the current episode ends (and doesn't start the next).
-  void setSleepTimerToEndOfEpisode();
 
   /// Plays the first queued episode now.
   Future<void> skipToNext();

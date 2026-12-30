@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/cast/cast_sync.dart';
 import 'package:podkast/src/cast/caster.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
+import 'package:podkast/src/playback/episode_player.dart';
 import 'package:podkast/src/playback/playback.dart';
 import 'package:shared_result/testing.dart';
 
@@ -25,7 +26,12 @@ void main() {
   /// The speaker plays [first] at 30:00, handed over at 5:00.
   setUp(() async {
     caster = FakeCaster();
-    final sync = CastSync(caster: caster, playback: f.handler)..start();
+    final sync = CastSync(
+      caster: caster,
+      playback: f.handler,
+      sleepTimer: f.sleepTimer,
+    )..start();
+    f.sleepTimer.follow(EpisodePlayer(caster: caster, playback: f.handler));
     addTearDown(sync.dispose);
     await f.handler.playEpisode(first);
     await f.handler.seek(const Duration(minutes: 5));
@@ -210,6 +216,47 @@ void main() {
       expect(f.history.progressOf(first)?.isFinished, isTrue);
       expect(f.handler.nowPlaying.value, isNull);
       expect(caster.isCasting, isFalse);
+    });
+  });
+
+  group('sleep timer', () {
+    test('pauses the speaker after the set listening time', () async {
+      f.sleepTimer.start(const Duration(minutes: 5));
+      await f.sleepTimer.tick(const Duration(minutes: 3));
+      expect(f.sleepTimer.value?.remaining, const Duration(minutes: 2));
+
+      // A pause on the speaker does not count.
+      await caster.pause();
+      await f.sleepTimer.tick(const Duration(minutes: 10));
+      expect(f.sleepTimer.value?.remaining, const Duration(minutes: 2));
+
+      await caster.play();
+      await f.sleepTimer.tick(const Duration(minutes: 2));
+      expect(f.sleepTimer.value, isNull);
+      expect(caster.calls.last, 'pause');
+      expect(caster.isPlaying, isFalse);
+    });
+
+    test('end of episode: the cast ends, the next one waits', () async {
+      await f.handler.addToQueue(other);
+      f.sleepTimer.startEndOfEpisode();
+      // The speaker is at 30:02 of 42:00.
+      expect(
+        f.sleepTimer.value?.remaining,
+        const Duration(minutes: 11, seconds: 58),
+      );
+      final loads = f.platform.player.loads.length;
+
+      caster.finish();
+      await pumpEventQueue();
+
+      expect(f.sleepTimer.value, isNull);
+      expect(f.history.progressOf(first)?.isFinished, isTrue);
+      expect(caster.isCasting, isFalse);
+      expect(caster.calls.last, 'stopCasting');
+      expect(f.handler.nowPlaying.value, other);
+      expect(f.handler.status.value.playing, isFalse);
+      expect(f.platform.player.loads, hasLength(loads));
     });
   });
 

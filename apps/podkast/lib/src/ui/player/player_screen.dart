@@ -195,7 +195,7 @@ class _PlayerControls extends ConsumerWidget {
                 children: [
                   SpeedButton(playback: playback),
                   BoostButton(playback: playback),
-                  SleepTimerButton(playback: playback),
+                  const SleepTimerButton(),
                   QueueButton(playback: playback),
                   CastButton(nowPlaying: nowPlaying, playback: playback),
                 ],

@@ -16,6 +16,8 @@ the screen off or locked. `PodkastAudioHandler` does this.
 - A pause from the sound of another app (audio focus), then the resume,
   would cause this.
 - After a long pause (`stopAfterPause`), `stop()` leaves the foreground.
+- A pause during the load of an episode stays: the episode loads, and it does
+  not play.
 
 ### Seek
 - After a seek (±10 s, the seek bar, a chapter), Android says "buffering" for
@@ -36,6 +38,15 @@ the screen off or locked. `PodkastAudioHandler` does this.
 - The player still says "playing" when an episode ends, and while the next
   one loads. On Android, the service then stays in the foreground with its
   wake lock.
+
+### Sleep timer
+- `SleepTimer` is outside the player. It reads and pauses the episode with
+  `EpisodePlayer`, on the phone and on a Cast speaker.
+- It counts the listening time only: not a pause, not a load.
+- At the end of an episode, the phone (`PodkastAudioHandler`) and the speaker
+  (`CastSync`) ask it `stopsAtEnd` before the next episode.
+- At the end of the episode, only the end itself stops the playback. The time
+  left is only for the user.
 
 ## Examples
 - Good: the screen is locked, and an episode ends. The next queued episode

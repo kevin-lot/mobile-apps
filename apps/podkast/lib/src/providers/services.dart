@@ -33,6 +33,7 @@ import '../playback/episode_player.dart';
 import '../playback/listening_history.dart';
 import '../playback/playback.dart';
 import '../playback/player_chapters.dart';
+import '../playback/sleep_timer.dart';
 import '../ratings/apple_ratings.dart';
 
 typedef AppExit = Future<void> Function();
@@ -170,6 +171,11 @@ final ratingsProvider = Provider<AppleRatings>(
 /// Small user choices, kept across runs.
 final settingsProvider = Provider<Settings>(
   (ref) => SharedPreferencesSettings(),
+);
+
+/// Stops the playback, on the phone or on the Cast speaker.
+final sleepTimerProvider = Provider<SleepTimer>(
+  (ref) => _notOverridden('sleepTimer'),
 );
 
 /// Free space, checked before downloading.

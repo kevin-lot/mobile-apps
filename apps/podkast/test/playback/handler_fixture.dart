@@ -5,6 +5,7 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart' show AudioPlayer;
 import 'package:just_audio_platform_interface/just_audio_platform_interface.dart';
+import 'package:podkast/src/cast/caster.dart';
 import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/ids.dart';
@@ -12,8 +13,10 @@ import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/audio_handler.dart';
 import 'package:podkast/src/playback/audio_player.dart';
+import 'package:podkast/src/playback/episode_player.dart';
 import 'package:podkast/src/playback/listening_history.dart';
 import 'package:podkast/src/playback/podcast_sound.dart';
+import 'package:podkast/src/playback/sleep_timer.dart';
 import 'package:shared_storage/settings.dart';
 
 import 'fake_audio_platform.dart';
@@ -39,7 +42,10 @@ class HandlerFixture {
     TestWidgetsFlutterBinding.ensureInitialized();
     final fixture = HandlerFixture._();
     setUp(fixture._create);
-    tearDown(() => fixture.handler.dispose());
+    tearDown(() async {
+      fixture.sleepTimer.dispose();
+      await fixture.handler.dispose();
+    });
     return fixture;
   }
 
@@ -49,6 +55,7 @@ class HandlerFixture {
   late PodkastAudioHandler handler;
   late ListeningHistory history;
   late FakeJustAudioPlatform platform;
+  late SleepTimer sleepTimer;
   late PodcastSoundStore sounds;
   late InMemoryProgressStore store;
 
@@ -67,12 +74,15 @@ class HandlerFixture {
     history = ListeningHistory(store);
     sounds = PodcastSoundStore(MemorySettings());
     boost = FakeLoudnessBoost();
+    sleepTimer = SleepTimer();
     handler = PodkastAudioHandler(
       boost: boost,
       history: history,
       player: newPlayer(),
+      sleepTimer: sleepTimer,
       sounds: sounds,
     );
+    sleepTimer.follow(EpisodePlayer(caster: NoCaster(), playback: handler));
   }
 }
 

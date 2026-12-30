@@ -250,8 +250,9 @@ final podcastIndexCredentialsProvider =
       return store.credentials;
     });
 
-final sleepTimerProvider = Provider.autoDispose<SleepTimerState?>(
-  (ref) => _value(ref, ref.watch(playbackProvider).sleepTimer),
+/// The running sleep timer, if any.
+final sleepTimerStateProvider = Provider.autoDispose<SleepTimerState?>(
+  (ref) => _value(ref, ref.watch(sleepTimerProvider)),
 );
 
 /// The subscriptions, sorted by title.
