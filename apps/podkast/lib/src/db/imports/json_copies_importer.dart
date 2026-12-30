@@ -15,8 +15,8 @@ import '../database.steps.dart';
 /// version 7 shapes, so later versions do not break it.
 class JsonCopiesImporter {
   JsonCopiesImporter({
-    required this._db,
     required this.now,
+    required this._db,
     required this._schema,
   });
 
