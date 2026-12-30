@@ -39,7 +39,6 @@ void main() {
         );
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: sharedTextsDelegates,
         home: ValueListenableBuilder(
           builder: (_, key, _) => KeyPage(
             sections: [
@@ -54,6 +53,7 @@ void main() {
           ),
           valueListenable: kept,
         ),
+        localizationsDelegates: sharedTextsDelegates,
       ),
     );
     return kept;
@@ -208,8 +208,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.descendant(
-        of: find.byType(BlinkingTarget),
         matching: find.text('A map of Moon'),
+        of: find.byType(BlinkingTarget),
       ),
       findsOneWidget,
     );

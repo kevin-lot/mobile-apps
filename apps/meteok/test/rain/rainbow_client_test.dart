@@ -15,7 +15,7 @@ import 'package:shared_result/testing.dart';
 import '../forecasts.dart';
 import '../places.dart';
 
-final _place = placeAt(48.86, 2.35);
+final _place = placeAt(latitude: 48.86, longitude: 2.35);
 
 void main() {
   final time = DateTime.utc(2026, 12, 11, 22, 40);

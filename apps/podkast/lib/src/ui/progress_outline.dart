@@ -108,32 +108,32 @@ class ProgressOutline extends StatelessWidget {
 /// progress grows.
 Path outlinePath(Rect rect, double radius) {
   final r = math.min(radius, rect.shortestSide / 2);
-  Rect corner(double left, double top) =>
+  Rect corner({required double left, required double top}) =>
       Rect.fromLTWH(left, top, 2 * r, 2 * r);
   return Path()
     ..moveTo(rect.center.dx, rect.top)
     ..lineTo(rect.right - r, rect.top)
     ..arcTo(
-      corner(rect.right - 2 * r, rect.top),
+      corner(left: rect.right - 2 * r, top: rect.top),
       -math.pi / 2,
       math.pi / 2,
       false,
     )
     ..lineTo(rect.right, rect.bottom - r)
     ..arcTo(
-      corner(rect.right - 2 * r, rect.bottom - 2 * r),
+      corner(left: rect.right - 2 * r, top: rect.bottom - 2 * r),
       0,
       math.pi / 2,
       false,
     )
     ..lineTo(rect.left + r, rect.bottom)
     ..arcTo(
-      corner(rect.left, rect.bottom - 2 * r),
+      corner(left: rect.left, top: rect.bottom - 2 * r),
       math.pi / 2,
       math.pi / 2,
       false,
     )
     ..lineTo(rect.left, rect.top + r)
-    ..arcTo(corner(rect.left, rect.top), math.pi, math.pi / 2, false)
+    ..arcTo(corner(left: rect.left, top: rect.top), math.pi, math.pi / 2, false)
     ..close();
 }

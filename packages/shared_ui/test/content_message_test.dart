@@ -6,8 +6,8 @@ import 'package:shared_ui/texts.dart';
 void main() {
   Future<void> pump(WidgetTester tester, Widget message) => tester.pumpWidget(
     MaterialApp(
-      localizationsDelegates: sharedTextsDelegates,
       home: Scaffold(body: message),
+      localizationsDelegates: sharedTextsDelegates,
     ),
   );
 

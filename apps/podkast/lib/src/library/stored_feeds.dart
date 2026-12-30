@@ -281,9 +281,9 @@ class StoredFeeds {
         (rows) => {
           for (final row in rows)
             ?FeedUrl.tryParse(row.read<String>('feed')): ListeningCounts(
+              fresh: row.read<int>('fresh'),
               started: row.read<int>('started'),
               unplayed: row.read<int>('unplayed'),
-              fresh: row.read<int>('fresh'),
             ),
         },
       );

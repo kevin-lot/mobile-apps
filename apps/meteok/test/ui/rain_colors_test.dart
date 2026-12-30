@@ -128,7 +128,11 @@ void main() {
     return Color.fromARGB(255, value, value, value);
   }
 
-  void expectColor(Color actual, Color expected, {String? reason}) {
+  void expectColor({
+    required Color actual,
+    required Color expected,
+    String? reason,
+  }) {
     for (final (a, b) in [
       (actual.a, expected.a),
       (actual.r, expected.r),
@@ -142,15 +146,15 @@ void main() {
   test('a tile of Rainbow has the colors of the palette', () async {
     for (final RainColor(:color, :dbz) in rainPalette) {
       expectColor(
-        await rainOf(const RainbowFormat(), raw(dbz.value.round())),
-        color,
+        actual: await rainOf(const RainbowFormat(), raw(dbz.value.round())),
+        expected: color,
         reason: '$dbz dBZ',
       );
     }
     // Stronger than the palette: its last color.
     expectColor(
-      await rainOf(const RainbowFormat(), raw(90)),
-      rainPalette.last.color,
+      actual: await rainOf(const RainbowFormat(), raw(90)),
+      expected: rainPalette.last.color,
     );
   });
 
@@ -161,32 +165,38 @@ void main() {
         const RainbowFormat(),
         raw(dbz.value.round()),
       );
-      expectColor(arome, rainbow, reason: '$dbz dBZ');
+      expectColor(actual: arome, expected: rainbow, reason: '$dbz dBZ');
     }
   });
 
   test('the snow has the color of its intensity', () async {
     final snow = await rainOf(const RainbowFormat(), raw(24, snow: true));
     final rain = await rainOf(const RainbowFormat(), raw(24));
-    expectColor(snow, rain);
+    expectColor(actual: snow, expected: rain);
   });
 
   test('no rain and no data are transparent', () async {
     const clear = Color(0x00000000);
     for (final value in [-32, -20, 0, 7]) {
       expectColor(
-        await rainOf(const RainbowFormat(), raw(value)),
-        clear,
+        actual: await rainOf(const RainbowFormat(), raw(value)),
+        expected: clear,
         reason: '$value dBZ',
       );
     }
-    expectColor(await rainOf(const RainbowFormat(), clear), clear);
-    expectColor(await rainOf(_aromeFormat, clear), clear);
+    expectColor(
+      actual: await rainOf(const RainbowFormat(), clear),
+      expected: clear,
+    );
+    expectColor(actual: await rainOf(_aromeFormat, clear), expected: clear);
   });
 
   test('the base shows under the rain', () async {
     final color = await rainOf(const RainbowFormat(), raw(8), opacity: 0.8);
-    expectColor(color, rainPalette.first.color.withValues(alpha: 0.8));
+    expectColor(
+      actual: color,
+      expected: rainPalette.first.color.withValues(alpha: 0.8),
+    );
   });
 
   test('the side of a step of AROME has a color of the palette', () async {
@@ -195,7 +205,7 @@ void main() {
         Color.lerp(_arome[3].color, _arome[4].color, 0.5) ?? fail('No color');
     final arome = await rainOf(_aromeFormat, side);
     final rainbow = await rainOf(const RainbowFormat(), raw(28));
-    expectColor(arome, rainbow);
+    expectColor(actual: arome, expected: rainbow);
   });
 
   test('the side of the rain is the weak color, not a black line', () async {
@@ -209,7 +219,11 @@ void main() {
     for (var x = 0; x < _side; x++) {
       final color = pixel(x, 4);
       if (color.a < 0.1) continue;
-      expectColor(color.withValues(alpha: 1), inside, reason: 'x: $x');
+      expectColor(
+        actual: color.withValues(alpha: 1),
+        expected: inside,
+        reason: 'x: $x',
+      );
     }
   });
 

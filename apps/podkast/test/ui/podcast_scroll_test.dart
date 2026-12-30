@@ -21,7 +21,6 @@ final _podcast = Podcast(
 );
 
 final _show = PodcastFeed(
-  podcast: _podcast,
   episodes: [
     for (var i = 0; i < 300; i++)
       Episode(
@@ -31,6 +30,7 @@ final _show = PodcastFeed(
         title: i % 3 == 0 ? 'Episode $i ${'with a long title ' * 5}' : 'Ep. $i',
       ),
   ],
+  podcast: _podcast,
 );
 
 void main() {

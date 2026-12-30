@@ -154,7 +154,7 @@ class _LinePainter extends CustomPainter {
         Paint()..color = temperatureColor(step.value),
       );
       final text = TextPainter(
-        text: TextSpan(text: degreesText(step.value), style: label),
+        text: TextSpan(style: label, text: degreesText(step.value)),
         textDirection: TextDirection.ltr,
       )..layout();
       final below = step.value.value == lowest && steps.length > 6;

@@ -28,7 +28,6 @@ void main() {
     DateTime hour(int i) => start.add(Duration(hours: i));
     final end = hour(levels.length);
     return MaterialApp(
-      localizationsDelegates: meteokTextsDelegates,
       home: Center(
         child: RainGraph(
           hours: GraphHours(end: end, start: start, times: [start, end]),
@@ -39,6 +38,7 @@ void main() {
           ],
         ),
       ),
+      localizationsDelegates: meteokTextsDelegates,
     );
   }
 
@@ -55,11 +55,11 @@ void main() {
     Future<double> height(Widget child, Type part) async {
       await tester.pumpWidget(
         MaterialApp(
-          localizationsDelegates: meteokTextsDelegates,
           home: MediaQuery(
             data: const MediaQueryData(textScaler: _LargestText()),
             child: Center(child: child),
           ),
+          localizationsDelegates: meteokTextsDelegates,
         ),
       );
       return tester.getSize(find.byType(part)).height;

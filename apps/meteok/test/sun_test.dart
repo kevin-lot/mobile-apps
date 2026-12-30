@@ -4,8 +4,8 @@ import 'package:meteok/src/sun.dart';
 import 'places.dart';
 
 void main() {
-  final brest = placeAt(48.39, -4.49);
-  final strasbourg = placeAt(48.58, 7.75);
+  final brest = placeAt(latitude: 48.39, longitude: -4.49);
+  final strasbourg = placeAt(latitude: 48.58, longitude: 7.75);
 
   test('Bordeaux: the sunrise and the sunset, to 5 minutes', () {
     // The times of the almanac, in UTC.

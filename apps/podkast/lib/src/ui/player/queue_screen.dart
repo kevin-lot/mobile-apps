@@ -39,7 +39,7 @@ class QueueScreen extends ConsumerWidget {
         header: _NowPlayingHeader(playback: playback),
         items: queue,
         keyOf: (item) => ValueKey(item.key),
-        onMove: playback.moveInQueue,
+        onMove: (from, to) => playback.moveInQueue(from: from, to: to),
         // Its place now: the queue may have moved.
         onRemove: (item) async {
           final now = playback.upNext.value.indexOf(item);

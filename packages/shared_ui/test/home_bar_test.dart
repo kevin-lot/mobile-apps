@@ -18,7 +18,6 @@ void main() {
       const mark = ValueKey('mark');
       await tester.pumpWidget(
         MaterialApp(
-          localizationsDelegates: sharedTextsDelegates,
           home: Builder(
             builder: (context) => Scaffold(
               appBar: homeBar(
@@ -29,6 +28,7 @@ void main() {
               ),
             ),
           ),
+          localizationsDelegates: sharedTextsDelegates,
         ),
       );
       expect(tester.getSize(find.byType(AppBar)).height, height);

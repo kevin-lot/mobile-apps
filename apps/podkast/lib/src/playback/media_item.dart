@@ -14,11 +14,11 @@ MediaItem mediaItemFor(PodcastEpisode nowPlaying) {
 
   return MediaItem(
     album: podcast.title,
+    artist: podcast.author ?? podcast.title,
     artUri: switch (artworkUrl) {
       final artwork? when !artwork.isInFolder => artwork.value,
       _ => null,
     },
-    artist: podcast.author ?? podcast.title,
     duration: episode.duration,
     extras: {'guid': episode.guid.value},
     id: episode.audioUrl.toString(),

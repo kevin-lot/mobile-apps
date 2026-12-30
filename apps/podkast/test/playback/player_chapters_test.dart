@@ -162,8 +162,10 @@ void main() {
       audioUriFor: (_) => downloaded,
       db: db,
       fetcher: network,
-      readFile: (_) =>
-          ++reads == 1 ? slow.future : Future.value(const Ok(_inFile)),
+      readFile: (_) {
+        reads++;
+        return reads == 1 ? slow.future : Future.value(const Ok(_inFile));
+      },
     )..follow(nowPlaying);
     await pumpEventQueue();
 

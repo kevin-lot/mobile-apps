@@ -8,17 +8,17 @@ import 'places.dart';
 void main() {
   final bordeaux = SavedPlace(
     name: PlaceName('Bordeaux'),
-    place: placeAt(44.8624, -0.5848),
+    place: placeAt(latitude: 44.8624, longitude: -0.5848),
     town: TownName('Bordeaux'),
   );
   final lyon = SavedPlace(
     name: PlaceName('Lyon'),
-    place: placeAt(45.758, 4.835),
+    place: placeAt(latitude: 45.758, longitude: 4.835),
     town: TownName('Lyon'),
   );
   final paris = SavedPlace(
     name: PlaceName('Paris'),
-    place: placeAt(48.8589, 2.347),
+    place: placeAt(latitude: 48.8589, longitude: 2.347),
     town: TownName('Paris'),
   );
 
@@ -63,9 +63,9 @@ void main() {
     for (final place in [bordeaux, lyon, paris]) {
       await store.add(place);
     }
-    await store.move(0, 2);
+    await store.move(from: 0, to: 2);
     expect(store.places, [lyon, paris, bordeaux]);
-    await store.move(2, 0);
+    await store.move(from: 2, to: 0);
     expect(await reloaded(), [bordeaux, lyon, paris]);
   });
 
@@ -113,11 +113,11 @@ void main() {
       Town(
         department: DepartmentCode('33'),
         name: TownName('Bègles'),
-        place: placeAt(44.8, -0.54),
+        place: placeAt(latitude: 44.8, longitude: -0.54),
       ),
     );
     expect(saved.name.value, 'Bègles');
     expect(saved.town.value, 'Bègles');
-    expect(saved.place, placeAt(44.8, -0.54));
+    expect(saved.place, placeAt(latitude: 44.8, longitude: -0.54));
   });
 }

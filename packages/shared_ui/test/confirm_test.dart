@@ -13,13 +13,13 @@ void main() {
       late BuildContext page;
       await tester.pumpWidget(
         MaterialApp(
-          localizationsDelegates: sharedTextsDelegates,
           home: Builder(
             builder: (context) {
               page = context;
               return const Scaffold();
             },
           ),
+          localizationsDelegates: sharedTextsDelegates,
         ),
       );
       final sure = confirm(

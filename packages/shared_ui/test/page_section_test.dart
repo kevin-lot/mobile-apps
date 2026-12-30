@@ -19,7 +19,6 @@ void main() {
     );
     return tester.pumpWidget(
       MaterialApp(
-        theme: appTheme(brightness: .light, seed: Colors.deepPurple),
         home: SectionPage(
           title: 'Lists',
           children: [
@@ -36,6 +35,7 @@ void main() {
             PageSection(title: 'With a machine', children: [button('Print')]),
           ],
         ),
+        theme: appTheme(brightness: .light, seed: Colors.deepPurple),
       ),
     );
   }

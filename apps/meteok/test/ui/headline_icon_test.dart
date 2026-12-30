@@ -10,13 +10,13 @@ void main() {
   final now = DateTime.utc(2026, 12, 10, 21);
 
   Widget icon(HeadlineSign sign, {bool animations = true}) => MaterialApp(
-    localizationsDelegates: meteokTextsDelegates,
     home: MediaQuery(
       data: MediaQueryData(disableAnimations: !animations),
       child: Center(
         child: HeadlineIcon(level: RainLevel.light, sign: sign),
       ),
     ),
+    localizationsDelegates: meteokTextsDelegates,
   );
 
   test('the next hour: a sign for each case', () {

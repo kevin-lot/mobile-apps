@@ -19,7 +19,6 @@ void main() {
       parseHours(hoursJson(rain, start: period.start(now))),
     );
     return MaterialApp(
-      localizationsDelegates: meteokTextsDelegates,
       home: Scaffold(
         body: DayView(
           day: forecast.day(period, now),
@@ -30,6 +29,7 @@ void main() {
           updated: forecast.updated,
         ),
       ),
+      localizationsDelegates: meteokTextsDelegates,
     );
   }
 

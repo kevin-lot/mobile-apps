@@ -29,7 +29,10 @@ void main() {
   });
 
   test('without a table of contents: every chapter, by start', () {
-    final tag = _tag(3, [_chap('b', 5000, 'Second'), _chap('a', 0, 'First')]);
+    final tag = _tag(3, [
+      _chap(element: 'b', startMs: 5000, title: 'Second'),
+      _chap(element: 'a', startMs: 0, title: 'First'),
+    ]);
     expect(parseId3Chapters(tag), const [
       Chapter(start: Duration.zero, title: 'First'),
       Chapter(start: Duration(seconds: 5), title: 'Second'),
@@ -41,9 +44,9 @@ void main() {
     final tag = _tag(4, [
       _ctoc('top', ['a', 'sub'], topLevel: true),
       _ctoc('sub', ['c'], topLevel: false),
-      _chap('a', 0, 'Listed'),
-      _chap('b', 1000, 'Not listed'),
-      _chap('c', 2000, 'Nested'),
+      _chap(element: 'a', startMs: 0, title: 'Listed'),
+      _chap(element: 'b', startMs: 1000, title: 'Not listed'),
+      _chap(element: 'c', startMs: 2000, title: 'Nested'),
     ]);
     expect(parseId3Chapters(tag).map((c) => c.title), ['Listed', 'Nested']);
   });
@@ -52,7 +55,7 @@ void main() {
     final tag = _tag(3, [
       _ctoc('top', ['sub', 'a'], topLevel: true),
       _ctoc('sub', ['top'], topLevel: false),
-      _chap('a', 0, 'Only'),
+      _chap(element: 'a', startMs: 0, title: 'Only'),
     ]);
     expect(parseId3Chapters(tag).map((c) => c.title), ['Only']);
   });
@@ -64,7 +67,7 @@ void main() {
     ];
     final tag = _tag(3, [
       _frame(Id3FrameId.chapter, untitled),
-      _chap('a', 1000, 'Titled'),
+      _chap(element: 'a', startMs: 1000, title: 'Titled'),
     ]);
     expect(parseId3Chapters(tag).map((c) => c.title), ['Titled']);
   });
@@ -96,13 +99,16 @@ void main() {
   test('a version 2.4 tag with a plain frame size, as some writers do', () {
     // 200 bytes: plain 00 00 00 C8, not a syncsafe size.
     final cover = _frame(const Id3FrameId('APIC'), List.filled(200, 0x01));
-    final tag = _tag(4, [cover, _chap('a', 0, 'After the cover')]);
+    final tag = _tag(4, [
+      cover,
+      _chap(element: 'a', startMs: 0, title: 'After the cover'),
+    ]);
     expect(parseId3Chapters(tag).map((c) => c.title), ['After the cover']);
   });
 
   test('an unsynchronised version 2.3 tag', () {
     // 0xFF in the start time: written as FF 00.
-    final chap = _chap('a', 0xFF00, 'Late');
+    final chap = _chap(element: 'a', startMs: 0xFF00, title: 'Late');
     final escaped = <int>[];
     for (final byte in chap) {
       escaped.add(byte);
@@ -130,13 +136,16 @@ void main() {
   });
 }
 
-List<int> _chap(String element, int startMs, String title) =>
-    _frame(Id3FrameId.chapter, [
-      ...latin1.encode(element), 0, //
-      ..._u32(startMs), ..._u32(startMs + 1000),
-      ..._u32(0xFFFFFFFF), ..._u32(0xFFFFFFFF),
-      ..._frame(Id3FrameId.title, [3, ...utf8.encode(title)]),
-    ]);
+List<int> _chap({
+  required String element,
+  required int startMs,
+  required String title,
+}) => _frame(Id3FrameId.chapter, [
+  ...latin1.encode(element), 0, //
+  ..._u32(startMs), ..._u32(startMs + 1000),
+  ..._u32(0xFFFFFFFF), ..._u32(0xFFFFFFFF),
+  ..._frame(Id3FrameId.title, [3, ...utf8.encode(title)]),
+]);
 
 List<int> _ctoc(
   String element,

@@ -140,10 +140,10 @@ void main() {
   });
 
   _Source server() => _Source(
-    url: Uri.parse('https://example.com/cover.jpg'),
     maxAge: MaxAge.onlineArtwork,
     put: (bytes) => online = bytes,
     remove: () => online = null,
+    url: Uri.parse('https://example.com/cover.jpg'),
   );
 
   _Source device() {
@@ -159,10 +159,10 @@ void main() {
   _Source folder() {
     const path = '/music/Show/cover.jpg';
     return _Source(
-      url: FakeFolderAccess.addressOf(path),
       maxAge: MaxAge.device,
       put: (bytes) => podcasts.images[path] = bytes,
       remove: () => podcasts.images.remove(path),
+      url: FakeFolderAccess.addressOf(path),
     );
   }
 

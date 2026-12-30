@@ -77,7 +77,7 @@ class FakePlayback implements Playback {
   }
 
   @override
-  Future<void> moveInQueue(int from, int to) async {
+  Future<void> moveInQueue({required int from, required int to}) async {
     calls.add('moveInQueue $from $to');
     final items = [...upNext.value];
     items.insert(to, items.removeAt(from));
