@@ -75,8 +75,8 @@ final class RainbowKey extends ApiKey {
 /// code: anyone with the APK could read it.
 class ApiKeyStore<K extends ApiKey> extends ChangeNotifier {
   ApiKeyStore._({
-    required this._parse,
     required this.source,
+    required this._parse,
     required this._storage,
   });
 

@@ -88,6 +88,9 @@ class PodkastAudioHandler extends BaseAudioHandler
   final _status = ValueNotifier(const PlaybackStatus());
   final _position = ValueNotifier(Duration.zero);
 
+  /// Whether the episode plays once loaded. A pause during its load says no.
+  bool _playsOnceLoaded = false;
+
   @override
   final ListeningHistory history;
 
@@ -119,9 +122,6 @@ class PodkastAudioHandler extends BaseAudioHandler
   /// The last seek in the loaded episode, until the player has done it. Null
   /// for a new episode: at the end of one, Android never finishes its seek.
   Object? _seek;
-
-  /// Whether the episode plays once loaded. A pause during its load says no.
-  bool _playsOnceLoaded = false;
 
   /// Where play starts after a seek before load: near the end, the saved
   /// progress would count as played and start over.

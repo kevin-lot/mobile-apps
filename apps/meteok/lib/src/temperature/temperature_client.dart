@@ -232,16 +232,16 @@ class TemperatureClient {
   }
 }
 
-/// The steps of the graph of the next hour at [now]: the step of now, then
-/// each 15 minutes to one hour after it.
-List<DateTime> nextHourSteps(DateTime now) =>
-    _stepsFrom(now, count: 5, each: const Duration(minutes: 15));
-
 /// The steps of the map of now at [now]: the step of now, then each 30 minutes
 /// to 3 hours after it. AROME-PI always has them: its last run is less than 2
 /// hours old, and goes to 6 hours.
 List<DateTime> nextHoursSteps(DateTime now) =>
     _stepsFrom(now, count: 7, each: const Duration(minutes: 30));
+
+/// The steps of the graph of the next hour at [now]: the step of now, then
+/// each 15 minutes to one hour after it.
+List<DateTime> nextHourSteps(DateTime now) =>
+    _stepsFrom(now, count: 5, each: const Duration(minutes: 15));
 
 /// The address of the temperatures of [model] in [zone] at [time], from [run].
 Uri temperatureCoverage(
