@@ -5,6 +5,7 @@ import 'package:podkast/src/cast/cast_sync.dart';
 import 'package:podkast/src/cast/caster.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
+import 'package:podkast/src/playback/sleep_timer.dart';
 import 'package:shared_result/testing.dart';
 
 import '../support/fakes.dart';
@@ -20,7 +21,11 @@ void main() {
   setUp(() {
     caster = FakeCaster();
     playback = FakePlayback();
-    sync = CastSync(caster: caster, playback: playback)..start();
+    sync = CastSync(
+      caster: caster,
+      playback: playback,
+      sleepTimer: SleepTimer(),
+    )..start();
   });
   tearDown(() => sync.dispose());
 

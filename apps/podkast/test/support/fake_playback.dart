@@ -8,7 +8,6 @@ import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/listening_history.dart';
 import 'package:podkast/src/playback/playback.dart';
 import 'package:podkast/src/playback/podcast_sound.dart';
-import 'package:podkast/src/playback/sleep_timer.dart';
 import 'package:shared_storage/settings.dart';
 
 /// In-memory [Playback] that records calls and updates state instantly.
@@ -36,9 +35,6 @@ class FakePlayback implements Playback {
   final ValueNotifier<List<PodcastEpisode>> upNext = ValueNotifier(const []);
 
   @override
-  final ValueNotifier<SleepTimerState?> sleepTimer = ValueNotifier(null);
-
-  @override
   final ListeningHistory history;
 
   /// The speaker that plays in place of the phone, if any.
@@ -50,12 +46,6 @@ class FakePlayback implements Playback {
     if (nowPlaying.value == null) return playEpisode(item);
     if (item == nowPlaying.value) return;
     upNext.value = [...upNext.value.where((i) => i != item), item];
-  }
-
-  @override
-  void cancelSleepTimer() {
-    calls.add('cancelSleepTimer');
-    sleepTimer.value = null;
   }
 
   @override
@@ -171,21 +161,6 @@ class FakePlayback implements Playback {
     if (nowPlaying.value case final current?) {
       await sounds.setBoost(current.podcast.feedUrl, boost);
     }
-  }
-
-  @override
-  void setSleepTimer(Duration duration) {
-    calls.add('setSleepTimer ${duration.inMinutes}');
-    sleepTimer.value = SleepTimerState(remaining: duration);
-  }
-
-  @override
-  void setSleepTimerToEndOfEpisode() {
-    calls.add('setSleepTimerToEndOfEpisode');
-    sleepTimer.value = const SleepTimerState(
-      endOfEpisode: true,
-      remaining: Duration(minutes: 30),
-    );
   }
 
   @override

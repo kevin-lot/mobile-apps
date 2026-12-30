@@ -101,7 +101,8 @@ What the podcast app does, screen by screen.
   animations stay in the shape that shows under the finger.
 - Speed (0.8 to 1.3×) and a volume boost (+5, +10, +15 dB) are kept
   for each podcast.
-- Sleep timer: 5, 10, 15 minutes, or the end of the episode.
+- Sleep timer: 5, 10, 15 minutes, or the end of the episode, also on a Cast
+  speaker.
 - Chapters: the full player shows the title of the chapter that plays,
   over the seek bar. Tap it for the list of chapters, and tap a chapter to
   play from its start, also on a Cast speaker. Chapters come from the

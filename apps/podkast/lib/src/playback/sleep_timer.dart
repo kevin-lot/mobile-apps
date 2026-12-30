@@ -1,39 +1,100 @@
+/// The sleep timer, on the phone and on the Cast speaker: see [SleepTimer].
+library;
+
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
-/// Pauses after some listening time. "End of episode" uses the time left.
-/// Each [tick] syncs it, so seek and speed changes stay right.
+import 'episode_player.dart';
+
+/// Stops the playback after some listening time, or at the end of the episode.
+/// Before what comes after an episode, the players ask [stopsAtEnd].
 class SleepTimer extends ValueNotifier<SleepTimerState?> {
   SleepTimer() : super(null);
 
-  bool get isActive => value != null;
-  bool get isEndOfEpisode => value?.endOfEpisode ?? false;
+  DateTime _lastTick = DateTime.now();
 
-  void cancel() => value = null;
+  /// The time is out, and the player is not in pause yet.
+  bool _pausing = false;
 
-  void start(Duration duration) => value = SleepTimerState(remaining: duration);
+  EpisodePlayer? _player;
+  Timer? _ticker;
 
-  void startEndOfEpisode(Duration remainingInEpisode) => value =
-      SleepTimerState(endOfEpisode: true, remaining: remainingInEpisode);
+  void cancel() {
+    _ticker?.cancel();
+    _ticker = null;
+    value = null;
+  }
 
-  /// Counts down [elapsed], or uses [remainingInEpisode] for end of episode.
-  /// True when the timer just ran out: time to pause.
-  bool tick(Duration elapsed, {Duration? remainingInEpisode}) {
-    final state = value;
-    if (state == null) return false;
-    final remaining = state.endOfEpisode
-        ? remainingInEpisode
-        : state.remaining - elapsed;
-    // Unknown length: wait for the episode to end instead.
-    if (remaining == null) return false;
-    if (remaining <= Duration.zero) {
-      value = null;
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  /// Counts the listening time of [player], wherever it plays.
+  void follow(EpisodePlayer player) => _player = player;
+
+  /// Pauses after [duration] of listening.
+  void start(Duration duration) => _run(SleepTimerState(remaining: duration));
+
+  /// Stops when the current episode ends. The next one does not start.
+  void startEndOfEpisode() => _run(
+    SleepTimerState(
+      endOfEpisode: true,
+      remaining: _player?.listeningTimeLeft ?? Duration.zero,
+    ),
+  );
+
+  /// At the end of an episode: whether nothing plays after it. The timer is
+  /// then off.
+  bool stopsAtEnd() {
+    if (value?.endOfEpisode ?? false) {
+      cancel();
       return true;
     }
-    value = SleepTimerState(
-      endOfEpisode: state.endOfEpisode,
-      remaining: remaining,
-    );
-    return false;
+    return _pausing;
+  }
+
+  /// Advances by [elapsed] wall time. A pause and a load do not count: a load
+  /// would start the episode after the pause of the timer.
+  @visibleForTesting
+  Future<void> tick(Duration elapsed) async {
+    final player = _player;
+    final timer = value;
+    if (player == null || timer == null) return;
+    final PlayState(:isLoading, :isPlaying) = player.state;
+    if (isLoading || !isPlaying) return;
+    if (timer.endOfEpisode) {
+      // Only what the user sees: the end itself stops the playback.
+      final left = player.listeningTimeLeft ?? timer.remaining;
+      value = SleepTimerState(endOfEpisode: true, remaining: left);
+      return;
+    }
+    final remaining = timer.remaining - elapsed;
+    if (remaining > Duration.zero) {
+      value = SleepTimerState(remaining: remaining);
+      return;
+    }
+    cancel();
+    _pausing = true;
+    try {
+      await player.pause();
+    } finally {
+      _pausing = false;
+    }
+  }
+
+  void _run(SleepTimerState timer) {
+    value = timer;
+    _ticker?.cancel();
+    _lastTick = DateTime.now();
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      final now = DateTime.now();
+      final elapsed = now.difference(_lastTick);
+      _lastTick = now;
+      unawaited(tick(elapsed));
+    });
   }
 }
 
@@ -42,10 +103,10 @@ class SleepTimer extends ValueNotifier<SleepTimerState?> {
 class SleepTimerState {
   const SleepTimerState({required this.remaining, this.endOfEpisode = false});
 
-  /// Pauses when the current episode ends, instead of after a set time.
+  /// Stops when the current episode ends, instead of after a set time.
   final bool endOfEpisode;
 
-  /// Listening time left before pausing.
+  /// Listening time left before the stop.
   final Duration remaining;
 
   @override

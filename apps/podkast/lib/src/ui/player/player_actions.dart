@@ -9,6 +9,7 @@ import 'package:shared_ui/layout.dart';
 import '../../playback/playback.dart';
 import '../../playback/podcast_sound.dart';
 import '../../playback/sleep_timer.dart';
+import '../../providers/services.dart';
 import '../../providers/state.dart';
 import '../formatting.dart';
 import '../motion.dart';
@@ -157,15 +158,14 @@ class QueueButton extends ConsumerWidget {
 
 /// Sleep timer: shows the time left, and a menu to set or cancel it.
 class SleepTimerButton extends ConsumerWidget {
-  const SleepTimerButton({super.key, required this.playback});
+  const SleepTimerButton({super.key});
 
   static const _presets = [5, 10, 15];
 
-  final Playback playback;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final timer = ref.watch(sleepTimerProvider);
+    final sleepTimer = ref.watch(sleepTimerProvider);
+    final timer = ref.watch(sleepTimerStateProvider);
     final label = switch (timer) {
       null => context.texts.sleep,
       SleepTimerState(endOfEpisode: true) => context.texts.endOfEpisode,
@@ -185,9 +185,9 @@ class SleepTimerButton extends ConsumerWidget {
       ],
       // Minutes; 0 = end of episode, -1 = off.
       onSelected: (value) => switch (value) {
-        -1 => playback.cancelSleepTimer(),
-        0 => playback.setSleepTimerToEndOfEpisode(),
-        _ => playback.setSleepTimer(Duration(minutes: value)),
+        -1 => sleepTimer.cancel(),
+        0 => sleepTimer.startEndOfEpisode(),
+        _ => sleepTimer.start(Duration(minutes: value)),
       },
       tooltip: context.texts.sleepTimer,
       child: LabelledIcon(

@@ -24,7 +24,7 @@ import 'progress_tracking.dart';
 import 'queue_control.dart';
 import 'queue_store.dart';
 import 'remote_volume.dart';
-import 'sleep_timer_control.dart';
+import 'sleep_timer.dart';
 
 /// The file of the app's copy of an image. Null when it does not open.
 typedef ArtworkFile = Future<File?> Function(ArtworkUrl artwork);
@@ -38,7 +38,6 @@ class PodkastAudioHandler extends BaseAudioHandler
     with
         SeekHandler,
         RemoteVolumeRouting,
-        SleepTimerControl,
         QueueControl,
         PlaybackErrors,
         ProgressTracking
@@ -50,11 +49,13 @@ class PodkastAudioHandler extends BaseAudioHandler
     AudioPlayer? player,
     this.preloadBefore = const Duration(minutes: 10),
     QueueStore? queueStore,
+    SleepTimer? sleepTimer,
     PodcastSoundStore? sounds,
     this.stopAfterPause = const Duration(minutes: 15),
     this._artworkFile,
     this._preloader,
-  }) : sounds = sounds ?? PodcastSoundStore(MemorySettings()),
+  }) : sleepTimer = sleepTimer ?? SleepTimer(),
+       sounds = sounds ?? PodcastSoundStore(MemorySettings()),
        _boost = boost ?? const NoLoudnessBoost(),
        _player = player ?? createAudioPlayer(),
        queueStore = queueStore ?? InMemoryQueueStore(),
@@ -96,6 +97,9 @@ class PodkastAudioHandler extends BaseAudioHandler
   @override
   final QueueStore queueStore;
 
+  /// Asked at the end of an episode, before the next one.
+  final SleepTimer sleepTimer;
+
   @override
   final PodcastSoundStore sounds;
 
@@ -115,6 +119,9 @@ class PodkastAudioHandler extends BaseAudioHandler
   /// The last seek in the loaded episode, until the player has done it. Null
   /// for a new episode: at the end of one, Android never finishes its seek.
   Object? _seek;
+
+  /// Whether the episode plays once loaded. A pause during its load says no.
+  bool _playsOnceLoaded = false;
 
   /// Where play starts after a seek before load: near the end, the saved
   /// progress would count as played and start over.
@@ -152,7 +159,6 @@ class PodkastAudioHandler extends BaseAudioHandler
   Future<void> dispose() async {
     _pauseTimer?.cancel();
     await saveProgress();
-    disposeSleepTimer();
     disposeQueue();
     for (final subscription in _subscriptions) {
       await subscription.cancel();
@@ -216,6 +222,7 @@ class PodkastAudioHandler extends BaseAudioHandler
 
   @override
   Future<void> pause() async {
+    _playsOnceLoaded = false;
     await _player.pause();
     await saveProgress();
   }
@@ -224,6 +231,7 @@ class PodkastAudioHandler extends BaseAudioHandler
   /// played to its end starts again, from any control.
   @override
   Future<void> play() async {
+    _playsOnceLoaded = true;
     final current = _nowPlaying.value;
     if (current != null && (_needsLoad || playsRemotely)) {
       return switchTo(current);
@@ -303,6 +311,7 @@ class PodkastAudioHandler extends BaseAudioHandler
       if (speaker != null) return speaker.playEpisode(next);
       return _player.playing ? null : play();
     }
+    _playsOnceLoaded = true;
     final resumeAt = await _replaceLoading(next);
     if (speaker != null) {
       // Not awaited: the speaker does not wait. With no episode loaded on the
@@ -310,7 +319,7 @@ class PodkastAudioHandler extends BaseAudioHandler
       unawaited(_load(next, resumeAt));
       return speaker.playEpisode(next);
     }
-    if (!await _load(next, resumeAt)) return;
+    if (!await _load(next, resumeAt) || !_playsOnceLoaded) return;
     await play();
     await recordStart(next, position: resumeAt ?? Duration.zero);
   }
@@ -465,9 +474,9 @@ class PodkastAudioHandler extends BaseAudioHandler
   /// one. Why it stays "playing": design/podkast/feature/playback-service.md.
   Future<void> _onCompleted() async {
     if (completionRecorded) return;
+    // First: a pause of the sleep timer can end during the record.
+    final stops = sleepTimer.stopsAtEnd();
     await recordCompletion();
-    // Before the queue: it also ends a sleep timer set to the end.
-    final stops = stopsAtEndOfEpisode();
     if (upNext.value.isEmpty) return _empty();
     if (stops) {
       await _player.pause();
@@ -623,6 +632,7 @@ class PodkastAudioHandler extends BaseAudioHandler
 Future<PodkastAudioHandler> initPlayback({
   required String channelName,
   required ListeningHistory history,
+  required SleepTimer sleepTimer,
   required PodcastSoundStore sounds,
   ArtworkFile? artworkFile,
   AudioUriResolver? audioUriFor,
@@ -644,6 +654,7 @@ Future<PodkastAudioHandler> initPlayback({
         player: createAudioPlayer(pipeline: boost.pipeline),
         preloader: preloader,
         queueStore: queueStore,
+        sleepTimer: sleepTimer,
         sounds: sounds,
       );
     },

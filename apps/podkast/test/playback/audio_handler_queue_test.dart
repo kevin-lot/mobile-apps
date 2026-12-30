@@ -103,7 +103,7 @@ void main() {
       await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('x')));
       await f.handler.addToQueue(PodcastEpisode(podcast, anEpisode('a')));
       // The sleep timer keeps x in the player, at its end.
-      f.handler.setSleepTimerToEndOfEpisode();
+      f.sleepTimer.startEndOfEpisode();
       f.platform.player.complete();
       await pumpEventQueue();
       // Only the end in the player tells that x needs no resuming.

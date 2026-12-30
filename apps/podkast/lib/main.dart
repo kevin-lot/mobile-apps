@@ -43,12 +43,14 @@ import 'src/local/podcast_folders.dart';
 import 'src/models/addresses.dart';
 import 'src/models/podcast_episode.dart';
 import 'src/playback/audio_handler.dart';
+import 'src/playback/episode_player.dart';
 import 'src/playback/listening_history.dart';
 import 'src/playback/next_preloader.dart';
 import 'src/playback/playback.dart';
 import 'src/playback/player_chapters.dart';
 import 'src/playback/podcast_sound.dart';
 import 'src/playback/queue_store.dart';
+import 'src/playback/sleep_timer.dart';
 import 'src/providers/services.dart';
 import 'src/ratings/apple_ratings.dart';
 import 'src/ui/root_screen.dart';
@@ -137,6 +139,7 @@ Future<void> main() async {
   AudioUrl audioUriFor(PodcastEpisode item) => library.playableUrl(
     downloads.localFileFor(item) ?? item.episode.audioUrl,
   );
+  final sleepTimer = SleepTimer();
   playback = await initPlayback(
     artworkFile: artworks.fileOf,
     audioUriFor: audioUriFor,
@@ -145,6 +148,7 @@ Future<void> main() async {
     // The next queued episode, fetched before its turn.
     preloader: NextPreloader(directory: Directory('${cache.path}/next')),
     queueStore: DatabaseQueueStore(db),
+    sleepTimer: sleepTimer,
     sounds: sounds,
   );
 
@@ -154,7 +158,8 @@ Future<void> main() async {
   final caster = GoogleCaster();
   unawaited(caster.init());
   // Progress saved, and the queue carrying on, while a speaker plays.
-  CastSync(caster: caster, playback: playback).start();
+  CastSync(caster: caster, playback: playback, sleepTimer: sleepTimer).start();
+  sleepTimer.follow(EpisodePlayer(caster: caster, playback: playback));
   final chapters = PlayerChapters(
     audioUriFor: audioUriFor,
     db: db,
@@ -186,6 +191,7 @@ Future<void> main() async {
     ProviderScope(
       overrides: [
         playbackProvider.overrideWithValue(playback),
+        sleepTimerProvider.overrideWithValue(sleepTimer),
         artworksProvider.overrideWithValue(artworks),
         coverSeedsProvider.overrideWithValue(coverSeeds),
         podcastIndexKeyProvider.overrideWithValue(podcastIndexKey),

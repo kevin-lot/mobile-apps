@@ -138,7 +138,7 @@ void main() {
     await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
     await f.handler.addToQueue(PodcastEpisode(podcast, anEpisode('b')));
     // The sleep timer keeps the episode in the player, at its end.
-    f.handler.setSleepTimerToEndOfEpisode();
+    f.sleepTimer.startEndOfEpisode();
     f.platform.player.complete();
     await pumpEventQueue();
     expect(f.handler.status.value.phase, PlayerPhase.completed);
@@ -176,6 +176,40 @@ void main() {
     await pumpEventQueue();
     expect(f.handler.status.value.phase, PlayerPhase.ready);
     expect(f.handler.status.value.seeking, isFalse);
+  });
+
+  test('a pause during a load: the episode stays in pause', () async {
+    await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
+    final next = PodcastEpisode(podcast, anEpisode('b'));
+    final load = f.platform.player.loadGate = Completer<void>();
+    final started = f.handler.playEpisode(next);
+    await pumpEventQueue();
+    // From the notification or a headset.
+    await f.handler.pause();
+    load.complete();
+    await started;
+    await pumpEventQueue();
+    expect(f.handler.nowPlaying.value, next);
+    expect(f.handler.status.value.phase, PlayerPhase.ready);
+    expect(f.handler.status.value.playing, isFalse);
+
+    await f.handler.play();
+    expect(f.handler.status.value.playing, isTrue);
+  });
+
+  test('play after a pause during a load: the episode plays', () async {
+    await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
+    final load = f.platform.player.loadGate = Completer<void>();
+    final started = f.handler.playEpisode(
+      PodcastEpisode(podcast, anEpisode('b')),
+    );
+    await pumpEventQueue();
+    await f.handler.pause();
+    await f.handler.play();
+    load.complete();
+    await started;
+    await pumpEventQueue();
+    expect(f.handler.status.value.playing, isTrue);
   });
 
   test('saves the position on pause and seek', () async {
@@ -253,7 +287,7 @@ void main() {
       final episode = anEpisode('a');
       await f.handler.playEpisode(PodcastEpisode(podcast, episode));
       await f.handler.addToQueue(PodcastEpisode(podcast, anEpisode('b')));
-      f.handler.setSleepTimerToEndOfEpisode();
+      f.sleepTimer.startEndOfEpisode();
       f.platform.player.complete();
       await pumpEventQueue();
       expect(f.handler.status.value.phase, PlayerPhase.completed);

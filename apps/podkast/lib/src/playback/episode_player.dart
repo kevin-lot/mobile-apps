@@ -64,6 +64,17 @@ class EpisodePlayer {
   Listenable get changes =>
       Listenable.merge([_caster, _playback.position, _playback.status]);
 
+  /// Listening time left in the episode, at the current speed. Null while the
+  /// length is not known. The speaker always plays at the normal speed.
+  Duration? get listeningTimeLeft {
+    final PlayState(:duration, :position) = state;
+    if (duration == null) return null;
+    final left = duration - position;
+    if (left <= Duration.zero) return Duration.zero;
+    if (_caster.isCasting) return left;
+    return left * (1 / _playback.status.value.speed.value);
+  }
+
   PlayState get state {
     final casting = _caster.isCasting;
     final phone = _playback.status.value;

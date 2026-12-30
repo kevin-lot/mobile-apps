@@ -10,7 +10,6 @@ import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/queue_store.dart';
-import 'package:podkast/src/playback/sleep_timer.dart';
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -80,22 +79,6 @@ void main() {
 
     final loaded = await DatabaseQueueStore(db).load();
     expect(loaded.map((i) => i.episode.guid), ['a']);
-  });
-
-  group('SleepTimer', () {
-    test('end of episode with an unknown length waits for the end', () {
-      final timer = SleepTimer()..startEndOfEpisode(Duration.zero);
-      expect(timer.tick(const Duration(minutes: 5)), isFalse);
-      expect(timer.isEndOfEpisode, isTrue);
-    });
-
-    test('expires once, then is cleared', () {
-      final timer = SleepTimer()..start(const Duration(seconds: 2));
-      expect(timer.tick(const Duration(seconds: 1)), isFalse);
-      expect(timer.tick(const Duration(seconds: 1)), isTrue);
-      expect(timer.isActive, isFalse);
-      expect(timer.tick(const Duration(seconds: 1)), isFalse);
-    });
   });
 }
 

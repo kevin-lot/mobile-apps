@@ -885,6 +885,8 @@ void main() {
     await tester.episode('Null safety deep dive').tap();
     await tester.episode('Null safety deep dive').openPlayer();
 
+    // In pause, the time of the timer stays.
+    await playback.pause();
     final timer = find.byTooltip('Sleep timer');
     await tester.ensureVisible(timer);
     await tester.tap(timer);
@@ -893,7 +895,6 @@ void main() {
     expect(find.text('10 minutes'), findsOneWidget);
     await tester.tap(find.text('15 minutes'));
     await settle(tester);
-    expect(playback.calls.last, 'setSleepTimer 15');
     expect(find.text('15:00'), findsOneWidget);
     // The moon alone, at its full size: no ring around it.
     final moon = find.descendant(matching: find.byType(Icon), of: timer);
@@ -908,13 +909,13 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('End of episode').last);
     await settle(tester);
-    expect(playback.calls.last, 'setSleepTimerToEndOfEpisode');
+    expect(app.sleepTimer.value?.endOfEpisode, isTrue);
 
     await tester.tap(timer);
     await settle(tester);
     await tester.tap(find.text('Turn off'));
     await settle(tester);
-    expect(playback.calls.last, 'cancelSleepTimer');
+    expect(app.sleepTimer.value, isNull);
     expect(find.text('Sleep'), findsOneWidget);
     expect(tester.widget<Icon>(moon).icon, Icons.bedtime_outlined);
   });
