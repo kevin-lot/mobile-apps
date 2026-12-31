@@ -199,7 +199,8 @@ class ListeningHistory extends ChangeNotifier {
       if (value.isFinished) ?key.idIn(podcast.feedUrl),
   };
 
-  /// Forgets every episode whose key matches [test], e.g. local files that were deleted. Returns how many were forgotten.
+  /// Forgets every episode whose key matches [test], e.g. local files that were
+  /// deleted. Returns how many were forgotten.
   Future<int> forgetWhere(bool Function(EpisodeKey key) test) async {
     final stale = {
       for (final key in _entries.keys)
