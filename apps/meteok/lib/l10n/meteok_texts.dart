@@ -63,8 +63,7 @@ import 'meteok_texts_fr.dart';
 /// be consistent with the languages listed in the MeteokTexts.supportedLocales
 /// property.
 abstract class MeteokTexts {
-  MeteokTexts(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  MeteokTexts(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -72,8 +71,7 @@ abstract class MeteokTexts {
     return Localizations.of<MeteokTexts>(context, MeteokTexts)!;
   }
 
-  static const LocalizationsDelegate<MeteokTexts> delegate =
-      _MeteokTextsDelegate();
+  static const LocalizationsDelegate<MeteokTexts> delegate = _MeteokTextsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -84,17 +82,13 @@ abstract class MeteokTexts {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
-      <LocalizationsDelegate<dynamic>>[
-        delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
+    delegate,
+    ...GlobalMaterialLocalizations.delegates,
+  ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[
-    Locale('en'),
-    Locale('fr'),
-  ];
+  static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('fr')];
 
   /// No description provided for @addPlace.
   ///
@@ -694,8 +688,7 @@ class _MeteokTextsDelegate extends LocalizationsDelegate<MeteokTexts> {
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['en', 'fr'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['en', 'fr'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_MeteokTextsDelegate old) => false;

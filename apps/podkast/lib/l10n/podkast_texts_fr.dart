@@ -85,8 +85,7 @@ class PodkastTextsFr extends PodkastTexts {
   String get backupAndRestore => 'Sauvegarde et restauration';
 
   @override
-  String get backupAndRestoreText =>
-      'Gardez vos données dans un fichier, ou récupérez-les';
+  String get backupAndRestoreText => 'Gardez vos données dans un fichier, ou récupérez-les';
 
   @override
   String get backupDamaged => 'Cette sauvegarde est endommagée.';
@@ -100,8 +99,7 @@ class PodkastTextsFr extends PodkastTexts {
   String get backupHasNotText => 'Pas les fichiers audio ni la clé';
 
   @override
-  String get backupHasText =>
-      'Abonnements, progression, file d’attente et paramètres';
+  String get backupHasText => 'Abonnements, progression, file d’attente et paramètres';
 
   @override
   String get backUpNow => 'Sauvegarder maintenant';
@@ -127,8 +125,7 @@ class PodkastTextsFr extends PodkastTexts {
   String get cast => 'Caster';
 
   @override
-  String get castContinueHere =>
-      'Arrêter de caster et continuer sur ce téléphone ?';
+  String get castContinueHere => 'Arrêter de caster et continuer sur ce téléphone ?';
 
   @override
   String castFailed({required String speaker}) {
@@ -136,8 +133,7 @@ class PodkastTextsFr extends PodkastTexts {
   }
 
   @override
-  String get castFileOnPhone =>
-      'Impossible de caster un épisode stocké sur ce téléphone';
+  String get castFileOnPhone => 'Impossible de caster un épisode stocké sur ce téléphone';
 
   @override
   String get castKeep => 'Continuer à caster';
@@ -233,10 +229,7 @@ class PodkastTextsFr extends PodkastTexts {
 
   @override
   String date({required DateTime date}) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat(
-      'd MMM y',
-      localeName,
-    );
+    final intl.DateFormat dateDateFormat = intl.DateFormat('d MMM y', localeName);
     final String dateString = dateDateFormat.format(date);
 
     return '$dateString';
@@ -244,11 +237,10 @@ class PodkastTextsFr extends PodkastTexts {
 
   @override
   String decimal({required double value}) {
-    final intl.NumberFormat valueNumberFormat =
-        intl.NumberFormat.decimalPatternDigits(
-          locale: localeName,
-          decimalDigits: 1,
-        );
+    final intl.NumberFormat valueNumberFormat = intl.NumberFormat.decimalPatternDigits(
+      locale: localeName,
+      decimalDigits: 1,
+    );
     final String valueString = valueNumberFormat.format(value);
 
     return '$valueString';
@@ -272,16 +264,14 @@ class PodkastTextsFr extends PodkastTexts {
   }
 
   @override
-  String get deleteCategoryText =>
-      'Ses podcasts vont dans « Sans catégorie ». Vous restez abonné.';
+  String get deleteCategoryText => 'Ses podcasts vont dans « Sans catégorie ». Vous restez abonné.';
 
   @override
   String deleteFilesText({required int count, required String size}) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          '$count épisodes, $size. Leurs fichiers seront supprimés de ce téléphone.',
+      other: '$count épisodes, $size. Leurs fichiers seront supprimés de ce téléphone.',
       one: '$count épisode, $size. Son fichier sera supprimé de ce téléphone.',
     );
     return '$_temp0';
@@ -329,8 +319,7 @@ class PodkastTextsFr extends PodkastTexts {
   String get enterKey => 'Entrer la clé';
 
   @override
-  String get enterKeyText =>
-      'Entrez votre clé Podcast Index pour avoir plus de résultats et les podcasts en tendance.';
+  String get enterKeyText => 'Entrez votre clé Podcast Index pour avoir plus de résultats et les podcasts en tendance.';
 
   @override
   String episodeCount({required int count}) {
@@ -568,12 +557,10 @@ class PodkastTextsFr extends PodkastTexts {
   String get importAndExport => 'Importer et exporter';
 
   @override
-  String get importAndExportSubscriptions =>
-      'Importer et exporter les abonnements';
+  String get importAndExportSubscriptions => 'Importer et exporter les abonnements';
 
   @override
-  String get importAndExportText =>
-      'Transférez vos podcasts depuis ou vers une autre application';
+  String get importAndExportText => 'Transférez vos podcasts depuis ou vers une autre application';
 
   @override
   String get indexKeyNotSet => 'Podcast Index : pas de clé';
@@ -638,8 +625,7 @@ class PodkastTextsFr extends PodkastTexts {
       'La recherche utilise seulement Apple, et il n’y a pas de tendances, tant que vous n’entrez pas une nouvelle clé.';
 
   @override
-  String get keyMissing =>
-      'Ajoutez votre clé Podcast Index dans les paramètres.';
+  String get keyMissing => 'Ajoutez votre clé Podcast Index dans les paramètres.';
 
   @override
   String get latestEpisodes => 'Derniers épisodes';
@@ -686,12 +672,10 @@ class PodkastTextsFr extends PodkastTexts {
   }
 
   @override
-  String get linkNone =>
-      'Aucun lien Podkast à coller. Copiez d’abord le message.';
+  String get linkNone => 'Aucun lien Podkast à coller. Copiez d’abord le message.';
 
   @override
-  String get linkTooNew =>
-      'Ce lien vient d’une version plus récente de Podkast. Mettez d’abord l’application à jour.';
+  String get linkTooNew => 'Ce lien vient d’une version plus récente de Podkast. Mettez d’abord l’application à jour.';
 
   @override
   String get markAsPlayed => 'Marquer comme écouté';
@@ -894,12 +878,10 @@ class PodkastTextsFr extends PodkastTexts {
       'La file d’attente est vide.\n\nUtilisez « Lire ensuite » dans le menu d’un épisode. Déplacez ensuite un épisode par un appui long, ou balayez-le pour le retirer.';
 
   @override
-  String get readOnlyHint =>
-      'Abonnez-vous, puis ouvrez-le depuis vos podcasts pour lire ou télécharger des épisodes.';
+  String get readOnlyHint => 'Abonnez-vous, puis ouvrez-le depuis vos podcasts pour lire ou télécharger des épisodes.';
 
   @override
-  String get readOnlyUnsubscribedHint =>
-      'Abonnez-vous pour lire ou télécharger des épisodes.';
+  String get readOnlyUnsubscribedHint => 'Abonnez-vous pour lire ou télécharger des épisodes.';
 
   @override
   String get removeFromQueue => 'Retirer de la file d’attente';
@@ -973,8 +955,7 @@ class PodkastTextsFr extends PodkastTexts {
   }
 
   @override
-  String get selectionApplies =>
-      'Cela concerne tous les épisodes sélectionnés.';
+  String get selectionApplies => 'Cela concerne tous les épisodes sélectionnés.';
 
   @override
   String get selectNone => 'Tout désélectionner';
@@ -1038,33 +1019,24 @@ class PodkastTextsFr extends PodkastTexts {
   String get sleepTimer => 'Minuteur de veille';
 
   @override
-  String get sourceEpisodes =>
-      'Épisodes, images et audio : les serveurs de chaque podcast';
+  String get sourceEpisodes => 'Épisodes, images et audio : les serveurs de chaque podcast';
 
   @override
-  String get sourceRatings =>
-      'Recherche et notes : Apple Podcasts, podcasts.apple.com';
+  String get sourceRatings => 'Recherche et notes : Apple Podcasts, podcasts.apple.com';
 
   @override
-  String get sourceTrending =>
-      'Recherche et tendances : Podcast Index, podcastindex.org';
+  String get sourceTrending => 'Recherche et tendances : Podcast Index, podcastindex.org';
 
   @override
   String get spaceLittle => 'Peu d’espace restant';
 
   @override
-  String spaceLittleText({
-    required int count,
-    required String left,
-    required String size,
-  }) {
+  String spaceLittleText({required int count, required String left, required String size}) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          '$count épisodes : environ $size. Il ne resterait que $left sur ce téléphone.',
-      one:
-          'Cet épisode : environ $size. Il ne resterait que $left sur ce téléphone.',
+      other: '$count épisodes : environ $size. Il ne resterait que $left sur ce téléphone.',
+      one: 'Cet épisode : environ $size. Il ne resterait que $left sur ce téléphone.',
     );
     return '$_temp0';
   }
@@ -1073,18 +1045,12 @@ class PodkastTextsFr extends PodkastTexts {
   String get spaceMissing => 'Espace insuffisant';
 
   @override
-  String spaceMissingText({
-    required int count,
-    required String free,
-    required String size,
-  }) {
+  String spaceMissingText({required int count, required String free, required String size}) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          '$count épisodes : environ $size, mais seulement $free de libre sur ce téléphone.',
-      one:
-          'Cet épisode : environ $size, mais seulement $free de libre sur ce téléphone.',
+      other: '$count épisodes : environ $size, mais seulement $free de libre sur ce téléphone.',
+      one: 'Cet épisode : environ $size, mais seulement $free de libre sur ce téléphone.',
     );
     return '$_temp0';
   }
@@ -1099,8 +1065,7 @@ class PodkastTextsFr extends PodkastTexts {
   String get stopUsingFolder => 'Ne plus utiliser ce dossier';
 
   @override
-  String get stopUsingFolderText =>
-      'Ses podcasts quittent la liste. Vos fichiers restent sur ce téléphone.';
+  String get stopUsingFolderText => 'Ses podcasts quittent la liste. Vos fichiers restent sur ce téléphone.';
 
   @override
   String get stopUsingQuestion => 'Ne plus utiliser ce dossier ?';

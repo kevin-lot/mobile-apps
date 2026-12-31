@@ -99,12 +99,10 @@ class PodkastTextsEn extends PodkastTexts {
   String get backUpNow => 'Back up now';
 
   @override
-  String get backUpText =>
-      'One file in the Download folder. Copy it to a safe place: another phone or a computer.';
+  String get backUpText => 'One file in the Download folder. Copy it to a safe place: another phone or a computer.';
 
   @override
-  String get backupTooNew =>
-      'This backup comes from a newer Podkast. Update the app first.';
+  String get backupTooNew => 'This backup comes from a newer Podkast. Update the app first.';
 
   @override
   String get boost => 'Boost';
@@ -217,10 +215,7 @@ class PodkastTextsEn extends PodkastTexts {
 
   @override
   String date({required DateTime date}) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat(
-      'd MMM y',
-      localeName,
-    );
+    final intl.DateFormat dateDateFormat = intl.DateFormat('d MMM y', localeName);
     final String dateString = dateDateFormat.format(date);
 
     return '$dateString';
@@ -228,11 +223,10 @@ class PodkastTextsEn extends PodkastTexts {
 
   @override
   String decimal({required double value}) {
-    final intl.NumberFormat valueNumberFormat =
-        intl.NumberFormat.decimalPatternDigits(
-          locale: localeName,
-          decimalDigits: 1,
-        );
+    final intl.NumberFormat valueNumberFormat = intl.NumberFormat.decimalPatternDigits(
+      locale: localeName,
+      decimalDigits: 1,
+    );
     final String valueString = valueNumberFormat.format(value);
 
     return '$valueString';
@@ -256,8 +250,7 @@ class PodkastTextsEn extends PodkastTexts {
   }
 
   @override
-  String get deleteCategoryText =>
-      'Its podcasts go to “No category”. You stay subscribed.';
+  String get deleteCategoryText => 'Its podcasts go to “No category”. You stay subscribed.';
 
   @override
   String deleteFilesText({required int count, required String size}) {
@@ -312,8 +305,7 @@ class PodkastTextsEn extends PodkastTexts {
   String get enterKey => 'Enter the key';
 
   @override
-  String get enterKeyText =>
-      'Enter your Podcast Index key for more results and the trending podcasts.';
+  String get enterKeyText => 'Enter your Podcast Index key for more results and the trending podcasts.';
 
   @override
   String episodeCount({required int count}) {
@@ -520,8 +512,7 @@ class PodkastTextsEn extends PodkastTexts {
   }
 
   @override
-  String get folderText =>
-      'Your downloads go in this folder. Podkast also plays the audio files that you put there.';
+  String get folderText => 'Your downloads go in this folder. Podkast also plays the audio files that you put there.';
 
   @override
   String forwardSeconds({required int seconds}) {
@@ -609,8 +600,7 @@ class PodkastTextsEn extends PodkastTexts {
   }
 
   @override
-  String get keyLoss =>
-      'The search uses Apple only, and there is no Trending, until you enter a key again.';
+  String get keyLoss => 'The search uses Apple only, and there is no Trending, until you enter a key again.';
 
   @override
   String get keyMissing => 'Add your Podcast Index key in the settings.';
@@ -619,8 +609,7 @@ class PodkastTextsEn extends PodkastTexts {
   String get latestEpisodes => 'Latest episodes';
 
   @override
-  String get latestEpisodesNone =>
-      'No episodes yet. Subscribe to podcasts to see their latest episodes here.';
+  String get latestEpisodesNone => 'No episodes yet. Subscribe to podcasts to see their latest episodes here.';
 
   @override
   String get libraryEmpty =>
@@ -663,8 +652,7 @@ class PodkastTextsEn extends PodkastTexts {
   String get linkNone => 'No link of Podkast to paste. Copy the message first.';
 
   @override
-  String get linkTooNew =>
-      'This link comes from a newer Podkast. Update the app first.';
+  String get linkTooNew => 'This link comes from a newer Podkast. Update the app first.';
 
   @override
   String get markAsPlayed => 'Mark as played';
@@ -861,12 +849,10 @@ class PodkastTextsEn extends PodkastTexts {
       'Nothing queued.\n\nUse “Play next” in an episode’s menu. Then touch and hold an episode to move it, or swipe to remove it.';
 
   @override
-  String get readOnlyHint =>
-      'Subscribe, then open it from your podcasts to play or download episodes.';
+  String get readOnlyHint => 'Subscribe, then open it from your podcasts to play or download episodes.';
 
   @override
-  String get readOnlyUnsubscribedHint =>
-      'Subscribe to play or download episodes.';
+  String get readOnlyUnsubscribedHint => 'Subscribe to play or download episodes.';
 
   @override
   String get removeFromQueue => 'Remove from queue';
@@ -881,8 +867,7 @@ class PodkastTextsEn extends PodkastTexts {
   String get restore => 'Restore';
 
   @override
-  String get restoreConfirmText =>
-      'It replaces all the data on this phone. Podkast closes: open it again to finish.';
+  String get restoreConfirmText => 'It replaces all the data on this phone. Podkast closes: open it again to finish.';
 
   @override
   String restoreFailed({required String cause}) {
@@ -992,26 +977,19 @@ class PodkastTextsEn extends PodkastTexts {
   String get sleepTimer => 'Sleep timer';
 
   @override
-  String get sourceEpisodes =>
-      'Episodes, artwork and audio: the servers of each podcast';
+  String get sourceEpisodes => 'Episodes, artwork and audio: the servers of each podcast';
 
   @override
-  String get sourceRatings =>
-      'Search and ratings: Apple Podcasts, podcasts.apple.com';
+  String get sourceRatings => 'Search and ratings: Apple Podcasts, podcasts.apple.com';
 
   @override
-  String get sourceTrending =>
-      'Search and trending: Podcast Index, podcastindex.org';
+  String get sourceTrending => 'Search and trending: Podcast Index, podcastindex.org';
 
   @override
   String get spaceLittle => 'Little space left';
 
   @override
-  String spaceLittleText({
-    required int count,
-    required String left,
-    required String size,
-  }) {
+  String spaceLittleText({required int count, required String left, required String size}) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
@@ -1025,11 +1003,7 @@ class PodkastTextsEn extends PodkastTexts {
   String get spaceMissing => 'Not enough space';
 
   @override
-  String spaceMissingText({
-    required int count,
-    required String free,
-    required String size,
-  }) {
+  String spaceMissingText({required int count, required String free, required String size}) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
@@ -1049,8 +1023,7 @@ class PodkastTextsEn extends PodkastTexts {
   String get stopUsingFolder => 'Stop using this folder';
 
   @override
-  String get stopUsingFolderText =>
-      'Its podcasts leave the list. Your files stay on this phone.';
+  String get stopUsingFolderText => 'Its podcasts leave the list. Your files stay on this phone.';
 
   @override
   String get stopUsingQuestion => 'Stop using this folder?';

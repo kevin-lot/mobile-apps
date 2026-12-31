@@ -78,16 +78,13 @@ class MeteokTextsEn extends MeteokTexts {
   }
 
   @override
-  String get enterKeyForRainMap =>
-      'Enter the Météo-France API key to see the rain on the map.';
+  String get enterKeyForRainMap => 'Enter the Météo-France API key to see the rain on the map.';
 
   @override
-  String get enterKeyForTemperature =>
-      'Enter the Météo-France API key to see the temperature.';
+  String get enterKeyForTemperature => 'Enter the Météo-France API key to see the temperature.';
 
   @override
-  String get freeRequestsUsed =>
-      'The free requests are used for now. Try again later.';
+  String get freeRequestsUsed => 'The free requests are used for now. Try again later.';
 
   @override
   String get heavyRain => 'heavy rain';
@@ -122,8 +119,7 @@ class MeteokTextsEn extends MeteokTexts {
   String get loading => 'Loading';
 
   @override
-  String get locationNeeded =>
-      'Meteok needs your location to show the weather where you are.';
+  String get locationNeeded => 'Meteok needs your location to show the weather where you are.';
 
   @override
   String get locationOff => 'The location of the phone is off. Turn it on.';
@@ -135,15 +131,13 @@ class MeteokTextsEn extends MeteokTexts {
   String get nameOfTown => 'Name of a town';
 
   @override
-  String get noForecast =>
-      'Can\'t get the forecast. Check the connection, then try again.';
+  String get noForecast => 'Can\'t get the forecast. Check the connection, then try again.';
 
   @override
   String get noForecastYet => 'No forecast yet';
 
   @override
-  String get noPosition =>
-      'Can\'t find where you are. Go near a window, then try again.';
+  String get noPosition => 'Can\'t find where you are. Go near a window, then try again.';
 
   @override
   String get noRain => 'No rain';
@@ -162,8 +156,7 @@ class MeteokTextsEn extends MeteokTexts {
   }
 
   @override
-  String get noSavedPlace =>
-      'No saved place yet. To add one, tap the place name at the top of a view.';
+  String get noSavedPlace => 'No saved place yet. To add one, tap the place name at the top of a view.';
 
   @override
   String get noTemperature => 'No temperature for these hours.';
@@ -177,8 +170,7 @@ class MeteokTextsEn extends MeteokTexts {
   String get noTown => 'No town in France with this name.';
 
   @override
-  String get noTownSearch =>
-      'Can\'t search the towns. Check the connection, then try again.';
+  String get noTownSearch => 'Can\'t search the towns. Check the connection, then try again.';
 
   @override
   String get openSettings => 'Open settings';
@@ -228,8 +220,7 @@ class MeteokTextsEn extends MeteokTexts {
   String get rainbowKey => 'Rainbow key';
 
   @override
-  String get rainbowLoss =>
-      'Meteok shows no forecast until you enter a key again.';
+  String get rainbowLoss => 'Meteok shows no forecast until you enter a key again.';
 
   @override
   String rainForMinutes({required int minutes}) {
@@ -273,11 +264,10 @@ class MeteokTextsEn extends MeteokTexts {
 
   @override
   String rate({required double rate}) {
-    final intl.NumberFormat rateNumberFormat =
-        intl.NumberFormat.decimalPatternDigits(
-          locale: localeName,
-          decimalDigits: 1,
-        );
+    final intl.NumberFormat rateNumberFormat = intl.NumberFormat.decimalPatternDigits(
+      locale: localeName,
+      decimalDigits: 1,
+    );
     final String rateString = rateNumberFormat.format(rate);
 
     return '$rateString';
@@ -325,12 +315,10 @@ class MeteokTextsEn extends MeteokTexts {
   String get sourceBaseMap => 'Map: Plan IGN, cartes.gouv.fr';
 
   @override
-  String get sourceMaps =>
-      'Maps of +24 h and +48 h, temperature: Météo-France, meteofrance.fr';
+  String get sourceMaps => 'Maps of +24 h and +48 h, temperature: Météo-France, meteofrance.fr';
 
   @override
-  String get sourceOpenStreetMap =>
-      '© OpenStreetMap contributors, openstreetmap.org/copyright';
+  String get sourceOpenStreetMap => '© OpenStreetMap contributors, openstreetmap.org/copyright';
 
   @override
   String get sourcePlaceNames => 'Names of the places: geo.api.gouv.fr';

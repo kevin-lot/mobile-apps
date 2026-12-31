@@ -63,8 +63,7 @@ import 'shared_texts_fr.dart';
 /// be consistent with the languages listed in the SharedTexts.supportedLocales
 /// property.
 abstract class SharedTexts {
-  SharedTexts(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  SharedTexts(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -72,8 +71,7 @@ abstract class SharedTexts {
     return Localizations.of<SharedTexts>(context, SharedTexts)!;
   }
 
-  static const LocalizationsDelegate<SharedTexts> delegate =
-      _SharedTextsDelegate();
+  static const LocalizationsDelegate<SharedTexts> delegate = _SharedTextsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -84,17 +82,13 @@ abstract class SharedTexts {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
-      <LocalizationsDelegate<dynamic>>[
-        delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
+    delegate,
+    ...GlobalMaterialLocalizations.delegates,
+  ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[
-    Locale('en'),
-    Locale('fr'),
-  ];
+  static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('fr')];
 
   /// No description provided for @browserFailed.
   ///
@@ -232,8 +226,7 @@ class _SharedTextsDelegate extends LocalizationsDelegate<SharedTexts> {
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['en', 'fr'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['en', 'fr'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_SharedTextsDelegate old) => false;
