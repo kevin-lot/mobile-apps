@@ -1,5 +1,6 @@
 // Drift makes the schema from this file: no rule of Hardening changes it.
-// ignore_for_file: hardening/declaration_order, hardening/function_body
+// ignore_for_file: hardening/declaration_order
+// ignore_for_file: hardening/function_body
 // ignore_for_file: hardening/no_else
 // ignore_for_file: hardening/short_comments
 // ignore_for_file: hardening/sorted_arguments
