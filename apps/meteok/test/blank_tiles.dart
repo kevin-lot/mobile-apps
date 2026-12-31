@@ -12,5 +12,10 @@ final _png = base64Decode(
 );
 
 /// An image with no rain.
-http.Response blankRain(http.Request request) =>
-    http.Response.bytes(_png, 200, headers: {'content-type': 'image/png'});
+http.Response blankRain(http.Request request) {
+  return http.Response.bytes(
+    _png,
+    200,
+    headers: {'content-type': 'image/png'},
+  );
+}

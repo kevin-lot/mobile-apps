@@ -13,11 +13,15 @@ value class FilePath(
     val value: String,
 ) {
     init {
-        require(isPath(value)) { "Not the path of a file: $value" }
+        require(
+            isPath(value),
+        ) { "Not the path of a file: $value" }
     }
 
     val name: String
-        get() = value.substringAfterLast('/')
+        get() {
+            return value.substringAfterLast('/')
+        }
 }
 
 // The path of the folder that the user picks: no "/" at the end.
@@ -26,12 +30,18 @@ value class RootFolder(
     val value: String,
 ) {
     companion object {
-        fun parseOrNull(value: String): RootFolder? = if (isPath(value)) RootFolder(value) else null
+        fun parseOrNull(value: String): RootFolder? {
+            return if (isPath(value)) RootFolder(value) else null
+        }
     }
 
     init {
-        require(isPath(value)) { "Not the path of a folder: $value" }
+        require(
+            isPath(value),
+        ) { "Not the path of a folder: $value" }
     }
 }
 
-private fun isPath(value: String): Boolean = value.startsWith('/') && !value.endsWith('/')
+private fun isPath(value: String): Boolean {
+    return value.startsWith('/') && !value.endsWith('/')
+}

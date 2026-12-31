@@ -23,11 +23,14 @@ class PlaceSearchScreen extends ConsumerStatefulWidget {
   static const pause = Duration(milliseconds: 300);
 
   /// Its answer is the town, or null.
-  static Route<Town> route() =>
-      MaterialPageRoute(builder: (_) => const PlaceSearchScreen());
+  static Route<Town> route() {
+    return MaterialPageRoute(builder: (_) => const PlaceSearchScreen());
+  }
 
   @override
-  ConsumerState<PlaceSearchScreen> createState() => _PlaceSearchScreenState();
+  ConsumerState<PlaceSearchScreen> createState() {
+    return _PlaceSearchScreenState();
+  }
 }
 
 class _PlaceSearchScreenState extends ConsumerState<PlaceSearchScreen> {
@@ -43,54 +46,54 @@ class _PlaceSearchScreenState extends ConsumerState<PlaceSearchScreen> {
   Timer? _pause;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(4),
-        child: LongWait(
-          builder: (_, {required held}) => held
-              ? const LinearProgressIndicator()
-              : const SizedBox(height: 4),
-          run: _asked.isEmpty ? null : _searches,
-          waiting: _towns == null,
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(4),
+          child: LongWait(
+            builder: (_, {required held}) => held ? const LinearProgressIndicator() : const SizedBox(height: 4),
+            run: _asked.isEmpty ? null : _searches,
+            waiting: _towns == null,
+          ),
+        ),
+        title: TextField(
+          autofocus: true,
+          decoration: InputDecoration(
+            border: InputBorder.none,
+            hintText: context.texts.nameOfTown,
+          ),
+          onChanged: _changed,
+          textInputAction: TextInputAction.search,
         ),
       ),
-      title: TextField(
-        autofocus: true,
-        decoration: InputDecoration(
-          border: InputBorder.none,
-          hintText: context.texts.nameOfTown,
+      body: switch (_towns) {
+        Err() => ContentMessage.failed(
+          onRetry: () => unawaited(_search(_asked)),
+          text: context.texts.noTownSearch,
         ),
-        onChanged: _changed,
-        textInputAction: TextInputAction.search,
-      ),
-    ),
-    body: switch (_towns) {
-      Err() => ContentMessage.failed(
-        onRetry: () => unawaited(_search(_asked)),
-        text: context.texts.noTownSearch,
-      ),
-      Ok(:final value) when value.isEmpty && _asked.isNotEmpty =>
-        ContentMessage(icon: Icons.search_off, text: context.texts.noTown),
-      Ok(:final value) => ListView(
-        children: [
-          for (final town in value)
-            ListTile(
-              leading: const Icon(Icons.place_outlined),
-              onTap: () => Navigator.of(context).pop(town),
-              subtitle: switch (town.department) {
-                final department? => Text(
-                  context.texts.department(code: '$department'),
-                ),
-                null => null,
-              },
-              title: Text(town.name.value),
-            ),
-        ],
-      ),
-      null => const SizedBox.shrink(),
-    },
-  );
+        Ok(:final value) when value.isEmpty && _asked.isNotEmpty => ContentMessage(
+          icon: Icons.search_off,
+          text: context.texts.noTown,
+        ),
+        Ok(:final value) => ListView(
+          children: [
+            for (final town in value)
+              ListTile(
+                leading: const Icon(Icons.place_outlined),
+                onTap: () => Navigator.of(context).pop(town),
+                subtitle: switch (town.department) {
+                  final department? => Text(context.texts.department(code: '$department')),
+                  null => null,
+                },
+                title: Text(town.name.value),
+              ),
+          ],
+        ),
+        null => const SizedBox.shrink(),
+      },
+    );
+  }
 
   @override
   void dispose() {
@@ -109,7 +112,10 @@ class _PlaceSearchScreenState extends ConsumerState<PlaceSearchScreen> {
       });
       return;
     }
-    _pause = Timer(PlaceSearchScreen.pause, () => unawaited(_search(name)));
+    _pause = Timer(
+      PlaceSearchScreen.pause,
+      () => unawaited(_search(name)),
+    );
   }
 
   Future<void> _search(String name) async {

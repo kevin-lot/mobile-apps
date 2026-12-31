@@ -38,7 +38,10 @@ class CountedTitle extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             '$count',
-            style: style?.copyWith(color: muted, fontWeight: FontWeight.normal),
+            style: style?.copyWith(
+              color: muted,
+              fontWeight: FontWeight.normal,
+            ),
           ),
         ],
       ],

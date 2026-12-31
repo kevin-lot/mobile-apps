@@ -15,14 +15,16 @@ import 'texts.dart';
 class PodcastsFolderScreen extends ConsumerWidget {
   const PodcastsFolderScreen({super.key});
 
-  static Route<void> route() =>
-      MaterialPageRoute(builder: (_) => const PodcastsFolderScreen());
+  static Route<void> route() {
+    return MaterialPageRoute(builder: (_) => const PodcastsFolderScreen());
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final LocalFolderState(:access, :folder, :folderMissing) = ref.watch(
-      localFolderProvider,
-    );
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
+    final LocalFolderState(:access, :folder, :folderMissing) = ref.watch(localFolderProvider);
     return SectionPage(
       title: context.texts.podcastsFolder,
       children: [
@@ -63,18 +65,21 @@ PageSection _choice(
     required String text,
     required String title,
     String? action,
-  }) => PageSection(
-    text: text,
-    title: title,
-    children: [
-      SectionButton(
-        icon: Icons.folder_open,
-        label: action ?? texts.chooseAFolder,
-        main: true,
-        onPressed: onChoose,
-      ),
-    ],
-  );
+  }) {
+    return PageSection(
+      text: text,
+      title: title,
+      children: [
+        SectionButton(
+          icon: Icons.folder_open,
+          label: action ?? texts.chooseAFolder,
+          main: true,
+          onPressed: onChoose,
+        ),
+      ],
+    );
+  }
+
   return switch (folder) {
     null => section(
       text: texts.chooseTheFolderText,
@@ -97,7 +102,10 @@ PageSection _choice(
 }
 
 /// Lets the user pick the podcasts folder, then rescans it.
-Future<void> _choose(BuildContext context, WidgetRef ref) async {
+Future<void> _choose(
+  BuildContext context,
+  WidgetRef ref,
+) async {
   final library = ref.read(localLibraryProvider);
   final folder = await pickPodcastsFolder(context, ref);
   if (folder != null) await library.changeFolder(folder);

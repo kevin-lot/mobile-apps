@@ -37,9 +37,13 @@ abstract class Caster extends ChangeNotifier implements RemoteVolume {
   double? get volume;
 
   /// Each episode that played to its end on the speaker.
-  Stream<PodcastEpisode> get finished => _finished.stream;
+  Stream<PodcastEpisode> get finished {
+    return _finished.stream;
+  }
 
-  bool get isCasting => castingTo != null;
+  bool get isCasting {
+    return castingTo != null;
+  }
 
   /// Loads [item] at [from], in pause. A stop of the cast, or another episode,
   /// during the load ends it with [EpisodeNotCast.cancelled].
@@ -81,7 +85,9 @@ abstract class Caster extends ChangeNotifier implements RemoteVolume {
 
   /// For implementations: [item] ended on the speaker.
   @protected
-  void reportFinished(PodcastEpisode item) => _finished.add(item);
+  void reportFinished(PodcastEpisode item) {
+    _finished.add(item);
+  }
 }
 
 /// The app does not reach the speaker, or the speaker does not take the episode.
@@ -95,60 +101,90 @@ final class EpisodeNotCast implements Failure {
   final bool isCancelled;
 
   @override
-  String get message => 'Not cast: $cause';
+  String get message {
+    return 'Not cast: $cause';
+  }
 
   @override
-  String toString() => message;
+  String toString() {
+    return message;
+  }
 }
 
 /// A speaker (or TV) that can play an episode: Google Cast devices.
 @immutable
 class CastTarget {
-  const CastTarget({required this.id, required this.name, this.model});
+  const CastTarget({
+    required this.id,
+    required this.name,
+    this.model,
+  });
 
   final SpeakerId id;
   final String? model;
   final String name;
 
   @override
-  int get hashCode => id.hashCode;
+  int get hashCode {
+    return id.hashCode;
+  }
 
   @override
-  bool operator ==(Object other) => other is CastTarget && other.id == id;
+  bool operator ==(Object other) {
+    return other is CastTarget && other.id == id;
+  }
 }
 
 /// No speaker and no casting, for the tests.
 class NoCaster extends Caster {
   @override
-  CastTarget? get castingTo => null;
+  CastTarget? get castingTo {
+    return null;
+  }
 
   @override
-  Duration? get duration => null;
+  Duration? get duration {
+    return null;
+  }
 
   @override
-  bool get isConnecting => false;
+  bool get isConnecting {
+    return false;
+  }
 
   @override
-  bool get isPlaying => false;
+  bool get isPlaying {
+    return false;
+  }
 
   @override
-  PodcastEpisode? get item => null;
+  PodcastEpisode? get item {
+    return null;
+  }
 
   @override
-  Duration get position => Duration.zero;
+  Duration get position {
+    return Duration.zero;
+  }
 
   @override
-  List<CastTarget> get targets => const [];
+  List<CastTarget> get targets {
+    return const [];
+  }
 
   @override
-  double? get volume => null;
+  double? get volume {
+    return null;
+  }
 
   @override
   Future<Result<void, EpisodeNotCast>> cast(
     CastTarget target,
     PodcastEpisode item,
     Duration from,
-  ) async => const Ok(null);
+  ) async {
+    return const Ok(null);
+  }
 
   @override
   Future<void> pause() async {}
@@ -173,9 +209,16 @@ class NoCaster extends Caster {
 }
 
 /// Whether [item] can be cast: online episodes only.
-bool canCast(PodcastEpisode item) => !item.episode.audioUrl.isFile;
+bool canCast(PodcastEpisode item) {
+  return !item.episode.audioUrl.isFile;
+}
 
 /// Whether a speaker has the media [asked]. For a moment, it still reports the
 /// one [before]. It can give its own name to the new one.
-bool hasLoaded(String? reported, {required String asked, String? before}) =>
-    reported != null && (reported == asked || reported != before);
+bool hasLoaded(
+  String? reported, {
+  required String asked,
+  String? before,
+}) {
+  return reported != null && (reported == asked || reported != before);
+}

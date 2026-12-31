@@ -37,7 +37,10 @@ abstract interface class Playback {
   Future<void> markPlayed(PodcastEpisode item);
 
   /// Moves the item at [from] so it ends up at index [to].
-  Future<void> moveInQueue({required int from, required int to});
+  Future<void> moveInQueue({
+    required int from,
+    required int to,
+  });
 
   Future<void> pause();
 
@@ -123,18 +126,22 @@ class PlaybackStatus {
   final PlaybackSpeed speed;
 
   @override
-  int get hashCode => Object.hash(
-    playing,
-    phase,
-    duration,
-    bufferedPosition,
-    seeking,
-    speed,
-    error,
-  );
+  int get hashCode {
+    return Object.hash(
+      playing,
+      phase,
+      duration,
+      bufferedPosition,
+      seeking,
+      speed,
+      error,
+    );
+  }
 
   /// Not during a seek: the play button stays, and it still works.
-  bool get isLoading => phase == PlayerPhase.loading && !seeking;
+  bool get isLoading {
+    return phase == PlayerPhase.loading && !seeking;
+  }
 
   PlaybackStatus copyWith({
     Duration? bufferedPosition,
@@ -145,24 +152,27 @@ class PlaybackStatus {
     bool? playing,
     bool? seeking,
     PlaybackSpeed? speed,
-  }) => PlaybackStatus(
-    bufferedPosition: bufferedPosition ?? this.bufferedPosition,
-    duration: duration ?? this.duration,
-    error: clearError ? null : error ?? this.error,
-    phase: phase ?? this.phase,
-    playing: playing ?? this.playing,
-    seeking: seeking ?? this.seeking,
-    speed: speed ?? this.speed,
-  );
+  }) {
+    return PlaybackStatus(
+      bufferedPosition: bufferedPosition ?? this.bufferedPosition,
+      duration: duration ?? this.duration,
+      error: clearError ? null : error ?? this.error,
+      phase: phase ?? this.phase,
+      playing: playing ?? this.playing,
+      seeking: seeking ?? this.seeking,
+      speed: speed ?? this.speed,
+    );
+  }
 
   @override
-  bool operator ==(Object other) =>
-      other is PlaybackStatus &&
-      other.playing == playing &&
-      other.phase == phase &&
-      other.duration == duration &&
-      other.bufferedPosition == bufferedPosition &&
-      other.seeking == seeking &&
-      other.speed == speed &&
-      other.error == error;
+  bool operator ==(Object other) {
+    return other is PlaybackStatus &&
+        other.playing == playing &&
+        other.phase == phase &&
+        other.duration == duration &&
+        other.bufferedPosition == bufferedPosition &&
+        other.seeking == seeking &&
+        other.speed == speed &&
+        other.error == error;
+  }
 }

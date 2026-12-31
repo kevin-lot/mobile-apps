@@ -37,8 +37,10 @@ const _palette = 'dbz_u8';
 
 /// The API of Rainbow, with the key of the user.
 class RainbowClient {
-  RainbowClient(http.Client client, {required this._key})
-    : _http = sourceClient(client);
+  RainbowClient(
+    http.Client client, {
+    required this._key,
+  }) : _http = sourceClient(client);
 
   final http.Client _http;
   final RainbowKey _key;
@@ -70,7 +72,10 @@ class RainbowClient {
   /// The last data. This request is free.
   Future<Result<RainbowSnapshot, SourceFailure>> snapshot() async {
     final json = await _json(
-      _address('/tiles/v1/snapshot', {'layer': 'precip-global'}),
+      _address(
+        '/tiles/v1/snapshot',
+        {'layer': 'precip-global'},
+      ),
     );
     return json.andThen(
       (json) => switch (json) {
@@ -83,9 +88,7 @@ class RainbowClient {
   Future<Result<Object?, SourceFailure>> _json(Uri address) async {
     final body = await bodyWithKey(_key, _http, address);
     return switch (body) {
-      Err(failure: BadStatus(statusCode: StatusCode.notFound)) => const Err(
-        NoRainForecastHere(),
-      ),
+      Err(failure: BadStatus(statusCode: StatusCode.notFound)) => const Err(NoRainForecastHere()),
       _ => body.andThen(jsonOf),
     };
   }
@@ -107,13 +110,20 @@ Result<HourlyForecast, SourceFailure> parseHours(Object? json) {
               'startTimestamp': final int start,
               'temperature': final num value,
             })
-              Temperature(time: _time(start), value: Celsius(value.toDouble())),
+              Temperature(
+                time: _time(start),
+                value: Celsius(value.toDouble()),
+              ),
         ],
         updated: _time(updated),
       ),
     );
   }
-  return const Err(UnreadableAnswer('Not a forecast of the next hours'));
+  return const Err(
+    UnreadableAnswer(
+      'Not a forecast of the next hours',
+    ),
+  );
 }
 
 /// Reads the JSON answer of the forecast of each minute, made at [updated].
@@ -125,7 +135,11 @@ Result<RainForecast, SourceFailure> parseMinutes(
     if (items.isEmpty) return const Err(UnreadableAnswer('No minute'));
     final minutes = [for (final item in items) ?_minute(item)];
     if (minutes.length < items.length) {
-      return const Err(UnreadableAnswer('A minute without its rain'));
+      return const Err(
+        UnreadableAnswer(
+          'A minute without its rain',
+        ),
+      );
     }
     return Ok(
       RainForecast(
@@ -135,7 +149,11 @@ Result<RainForecast, SourceFailure> parseMinutes(
       ),
     );
   }
-  return const Err(UnreadableAnswer('Not a forecast of each minute'));
+  return const Err(
+    UnreadableAnswer(
+      'Not a forecast of each minute',
+    ),
+  );
 }
 
 /// The step of [now] in the middle, with the 3 steps before it and the 3 after
@@ -152,7 +170,10 @@ List<DateTime> rainbowSteps(DateTime now) {
 
 /// The address of the tiles at [time], for a layer of flutter_map: what Rainbow
 /// saw before [snapshot], and its forecast after it. A tile never changes.
-String rainbowTiles(DateTime time, {required RainbowSnapshot snapshot}) {
+String rainbowTiles(
+  DateTime time, {
+  required RainbowSnapshot snapshot,
+}) {
   final ahead = time.difference(snapshot.time).inSeconds;
   final (data, forecast) = ahead > 0 ? (snapshot.time, ahead) : (time, 0);
   final seconds = data.millisecondsSinceEpoch ~/ 1000;
@@ -160,8 +181,12 @@ String rainbowTiles(DateTime time, {required RainbowSnapshot snapshot}) {
       '/{z}/{x}/{y}?color=$_palette';
 }
 
-Uri _address(String path, [Map<String, String>? query]) =>
-    Uri.https(_host, path, query);
+Uri _address(
+  String path, [
+  Map<String, String>? query,
+]) {
+  return Uri.https(_host, path, query);
+}
 
 /// The rain of an hour. Null with no value: it is not a dry hour.
 RainStep? _hour(Object? item) {
@@ -179,20 +204,23 @@ RainStep? _hour(Object? item) {
 }
 
 /// Null without its rain or its times.
-RainStep? _minute(Object? item) => switch (item) {
-  {
-    'precipRate': final num rain,
-    'timestampBegin': final int start,
-    'timestampEnd': final int end,
-  } =>
-    RainStep(
-      end: _time(end),
-      level: rainLevelOf(RainRate(rain.toDouble())),
-      start: _time(start),
-    ),
-  _ => null,
-};
+RainStep? _minute(Object? item) {
+  return switch (item) {
+    {
+      'precipRate': final num rain,
+      'timestampBegin': final int start,
+      'timestampEnd': final int end,
+    } =>
+      RainStep(
+        end: _time(end),
+        level: rainLevelOf(RainRate(rain.toDouble())),
+        start: _time(start),
+      ),
+    _ => null,
+  };
+}
 
 /// The time of a [timestamp] of the API, in seconds.
-DateTime _time(int timestamp) =>
-    DateTime.fromMillisecondsSinceEpoch(timestamp * 1000, isUtc: true);
+DateTime _time(int timestamp) {
+  return DateTime.fromMillisecondsSinceEpoch(timestamp * 1000, isUtc: true);
+}

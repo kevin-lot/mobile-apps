@@ -18,7 +18,11 @@ const offlineFailure = AnswerNotRead(NoAnswer('offline'));
 
 final dartPodcast = Podcast(
   author: 'Bob',
-  feedUrl: FeedUrl(Uri.parse('https://example.com/dart.xml')),
+  feedUrl: FeedUrl(
+    Uri.parse(
+      'https://example.com/dart.xml',
+    ),
+  ),
   title: 'Dart Weekly',
 );
 
@@ -43,16 +47,22 @@ final olderEpisode = Episode(
 
 final trendingPodcast = Podcast(
   author: 'Alice',
-  feedUrl: FeedUrl(Uri.parse('https://example.com/trending.xml')),
+  feedUrl: FeedUrl(
+    Uri.parse(
+      'https://example.com/trending.xml',
+    ),
+  ),
   title: 'Trending Show',
 );
 
 /// A [BadStatus] with [statusCode].
-Matcher isStatus(int statusCode) => isA<BadStatus>().having(
-  (failure) => failure.statusCode.value,
-  'statusCode',
-  statusCode,
-);
+Matcher isStatus(int statusCode) {
+  return isA<BadStatus>().having(
+    (failure) => failure.statusCode.value,
+    'statusCode',
+    statusCode,
+  );
+}
 
 /// [localShow], as found in [folder].
 PodcastFeed localShowIn(String folder) {
@@ -75,21 +85,21 @@ PodcastFeed localShowIn(String folder) {
 }
 
 /// A feed with the same podcast and episodes (feeds have no `==`).
-Matcher sameFeed(PodcastFeed expected) => predicate<PodcastFeed?>(
-  (feed) =>
-      feed != null &&
-      feed.podcast == expected.podcast &&
-      listEquals(feed.episodes, expected.episodes),
-  'the feed of ${expected.podcast.title}',
-);
+Matcher sameFeed(PodcastFeed expected) {
+  return predicate<PodcastFeed?>(
+    (feed) => feed != null && feed.podcast == expected.podcast && listEquals(feed.episodes, expected.episodes),
+    'the feed of ${expected.podcast.title}',
+  );
+}
 
-Matcher sameFeeds(List<PodcastFeed> expected) => predicate<List<PodcastFeed>?>(
-  (feeds) =>
-      feeds != null &&
-      feeds.length == expected.length &&
-      [
-        for (final (i, feed) in feeds.indexed)
-          sameFeed(expected[i]).matches(feed, {}),
-      ].every((same) => same),
-  'the feeds of ${[for (final f in expected) f.podcast.title]}',
-);
+Matcher sameFeeds(List<PodcastFeed> expected) {
+  return predicate<List<PodcastFeed>?>(
+    (feeds) =>
+        feeds != null &&
+        feeds.length == expected.length &&
+        [
+          for (final (i, feed) in feeds.indexed) sameFeed(expected[i]).matches(feed, {}),
+        ].every((same) => same),
+    'the feeds of ${[for (final f in expected) f.podcast.title]}',
+  );
+}

@@ -30,36 +30,43 @@ class ContentMessage extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Center(
-    // A low place, for example above the keyboard, cuts nothing.
-    child: SingleChildScrollView(
-      padding: const .symmetric(horizontal: 32),
-      primary: false,
-      child: Column(
-        mainAxisSize: .min,
-        children: [
-          Icon(icon, size: 48),
-          const SizedBox(height: 16),
-          Text(text, textAlign: .center),
-          if (action case final action?) ...[
+  Widget build(BuildContext context) {
+    return Center(
+      // A low place, for example above the keyboard, cuts nothing.
+      child: SingleChildScrollView(
+        padding: const .symmetric(horizontal: 32),
+        primary: false,
+        child: Column(
+          mainAxisSize: .min,
+          children: [
+            Icon(icon, size: 48),
             const SizedBox(height: 16),
-            action,
+            Text(text, textAlign: .center),
+            if (action case final action?) ...[
+              const SizedBox(height: 16),
+              action,
+            ],
           ],
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Reads again the data that could not be read.
 class TryAgainButton extends StatelessWidget {
-  const TryAgainButton({super.key, required this.onPressed});
+  const TryAgainButton({
+    super.key,
+    required this.onPressed,
+  });
 
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => FilledButton.tonal(
-    onPressed: onPressed,
-    child: Text(context.sharedTexts.tryAgain),
-  );
+  Widget build(BuildContext context) {
+    return FilledButton.tonal(
+      onPressed: onPressed,
+      child: Text(context.sharedTexts.tryAgain),
+    );
+  }
 }

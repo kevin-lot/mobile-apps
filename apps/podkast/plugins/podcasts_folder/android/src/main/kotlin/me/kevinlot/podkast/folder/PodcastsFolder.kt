@@ -31,7 +31,11 @@ class PodcastsFolder(
         .getExternalStorageDirectory()
         .path
 
-    fun delete(file: Uri): Outcome<Boolean, FolderFailure> = asked("$file") { DocumentsContract.deleteDocument(resolver, file) }
+    fun delete(file: Uri): Outcome<Boolean, FolderFailure> {
+        return asked(
+            "$file",
+        ) { DocumentsContract.deleteDocument(resolver, file) }
+    }
 
     // The files directly in the folder at path and, when recursive, in all its
     // folders. The folder is the root, or is in it.
@@ -52,7 +56,11 @@ class PodcastsFolder(
                     if (recursive) folders += entry.id to entryPath
                     continue
                 }
-                found += mapOf("modified" to entry.modified, "path" to entryPath.value, "size" to entry.size)
+                found += mapOf(
+                    "modified" to entry.modified,
+                    "path" to entryPath.value,
+                    "size" to entry.size,
+                )
             }
         }
         return Outcome.Ok(found)
@@ -78,7 +86,9 @@ class PodcastsFolder(
     // gives its path.
     fun keep(tree: Uri): Outcome<RootFolder, FolderFailure> {
         val path = pathOf(tree) ?: return Outcome.Err(FolderFailure.Unsupported)
-        return asked(path.value) {
+        return asked(
+            path.value,
+        ) {
             resolver.takePersistableUriPermission(tree, ACCESS)
             releaseAllBut(tree)
             path
@@ -89,7 +99,9 @@ class PodcastsFolder(
     // a file that does not open.
     fun open(files: List<Uri>): List<Int> {
         return files.map { file ->
-            when (val opened = asked("$file") { resolver.openFileDescriptor(file, "r")?.detachFd() }) {
+            when (val opened = asked(
+                "$file",
+            ) { resolver.openFileDescriptor(file, "r")?.detachFd() }) {
                 is Outcome.Err -> NO_DESCRIPTOR
                 is Outcome.Ok -> opened.value ?: NO_DESCRIPTOR
             }
@@ -100,7 +112,10 @@ class PodcastsFolder(
         return Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
             addFlags(ACCESS or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
             val id = idOf(current.value) ?: return@apply
-            putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri(AUTHORITY, id.value))
+            putExtra(
+                DocumentsContract.EXTRA_INITIAL_URI,
+                DocumentsContract.buildDocumentUri(AUTHORITY, id.value),
+            )
         }
     }
 
@@ -109,19 +124,31 @@ class PodcastsFolder(
         image: Uri,
         known: String?,
     ): Outcome<Map<String, Any?>, FolderFailure> {
-        val columns = arrayOf(Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED)
-        val row = asked("$image") { resolver.query(image, columns, null, null, null) }.valueOr { return it }
+        val columns = arrayOf(
+            Document.COLUMN_SIZE,
+            Document.COLUMN_LAST_MODIFIED,
+        )
+        val row = asked(
+            "$image",
+        ) { resolver.query(image, columns, null, null, null) }.valueOr { return it }
         val version = row?.use { it.takeIf(Cursor::moveToFirst)?.run { "${getLong(0)}-${getLong(1)}" } }
             ?: return Outcome.Err(FolderFailure.Missing("$image"))
         if (version == known) return Outcome.Ok(mapOf("version" to version))
-        val bytes = asked("$image") { resolver.openInputStream(image)?.use { it.readBytes() } }
+        val bytes = asked(
+            "$image",
+        ) { resolver.openInputStream(image)?.use { it.readBytes() } }
             .valueOr { return it }
             ?: return Outcome.Err(FolderFailure.Missing("$image"))
-        return Outcome.Ok(mapOf("bytes" to bytes, "version" to version))
+        return Outcome.Ok(mapOf(
+            "bytes" to bytes,
+            "version" to version,
+        ))
     }
 
     // Gives every access back to Android.
-    fun release(): Outcome<Unit, FolderFailure> = asked(storage) { releaseAllBut(null) }
+    fun release(): Outcome<Unit, FolderFailure> {
+        return asked(storage) { releaseAllBut(null) }
+    }
 
     // Copies source to the new file at path, through the file named part: a
     // copy cut short never has the final name.
@@ -133,16 +160,28 @@ class PodcastsFolder(
     ): Outcome<Unit, FolderFailure> {
         val tree = treeOf(root) ?: return Outcome.Err(FolderFailure.Missing(root.value))
         val name = path.name
-        val folder = makeFolder(tree, root, FilePath(path.value.substringBeforeLast('/'))).valueOr { return it }
+        val folder = makeFolder(
+            tree,
+            root,
+            FilePath(path.value.substringBeforeLast('/')),
+        ).valueOr { return it }
         val entries = children(tree, folder).valueOr { return it }
         // Android would give the copy another name, for example "name (1)".
-        if (entries.any { it.name.equals(name, ignoreCase = true) }) return Outcome.Err(FolderFailure.NotDone("$name is there already"))
-        var copy = create(document(tree, folder), typeOf(part), part).valueOr { return it }
+        if (entries.any { it.name.equals(name, ignoreCase = true) }) return Outcome.Err(FolderFailure.NotDone(
+            "$name is there already",
+        ))
+        var copy = create(
+            document(tree, folder),
+            typeOf(part),
+            part,
+        ).valueOr { return it }
         var isSaved = false
         try {
             write(source, copy).valueOr { return it }
             copy = rename(copy, name).valueOr { return it }
-            if (nameOf(copy) != name) return Outcome.Err(FolderFailure.NotDone("$name was saved as ${nameOf(copy)}"))
+            if (nameOf(copy) != name) return Outcome.Err(FolderFailure.NotDone(
+                "$name was saved as ${nameOf(copy)}",
+            ))
             isSaved = true
             return Outcome.Ok(Unit)
         } finally {
@@ -186,14 +225,22 @@ class PodcastsFolder(
             Document.COLUMN_LAST_MODIFIED,
         )
         val address = DocumentsContract.buildChildDocumentsUriUsingTree(tree, id.value)
-        val cursor = asked(id.value) { resolver.query(address, columns, null, null, null) }
+        val cursor = asked(
+            id.value,
+        ) { resolver.query(address, columns, null, null, null) }
             .valueOr { return it }
             ?: return Outcome.Err(FolderFailure.Missing(id.value))
         val entries = cursor.use {
             buildList {
                 while (it.moveToNext()) {
                     val isFolder = it.getString(2) == Document.MIME_TYPE_DIR
-                    add(Entry(DocumentId(it.getString(0)), it.getString(1), isFolder, it.getLong(3), it.getLong(4)))
+                    add(Entry(
+                        DocumentId(it.getString(0)),
+                        it.getString(1),
+                        isFolder,
+                        it.getLong(3),
+                        it.getLong(4),
+                    ))
                 }
             }
         }
@@ -205,7 +252,9 @@ class PodcastsFolder(
         type: String,
         name: String,
     ): Outcome<Uri, FolderFailure> {
-        val created = asked(name) { DocumentsContract.createDocument(resolver, folder, type, name) }
+        val created = asked(
+            name,
+        ) { DocumentsContract.createDocument(resolver, folder, type, name) }
             .valueOr { return it }
             ?: return Outcome.Err(FolderFailure.NotDone("$name refused"))
         return Outcome.Ok(created)
@@ -222,7 +271,9 @@ class PodcastsFolder(
     private fun document(
         tree: Uri,
         id: DocumentId,
-    ): Uri = DocumentsContract.buildDocumentUriUsingTree(tree, id.value)
+    ): Uri {
+        return DocumentsContract.buildDocumentUriUsingTree(tree, id.value)
+    }
 
     // `primary:Podcasts` for `/storage/emulated/0/Podcasts`.
     private fun idOf(path: String): DocumentId? {
@@ -241,12 +292,22 @@ class PodcastsFolder(
             val entries = children(tree, id).valueOr { return it }
             val existing = entries.firstOrNull { it.isFolder && it.name.equals(name, ignoreCase = true) }
             id = existing?.id
-                ?: DocumentId(DocumentsContract.getDocumentId(create(document(tree, id), Document.MIME_TYPE_DIR, name).valueOr { return it }))
+                ?: DocumentId(DocumentsContract.getDocumentId(
+                    create(
+                        document(tree, id),
+                        Document.MIME_TYPE_DIR,
+                        name,
+                    ).valueOr { return it },
+                ))
         }
         return Outcome.Ok(id)
     }
 
-    private fun nameOf(file: Uri): String = DocumentsContract.getDocumentId(file).substringAfterLast('/')
+    private fun nameOf(file: Uri): String {
+        return DocumentsContract
+            .getDocumentId(file)
+            .substringAfterLast('/')
+    }
 
     private fun pathOf(tree: Uri): RootFolder? {
         val id = DocumentsContract.getTreeDocumentId(tree)
@@ -268,13 +329,17 @@ class PodcastsFolder(
         file: Uri,
         name: String,
     ): Outcome<Uri, FolderFailure> {
-        val renamed = asked("$file") { DocumentsContract.renameDocument(resolver, file, name) }
+        val renamed = asked(
+            "$file",
+        ) { DocumentsContract.renameDocument(resolver, file, name) }
             .valueOr { return it }
             ?: return Outcome.Err(FolderFailure.NotDone("$name refused"))
         return Outcome.Ok(renamed)
     }
 
-    private fun treeOf(folder: RootFolder): Uri? = idOf(folder.value)?.let { DocumentsContract.buildTreeDocumentUri(AUTHORITY, it.value) }
+    private fun treeOf(folder: RootFolder): Uri? {
+        return idOf(folder.value)?.let { DocumentsContract.buildTreeDocumentUri(AUTHORITY, it.value) }
+    }
 
     // Android adds an extension to a name that does not match its type.
     private fun typeOf(name: String): String {
@@ -295,7 +360,9 @@ class PodcastsFolder(
                 .openOutputStream(copy, "wt")
                 ?.use { to -> source.inputStream().use { it.copyTo(to, COPY_BUFFER) } }
         }.valueOr { return it }
-        if (size == null) return Outcome.Err(FolderFailure.NotDone("$copy does not open"))
+        if (size == null) return Outcome.Err(FolderFailure.NotDone(
+            "$copy does not open",
+        ))
         return Outcome.Ok(Unit)
     }
 

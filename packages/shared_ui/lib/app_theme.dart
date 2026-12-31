@@ -10,9 +10,7 @@ import 'motion.dart';
 /// stays.
 const pageTransitions = PageTransitionsTheme(
   builders: {
-    TargetPlatform.android: ReducibleTransitions(
-      PredictiveBackPageTransitionsBuilder(),
-    ),
+    TargetPlatform.android: ReducibleTransitions(PredictiveBackPageTransitionsBuilder()),
   },
 );
 
@@ -24,7 +22,9 @@ const sheetHandleSize = Size(32, 4);
 const sheetTheme = BottomSheetThemeData(
   dragHandleSize: sheetHandleSize,
   shape: RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+    borderRadius: BorderRadius.vertical(
+      top: Radius.circular(28),
+    ),
   ),
 );
 
@@ -42,26 +42,34 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color brand;
 
   @override
-  int get hashCode => brand.hashCode;
+  int get hashCode {
+    return brand.hashCode;
+  }
 
   /// The colors of the app around [context]. Without [appTheme]: the primary
   /// color of the theme.
   static AppColors of(BuildContext context) {
     final theme = Theme.of(context);
-    return theme.extension<AppColors>() ??
-        AppColors(brand: theme.colorScheme.primary);
+    return theme.extension<AppColors>() ?? AppColors(brand: theme.colorScheme.primary);
   }
 
   @override
-  AppColors copyWith({Color? brand}) => AppColors(brand: brand ?? this.brand);
+  AppColors copyWith({Color? brand}) {
+    return AppColors(brand: brand ?? this.brand);
+  }
 
   @override
-  AppColors lerp(AppColors? other, double t) => other == null
-      ? this
-      : AppColors(brand: Color.lerp(brand, other.brand, t) ?? other.brand);
+  AppColors lerp(
+    AppColors? other,
+    double t,
+  ) {
+    return other == null ? this : AppColors(brand: Color.lerp(brand, other.brand, t) ?? other.brand);
+  }
 
   @override
-  bool operator ==(Object other) => other is AppColors && other.brand == brand;
+  bool operator ==(Object other) {
+    return other is AppColors && other.brand == brand;
+  }
 }
 
 /// [inner]'s transitions, none when the system removes animations.
@@ -87,10 +95,14 @@ class ReducibleTransitions extends PageTransitionsBuilder {
   }
 
   @override
-  Duration get reverseTransitionDuration => inner.reverseTransitionDuration;
+  Duration get reverseTransitionDuration {
+    return inner.reverseTransitionDuration;
+  }
 
   @override
-  Duration get transitionDuration => inner.transitionDuration;
+  Duration get transitionDuration {
+    return inner.transitionDuration;
+  }
 
   @override
   Widget buildTransitions<T>(
@@ -112,7 +124,10 @@ class ReducibleTransitions extends PageTransitionsBuilder {
 }
 
 /// The theme of an app, with its own color: [seed].
-ThemeData appTheme({required Brightness brightness, required Color seed}) {
+ThemeData appTheme({
+  required Brightness brightness,
+  required Color seed,
+}) {
   final colors = ColorScheme.fromSeed(brightness: brightness, seedColor: seed);
   return ThemeData(
     bottomSheetTheme: sheetTheme,

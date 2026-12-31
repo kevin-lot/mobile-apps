@@ -6,7 +6,10 @@ import 'dart:typed_data';
 
 /// An ID3v2 tag of [version] (3 or 4), with text [frames] of less than 100
 /// characters: there, the sizes are the same in the two versions.
-Uint8List id3Tag(int version, Map<String, String> frames) {
+Uint8List id3Tag(
+  int version,
+  Map<String, String> frames,
+) {
   final body = [
     for (final MapEntry(key: id, value: text) in frames.entries) ...[
       ...latin1.encode(id),

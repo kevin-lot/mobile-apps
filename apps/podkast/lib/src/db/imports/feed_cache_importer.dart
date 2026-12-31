@@ -23,15 +23,22 @@ extension type const _PodcastIds._(
     required PodcastIndexId? podcastIndex,
   }) : this._((itunes: itunes, podcastIndex: podcastIndex));
 
-  ItunesId? get itunes => _value.itunes;
+  ItunesId? get itunes {
+    return _value.itunes;
+  }
 
-  PodcastIndexId? get podcastIndex => _value.podcastIndex;
+  PodcastIndexId? get podcastIndex {
+    return _value.podcastIndex;
+  }
 }
 
 /// Writes through the version-5 shapes, not the app's current tables, so
 /// this step keeps working whatever later versions change.
 class FeedCacheImporter {
-  FeedCacheImporter({required this._db, required this._schema});
+  FeedCacheImporter({
+    required this._db,
+    required this._schema,
+  });
 
   final GeneratedDatabase _db;
   final Schema5 _schema;
@@ -40,9 +47,7 @@ class FeedCacheImporter {
   /// parses is skipped: it's refetched on next open.
   Future<int> run() async {
     final ids = await _podcastIds();
-    final saved = await _db
-        .customSelect('SELECT feed_url, xml, fetched_at FROM feed_cache')
-        .get();
+    final saved = await _db.customSelect('SELECT feed_url, xml, fetched_at FROM feed_cache').get();
     var imported = 0;
     for (final row in saved) {
       final url = FeedUrl.tryParse(row.read<String>('feed_url'));
@@ -121,14 +126,10 @@ class FeedCacheImporter {
 
   /// Podcast Index and Apple ids known from the subscriptions.
   Future<Map<FeedUrl, _PodcastIds>> _podcastIds() async {
-    final rows = await _db
-        .customSelect('SELECT feed_url, podcast_json FROM subscriptions')
-        .get();
+    final rows = await _db.customSelect('SELECT feed_url, podcast_json FROM subscriptions').get();
     return {
       for (final row in rows)
-        ?FeedUrl.tryParse(row.read<String>('feed_url')): switch (jsonDecode(
-          row.read<String>('podcast_json'),
-        )) {
+        ?FeedUrl.tryParse(row.read<String>('feed_url')): switch (jsonDecode(row.read<String>('podcast_json'))) {
           {'id': final int? id, 'itunesId': final int? itunes} => _PodcastIds(
             itunes: ItunesId.tryParse(itunes),
             podcastIndex: PodcastIndexId.tryParse(id),

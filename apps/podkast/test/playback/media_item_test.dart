@@ -11,58 +11,106 @@ import 'package:podkast/src/playback/playback.dart';
 import 'package:podkast/src/playback/playback_failure.dart';
 
 final _podcast = Podcast(
-  artworkUrl: ArtworkUrl(Uri.parse('https://example.com/show.jpg')),
+  artworkUrl: ArtworkUrl(
+    Uri.parse(
+      'https://example.com/show.jpg',
+    ),
+  ),
   author: 'Jane Doe',
-  feedUrl: FeedUrl(Uri.parse('https://example.com/feed.xml')),
+  feedUrl: FeedUrl(
+    Uri.parse(
+      'https://example.com/feed.xml',
+    ),
+  ),
   title: 'Example Show',
 );
 
 void main() {
-  test('mediaItemFor maps episode and show for system controls', () {
-    final item = mediaItemFor(PodcastEpisode(_podcast, _episode()));
+  test(
+    'mediaItemFor maps episode and show for system controls',
+    () {
+      final item = mediaItemFor(PodcastEpisode(_podcast, _episode()));
 
-    expect(item.id, 'https://example.com/ep1.mp3');
-    expect(item.title, 'Episode 1');
-    expect(item.album, 'Example Show');
-    expect(item.artist, 'Jane Doe');
-    expect(item.duration, const Duration(minutes: 30));
-    expect(item.artUri, Uri.parse('https://example.com/show.jpg'));
-    expect(item.extras, {'guid': 'ep-1'});
-  });
+      expect(item.id, 'https://example.com/ep1.mp3');
+      expect(item.title, 'Episode 1');
+      expect(item.album, 'Example Show');
+      expect(item.artist, 'Jane Doe');
+      expect(
+        item.duration,
+        const Duration(minutes: 30),
+      );
+      expect(
+        item.artUri,
+        Uri.parse('https://example.com/show.jpg'),
+      );
+      expect(item.extras, {'guid': 'ep-1'});
+    },
+  );
 
-  test('an image of the podcasts folder: no address for the system', () {
-    final item = mediaItemFor(
-      PodcastEpisode(
+  test(
+    'an image of the podcasts folder: no address for the system',
+    () {
+      final item = mediaItemFor(
+        PodcastEpisode(
+          _podcast,
+          _episode(
+            imageUrl: ArtworkUrl(
+              Uri.parse('content://folder/cover.jpg'),
+            ),
+          ),
+        ),
+      );
+      expect(item.artUri, isNull);
+      expect(
+        withArtworkFile(item, File('/copies/a.image')).extras,
+        {
+          'artCacheFile': '/copies/a.image',
+          'guid': 'ep-1',
+        },
+      );
+    },
+  );
+
+  test(
+    'episode artwork wins over show artwork',
+    () {
+      final nowPlaying = PodcastEpisode(
         _podcast,
-        _episode(imageUrl: ArtworkUrl(Uri.parse('content://folder/cover.jpg'))),
-      ),
-    );
-    expect(item.artUri, isNull);
-    expect(withArtworkFile(item, File('/copies/a.image')).extras, {
-      'artCacheFile': '/copies/a.image',
-      'guid': 'ep-1',
-    });
-  });
+        _episode(
+          imageUrl: ArtworkUrl(
+            Uri.parse('https://example.com/ep.jpg'),
+          ),
+        ),
+      );
+      expect(
+        nowPlaying.artworkUrl,
+        Uri.parse('https://example.com/ep.jpg'),
+      );
+    },
+  );
 
-  test('episode artwork wins over show artwork', () {
-    final nowPlaying = PodcastEpisode(
-      _podcast,
-      _episode(imageUrl: ArtworkUrl(Uri.parse('https://example.com/ep.jpg'))),
-    );
-    expect(nowPlaying.artworkUrl, Uri.parse('https://example.com/ep.jpg'));
-  });
-
-  test('PlaybackStatus.copyWith keeps or clears the error', () {
-    const failed = PlaybackStatus(error: EpisodeNotLoaded('boom'));
-    expect(failed.copyWith(playing: true).error, failed.error);
-    expect(failed.copyWith(clearError: true).error, isNull);
-  });
+  test(
+    'PlaybackStatus.copyWith keeps or clears the error',
+    () {
+      const failed = PlaybackStatus(error: EpisodeNotLoaded('boom'));
+      expect(
+        failed.copyWith(playing: true).error,
+        failed.error,
+      );
+      expect(
+        failed.copyWith(clearError: true).error,
+        isNull,
+      );
+    },
+  );
 }
 
-Episode _episode({ArtworkUrl? imageUrl}) => Episode(
-  audioUrl: AudioUrl(Uri.parse('https://example.com/ep1.mp3')),
-  duration: const Duration(minutes: 30),
-  guid: EpisodeId('ep-1'),
-  imageUrl: imageUrl,
-  title: 'Episode 1',
-);
+Episode _episode({ArtworkUrl? imageUrl}) {
+  return Episode(
+    audioUrl: AudioUrl(Uri.parse('https://example.com/ep1.mp3')),
+    duration: const Duration(minutes: 30),
+    guid: EpisodeId('ep-1'),
+    imageUrl: imageUrl,
+    title: 'Episode 1',
+  );
+}

@@ -1,5 +1,6 @@
 // Drift makes the schema from this file: no rule of Hardening changes it.
 // ignore_for_file: hardening/declaration_order
+// ignore_for_file: hardening/function_body
 // ignore_for_file: hardening/no_else
 // ignore_for_file: hardening/short_comments
 // ignore_for_file: hardening/sorted_arguments
@@ -318,9 +319,7 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.open() => AppDatabase(
     driftDatabase(
       name: 'podkast',
-      native: const DriftNativeOptions(
-        databaseDirectory: getApplicationSupportDirectory,
-      ),
+      native: const DriftNativeOptions(databaseDirectory: getApplicationSupportDirectory),
     ),
   );
 
@@ -333,13 +332,20 @@ class AppDatabase extends _$AppDatabase {
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: stepByStep(
       from10To11: (m, schema) async {
-        await m.addColumn(schema.episodes, schema.episodes.chapters);
-        await m.addColumn(schema.episodes, schema.episodes.chaptersUrl);
-        await m.addColumn(schema.episodes, schema.episodes.fetchedChapters);
-        // Read each feed again: a 304 would keep the rows without chapters.
-        await m.database.customStatement(
-          'UPDATE podcasts SET etag = NULL, last_modified = NULL',
+        await m.addColumn(
+          schema.episodes,
+          schema.episodes.chapters,
         );
+        await m.addColumn(
+          schema.episodes,
+          schema.episodes.chaptersUrl,
+        );
+        await m.addColumn(
+          schema.episodes,
+          schema.episodes.fetchedChapters,
+        );
+        // Read each feed again: a 304 would keep the rows without chapters.
+        await m.database.customStatement('UPDATE podcasts SET etag = NULL, last_modified = NULL');
       },
       from11To12: (m, schema) async {
         await m.createTable(schema.libraryOrder);
@@ -352,7 +358,10 @@ class AppDatabase extends _$AppDatabase {
       from13To14: (m, schema) async {
         // No category yet: each podcast keeps its place.
         await m.createTable(schema.categories);
-        await m.addColumn(schema.libraryOrder, schema.libraryOrder.categoryId);
+        await m.addColumn(
+          schema.libraryOrder,
+          schema.libraryOrder.categoryId,
+        );
       },
       from14To15: (m, schema) async {
         // Empty: the names in the feeds tell the downloads of before.
@@ -374,11 +383,7 @@ class AppDatabase extends _$AppDatabase {
       },
       from6To7: (m, schema) async {
         final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-        await JsonCopiesImporter(
-          db: m.database,
-          now: now,
-          schema: schema,
-        ).run();
+        await JsonCopiesImporter(db: m.database, now: now, schema: schema).run();
         // `feed_url#guid`, as `episodeKey` builds it.
         const key = CustomExpression<String>(
           "json_extract(podcast_json, '\$.feedUrl') || '#' || "

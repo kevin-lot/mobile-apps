@@ -69,11 +69,16 @@ class ScrollToRow {
   }
 
   /// The user scrolls or taps: the page must not move on its own.
-  void stop() => _stopped = true;
+  void stop() {
+    _stopped = true;
+  }
 
   /// The scroll that puts the row at [fraction] of the list in the middle of
   /// the page. The length of the list is an estimate.
-  double? _guess(double fraction, ScrollPosition position) {
+  double? _guess(
+    double fraction,
+    ScrollPosition position,
+  ) {
     final list = listKey.currentContext?.findRenderObject();
     if (list is! RenderSliver) return null;
     final length = list.geometry?.scrollExtent;
@@ -85,7 +90,10 @@ class ScrollToRow {
     );
   }
 
-  bool _isVisible(RenderObject row, ScrollPosition position) {
+  bool _isVisible(
+    RenderObject row,
+    ScrollPosition position,
+  ) {
     final viewport = RenderAbstractViewport.of(row);
     final top = viewport.getOffsetToReveal(row, 0).offset;
     final bottom = viewport.getOffsetToReveal(row, 1).offset;

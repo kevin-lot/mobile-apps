@@ -12,7 +12,11 @@ import '../support/fakes.dart';
 
 /// A speaker in one state.
 class _Speaker extends NoCaster {
-  _Speaker({this.castingTo, this.isConnecting = false, this.isPlaying = false});
+  _Speaker({
+    this.castingTo,
+    this.isConnecting = false,
+    this.isPlaying = false,
+  });
 
   @override
   final CastTarget? castingTo;
@@ -76,33 +80,37 @@ void main() {
 
   for (final c in cases) {
     for (final large in [false, true]) {
-      testWidgets('${c.name} (large: $large)', (tester) async {
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              casterProvider.overrideWithValue(c.caster),
-              playbackProvider.overrideWithValue(
-                FakePlayback()..status.value = c.status,
+      testWidgets(
+        '${c.name} (large: $large)',
+        (tester) async {
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: [
+                casterProvider.overrideWithValue(c.caster),
+                playbackProvider.overrideWithValue(FakePlayback()..status.value = c.status),
+                sleepTimerProvider.overrideWithValue(SleepTimer()),
+              ],
+              child: MaterialApp(
+                home: Scaffold(body: PlayPauseButton(large: large)),
+                localizationsDelegates: podkastTextsDelegates,
               ),
-              sleepTimerProvider.overrideWithValue(SleepTimer()),
-            ],
-            child: MaterialApp(
-              home: Scaffold(body: PlayPauseButton(large: large)),
-              localizationsDelegates: podkastTextsDelegates,
             ),
-          ),
-        );
-        await tester.pump();
+          );
+          await tester.pump();
 
-        expect(
-          find.byType(CircularProgressIndicator),
-          c.spinner ? findsOneWidget : findsNothing,
-        );
-        expect(find.byType(IconButton), c.spinner ? findsNothing : findsOne);
-        if (c.tooltip case final tooltip?) {
-          expect(find.byTooltip(tooltip), findsOneWidget);
-        }
-      });
+          expect(
+            find.byType(CircularProgressIndicator),
+            c.spinner ? findsOneWidget : findsNothing,
+          );
+          expect(
+            find.byType(IconButton),
+            c.spinner ? findsNothing : findsOne,
+          );
+          if (c.tooltip case final tooltip?) {
+            expect(find.byTooltip(tooltip), findsOneWidget);
+          }
+        },
+      );
     }
   }
 }

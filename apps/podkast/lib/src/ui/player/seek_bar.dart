@@ -25,7 +25,9 @@ class SeekBar extends ConsumerStatefulWidget {
   static const trackTop = (height - trackHeight) / 2;
 
   @override
-  ConsumerState<SeekBar> createState() => _SeekBarState();
+  ConsumerState<SeekBar> createState() {
+    return _SeekBarState();
+  }
 }
 
 class _SeekBarState extends ConsumerState<SeekBar> {
@@ -40,14 +42,11 @@ class _SeekBarState extends ConsumerState<SeekBar> {
 
   @override
   Widget build(BuildContext context) {
-    final PlayState(:buffered, :duration, position: at) = ref.watch(
-      playStateProvider,
-    );
+    final PlayState(:buffered, :duration, position: at) = ref.watch(playStateProvider);
     final totalMs = (duration?.inMilliseconds ?? 0).toDouble();
     // A slider needs a max above its min, also before the length is known.
     final sliderMax = totalMs == 0 ? 1.0 : totalMs;
-    final positionMs =
-        _dragMs ?? at.inMilliseconds.toDouble().clamp(0.0, totalMs);
+    final positionMs = _dragMs ?? at.inMilliseconds.toDouble().clamp(0.0, totalMs);
     final position = Duration(milliseconds: positionMs.round());
     final remaining = Duration(milliseconds: (totalMs - positionMs).round());
     final text = Theme.of(context).textTheme.labelMedium;
@@ -66,13 +65,10 @@ class _SeekBarState extends ConsumerState<SeekBar> {
             child: TweenAnimationBuilder<double>(
               builder: (context, shownMs, _) => SliderTheme(
                 // Set, not a default: the gaps of the player depend on it.
-                data: SliderTheme.of(context)
-                    .copyWith(trackHeight: SeekBar.trackHeight),
+                data: SliderTheme.of(context).copyWith(trackHeight: SeekBar.trackHeight),
                 child: Slider(
                   max: sliderMax,
-                  onChanged: totalMs == 0
-                      ? null
-                      : (value) => setState(() => _dragMs = value),
+                  onChanged: totalMs == 0 ? null : (value) => setState(() => _dragMs = value),
                   onChangeEnd: totalMs == 0
                       ? null
                       : (value) async {
@@ -80,16 +76,12 @@ class _SeekBarState extends ConsumerState<SeekBar> {
                           await ref.read(episodePlayerProvider).seek(to);
                           if (mounted) setState(() => _dragMs = null);
                         },
-                  secondaryTrackValue: buffered?.inMilliseconds
-                      .toDouble()
-                      .clamp(0.0, sliderMax),
+                  secondaryTrackValue: buffered?.inMilliseconds.toDouble().clamp(0.0, sliderMax),
                   value: shownMs.clamp(0.0, sliderMax),
                 ),
               ),
               curve: Curves.easeOutCubic,
-              duration: _dragMs != null
-                  ? Duration.zero
-                  : motionDuration(context, glide),
+              duration: _dragMs != null ? Duration.zero : motionDuration(context, glide),
               tween: Tween(end: positionMs),
             ),
           ),

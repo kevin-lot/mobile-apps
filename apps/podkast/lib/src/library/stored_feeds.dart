@@ -78,50 +78,54 @@ class StoredFeeds {
     Episode episode,
     int order, {
     required DateTime firstSeenAt,
-  }) => EpisodesCompanion.insert(
-    audioUrl: episode.audioUrl.toString(),
-    chapters: Value(
-      episode.chapters.isEmpty ? null : encodeChapters(episode.chapters),
-    ),
-    chaptersUrl: Value(episode.chaptersUrl?.toString()),
-    description: Value(episode.description),
-    durationMs: Value(episode.duration?.inMilliseconds),
-    episodeKey: EpisodeKey(feedUrl, episode.guid).value,
-    feedOrder: order,
-    feedUrl: feedUrl.toString(),
-    firstSeenAt: firstSeenAt,
-    guid: episode.guid.value,
-    imageUrl: Value(episode.imageUrl?.toString()),
-    link: Value(episode.link?.toString()),
-    mimeType: Value(episode.mimeType),
-    publishedAt: Value(episode.publishedAt),
-    // Back in the feed (or still there): not removed.
-    removedAt: const Value(null),
-    sizeInBytes: Value(episode.sizeInBytes?.value),
-    title: episode.title,
-  );
+  }) {
+    return EpisodesCompanion.insert(
+      audioUrl: episode.audioUrl.toString(),
+      chapters: Value(episode.chapters.isEmpty ? null : encodeChapters(episode.chapters)),
+      chaptersUrl: Value(episode.chaptersUrl?.toString()),
+      description: Value(episode.description),
+      durationMs: Value(episode.duration?.inMilliseconds),
+      episodeKey: EpisodeKey(feedUrl, episode.guid).value,
+      feedOrder: order,
+      feedUrl: feedUrl.toString(),
+      firstSeenAt: firstSeenAt,
+      guid: episode.guid.value,
+      imageUrl: Value(episode.imageUrl?.toString()),
+      link: Value(episode.link?.toString()),
+      mimeType: Value(episode.mimeType),
+      publishedAt: Value(episode.publishedAt),
+      // Back in the feed (or still there): not removed.
+      removedAt: const Value(null),
+      sizeInBytes: Value(episode.sizeInBytes?.value),
+      title: episode.title,
+    );
+  }
 
   /// One `?` for each value of [variables].
-  static String _marks(List<Variable<String>> variables) =>
-      List.filled(variables.length, '?').join(', ');
+  static String _marks(List<Variable<String>> variables) {
+    return List.filled(variables.length, '?').join(', ');
+  }
 
-  static Uri? _uri(String? value) => value == null ? null : Uri.tryParse(value);
+  static Uri? _uri(String? value) {
+    return value == null ? null : Uri.tryParse(value);
+  }
 
-  static List<Variable<String>> _variables(Iterable<FeedUrl> urls) => [
-    for (final url in urls) Variable<String>(url.toString()),
-  ];
+  static List<Variable<String>> _variables(Iterable<FeedUrl> urls) {
+    return [
+      for (final url in urls) Variable<String>(url.toString()),
+    ];
+  }
 
   /// The artworks of the stored podcasts among [feedUrls].
   Future<Set<ArtworkUrl>> artworksOf(Iterable<FeedUrl> feedUrls) async {
-    final rows = await (_db.select(
-      _db.podcasts,
-    )..where((p) => p.feedUrl.isIn([for (final u in feedUrls) '$u']))).get();
+    final rows = await (_db.select(_db.podcasts)..where((p) => p.feedUrl.isIn([for (final u in feedUrls) '$u']))).get();
     return {for (final row in rows) ?ArtworkUrl.tryParse(row.artworkUrl)};
   }
 
   /// When the podcast was last read from its source; null: never.
-  Future<DateTime?> fetchedAt(FeedUrl feedUrl) async =>
-      (await _row(feedUrl.toString()))?.fetchedAt;
+  Future<DateTime?> fetchedAt(FeedUrl feedUrl) async {
+    return (await _row(feedUrl.toString()))?.fetchedAt;
+  }
 
   /// Deletes the feeds of [feedUrls] and their episodes. What the queue, the
   /// player or a download points at stays.
@@ -133,27 +137,22 @@ class StoredFeeds {
 
   /// Deletes the online feeds that nobody follows, and their episodes. The
   /// `file:` shows belong to the local library. What is in use stays.
-  Future<void> forgetUnsubscribedFeeds() => _forget(
-    "feed_url NOT LIKE 'file:%' "
-    'AND feed_url NOT IN (SELECT feed_url FROM subscriptions)',
-    const [],
-  );
+  Future<void> forgetUnsubscribedFeeds() {
+    return _forget(
+      "feed_url NOT LIKE 'file:%' "
+      'AND feed_url NOT IN (SELECT feed_url FROM subscriptions)',
+      const [],
+    );
+  }
 
   /// The stored episodes of [keys], with their podcasts, by key; keys
   /// without a row are left out.
-  Future<Map<EpisodeKey, PodcastEpisode>> itemsOf(
-    Iterable<EpisodeKey> keys,
-  ) async {
+  Future<Map<EpisodeKey, PodcastEpisode>> itemsOf(Iterable<EpisodeKey> keys) async {
     final wanted = {for (final key in keys) key.value};
     if (wanted.isEmpty) return {};
-    final rows =
-        await (_joinPodcasts()..where(_db.episodes.episodeKey.isIn(wanted)))
-            .get();
+    final rows = await (_joinPodcasts()..where(_db.episodes.episodeKey.isIn(wanted))).get();
     return {
-      for (final row in rows)
-        EpisodeKey.stored(row.readTable(_db.episodes).episodeKey): ?_itemOf(
-          row,
-        ),
+      for (final row in rows) EpisodeKey.stored(row.readTable(_db.episodes).episodeKey): ?_itemOf(row),
     };
   }
 
@@ -213,12 +212,16 @@ class StoredFeeds {
 
   /// The episodes of the subscribed feeds that a folder names, with what their
   /// file name needs. Those gone from their feed are left out.
-  Future<Map<FeedUrl, List<Episode>>> linkedEpisodes() async =>
-      _byFeed(await _linkedEpisodes().get());
+  Future<Map<FeedUrl, List<Episode>>> linkedEpisodes() async {
+    return _byFeed(await _linkedEpisodes().get());
+  }
 
   /// Notes that shows of the device were read at [date]. No page shows this
   /// date, so nothing is told to the pages: an unchanged scan redraws nothing.
-  Future<void> markScanned(Iterable<FeedUrl> feedUrls, DateTime date) async {
+  Future<void> markScanned(
+    Iterable<FeedUrl> feedUrls,
+    DateTime date,
+  ) async {
     final urls = _variables(feedUrls);
     if (urls.isEmpty) return;
     await _db.customUpdate(
@@ -251,7 +254,10 @@ class StoredFeeds {
     }
 
     return _db
-        .customSelect('SELECT 1', readsFrom: {_db.podcasts, _db.episodes})
+        .customSelect(
+          'SELECT 1',
+          readsFrom: {_db.podcasts, _db.episodes},
+        )
         .watch()
         .asyncMap(read)
         .where((read) => !read.same)
@@ -260,39 +266,40 @@ class StoredFeeds {
 
   /// For each stored podcast, live: episodes started, not finished, and new
   /// (first seen after [Podcasts.seenAt], not started).
-  Stream<Map<FeedUrl, ListeningCounts>> watchCounts() => _db
-      .customSelect(
-        'SELECT e.feed_url AS feed, '
-        'COALESCE(SUM(p.finished = 0 AND p.position_ms >= ?1), 0) '
-        '  AS started, '
-        'SUM(COALESCE(p.finished, 0) = 0) AS unplayed, '
-        'COALESCE(SUM(s.seen_at IS NOT NULL AND e.first_seen_at > s.seen_at '
-        '  AND e.removed_at IS NULL AND COALESCE(p.finished, 0) = 0 '
-        '  AND COALESCE(p.position_ms, 0) < ?1), 0) AS fresh '
-        'FROM episodes e '
-        'JOIN podcasts s ON s.feed_url = e.feed_url '
-        'LEFT JOIN episode_progress p ON p.episode_key = e.episode_key '
-        'GROUP BY e.feed_url',
-        readsFrom: {_db.episodes, _db.episodeProgressEntries, _db.podcasts},
-        variables: [Variable<int>(minResumePosition.inMilliseconds)],
-      )
-      .watch()
-      .map(
-        (rows) => {
-          for (final row in rows)
-            ?FeedUrl.tryParse(row.read<String>('feed')): ListeningCounts(
-              fresh: row.read<int>('fresh'),
-              started: row.read<int>('started'),
-              unplayed: row.read<int>('unplayed'),
-            ),
-        },
-      );
+  Stream<Map<FeedUrl, ListeningCounts>> watchCounts() {
+    return _db
+        .customSelect(
+          'SELECT e.feed_url AS feed, '
+          'COALESCE(SUM(p.finished = 0 AND p.position_ms >= ?1), 0) '
+          '  AS started, '
+          'SUM(COALESCE(p.finished, 0) = 0) AS unplayed, '
+          'COALESCE(SUM(s.seen_at IS NOT NULL AND e.first_seen_at > s.seen_at '
+          '  AND e.removed_at IS NULL AND COALESCE(p.finished, 0) = 0 '
+          '  AND COALESCE(p.position_ms, 0) < ?1), 0) AS fresh '
+          'FROM episodes e '
+          'JOIN podcasts s ON s.feed_url = e.feed_url '
+          'LEFT JOIN episode_progress p ON p.episode_key = e.episode_key '
+          'GROUP BY e.feed_url',
+          readsFrom: {_db.episodes, _db.episodeProgressEntries, _db.podcasts},
+          variables: [Variable<int>(minResumePosition.inMilliseconds)],
+        )
+        .watch()
+        .map(
+          (rows) => {
+            for (final row in rows)
+              ?FeedUrl.tryParse(row.read<String>('feed')): ListeningCounts(
+                fresh: row.read<int>('fresh'),
+                started: row.read<int>('started'),
+                unplayed: row.read<int>('unplayed'),
+              ),
+          },
+        );
+  }
 
   /// The latest episodes of the subscriptions, newest first, live: the
   /// "Latest episodes" list. Episodes gone from their feed are left out.
   Stream<List<PodcastEpisode>> watchLatest({int limit = 100}) {
-    final subscribed = _db.selectOnly(_db.subscriptions)
-      ..addColumns([_db.subscriptions.feedUrl]);
+    final subscribed = _db.selectOnly(_db.subscriptions)..addColumns([_db.subscriptions.feedUrl]);
     final query = _joinPodcasts()
       ..where(
         _db.episodes.feedUrl.isInQuery(subscribed) &
@@ -339,10 +346,7 @@ class StoredFeeds {
         cadence: await _cadence(url),
         firstPublished: firstPublished == null
             ? null
-            : DateTime.fromMillisecondsSinceEpoch(
-                firstPublished * 1000,
-                isUtc: true,
-              ),
+            : DateTime.fromMillisecondsSinceEpoch(firstPublished * 1000, isUtc: true),
         left: Duration(milliseconds: row.read<int>('left_ms')),
         leftIsPartial: row.read<int>('unknown') > 0,
         played: row.read<int>('played'),
@@ -422,56 +426,61 @@ class StoredFeeds {
   }
 
   /// [where] is built here from fixed text and `?` marks only.
-  Future<void> _forget(String where, List<Variable<String>> variables) =>
-      _db.transaction(() async {
-        await _db.customUpdate(
-          'DELETE FROM episodes WHERE $where '
-          'AND episode_key NOT IN ($inUseKeysSql)',
-          updateKind: UpdateKind.delete,
-          updates: {_db.episodes},
-          variables: variables,
-        );
-        await _db.customUpdate(
-          'DELETE FROM podcasts WHERE $where '
-          'AND feed_url NOT IN (SELECT feed_url FROM episodes)',
-          updateKind: UpdateKind.delete,
-          updates: {_db.podcasts},
-          variables: variables,
-        );
-        // A row that stays has lost episodes: the next read must be a full one,
-        // not a 304, and what it brings back is not new.
-        await _db.customUpdate(
-          'UPDATE podcasts SET etag = NULL, fetched_at = NULL, '
-          'last_modified = NULL, seen_at = NULL WHERE $where',
-          updateKind: UpdateKind.update,
-          updates: {_db.podcasts},
-          variables: variables,
-        );
-      });
+  Future<void> _forget(
+    String where,
+    List<Variable<String>> variables,
+  ) {
+    return _db.transaction(() async {
+      await _db.customUpdate(
+        'DELETE FROM episodes WHERE $where '
+        'AND episode_key NOT IN ($inUseKeysSql)',
+        updateKind: UpdateKind.delete,
+        updates: {_db.episodes},
+        variables: variables,
+      );
+      await _db.customUpdate(
+        'DELETE FROM podcasts WHERE $where '
+        'AND feed_url NOT IN (SELECT feed_url FROM episodes)',
+        updateKind: UpdateKind.delete,
+        updates: {_db.podcasts},
+        variables: variables,
+      );
+      // A row that stays has lost episodes: the next read must be a full one,
+      // not a 304, and what it brings back is not new.
+      await _db.customUpdate(
+        'UPDATE podcasts SET etag = NULL, fetched_at = NULL, '
+        'last_modified = NULL, seen_at = NULL WHERE $where',
+        updateKind: UpdateKind.update,
+        updates: {_db.podcasts},
+        variables: variables,
+      );
+    });
+  }
 
-  PodcastEpisode? _itemOf(TypedResult row) => switch ((
-    podcastOf(row.readTable(_db.podcasts)),
-    episodeOf(row.readTable(_db.episodes)),
-  )) {
-    (final podcast?, final episode?) => PodcastEpisode(podcast, episode),
-    _ => null,
-  };
+  PodcastEpisode? _itemOf(TypedResult row) {
+    return switch ((
+      podcastOf(row.readTable(_db.podcasts)),
+      episodeOf(row.readTable(_db.episodes)),
+    )) {
+      (final podcast?, final episode?) => PodcastEpisode(podcast, episode),
+      _ => null,
+    };
+  }
 
   /// Each episode with its podcast.
-  JoinedSelectStatement<HasResultSet, dynamic> _joinPodcasts() =>
-      _db.select(_db.episodes).join([
-        innerJoin(
-          _db.podcasts,
-          _db.podcasts.feedUrl.equalsExp(_db.episodes.feedUrl),
-        ),
-      ]);
+  JoinedSelectStatement<HasResultSet, dynamic> _joinPodcasts() {
+    return _db.select(_db.episodes).join([
+      innerJoin(
+        _db.podcasts,
+        _db.podcasts.feedUrl.equalsExp(_db.episodes.feedUrl),
+      ),
+    ]);
+  }
 
   /// No description: it can be long, and there are many episodes.
   JoinedSelectStatement<HasResultSet, dynamic> _linkedEpisodes() {
-    final linked = _db.selectOnly(_db.folderLinks)
-      ..addColumns([_db.folderLinks.feedUrl]);
-    final subscribed = _db.selectOnly(_db.subscriptions)
-      ..addColumns([_db.subscriptions.feedUrl]);
+    final linked = _db.selectOnly(_db.folderLinks)..addColumns([_db.folderLinks.feedUrl]);
+    final subscribed = _db.selectOnly(_db.subscriptions)..addColumns([_db.subscriptions.feedUrl]);
     return _db.selectOnly(_db.episodes)
       ..addColumns([
         _db.episodes.audioUrl,
@@ -488,9 +497,9 @@ class StoredFeeds {
       );
   }
 
-  Future<PodcastRow?> _row(String url) => (_db.select(
-    _db.podcasts,
-  )..where((p) => p.feedUrl.equals(url))).getSingleOrNull();
+  Future<PodcastRow?> _row(String url) {
+    return (_db.select(_db.podcasts)..where((p) => p.feedUrl.equals(url))).getSingleOrNull();
+  }
 }
 
 /// A read of [StoredFeeds.watch]: the feed, or nothing new ([same]).

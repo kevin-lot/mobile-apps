@@ -24,6 +24,5 @@ const _landscapeWidth = 600.0;
 /// A phone on its side: the height is scarce.
 bool isLandscape(BuildContext context) {
   final size = MediaQuery.sizeOf(context);
-  return size.width >= _landscapeWidth &&
-      size.width >= size.height * _landscapeAspectRatio;
+  return size.width >= _landscapeWidth && size.width >= size.height * _landscapeAspectRatio;
 }

@@ -27,7 +27,9 @@ sealed class DownloadFailure implements Failure {
   const DownloadFailure();
 
   @override
-  String toString() => message;
+  String toString() {
+    return message;
+  }
 }
 
 /// The audio is not whole in the cache of the app.
@@ -37,7 +39,9 @@ final class AudioNotFetched extends DownloadFailure {
   final SourceFailure cause;
 
   @override
-  String get message => cause.message;
+  String get message {
+    return cause.message;
+  }
 }
 
 /// The audio is not in the podcasts folder.
@@ -47,7 +51,9 @@ final class AudioNotSaved extends DownloadFailure {
   final FolderFailure cause;
 
   @override
-  String get message => cause.message;
+  String get message {
+    return cause.message;
+  }
 }
 
 /// State of one episode's download.
@@ -75,18 +81,25 @@ class DownloadInfo {
   final ByteSize? totalBytes;
 
   @override
-  int get hashCode => Object.hash(
-    item,
-    status,
-    createdAt,
-    filePath,
-    isProtected,
-    receivedBytes,
-    totalBytes,
-  );
+  int get hashCode {
+    return Object.hash(
+      item,
+      status,
+      createdAt,
+      filePath,
+      isProtected,
+      receivedBytes,
+      totalBytes,
+    );
+  }
 
-  bool get isDone => status == DownloadStatus.done;
-  bool get isDownloading => status == DownloadStatus.downloading;
+  bool get isDone {
+    return status == DownloadStatus.done;
+  }
+
+  bool get isDownloading {
+    return status == DownloadStatus.downloading;
+  }
 
   /// Between 0 and 1, when the server sent the size.
   double? get progress {
@@ -99,27 +112,30 @@ class DownloadInfo {
     ByteSize? receivedBytes,
     DownloadStatus? status,
     ByteSize? totalBytes,
-  }) => DownloadInfo(
-    createdAt: createdAt,
-    filePath: filePath,
-    isProtected: isProtected,
-    item: item,
-    receivedBytes: receivedBytes ?? this.receivedBytes,
-    status: status ?? this.status,
-    totalBytes: totalBytes ?? this.totalBytes,
-  );
+  }) {
+    return DownloadInfo(
+      createdAt: createdAt,
+      filePath: filePath,
+      isProtected: isProtected,
+      item: item,
+      receivedBytes: receivedBytes ?? this.receivedBytes,
+      status: status ?? this.status,
+      totalBytes: totalBytes ?? this.totalBytes,
+    );
+  }
 
   /// A value: what the screens compare to know whether to rebuild.
   @override
-  bool operator ==(Object other) =>
-      other is DownloadInfo &&
-      other.item == item &&
-      other.status == status &&
-      other.createdAt == createdAt &&
-      other.filePath == filePath &&
-      other.isProtected == isProtected &&
-      other.receivedBytes == receivedBytes &&
-      other.totalBytes == totalBytes;
+  bool operator ==(Object other) {
+    return other is DownloadInfo &&
+        other.item == item &&
+        other.status == status &&
+        other.createdAt == createdAt &&
+        other.filePath == filePath &&
+        other.isProtected == isProtected &&
+        other.receivedBytes == receivedBytes &&
+        other.totalBytes == totalBytes;
+  }
 }
 
 /// Downloads episodes through the cache into the podcasts folder, which has
@@ -184,32 +200,39 @@ class DownloadManager extends ChangeNotifier {
 
   /// The running and failed downloads first, then every file that the app can
   /// delete; the newest first in each.
-  List<DownloadInfo> get all => [
-    ..._byKey.values.toList()
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
-    ..._files.where((info) => !_aside.contains(info.filePath)).toList()
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
-  ];
+  List<DownloadInfo> get all {
+    return [
+      ..._byKey.values.toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
+      ..._files.where((info) => !_aside.contains(info.filePath)).toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
+    ];
+  }
 
   /// The space that the files of [all] use.
-  ByteSize get totalBytesOnDisk => all
-      .where((info) => info.isDone)
-      .fold(ByteSize.zero, (sum, info) => sum + info.receivedBytes);
+  ByteSize get totalBytesOnDisk {
+    return all
+        .where((info) => info.isDone)
+        .fold(
+          ByteSize.zero,
+          (sum, info) => sum + info.receivedBytes,
+        );
+  }
 
   /// The files of the folder that the app can delete.
-  List<DownloadInfo> get _files => [
-    for (final PhoneFile(:item, :modified, :sizeInBytes) in _library.files)
-      if (item.episode.audioUrl.file case final path?
-          when _feedFiles.holds(path))
-        DownloadInfo(
-          createdAt: modified,
-          filePath: path,
-          item: item,
-          receivedBytes: sizeInBytes,
-          status: DownloadStatus.done,
-          totalBytes: sizeInBytes,
-        ),
-  ];
+  List<DownloadInfo> get _files {
+    return [
+      for (final PhoneFile(:item, :modified, :sizeInBytes) in _library.files)
+        if (item.episode.audioUrl.file case final path? when _feedFiles.holds(path))
+          DownloadInfo(
+            createdAt: modified,
+            filePath: path,
+            item: item,
+            receivedBytes: sizeInBytes,
+            status: DownloadStatus.done,
+            totalBytes: sizeInBytes,
+          ),
+    ];
+  }
 
   /// Stops a download in progress, or forgets a failed one.
   Future<void> cancel(PodcastEpisode item) async {
@@ -255,7 +278,10 @@ class DownloadManager extends ChangeNotifier {
 
   /// Deletes the file at [path], of [item], unless [putBack] came first.
   /// Returns whether the file is gone, or back in the lists.
-  Future<bool> deleteAside(PodcastEpisode item, FilePath path) async {
+  Future<bool> deleteAside(
+    PodcastEpisode item,
+    FilePath path,
+  ) async {
     if (!_aside.contains(path)) return true;
     try {
       return await deleteAll([item]) == 0;
@@ -287,7 +313,11 @@ class DownloadManager extends ChangeNotifier {
     }
     if (_byKey[key]?.isDownloading ?? false) return;
 
-    final fetch = AudioFetch(item, client: _http, directory: _tempDirectory);
+    final fetch = AudioFetch(
+      item,
+      client: _http,
+      directory: _tempDirectory,
+    );
     final createdAt = _clock();
     _byKey[key] = DownloadInfo(
       createdAt: createdAt,
@@ -310,24 +340,23 @@ class DownloadManager extends ChangeNotifier {
   }
 
   /// The files of [feed] that the app can delete, also those set aside.
-  List<PodcastEpisode> filesOf(FeedUrl feed) => [
-    for (final DownloadInfo(:item) in _files)
-      if (item.podcast.feedUrl.folder case final folder?
-          when _library.feedOf(folder) == feed)
-        item,
-  ];
+  List<PodcastEpisode> filesOf(FeedUrl feed) {
+    return [
+      for (final DownloadInfo(:item) in _files)
+        if (item.podcast.feedUrl.folder case final folder? when _library.feedOf(folder) == feed) item,
+    ];
+  }
 
   /// Whether [item] has a file in the folder: a file of the folder itself,
   /// or the file of a feed episode in its linked folder.
-  bool hasFile(PodcastEpisode item) =>
-      item.episode.audioUrl.isFile || _library.fileOf(item) != null;
+  bool hasFile(PodcastEpisode item) {
+    return item.episode.audioUrl.isFile || _library.fileOf(item) != null;
+  }
 
   /// The download of [item]: running, failed, or done when it has a file.
   DownloadInfo? infoFor(PodcastEpisode item) {
     if (_byKey[item.key] case final info?) return info;
-    final file = item.episode.audioUrl.isFile
-        ? item.episode
-        : _library.fileOf(item);
+    final file = item.episode.audioUrl.isFile ? item.episode : _library.fileOf(item);
     final path = file?.audioUrl.file;
     if (file == null || path == null || _aside.contains(path)) return null;
     final size = file.sizeInBytes ?? ByteSize.zero;
@@ -382,11 +411,12 @@ class DownloadManager extends ChangeNotifier {
 
   /// The file to play instead of streaming: the one of [item] in its linked
   /// folder.
-  AudioUrl? localFileFor(PodcastEpisode item) =>
-      switch (_library.fileOf(item)) {
-        final file? => file.audioUrl,
-        null => null,
-      };
+  AudioUrl? localFileFor(PodcastEpisode item) {
+    return switch (_library.fileOf(item)) {
+      final file? => file.audioUrl,
+      null => null,
+    };
+  }
 
   /// Shows the file at [path] again, after [setAside].
   void putBack(FilePath path) {
@@ -453,9 +483,9 @@ class DownloadManager extends ChangeNotifier {
     }
   }
 
-  Future<void> _deleteRow(EpisodeKey key) => (_db.delete(
-    _db.downloads,
-  )..where((d) => d.episodeKey.equals(key.value))).go();
+  Future<void> _deleteRow(EpisodeKey key) {
+    return (_db.delete(_db.downloads)..where((d) => d.episodeKey.equals(key.value))).go();
+  }
 
   Future<void> _forget(EpisodeKey key) async {
     final info = _byKey.remove(key);
@@ -530,7 +560,10 @@ class DownloadManager extends ChangeNotifier {
   }
 
   /// [_run], then the status of the download when it failed.
-  Future<void> _runToEnd(AudioFetch fetch, DateTime createdAt) async {
+  Future<void> _runToEnd(
+    AudioFetch fetch,
+    DateTime createdAt,
+  ) async {
     Result<void, DownloadFailure>? result;
     try {
       result = await _run(fetch, createdAt);
@@ -543,12 +576,22 @@ class DownloadManager extends ChangeNotifier {
     }
   }
 
-  Future<void> _setStatus(EpisodeKey key, DownloadStatus status) =>
-      (_db.update(_db.downloads)..where((d) => d.episodeKey.equals(key.value)))
-          .write(DownloadsCompanion(status: Value(status)));
+  Future<void> _setStatus(
+    EpisodeKey key,
+    DownloadStatus status,
+  ) {
+    return (_db.update(_db.downloads)..where((d) => d.episodeKey.equals(key.value))).write(
+      DownloadsCompanion(
+        status: Value(status),
+      ),
+    );
+  }
 
   /// Shows the download of [item] as failed, and logs why.
-  void _showFailed(PodcastEpisode item, Result<void, DownloadFailure>? result) {
+  void _showFailed(
+    PodcastEpisode item,
+    Result<void, DownloadFailure>? result,
+  ) {
     if (result case Err(:final failure)) {
       debugPrint('Download failed for ${item.episode.audioUrl}: $failure');
     }

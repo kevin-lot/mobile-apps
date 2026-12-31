@@ -10,7 +10,11 @@ import 'player_sheet.dart';
 /// A drag of [child], the compact player, opens the full player: up from the
 /// mini player, right from the side player.
 class DragToOpen extends StatefulWidget {
-  const DragToOpen({super.key, required this.child, required this.enabled});
+  const DragToOpen({
+    super.key,
+    required this.child,
+    required this.enabled,
+  });
 
   final Widget child;
 
@@ -18,7 +22,9 @@ class DragToOpen extends StatefulWidget {
   final bool enabled;
 
   @override
-  State<DragToOpen> createState() => _DragToOpenState();
+  State<DragToOpen> createState() {
+    return _DragToOpenState();
+  }
 }
 
 class _DragToOpenState extends State<DragToOpen> {
@@ -36,7 +42,9 @@ class _DragToOpenState extends State<DragToOpen> {
   /// open route disposes of it, because the compact player can go first.
   AnimationController? _sheet;
 
-  PlayerDock get _dock => PlayerDock.of(context);
+  PlayerDock get _dock {
+    return PlayerDock.of(context);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -86,14 +94,17 @@ class _DragToOpenState extends State<DragToOpen> {
     final sheet = _sheet;
     if (_preview == null || sheet == null) return;
     final velocity = (details.primaryVelocity ?? 0) * _dock.opening;
-    final open =
-        velocity > _openVelocity ||
-        velocity >= -_openVelocity && sheet.value > _openAt;
+    final open = velocity > _openVelocity || velocity >= -_openVelocity && sheet.value > _openAt;
     if (open) {
       // The route goes on from this position.
       _removePreview();
       _sheet = null;
-      Navigator.of(context).push(PlayerScreen.route(context, position: sheet));
+      Navigator.of(context).push(
+        PlayerScreen.route(
+          context,
+          position: sheet,
+        ),
+      );
       return;
     }
     await sheet.reverse();

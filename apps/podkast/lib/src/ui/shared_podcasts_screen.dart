@@ -12,20 +12,23 @@ import 'texts.dart';
 
 /// The podcasts of a link: the user chooses the ones to add.
 class SharedPodcastsScreen extends ConsumerStatefulWidget {
-  const SharedPodcastsScreen({super.key, required this.podcasts});
+  const SharedPodcastsScreen({
+    super.key,
+    required this.podcasts,
+  });
 
   final List<Podcast> podcasts;
 
   @override
-  ConsumerState<SharedPodcastsScreen> createState() =>
-      _SharedPodcastsScreenState();
+  ConsumerState<SharedPodcastsScreen> createState() {
+    return _SharedPodcastsScreenState();
+  }
 }
 
 class _SharedPodcastsScreenState extends ConsumerState<SharedPodcastsScreen> {
   /// Once: the podcasts must not move while the app adds them.
   late final _known = {
-    for (final podcast in ref.read(subscriptionsProvider).podcasts)
-      podcast.feedUrl.sameFeedKey,
+    for (final podcast in ref.read(subscriptionsProvider).podcasts) podcast.feedUrl.sameFeedKey,
   };
 
   @override
@@ -36,9 +39,7 @@ class _SharedPodcastsScreenState extends ConsumerState<SharedPodcastsScreen> {
     ];
     return PodcastChoicePage(
       canCancel: true,
-      explanation: podcasts.isEmpty
-          ? context.texts.linkAllKnown
-          : context.texts.linkHas(count: widget.podcasts.length),
+      explanation: podcasts.isEmpty ? context.texts.linkAllKnown : context.texts.linkHas(count: widget.podcasts.length),
       icon: Icons.add,
       label: (count) => context.texts.addPodcastsButton(count: count),
       onAction: _add,
@@ -67,12 +68,16 @@ class _SharedPodcastsScreenState extends ConsumerState<SharedPodcastsScreen> {
     messenger.say(texts.podcastsAdded(count: added));
   }
 
-  bool _isKnown(Podcast podcast) =>
-      _known.contains(podcast.feedUrl.sameFeedKey);
+  bool _isKnown(Podcast podcast) {
+    return _known.contains(podcast.feedUrl.sameFeedKey);
+  }
 }
 
 /// Shows the podcasts of the link in [text], or tells why it has none.
-void openShareLink(BuildContext context, String text) {
+void openShareLink(
+  BuildContext context,
+  String text,
+) {
   switch (readShareLink(text)) {
     case Err(:final failure):
       ScaffoldMessenger.of(context).say(switch (failure) {

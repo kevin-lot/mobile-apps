@@ -29,22 +29,29 @@ class PodcastStatsCard extends ConsumerWidget {
   final bool readOnly;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      switch (ref.watch(podcastStatsProvider(podcast)).value) {
-        final stats? when stats.total > 0 => _StatsView(
-          hidePlayed: ref.watch(hidePlayedProvider),
-          offline: ref.watch(offlineCountProvider(podcast)),
-          onTogglePlayed: ref.read(hidePlayedProvider.notifier).toggle,
-          readOnly: readOnly,
-          stats: stats,
-        ),
-        _ => const SizedBox.shrink(),
-      };
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
+    return switch (ref.watch(podcastStatsProvider(podcast)).value) {
+      final stats? when stats.total > 0 => _StatsView(
+        hidePlayed: ref.watch(hidePlayedProvider),
+        offline: ref.watch(offlineCountProvider(podcast)),
+        onTogglePlayed: ref.read(hidePlayedProvider.notifier).toggle,
+        readOnly: readOnly,
+        stats: stats,
+      ),
+      _ => const SizedBox.shrink(),
+    };
+  }
 }
 
 /// A small icon and label, muted.
 class _Fact extends StatelessWidget {
-  const _Fact(this.icon, this.label);
+  const _Fact(
+    this.icon,
+    this.label,
+  );
 
   final IconData icon;
   final String label;
@@ -61,8 +68,7 @@ class _Fact extends StatelessWidget {
         Flexible(
           child: Text(
             label,
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: muted),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: muted),
           ),
         ),
       ],
@@ -79,12 +85,18 @@ class _ProgressStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    Widget part(int flex, Color color) => flex == 0
-        ? const SizedBox.shrink()
-        : Expanded(
-            flex: flex,
-            child: ColoredBox(color: color),
-          );
+    Widget part(
+      int flex,
+      Color color,
+    ) {
+      return flex == 0
+          ? const SizedBox.shrink()
+          : Expanded(
+              flex: flex,
+              child: ColoredBox(color: color),
+            );
+    }
+
     return Semantics(
       label: context.texts.playedOf(played: stats.played, total: stats.total),
       child: ClipRRect(
@@ -94,7 +106,10 @@ class _ProgressStrip extends StatelessWidget {
           child: Row(
             children: [
               part(stats.played, colors.primary),
-              part(stats.started, colors.primary.withValues(alpha: 0.4)),
+              part(
+                stats.started,
+                colors.primary.withValues(alpha: 0.4),
+              ),
               part(
                 stats.total - stats.played - stats.started,
                 colors.surfaceContainerHighest,
@@ -144,21 +159,14 @@ class _StatsView extends StatelessWidget {
               Expanded(
                 child: Text.rich(
                   allPlayed
-                      ? TextSpan(
-                          text: context.texts.allPlayed(total: stats.total),
-                        )
+                      ? TextSpan(text: context.texts.allPlayed(total: stats.total))
                       : TextSpan(
                           children: [
                             TextSpan(
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                              ),
+                              style: const TextStyle(fontWeight: FontWeight.w700),
                               text: '${stats.played}',
                             ),
-                            TextSpan(
-                              text:
-                                  ' ${context.texts.playedOfTotal(total: stats.total)}',
-                            ),
+                            TextSpan(text: ' ${context.texts.playedOfTotal(total: stats.total)}'),
                           ],
                         ),
                   style: text.titleSmall,
@@ -168,9 +176,7 @@ class _StatsView extends StatelessWidget {
               // moves; off with none played. A read-only page plays nothing.
               if (!readOnly || stats.played > 0)
                 TextLink(
-                  hidePlayed
-                      ? context.texts.showPlayed
-                      : context.texts.hidePlayed,
+                  hidePlayed ? context.texts.showPlayed : context.texts.hidePlayed,
                   onPressed: stats.played > 0 ? onTogglePlayed : null,
                 ),
             ],
@@ -190,9 +196,7 @@ class _StatsView extends StatelessWidget {
               if (!allPlayed && stats.left > Duration.zero)
                 _Fact(
                   Icons.hourglass_bottom,
-                  stats.leftIsPartial
-                      ? context.texts.timeLeftAtLeast(time: left)
-                      : context.texts.timeLeft(time: left),
+                  stats.leftIsPartial ? context.texts.timeLeftAtLeast(time: left) : context.texts.timeLeft(time: left),
                 ),
               if (offline > 0)
                 _Fact(
@@ -218,7 +222,10 @@ class _StatsView extends StatelessWidget {
 }
 
 /// "Daily", "Weekly", "Every 2 weeks", "Monthly" or "Every ~10 days".
-String formatCadence(PodkastTexts texts, Duration cadence) {
+String formatCadence(
+  PodkastTexts texts,
+  Duration cadence,
+) {
   final days = cadence.inHours / 24;
   if (days < 1.5) return texts.daily;
   if (days >= 6 && days <= 8) return texts.weekly;

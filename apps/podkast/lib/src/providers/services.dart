@@ -59,9 +59,7 @@ final appExitProvider = Provider<AppExit>(
 );
 
 /// The copies of the artworks. `main` gives the ones that the refreshes check.
-final artworksProvider = Provider<Artworks>(
-  (ref) => Artworks(seeds: ref.watch(coverSeedsProvider)),
-);
+final artworksProvider = Provider<Artworks>((ref) => Artworks(seeds: ref.watch(coverSeedsProvider)));
 
 /// The backup of all the data, and its restore.
 final backupsProvider = Provider<Backups>((ref) => _notOverridden('backups'));
@@ -74,13 +72,9 @@ final casterProvider = Provider<Caster>((ref) => _notOverridden('caster'));
 final coverSeedsProvider = Provider<CoverSeeds>((ref) => CoverSeeds());
 
 /// The search of Apple and Podcast Index, and the trending podcasts.
-final directoryProvider = Provider<PodcastDirectory>(
-  (ref) => _notOverridden('directory'),
-);
+final directoryProvider = Provider<PodcastDirectory>((ref) => _notOverridden('directory'));
 
-final downloadsProvider = Provider<DownloadManager>(
-  (ref) => _notOverridden('downloads'),
-);
+final downloadsProvider = Provider<DownloadManager>((ref) => _notOverridden('downloads'));
 
 /// The episode that plays, on the phone or on the Cast speaker.
 final episodePlayerProvider = Provider<EpisodePlayer>(
@@ -94,9 +88,7 @@ final episodePlayerProvider = Provider<EpisodePlayer>(
 /// Where a podcast's episodes come from: its folder on the device, or its
 /// feed stored in the database.
 final episodeSourceProvider = Provider.family<EpisodeSource, FeedUrl>(
-  (ref, feedUrl) => feedUrl.isFolder
-      ? ref.watch(localLibraryProvider)
-      : ref.watch(feedsProvider),
+  (ref, feedUrl) => feedUrl.isFolder ? ref.watch(localLibraryProvider) : ref.watch(feedsProvider),
 );
 
 final exportFolderProvider = Provider<ExportFolder>(
@@ -105,14 +97,10 @@ final exportFolderProvider = Provider<ExportFolder>(
 );
 
 /// Tells the public podcasts from the private ones.
-final feedLookupProvider = Provider<FeedLookup>(
-  (ref) => _notOverridden('feedLookup'),
-);
+final feedLookupProvider = Provider<FeedLookup>((ref) => _notOverridden('feedLookup'));
 
 /// Online feeds, stored in the database.
-final feedsProvider = Provider<FeedRepository>(
-  (ref) => _notOverridden('feeds'),
-);
+final feedsProvider = Provider<FeedRepository>((ref) => _notOverridden('feeds'));
 
 /// Picks a file; `null` when cancelled. The system picker, but tests.
 final filePickerProvider = Provider<FilePicker>(
@@ -123,76 +111,47 @@ final filePickerProvider = Provider<FilePicker>(
 );
 
 /// The podcasts folder, once the user picked it.
-final folderAccessProvider = Provider<FolderAccess>(
-  (ref) => const AndroidFolderAccess(),
-);
+final folderAccessProvider = Provider<FolderAccess>((ref) => const AndroidFolderAccess());
 
-final folderPickerProvider = Provider<FolderPicker>(
-  (ref) => ref.watch(folderAccessProvider).pick,
-);
+final folderPickerProvider = Provider<FolderPicker>((ref) => ref.watch(folderAccessProvider).pick);
 
 /// Saved listening progress (the player's).
-final historyProvider = Provider<ListeningHistory>(
-  (ref) => ref.watch(playbackProvider).history,
-);
+final historyProvider = Provider<ListeningHistory>((ref) => ref.watch(playbackProvider).history);
 
 /// The order of the podcasts in the library, that the user sets.
-final libraryOrderProvider = Provider<LibraryOrderStore>(
-  (ref) => _notOverridden('libraryOrder'),
-);
+final libraryOrderProvider = Provider<LibraryOrderStore>((ref) => _notOverridden('libraryOrder'));
 
 /// The podcasts folder on the device.
-final localLibraryProvider = Provider<LocalLibrary>(
-  (ref) => _notOverridden('localLibrary'),
-);
+final localLibraryProvider = Provider<LocalLibrary>((ref) => _notOverridden('localLibrary'));
 
 /// The link that opened the app: Android, but tests.
-final openedLinkProvider = Provider<OpenedLink>(
-  (ref) => const AndroidOpenedLink(),
-);
+final openedLinkProvider = Provider<OpenedLink>((ref) => const AndroidOpenedLink());
 
-final playbackProvider = Provider<Playback>(
-  (ref) => _notOverridden('playback'),
-);
+final playbackProvider = Provider<Playback>((ref) => _notOverridden('playback'));
 
 /// The chapters of the episode in the player.
-final playerChaptersProvider = Provider<PlayerChapters>(
-  (ref) => _notOverridden('playerChapters'),
-);
+final playerChaptersProvider = Provider<PlayerChapters>((ref) => _notOverridden('playerChapters'));
 
 /// The user's Podcast Index key and secret (see the settings).
-final podcastIndexKeyProvider = Provider<PodcastIndexKeyStore>(
-  (ref) => _notOverridden('podcastIndexKey'),
-);
+final podcastIndexKeyProvider = Provider<PodcastIndexKeyStore>((ref) => _notOverridden('podcastIndexKey'));
 
-final ratingsProvider = Provider<AppleRatings>(
-  (ref) => _notOverridden('ratings'),
-);
+final ratingsProvider = Provider<AppleRatings>((ref) => _notOverridden('ratings'));
 
 /// Small user choices, kept across runs.
-final settingsProvider = Provider<Settings>(
-  (ref) => SharedPreferencesSettings(),
-);
+final settingsProvider = Provider<Settings>((ref) => SharedPreferencesSettings());
 
 /// Stops the playback, on the phone or on the Cast speaker.
-final sleepTimerProvider = Provider<SleepTimer>(
-  (ref) => _notOverridden('sleepTimer'),
-);
+final sleepTimerProvider = Provider<SleepTimer>((ref) => _notOverridden('sleepTimer'));
 
 /// Free space, checked before downloading.
-final storageSpaceProvider = Provider<StorageSpace>(
-  (ref) => const DeviceStorageSpace(),
-);
+final storageSpaceProvider = Provider<StorageSpace>((ref) => const DeviceStorageSpace());
 
-final subscriptionsProvider = Provider<SubscriptionStore>(
-  (ref) => _notOverridden('subscriptions'),
-);
+final subscriptionsProvider = Provider<SubscriptionStore>((ref) => _notOverridden('subscriptions'));
 
 final textFilePickerProvider = Provider<TextFilePicker>((ref) => pickText);
 
-final trendingProvider = Provider<TrendingStore>(
-  (ref) => _notOverridden('trending'),
-);
+final trendingProvider = Provider<TrendingStore>((ref) => _notOverridden('trending'));
 
-Never _notOverridden(String name) =>
-    throw UnimplementedError('$name: override it in the ProviderScope');
+Never _notOverridden(String name) {
+  throw UnimplementedError('$name: override it in the ProviderScope');
+}

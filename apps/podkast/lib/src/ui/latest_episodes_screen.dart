@@ -20,15 +20,23 @@ import 'texts.dart';
 class LatestEpisodesScreen extends ConsumerWidget {
   const LatestEpisodesScreen({super.key});
 
-  static Route<void> route() =>
-      MaterialPageRoute(builder: (_) => const LatestEpisodesScreen());
+  static Route<void> route() {
+    return MaterialPageRoute(builder: (_) => const LatestEpisodesScreen());
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final latest = ref.watch(latestEpisodesProvider);
     return PlayerFrame(
       builder: (context, bottomBar) => Scaffold(
-        appBar: AppBar(title: Text(context.texts.latestEpisodes)),
+        appBar: AppBar(
+          title: Text(
+            context.texts.latestEpisodes,
+          ),
+        ),
         body: LogoRefresh(
           refreshing: latest.value == null && !latest.hasError,
           child: switch (latest.value) {

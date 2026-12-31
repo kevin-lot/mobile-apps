@@ -10,13 +10,15 @@ void main() {
 
   setUp(() {
     kept = null;
-    TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
-        .setMockMethodCallHandler(const MethodChannel('shared_language'), (
-          call,
-        ) async {
-          if (call.method == 'choose') kept = call.arguments;
-          return kept;
-        });
+    TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('shared_language'),
+      (
+        call,
+      ) async {
+        if (call.method == 'choose') kept = call.arguments;
+        return kept;
+      },
+    );
   });
 
   const settings = MaterialApp(
@@ -24,43 +26,58 @@ void main() {
     localizationsDelegates: sharedTextsDelegates,
   );
 
-  testWidgets('the language of the phone first, then a choice that stays', (
-    tester,
-  ) async {
-    await tester.pumpWidget(settings);
-    await tester.pumpAndSettle();
-    expect(find.text('Language of the phone'), findsOneWidget);
-    await tester.tap(find.text('Language'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Français'));
-    await tester.pumpAndSettle();
-    expect(kept, 'fr');
-    expect(find.text('Français'), findsOneWidget);
-    // Back to the one of the phone.
-    await tester.tap(find.text('Language'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Language of the phone'));
-    await tester.pumpAndSettle();
-    expect(kept, isNull);
-    expect(find.text('Language of the phone'), findsOneWidget);
-  });
+  testWidgets(
+    'the language of the phone first, then a choice that stays',
+    (
+      tester,
+    ) async {
+      await tester.pumpWidget(settings);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Language of the phone'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Language'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Français'));
+      await tester.pumpAndSettle();
+      expect(kept, 'fr');
+      expect(find.text('Français'), findsOneWidget);
+      // Back to the one of the phone.
+      await tester.tap(find.text('Language'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Language of the phone'));
+      await tester.pumpAndSettle();
+      expect(kept, isNull);
+      expect(
+        find.text('Language of the phone'),
+        findsOneWidget,
+      );
+    },
+  );
 
-  testWidgets('the choice of the last time shows', (tester) async {
-    kept = 'fr';
-    await tester.pumpWidget(settings);
-    await tester.pumpAndSettle();
-    expect(find.text('Français'), findsOneWidget);
-  });
+  testWidgets(
+    'the choice of the last time shows',
+    (tester) async {
+      kept = 'fr';
+      await tester.pumpWidget(settings);
+      await tester.pumpAndSettle();
+      expect(find.text('Français'), findsOneWidget);
+    },
+  );
 
-  testWidgets('a tap out of the dialog changes nothing', (tester) async {
-    kept = 'fr';
-    await tester.pumpWidget(settings);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Language'));
-    await tester.pumpAndSettle();
-    await tester.tapAt(const Offset(5, 5));
-    await tester.pumpAndSettle();
-    expect(kept, 'fr');
-    expect(find.text('Français'), findsOneWidget);
-  });
+  testWidgets(
+    'a tap out of the dialog changes nothing',
+    (tester) async {
+      kept = 'fr';
+      await tester.pumpWidget(settings);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Language'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(kept, 'fr');
+      expect(find.text('Français'), findsOneWidget);
+    },
+  );
 }

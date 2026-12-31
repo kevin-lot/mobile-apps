@@ -15,46 +15,58 @@ import 'texts.dart';
 class BackupScreen extends ConsumerWidget {
   const BackupScreen({super.key});
 
-  static Route<void> route() =>
-      MaterialPageRoute(builder: (_) => const BackupScreen());
+  static Route<void> route() {
+    return MaterialPageRoute(builder: (_) => const BackupScreen());
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => SectionPage(
-    title: context.texts.backupAndRestore,
-    children: [
-      PageSection(
-        points: [
-          SectionPoint(context.texts.backupHasText),
-          SectionPoint(context.texts.backupHasNotText, included: false),
-        ],
-        text: context.texts.backUpText,
-        title: context.texts.backUp,
-        children: [
-          SectionButton(
-            icon: Icons.save_outlined,
-            label: context.texts.backUpNow,
-            main: true,
-            onPressed: () => _backUp(context, ref),
-          ),
-        ],
-      ),
-      PageSection(
-        text: context.texts.restoreText,
-        title: context.texts.restore,
-        children: [
-          SectionButton(
-            icon: Icons.restore,
-            label: context.texts.chooseABackup,
-            onPressed: () => _restore(context, ref),
-          ),
-        ],
-      ),
-    ],
-  );
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
+    return SectionPage(
+      title: context.texts.backupAndRestore,
+      children: [
+        PageSection(
+          points: [
+            SectionPoint(context.texts.backupHasText),
+            SectionPoint(
+              context.texts.backupHasNotText,
+              included: false,
+            ),
+          ],
+          text: context.texts.backUpText,
+          title: context.texts.backUp,
+          children: [
+            SectionButton(
+              icon: Icons.save_outlined,
+              label: context.texts.backUpNow,
+              main: true,
+              onPressed: () => _backUp(context, ref),
+            ),
+          ],
+        ),
+        PageSection(
+          text: context.texts.restoreText,
+          title: context.texts.restore,
+          children: [
+            SectionButton(
+              icon: Icons.restore,
+              label: context.texts.chooseABackup,
+              onPressed: () => _restore(context, ref),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 /// A second tap while a backup runs would only write a copy of it.
-Future<void> _backUp(BuildContext context, WidgetRef ref) async {
+Future<void> _backUp(
+  BuildContext context,
+  WidgetRef ref,
+) async {
   final messenger = ScaffoldMessenger.of(context);
   final texts = context.texts;
   final backups = ref.read(backupsProvider);
@@ -62,23 +74,28 @@ Future<void> _backUp(BuildContext context, WidgetRef ref) async {
   messenger.say(texts.backingUp);
   final folder = await ref.read(exportFolderProvider)();
   messenger.sayNow(switch (await backups.export(folder)) {
-    Err(:final failure) => texts.backupFailed(
-      cause: _backupProblem(texts, failure),
-    ),
+    Err(:final failure) => texts.backupFailed(cause: _backupProblem(texts, failure)),
     Ok(value: final file) => texts.backedUp(file: savedAt(folder, file)),
   });
 }
 
-String _backupProblem(PodkastTexts texts, BackupFailure failure) =>
-    switch (failure) {
-      BackupDamaged() => texts.backupDamaged,
-      BackupNotWritten(:final cause) || DataNotRestored(:final cause) => cause,
-      BackupTooNew() => texts.backupTooNew,
-      NotBackup() => texts.notABackup,
-    };
+String _backupProblem(
+  PodkastTexts texts,
+  BackupFailure failure,
+) {
+  return switch (failure) {
+    BackupDamaged() => texts.backupDamaged,
+    BackupNotWritten(:final cause) || DataNotRestored(:final cause) => cause,
+    BackupTooNew() => texts.backupTooNew,
+    NotBackup() => texts.notABackup,
+  };
+}
 
 /// Checks the file before the question: a bad file never closes the app.
-Future<void> _restore(BuildContext context, WidgetRef ref) async {
+Future<void> _restore(
+  BuildContext context,
+  WidgetRef ref,
+) async {
   final messenger = ScaffoldMessenger.of(context);
   final texts = context.texts;
   // Now: the user can leave the page before the end, and ref ends with it.

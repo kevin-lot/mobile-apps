@@ -13,5 +13,7 @@ class AndroidOpenedLink implements OpenedLink {
   static const _channel = MethodChannel('podkast/link');
 
   @override
-  Future<String?> take() => _channel.invokeMethod<String>('take');
+  Future<String?> take() {
+    return _channel.invokeMethod<String>('take');
+  }
 }

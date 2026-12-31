@@ -17,11 +17,15 @@ import 'texts.dart';
 class PlacesScreen extends ConsumerWidget {
   const PlacesScreen({super.key});
 
-  static Route<void> route() =>
-      MaterialPageRoute(builder: (_) => const PlacesScreen());
+  static Route<void> route() {
+    return MaterialPageRoute(builder: (_) => const PlacesScreen());
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final store = ref.watch(savedPlacesStoreProvider);
     final places = ref.watch(savedPlacesProvider);
     return Scaffold(
@@ -29,9 +33,7 @@ class PlacesScreen extends ConsumerWidget {
       body: SafeArea(
         top: false,
         child: OrderedList(
-          header: places.isEmpty
-              ? ListTile(title: Text(context.texts.noSavedPlace))
-              : null,
+          header: places.isEmpty ? ListTile(title: Text(context.texts.noSavedPlace)) : null,
           items: places,
           keyOf: (saved) => ValueKey(saved.place),
           onMove: (from, to) => unawaited(store.move(from: from, to: to)),
@@ -39,9 +41,7 @@ class PlacesScreen extends ConsumerWidget {
           removeLabel: context.sharedTexts.remove,
           rowBuilder: (saved, _) => ListTile(
             leading: const Icon(Icons.place_outlined),
-            subtitle: saved.name.value == saved.town.value
-                ? null
-                : Text(saved.town.value),
+            subtitle: saved.name.value == saved.town.value ? null : Text(saved.town.value),
             title: Text(saved.name.value),
             trailing: IconButton(
               icon: const Icon(Icons.edit_outlined),
@@ -75,33 +75,40 @@ class _RenameDialog extends StatefulWidget {
   final SavedPlace saved;
 
   @override
-  State<_RenameDialog> createState() => _RenameDialogState();
+  State<_RenameDialog> createState() {
+    return _RenameDialogState();
+  }
 }
 
 class _RenameDialogState extends State<_RenameDialog> {
   late final _name = TextEditingController(text: widget.saved.name.value);
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: Text(context.sharedTexts.cancel),
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(context.sharedTexts.cancel),
+        ),
+        TextButton(
+          onPressed: _save,
+          child: Text(context.sharedTexts.save),
+        ),
+      ],
+      content: TextField(
+        autofocus: true,
+        controller: _name,
+        decoration: InputDecoration(
+          helperText: context.texts.emptyName(town: '${widget.saved.town}'),
+          labelText: context.texts.placeName,
+        ),
+        onSubmitted: (_) => _save(),
+        textCapitalization: TextCapitalization.sentences,
       ),
-      TextButton(onPressed: _save, child: Text(context.sharedTexts.save)),
-    ],
-    content: TextField(
-      autofocus: true,
-      controller: _name,
-      decoration: InputDecoration(
-        helperText: context.texts.emptyName(town: '${widget.saved.town}'),
-        labelText: context.texts.placeName,
-      ),
-      onSubmitted: (_) => _save(),
-      textCapitalization: TextCapitalization.sentences,
-    ),
-    title: Text(context.texts.renamePlace),
-  );
+      title: Text(context.texts.renamePlace),
+    );
+  }
 
   @override
   void dispose() {
@@ -109,5 +116,7 @@ class _RenameDialogState extends State<_RenameDialog> {
     super.dispose();
   }
 
-  void _save() => Navigator.of(context).pop(_name.text);
+  void _save() {
+    Navigator.of(context).pop(_name.text);
+  }
 }

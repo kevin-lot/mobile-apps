@@ -22,52 +22,61 @@ import 'texts.dart';
 class SubscriptionsScreen extends ConsumerWidget {
   const SubscriptionsScreen({super.key});
 
-  static Route<void> route() =>
-      MaterialPageRoute(builder: (_) => const SubscriptionsScreen());
+  static Route<void> route() {
+    return MaterialPageRoute(builder: (_) => const SubscriptionsScreen());
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => SectionPage(
-    title: context.texts.importAndExport,
-    children: [
-      PageSection(
-        text: context.texts.withLinkText,
-        title: context.texts.withLink,
-        children: [
-          SectionButton(
-            icon: Icons.checklist,
-            label: context.texts.choosePodcasts,
-            main: true,
-            onPressed: () => _share(context, ref),
-          ),
-          SectionButton(
-            icon: Icons.content_paste,
-            label: context.texts.pasteLink,
-            onPressed: () => _paste(context),
-          ),
-        ],
-      ),
-      PageSection(
-        text: context.texts.withFileText,
-        title: context.texts.withFile,
-        children: [
-          SectionButton(
-            icon: Icons.file_open_outlined,
-            label: context.texts.chooseAFile,
-            onPressed: () => _import(context, ref),
-          ),
-          SectionButton(
-            icon: Icons.upload_file,
-            label: context.texts.export,
-            onPressed: () => _chooseExport(context, ref),
-          ),
-        ],
-      ),
-    ],
-  );
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
+    return SectionPage(
+      title: context.texts.importAndExport,
+      children: [
+        PageSection(
+          text: context.texts.withLinkText,
+          title: context.texts.withLink,
+          children: [
+            SectionButton(
+              icon: Icons.checklist,
+              label: context.texts.choosePodcasts,
+              main: true,
+              onPressed: () => _share(context, ref),
+            ),
+            SectionButton(
+              icon: Icons.content_paste,
+              label: context.texts.pasteLink,
+              onPressed: () => _paste(context),
+            ),
+          ],
+        ),
+        PageSection(
+          text: context.texts.withFileText,
+          title: context.texts.withFile,
+          children: [
+            SectionButton(
+              icon: Icons.file_open_outlined,
+              label: context.texts.chooseAFile,
+              onPressed: () => _import(context, ref),
+            ),
+            SectionButton(
+              icon: Icons.upload_file,
+              label: context.texts.export,
+              onPressed: () => _chooseExport(context, ref),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 /// The user chooses the podcasts of the file.
-void _chooseExport(BuildContext context, WidgetRef ref) {
+void _chooseExport(
+  BuildContext context,
+  WidgetRef ref,
+) {
   final subscribed = ref.read(subscriptionsProvider).podcasts;
   if (subscribed.isEmpty) {
     ScaffoldMessenger.of(context).say(context.texts.noSubscriptionsToExport);
@@ -100,9 +109,7 @@ Future<void> _export(
   final texts = context.texts;
   final folder = await exportFolder();
   messenger.sayNow(switch (await exportSubscriptions(podcasts, folder)) {
-    Err(failure: ExportNotWritten(:final cause)) => texts.exportFailed(
-      cause: cause,
-    ),
+    Err(failure: ExportNotWritten(:final cause)) => texts.exportFailed(cause: cause),
     Ok(value: final file) => texts.exported(
       count: podcasts.length,
       file: savedAt(folder, file),
@@ -110,7 +117,10 @@ Future<void> _export(
   });
 }
 
-Future<void> _import(BuildContext context, WidgetRef ref) async {
+Future<void> _import(
+  BuildContext context,
+  WidgetRef ref,
+) async {
   final messenger = ScaffoldMessenger.of(context);
   final texts = context.texts;
   final feeds = ref.read(feedsProvider);
@@ -131,14 +141,9 @@ Future<void> _import(BuildContext context, WidgetRef ref) async {
   )) {
     Err(failure: NotOpml()) => texts.notOpml,
     Ok(value: ImportCount(added: 0, already: 0)) => texts.noPodcastsInFile,
-    Ok(value: ImportCount(added: 0, :final already)) => texts.alreadySubscribed(
-      count: already,
-    ),
-    Ok(value: ImportCount(:final added, already: 0)) => texts.podcastsAdded(
-      count: added,
-    ),
-    Ok(value: ImportCount(:final added, :final already)) =>
-      texts.podcastsAddedAndKnown(count: added, known: already),
+    Ok(value: ImportCount(added: 0, :final already)) => texts.alreadySubscribed(count: already),
+    Ok(value: ImportCount(:final added, already: 0)) => texts.podcastsAdded(count: added),
+    Ok(value: ImportCount(:final added, :final already)) => texts.podcastsAddedAndKnown(count: added, known: already),
   });
 }
 
@@ -147,7 +152,10 @@ Future<void> _paste(BuildContext context) async {
   if (context.mounted) openShareLink(context, copied?.text ?? '');
 }
 
-void _share(BuildContext context, WidgetRef ref) {
+void _share(
+  BuildContext context,
+  WidgetRef ref,
+) {
   if (ref.read(subscriptionsProvider).podcasts.isEmpty) {
     ScaffoldMessenger.of(context).say(context.texts.noSubscriptionsToShare);
     return;

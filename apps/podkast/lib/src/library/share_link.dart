@@ -35,7 +35,9 @@ sealed class ShareLinkFailure implements Failure {
   const ShareLinkFailure();
 
   @override
-  String toString() => message;
+  String toString() {
+    return message;
+  }
 }
 
 /// A part of the link is missing, or it is not the data of a Podkast.
@@ -43,7 +45,9 @@ final class LinkDamaged extends ShareLinkFailure {
   const LinkDamaged();
 
   @override
-  String get message => 'Damaged';
+  String get message {
+    return 'Damaged';
+  }
 }
 
 /// The link comes from a newer Podkast.
@@ -51,7 +55,9 @@ final class LinkTooNew extends ShareLinkFailure {
   const LinkTooNew();
 
   @override
-  String get message => 'From a newer version';
+  String get message {
+    return 'From a newer version';
+  }
 }
 
 /// The text has no link of Podkast.
@@ -59,17 +65,23 @@ final class NoShareLink extends ShareLinkFailure {
   const NoShareLink();
 
   @override
-  String get message => 'No link';
+  String get message {
+    return 'No link';
+  }
 }
 
 /// The bytes of a text, as they come.
 class _TextBytes implements Sink<List<int>> {
   final bytes = <int>[];
 
-  bool get isTooLong => bytes.length > _longestText;
+  bool get isTooLong {
+    return bytes.length > _longestText;
+  }
 
   @override
-  void add(List<int> data) => bytes.addAll(data);
+  void add(List<int> data) {
+    bytes.addAll(data);
+  }
 
   @override
   void close() {}
@@ -123,7 +135,10 @@ Podcast? _podcastOf(Object? entry) {
     final feed = FeedUrl.tryParse(address);
     if (feed == null || feed.isFolder || feed.value.host.isEmpty) return null;
     final name = title.trim();
-    return Podcast(feedUrl: feed, title: name.isEmpty ? feed.value.host : name);
+    return Podcast(
+      feedUrl: feed,
+      title: name.isEmpty ? feed.value.host : name,
+    );
   }
   return null;
 }
@@ -133,8 +148,6 @@ List<Podcast> _podcastsOf(Object? entries) {
   return [
     if (entries is List<Object?>)
       for (final entry in entries)
-        if (_podcastOf(entry) case final podcast?
-            when seen.add(podcast.feedUrl.sameFeedKey))
-          podcast,
+        if (_podcastOf(entry) case final podcast? when seen.add(podcast.feedUrl.sameFeedKey)) podcast,
   ];
 }

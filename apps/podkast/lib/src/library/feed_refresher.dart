@@ -8,7 +8,10 @@ import 'subscriptions.dart';
 /// Refreshes the subscriptions older than [FeedRepository.startMaxAge], one
 /// run at a time.
 class FeedRefresher {
-  FeedRefresher({required this._feeds, required this._subscriptions});
+  FeedRefresher({
+    required this._feeds,
+    required this._subscriptions,
+  });
 
   final _refresh = SharedRun<void>();
 
@@ -16,6 +19,7 @@ class FeedRefresher {
   final SubscriptionStore _subscriptions;
 
   /// The run in progress, or a new one.
-  Future<void> refreshNow() =>
-      _refresh.run(() => _feeds.refreshStale(_subscriptions.podcasts));
+  Future<void> refreshNow() {
+    return _refresh.run(() => _feeds.refreshStale(_subscriptions.podcasts));
+  }
 }

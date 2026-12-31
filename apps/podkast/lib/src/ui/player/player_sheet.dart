@@ -12,7 +12,10 @@ import '../podcast_colors.dart';
 /// [screen] in a sheet that comes from the compact player, at [dock], in the
 /// colours of the podcast that plays.
 class PlayerSheet {
-  const PlayerSheet({required this.dock, required this.screen});
+  const PlayerSheet({
+    required this.dock,
+    required this.screen,
+  });
 
   final PlayerDock dock;
 
@@ -39,62 +42,77 @@ class PlayerSheet {
   static AnimationController positionFrom(
     BuildContext context,
     PlayerDock dock,
-  ) => switch (dock) {
-    .bottom =>
-      BottomSheet.createAnimationController(Navigator.of(context))
-        ..duration = motionDuration(context, const Duration(milliseconds: 250))
-        ..reverseDuration = motionDuration(
-          context,
-          const Duration(milliseconds: 200),
-        ),
-    .side => AnimationController(
-      duration: motionDuration(context, _SlideInRoute.duration),
-      vsync: Navigator.of(context),
-    ),
-  };
+  ) {
+    return switch (dock) {
+      .bottom =>
+        BottomSheet.createAnimationController(Navigator.of(context))
+          ..duration = motionDuration(
+            context,
+            const Duration(milliseconds: 250),
+          )
+          ..reverseDuration = motionDuration(
+            context,
+            const Duration(milliseconds: 200),
+          ),
+      .side => AnimationController(
+        duration: motionDuration(context, _SlideInRoute.duration),
+        vsync: Navigator.of(context),
+      ),
+    };
+  }
 
   /// The sheet at [position], drawn as its route draws it. For a drag: a push
   /// cancels the pointers, and so the drag.
-  OverlayEntry preview(BuildContext context, Animation<double> position) {
+  OverlayEntry preview(
+    BuildContext context,
+    Animation<double> position,
+  ) {
     final themes = _themesOf(context);
     return OverlayEntry(
       builder: (_) => themes.wrap(
-        _SheetPreview(dock: dock, position: position, screen: screen),
+        _SheetPreview(
+          dock: dock,
+          position: position,
+          screen: screen,
+        ),
       ),
     );
   }
 
   /// The route goes on from [position] ([positionFrom]), and disposes of it.
-  Route<void> route(BuildContext context, {AnimationController? position}) =>
-      switch (dock) {
-        .bottom => _SlideUpRoute(
-          // The screen's own colour, so the drag handle strip blends in.
-          backgroundColor: Theme.of(context).colorScheme.surface,
-          builder: (_) => _ClosesOnTurn(
-            child: _PullDownToClose(child: NowPlayingColors(child: screen)),
+  Route<void> route(
+    BuildContext context, {
+    AnimationController? position,
+  }) {
+    return switch (dock) {
+      .bottom => _SlideUpRoute(
+        // The screen's own colour, so the drag handle strip blends in.
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        builder: (_) => _ClosesOnTurn(
+          child: _PullDownToClose(
+            child: NowPlayingColors(child: screen),
           ),
-          capturedThemes: _themesOf(context),
-          // Full width on wide windows too (sheets cap it at 640 by default).
-          constraints: const BoxConstraints(),
-          enableDrag: true,
-          isScrollControlled: true,
-          sheetAnimationStyle: animationsOff(context)
-              ? AnimationStyle.noAnimation
-              : _restOfTheWay(position),
-          showDragHandle: true,
-          transitionAnimationController: position,
-          useSafeArea: true,
         ),
-        .side => _SlideInRoute(
-          barrierColor: _barrierColor(context),
-          barrierLabel: MaterialLocalizations.of(context)
-              .modalBarrierDismissLabel,
-          screen: screen,
-          themes: _themesOf(context),
-          transitionController: position,
-          transitionDuration: motionDuration(context, _SlideInRoute.duration),
-        ),
-      };
+        capturedThemes: _themesOf(context),
+        // Full width on wide windows too (sheets cap it at 640 by default).
+        constraints: const BoxConstraints(),
+        enableDrag: true,
+        isScrollControlled: true,
+        sheetAnimationStyle: animationsOff(context) ? AnimationStyle.noAnimation : _restOfTheWay(position),
+        showDragHandle: true,
+        transitionAnimationController: position,
+        useSafeArea: true,
+      ),
+      .side => _SlideInRoute(
+        barrierColor: _barrierColor(context),
+        barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+        screen: screen,
+        themes: _themesOf(context),
+        transitionController: position,
+        transitionDuration: motionDuration(context, _SlideInRoute.duration),
+      ),
+    };
+  }
 }
 
 /// Closes its sheet, and all above it, when the phone turns: the sheet came
@@ -105,14 +123,18 @@ class _ClosesOnTurn extends StatefulWidget {
   final Widget child;
 
   @override
-  State<_ClosesOnTurn> createState() => _ClosesOnTurnState();
+  State<_ClosesOnTurn> createState() {
+    return _ClosesOnTurnState();
+  }
 }
 
 class _ClosesOnTurnState extends State<_ClosesOnTurn> {
   PlayerDock? _dock;
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) {
+    return widget.child;
+  }
 
   @override
   void didChangeDependencies() {
@@ -139,21 +161,26 @@ class _PullDownToClose extends StatefulWidget {
   final Widget child;
 
   @override
-  State<_PullDownToClose> createState() => _PullDownToCloseState();
+  State<_PullDownToClose> createState() {
+    return _PullDownToCloseState();
+  }
 }
 
 class _PullDownToCloseState extends State<_PullDownToClose> {
   var _pulled = 0.0;
 
   @override
-  Widget build(BuildContext context) =>
-      NotificationListener(onNotification: _onScroll, child: widget.child);
+  Widget build(BuildContext context) {
+    return NotificationListener(
+      onNotification: _onScroll,
+      child: widget.child,
+    );
+  }
 
   bool _onScroll(ScrollNotification notification) {
     if (notification.depth != 0) return false;
     switch (notification) {
-      case OverscrollNotification(:final overscroll, :final dragDetails)
-          when overscroll < 0 && dragDetails != null:
+      case OverscrollNotification(:final overscroll, :final dragDetails) when overscroll < 0 && dragDetails != null:
         _pulled -= overscroll;
         if (_pulled > _PullDownToClose.threshold) {
           _pulled = 0;
@@ -196,10 +223,7 @@ class _SheetPreview extends StatelessWidget {
               children: [
                 Positioned.fill(
                   child: ColoredBox(
-                    color: barrier.withValues(
-                      alpha:
-                          barrier.a * _barrierCurve.transform(position.value),
-                    ),
+                    color: barrier.withValues(alpha: barrier.a * _barrierCurve.transform(position.value)),
                   ),
                 ),
                 Positioned.fill(
@@ -232,7 +256,10 @@ class _SheetPreview extends StatelessWidget {
               showDragHandle: true,
             ),
             .side => NowPlayingColors(
-              child: _SideSheet(onClose: () {}, child: screen),
+              child: _SideSheet(
+                onClose: () {},
+                child: screen,
+              ),
             ),
           },
         ),
@@ -255,24 +282,26 @@ class _SideHandle extends StatelessWidget {
   final Size size;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    container: true,
-    label: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    onTap: onTap,
-    child: SizedBox(
-      width: kMinInteractiveDimension,
-      child: Center(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(size.width / 2),
-            color: color,
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      container: true,
+      label: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      onTap: onTap,
+      child: SizedBox(
+        width: kMinInteractiveDimension,
+        child: Center(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(size.width / 2),
+              color: color,
+            ),
+            child: SizedBox.fromSize(size: size),
           ),
-          child: SizedBox.fromSize(size: size),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// A bottom sheet turned a quarter ([sheetTheme]): its corners and handle
@@ -305,8 +334,7 @@ class _SideSheet extends StatelessWidget {
     final sheet = theme.bottomSheetTheme;
     // The top corner of a bottom sheet, on the right of this one.
     final corner = switch (sheet.shape ?? sheetTheme.shape) {
-      RoundedRectangleBorder(:final BorderRadius borderRadius) =>
-        borderRadius.topLeft,
+      RoundedRectangleBorder(:final BorderRadius borderRadius) => borderRadius.topLeft,
       _ => Radius.zero,
     };
     final handle = sheet.dragHandleSize ?? sheetHandleSize;
@@ -323,14 +351,15 @@ class _SideSheet extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           color: theme.colorScheme.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.horizontal(right: corner),
+            borderRadius: BorderRadius.horizontal(
+              right: corner,
+            ),
           ),
           child: Row(
             children: [
               Expanded(child: child),
               _SideHandle(
-                color:
-                    sheet.dragHandleColor ?? theme.colorScheme.onSurfaceVariant,
+                color: sheet.dragHandleColor ?? theme.colorScheme.onSurfaceVariant,
                 onTap: onClose,
                 // Turned a quarter: tall and thin.
                 size: Size(handle.height, handle.width),
@@ -360,7 +389,10 @@ class _SlideInRoute extends PageRoute<void> {
   /// In logical pixels per second, as for a bottom sheet.
   static const _flingVelocity = 700.0;
 
-  static final _fromLeft = Tween(begin: const Offset(-1, 0), end: Offset.zero);
+  static final _fromLeft = Tween(
+    begin: const Offset(-1, 0),
+    end: Offset.zero,
+  );
 
   /// The page follows the finger: from the start to the end of a drag.
   var _dragging = false;
@@ -386,25 +418,35 @@ class _SlideInRoute extends PageRoute<void> {
   final Duration transitionDuration;
 
   @override
-  bool get barrierDismissible => true;
+  bool get barrierDismissible {
+    return true;
+  }
 
   @override
-  bool get maintainState => true;
+  bool get maintainState {
+    return true;
+  }
 
   @override
-  bool get opaque => false;
+  bool get opaque {
+    return false;
+  }
 
   @override
   Widget buildPage(
     BuildContext context,
     Animation<double> animation,
     Animation<double> secondaryAnimation,
-  ) => themes.wrap(
-    // Around the frame too: its handle strip has the colours of the screen.
-    NowPlayingColors(
-      child: _ClosesOnTurn(child: Builder(builder: _frame)),
-    ),
-  );
+  ) {
+    return themes.wrap(
+      // Around the frame too: its handle strip has the colours of the screen.
+      NowPlayingColors(
+        child: _ClosesOnTurn(
+          child: Builder(builder: _frame),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget buildTransitions(
@@ -414,15 +456,17 @@ class _SlideInRoute extends PageRoute<void> {
     Widget child,
   ) {
     // Linear under the finger, so the page does not lag behind it.
-    final moves = navigator?.userGestureInProgress ?? false
-        ? animation
-        : animation.drive(CurveTween(curve: _curve));
-    return SlideTransition(position: moves.drive(_fromLeft), child: child);
+    final moves = navigator?.userGestureInProgress ?? false ? animation : animation.drive(CurveTween(curve: _curve));
+    return SlideTransition(
+      position: moves.drive(_fromLeft),
+      child: child,
+    );
   }
 
   @override
-  AnimationController createAnimationController() =>
-      transitionController ?? super.createAnimationController();
+  AnimationController createAnimationController() {
+    return transitionController ?? super.createAnimationController();
+  }
 
   @override
   TickerFuture didPush() {
@@ -452,7 +496,10 @@ class _SlideInRoute extends PageRoute<void> {
     super.dispose();
   }
 
-  void _drag(DragUpdateDetails details, double width) {
+  void _drag(
+    DragUpdateDetails details,
+    double width,
+  ) {
     // Closed by the app during the swipe: its exit animation goes on.
     if (!_dragging || !isCurrent) return;
     controller?.value += (details.primaryDelta ?? 0) / width;
@@ -545,8 +592,9 @@ class _SlideUpRoute extends ModalBottomSheetRoute<void> {
 }
 
 /// The default of a bottom sheet route.
-Color _barrierColor(BuildContext context) =>
-    Theme.of(context).bottomSheetTheme.modalBarrierColor ?? Colors.black54;
+Color _barrierColor(BuildContext context) {
+  return Theme.of(context).bottomSheetTheme.modalBarrierColor ?? Colors.black54;
+}
 
 /// The curve of the bottom sheet from where the finger let it go: the sheet
 /// does not jump. Null: the default.
@@ -554,9 +602,18 @@ AnimationStyle? _restOfTheWay(AnimationController? controller) {
   final from = controller?.value ?? 0;
   if (from == 0) return null;
   // As a bottom sheet after a drag on it ([BottomSheet]).
-  return AnimationStyle(curve: Split(from, endCurve: Easing.legacyDecelerate));
+  return AnimationStyle(
+    curve: Split(
+      from,
+      endCurve: Easing.legacyDecelerate,
+    ),
+  );
 }
 
 /// The colours of the caller, as a bottom sheet keeps them.
-CapturedThemes _themesOf(BuildContext context) =>
-    InheritedTheme.capture(from: context, to: Navigator.of(context).context);
+CapturedThemes _themesOf(BuildContext context) {
+  return InheritedTheme.capture(
+    from: context,
+    to: Navigator.of(context).context,
+  );
+}

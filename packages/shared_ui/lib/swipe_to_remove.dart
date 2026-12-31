@@ -28,7 +28,9 @@ class SwipeToRemove extends StatefulWidget {
   final bool unfolds;
 
   @override
-  State<SwipeToRemove> createState() => _SwipeToRemoveState();
+  State<SwipeToRemove> createState() {
+    return _SwipeToRemoveState();
+  }
 }
 
 /// What a swiped row uncovers: a remove icon, on the side that the row leaves.
@@ -47,15 +49,17 @@ class _RemoveBackground extends StatelessWidget {
         alignment: alignment,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Icon(Icons.remove_circle_outline, color: colors.error),
+          child: Icon(
+            Icons.remove_circle_outline,
+            color: colors.error,
+          ),
         ),
       ),
     );
   }
 }
 
-class _SwipeToRemoveState extends State<SwipeToRemove>
-    with SingleTickerProviderStateMixin {
+class _SwipeToRemoveState extends State<SwipeToRemove> with SingleTickerProviderStateMixin {
   late final _controller = AnimationController(
     value: widget.unfolds ? 0 : 1,
     vsync: this,
@@ -68,33 +72,30 @@ class _SwipeToRemoveState extends State<SwipeToRemove>
   var _removing = false;
 
   @override
-  Widget build(BuildContext context) => SizeTransition(
-    sizeFactor: _curve,
-    child: FadeTransition(
-      opacity: _curve,
-      // A screen reader does not swipe: it gets the same removal as an action.
-      child: Semantics(
-        customSemanticsActions: {
-          CustomSemanticsAction(label: widget.label): _remove,
-        },
-        child: Dismissible(
-          background: const _RemoveBackground(alignment: Alignment.centerLeft),
-          key: const ValueKey('swipe-to-remove'),
-          movementDuration: motionDuration(
-            context,
-            SwipeToRemove.swipeDuration,
+  Widget build(BuildContext context) {
+    return SizeTransition(
+      sizeFactor: _curve,
+      child: FadeTransition(
+        opacity: _curve,
+        // A screen reader does not swipe: it gets the same removal as an action.
+        child: Semantics(
+          customSemanticsActions: {
+            CustomSemanticsAction(label: widget.label): _remove,
+          },
+          child: Dismissible(
+            background: const _RemoveBackground(alignment: Alignment.centerLeft),
+            key: const ValueKey('swipe-to-remove'),
+            movementDuration: motionDuration(context, SwipeToRemove.swipeDuration),
+            onDismissed: (_) => _remove(),
+            // The row folds itself away.
+            resizeDuration: null,
+            secondaryBackground: const _RemoveBackground(alignment: Alignment.centerRight),
+            child: widget.child,
           ),
-          onDismissed: (_) => _remove(),
-          // The row folds itself away.
-          resizeDuration: null,
-          secondaryBackground: const _RemoveBackground(
-            alignment: Alignment.centerRight,
-          ),
-          child: widget.child,
         ),
       ),
-    ),
-  );
+    );
+  }
 
   @override
   void didChangeDependencies() {

@@ -14,28 +14,34 @@ import 'place_name.dart';
 
 /// The name that the user gives to a place, as "Home".
 extension type const PlaceName._(String value) {
-  factory PlaceName(String value) =>
-      tryParse(value) ??
-      (throw ArgumentError.value(value, 'value', 'must not be empty'));
+  factory PlaceName(String value) {
+    return tryParse(value) ?? (throw ArgumentError.value(value, 'value', 'must not be empty'));
+  }
 
   /// The name of [town], until the user gives another one.
   PlaceName.of(TownName town) : this._(town.value);
 
   /// [value] without the spaces around it. Null when nothing stays.
-  static PlaceName? tryParse(String value) => switch (value.trim()) {
-    '' => null,
-    final name => PlaceName._(name),
-  };
+  static PlaceName? tryParse(String value) {
+    return switch (value.trim()) {
+      '' => null,
+      final name => PlaceName._(name),
+    };
+  }
 }
 
 /// The saved place that the user chose, by its place. Null: the place of the
 /// phone. The app always starts with it.
 class ChosenPlace extends Notifier<Place?> {
   @override
-  Place? build() => null;
+  Place? build() {
+    return null;
+  }
 
   /// Null: the place of the phone.
-  void choose(Place? place) => state = place;
+  void choose(Place? place) {
+    state = place;
+  }
 }
 
 /// A place that the user saved, with its own [name].
@@ -49,7 +55,11 @@ class SavedPlace {
 
   /// The [town] with its name as the first name.
   SavedPlace.of(Town town)
-    : this(name: PlaceName.of(town.name), place: town.place, town: town.name);
+    : this(
+        name: PlaceName.of(town.name),
+        place: town.place,
+        town: town.name,
+      );
 
   final PlaceName name;
 
@@ -58,18 +68,23 @@ class SavedPlace {
   final TownName town;
 
   @override
-  int get hashCode => Object.hash(name, place, town);
+  int get hashCode {
+    return Object.hash(name, place, town);
+  }
 
   /// [name] is the new one. Null: the name of the [town].
-  SavedPlace renamed(PlaceName? name) =>
-      SavedPlace(name: name ?? PlaceName.of(town), place: place, town: town);
+  SavedPlace renamed(PlaceName? name) {
+    return SavedPlace(
+      name: name ?? PlaceName.of(town),
+      place: place,
+      town: town,
+    );
+  }
 
   @override
-  bool operator ==(Object other) =>
-      other is SavedPlace &&
-      other.name == name &&
-      other.place == place &&
-      other.town == town;
+  bool operator ==(Object other) {
+    return other is SavedPlace && other.name == name && other.place == place && other.town == town;
+  }
 }
 
 /// The saved places, in the order of the user, in the private storage of the
@@ -84,7 +99,9 @@ class SavedPlacesStore extends ChangeNotifier {
 
   final Settings _settings;
 
-  List<SavedPlace> get places => _places;
+  List<SavedPlace> get places {
+    return _places;
+  }
 
   /// Keeps [place] at the end. A place that is already there stays where it
   /// is.
@@ -101,20 +118,28 @@ class SavedPlacesStore extends ChangeNotifier {
   }
 
   /// Moves the place at [from] to [to], its index after the move.
-  Future<void> move({required int from, required int to}) async {
+  Future<void> move({
+    required int from,
+    required int to,
+  }) async {
     final places = [..._places];
     places.insert(to, places.removeAt(from));
     await _save(places);
   }
 
-  Future<void> remove(SavedPlace place) =>
-      _save([..._places.where((saved) => saved.place != place.place)]);
+  Future<void> remove(SavedPlace place) {
+    return _save([..._places.where((saved) => saved.place != place.place)]);
+  }
 
   /// Gives [name] to [place]: see [SavedPlace.renamed].
-  Future<void> rename(SavedPlace place, PlaceName? name) => _save([
-    for (final saved in _places)
-      saved.place == place.place ? saved.renamed(name) : saved,
-  ]);
+  Future<void> rename(
+    SavedPlace place,
+    PlaceName? name,
+  ) {
+    return _save([
+      for (final saved in _places) saved.place == place.place ? saved.renamed(name) : saved,
+    ]);
+  }
 
   List<SavedPlace> _parsed(String? text) {
     if (text == null) return const [];
@@ -176,11 +201,7 @@ SavedPlace? _savedPlace(Object? item) {
       ),
       TownName.tryParse(town),
     )) {
-      (final name?, final place?, final town?) => SavedPlace(
-        name: name,
-        place: place,
-        town: town,
-      ),
+      (final name?, final place?, final town?) => SavedPlace(name: name, place: place, town: town),
       _ => null,
     };
   }

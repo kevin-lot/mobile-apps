@@ -21,7 +21,9 @@ mixin QueueControl on BaseAudioHandler {
   QueueStore get queueStore;
 
   /// See `Playback.upNext`.
-  ValueListenable<List<PodcastEpisode>> get upNext => _upNext;
+  ValueListenable<List<PodcastEpisode>> get upNext {
+    return _upNext;
+  }
 
   /// Each episode at most once, and never the one in the player.
   static List<PodcastEpisode> _unique(
@@ -56,10 +58,15 @@ mixin QueueControl on BaseAudioHandler {
   }
 
   /// See `Playback.clearQueue`.
-  Future<void> clearQueue() => setQueue(const []);
+  Future<void> clearQueue() {
+    return setQueue(const []);
+  }
 
   /// See `Playback.moveInQueue`.
-  Future<void> moveInQueue({required int from, required int to}) async {
+  Future<void> moveInQueue({
+    required int from,
+    required int to,
+  }) async {
     final items = [..._upNext.value];
     if (from < 0 || from >= items.length) return;
     final item = items.removeAt(from);
@@ -97,7 +104,9 @@ mixin QueueControl on BaseAudioHandler {
   }
 
   @protected
-  void disposeQueue() => _upNext.dispose();
+  void disposeQueue() {
+    _upNext.dispose();
+  }
 
   /// The queue saved by a previous run, shown again (not saved again).
   @protected

@@ -35,41 +35,49 @@ class MapSkeleton extends StatelessWidget {
 /// A [ViewTop] with no data: the place of each part, and a gray graph of
 /// [shape] that moves. Without animations, it does not move.
 class ViewSkeleton extends StatelessWidget {
-  const ViewSkeleton({super.key, required this.shape});
+  const ViewSkeleton({
+    super.key,
+    required this.shape,
+  });
 
   final GraphShape shape;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    container: true,
-    label: context.texts.loading,
-    child: ExcludeSemantics(
-      child: ViewTop(
-        graph: GraphFrame(
-          graph: _Moving(
-            painter: (time) => _GraphPainter(
-              color: ColorScheme.of(context).surfaceContainerHighest,
-              shape: shape,
-              time: time,
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      label: context.texts.loading,
+      child: ExcludeSemantics(
+        child: ViewTop(
+          graph: GraphFrame(
+            graph: _Moving(
+              painter: (time) => _GraphPainter(
+                color: ColorScheme.of(context).surfaceContainerHighest,
+                shape: shape,
+                time: time,
+              ),
             ),
+            hours: null,
+            words: null,
           ),
-          hours: null,
-          words: null,
+          headline: const Headline(
+            icon: SizedBox.square(dimension: HeadlineIcon.size),
+            text: '',
+          ),
+          place: null,
+          updated: null,
         ),
-        headline: const Headline(
-          icon: SizedBox.square(dimension: HeadlineIcon.size),
-          text: '',
-        ),
-        place: null,
-        updated: null,
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _GraphPainter extends CustomPainter {
-  _GraphPainter({required this.color, required this.shape, required this.time})
-    : super(repaint: time);
+  _GraphPainter({
+    required this.color,
+    required this.shape,
+    required this.time,
+  }) : super(repaint: time);
 
   static const _bars = 12;
 
@@ -81,10 +89,15 @@ class _GraphPainter extends CustomPainter {
   final Animation<double> time;
 
   @override
-  void paint(Canvas canvas, Size size) {
+  void paint(
+    Canvas canvas,
+    Size size,
+  ) {
     // A wave that goes from the left to the right.
-    double wave(double x) =>
-        0.5 + 0.5 * math.sin(2 * math.pi * (x - time.value));
+    double wave(double x) {
+      return 0.5 + 0.5 * math.sin(2 * math.pi * (x - time.value));
+    }
+
     final paint = Paint()..color = color;
     switch (shape) {
       case GraphShape.bars:
@@ -122,13 +135,17 @@ class _GraphPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_GraphPainter old) =>
-      old.color != color || old.shape != shape || old.time != time;
+  bool shouldRepaint(_GraphPainter old) {
+    return old.color != color || old.shape != shape || old.time != time;
+  }
 }
 
 class _MapPainter extends CustomPainter {
-  _MapPainter({required this.color, required this.time, required this.wave})
-    : super(repaint: time);
+  _MapPainter({
+    required this.color,
+    required this.time,
+    required this.wave,
+  }) : super(repaint: time);
 
   final Color color;
 
@@ -139,19 +156,26 @@ class _MapPainter extends CustomPainter {
   final Color wave;
 
   @override
-  void paint(Canvas canvas, Size size) {
+  void paint(
+    Canvas canvas,
+    Size size,
+  ) {
     final rect = Offset.zero & size;
     final gradient = LinearGradient(
       colors: [color, wave, color],
       tileMode: TileMode.repeated,
     );
     final from = rect.shift(Offset(size.width * time.value, 0));
-    canvas.drawRect(rect, Paint()..shader = gradient.createShader(from));
+    canvas.drawRect(
+      rect,
+      Paint()..shader = gradient.createShader(from),
+    );
   }
 
   @override
-  bool shouldRepaint(_MapPainter old) =>
-      old.color != color || old.time != time || old.wave != wave;
+  bool shouldRepaint(_MapPainter old) {
+    return old.color != color || old.time != time || old.wave != wave;
+  }
 }
 
 /// A [painter] that gets a time from 0 to 1, again and again.
@@ -161,7 +185,9 @@ class _Moving extends StatefulWidget {
   final CustomPainter Function(Animation<double> time) painter;
 
   @override
-  State<_Moving> createState() => _MovingState();
+  State<_Moving> createState() {
+    return _MovingState();
+  }
 }
 
 class _MovingState extends State<_Moving> with SingleTickerProviderStateMixin {
@@ -171,8 +197,12 @@ class _MovingState extends State<_Moving> with SingleTickerProviderStateMixin {
   );
 
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(painter: widget.painter(_time), size: Size.infinite);
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      painter: widget.painter(_time),
+      size: Size.infinite,
+    );
+  }
 
   @override
   void didChangeDependencies() {

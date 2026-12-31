@@ -27,31 +27,37 @@ class SettingsPage extends StatelessWidget {
   final List<String> sources;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(context.sharedTexts.settings)),
-    body: SingleChildScrollView(
-      child: SafeArea(
-        top: false,
-        child: Column(
-          crossAxisAlignment: .stretch,
-          children: [
-            ...children,
-            SectionHeading(context.sharedTexts.sectionOther),
-            ListTile(
-              leading: const Icon(Icons.info_outline),
-              subtitle: Text('$app $appVersion'),
-              title: Text(context.sharedTexts.version),
-            ),
-            ListTile(
-              leading: const Icon(Icons.public),
-              subtitle: Text(sources.join('\n')),
-              title: Text(context.sharedTexts.sources),
-              // The text is long: the icon stays beside the title.
-              titleAlignment: .top,
-            ),
-          ],
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          context.sharedTexts.settings,
         ),
       ),
-    ),
-  );
+      body: SingleChildScrollView(
+        child: SafeArea(
+          top: false,
+          child: Column(
+            crossAxisAlignment: .stretch,
+            children: [
+              ...children,
+              SectionHeading(context.sharedTexts.sectionOther),
+              ListTile(
+                leading: const Icon(Icons.info_outline),
+                subtitle: Text('$app $appVersion'),
+                title: Text(context.sharedTexts.version),
+              ),
+              ListTile(
+                leading: const Icon(Icons.public),
+                subtitle: Text(sources.join('\n')),
+                title: Text(context.sharedTexts.sources),
+                // The text is long: the icon stays beside the title.
+                titleAlignment: .top,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

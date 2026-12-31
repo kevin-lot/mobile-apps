@@ -23,8 +23,11 @@ typedef OnBytes = void Function(ByteSize received, ByteSize? total);
 /// Fetches the audio of [item] into [part], one time. The caller then moves
 /// the file, and deletes what stays.
 class AudioFetch {
-  AudioFetch(this.item, {required Directory directory, required this._client})
-    : part = File('${directory.path}/${_nextNumber()}-${nameOf(item)}.part');
+  AudioFetch(
+    this.item, {
+    required Directory directory,
+    required this._client,
+  }) : part = File('${directory.path}/${_nextNumber()}-${nameOf(item)}.part');
 
   /// Each fetch has its own file: a stopped one of the same episode can still
   /// write.
@@ -37,7 +40,9 @@ class AudioFetch {
   final File part;
   final http.Client _client;
 
-  bool get isStopped => _stop.isCompleted;
+  bool get isStopped {
+    return _stop.isCompleted;
+  }
 
   /// One name for each episode. The players need the audio extension.
   static FileName nameOf(PodcastEpisode item) {
@@ -80,7 +85,10 @@ class AudioFetch {
     if (!isStopped) _stop.complete();
   }
 
-  Future<void> _write(http.StreamedResponse response, OnBytes? onBytes) async {
+  Future<void> _write(
+    http.StreamedResponse response,
+    OnBytes? onBytes,
+  ) async {
     await part.parent.create(recursive: true);
     final total = ByteSize.tryParse(response.contentLength);
     var received = ByteSize.zero;

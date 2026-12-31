@@ -27,7 +27,9 @@ class DiscoverScreen extends ConsumerStatefulWidget {
   const DiscoverScreen({super.key});
 
   @override
-  ConsumerState<DiscoverScreen> createState() => _DiscoverScreenState();
+  ConsumerState<DiscoverScreen> createState() {
+    return _DiscoverScreenState();
+  }
 }
 
 class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
@@ -49,22 +51,20 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
   @override
   Widget build(BuildContext context) {
     // Entered in the settings: Trending can be read now.
-    ref.listen(podcastIndexCredentialsProvider, (_, credentials) {
-      if (credentials == null) return;
-      ref.read(trendingRefreshProvider.notifier).refresh();
-    });
+    ref.listen(
+      podcastIndexCredentialsProvider,
+      (_, credentials) {
+        if (credentials == null) return;
+        ref.read(trendingRefreshProvider.notifier).refresh();
+      },
+    );
     return PlayerFrame(
       builder: (context, bottomBar) => Scaffold(
         appBar: AppBar(
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(72),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                screenMargin,
-                8,
-                screenMargin,
-                8,
-              ),
+              padding: const EdgeInsets.fromLTRB(screenMargin, 8, screenMargin, 8),
               child: SearchBar(
                 controller: _searchController,
                 hintText: context.texts.searchHint,
@@ -105,7 +105,10 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
   }
 
   /// The card of the key, if it is missing or refused, then [content].
-  Widget _body({required Widget content, required bool refreshing}) {
+  Widget _body({
+    required Widget content,
+    required bool refreshing,
+  }) {
     final problem = _keyProblem();
     return LogoRefresh(
       refreshing: refreshing,
@@ -113,19 +116,12 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
         slivers: [
           if (problem != null)
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                screenMargin,
-                8,
-                screenMargin,
-                8,
-              ),
+              padding: const EdgeInsets.fromLTRB(screenMargin, 8, screenMargin, 8),
               sliver: SliverToBoxAdapter(
                 child: SetupCard(
                   action: context.texts.enterKey,
                   icon: Icons.key,
-                  onAction: () =>
-                      Navigator.of(context)
-                          .push(KeyScreen.route(isTarget: true)),
+                  onAction: () => Navigator.of(context).push(KeyScreen.route(isTarget: true)),
                   text: problem,
                 ),
               ),
@@ -141,19 +137,22 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     );
   }
 
-  Widget _error(Object error) => _fill(
-    ContentMessage.failed(
-      onRetry: _retry,
-      text: switch (error) {
-        final SourceFailure failure => _problem(context.texts, failure),
-        _ => context.texts.searchNotReached,
-      },
-    ),
-  );
+  Widget _error(Object error) {
+    return _fill(
+      ContentMessage.failed(
+        onRetry: _retry,
+        text: switch (error) {
+          final SourceFailure failure => _problem(context.texts, failure),
+          _ => context.texts.searchNotReached,
+        },
+      ),
+    );
+  }
 
   /// A sliver: [message] in the place that is left.
-  Widget _fill(ContentMessage message) =>
-      SliverFillRemaining(hasScrollBody: false, child: message);
+  Widget _fill(ContentMessage message) {
+    return SliverFillRemaining(hasScrollBody: false, child: message);
+  }
 
   /// What the user must do about the key, or null. A list read before does not
   /// hide it.
@@ -162,42 +161,50 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
       return context.texts.enterKeyText;
     }
     return switch (ref.watch(trendingRefreshProvider)) {
-      AsyncError(error: BadStatus(statusCode: StatusCode.unauthorized)) =>
-        context.texts.indexRefusedKey,
+      AsyncError(error: BadStatus(statusCode: StatusCode.unauthorized)) => context.texts.indexRefusedKey,
       _ => null,
     };
   }
 
-  Widget _list(String title, List<Podcast> podcasts) => SliverList.builder(
-    itemBuilder: (context, index) {
-      if (index == 0) return SectionHeading(title);
-      final podcast = podcasts[index - 1];
-      return ListTile(
-        isThreeLine: podcast.author != null,
-        leading: Artwork(url: podcast.artworkUrl),
-        onTap: () => _open(podcast),
-        subtitle: Column(
-          crossAxisAlignment: .start,
-          children: [
-            if (podcast.author case final author?)
-              Text(author, maxLines: 1, overflow: TextOverflow.ellipsis),
-            Text(
-              resultDetails(context.texts, podcast),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
-        title: Text(
-          podcast.title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        trailing: podcast.foundBy.isEmpty ? null : FoundBy(podcast.foundBy),
-      );
-    },
-    itemCount: podcasts.length + 1,
-  );
+  Widget _list(
+    String title,
+    List<Podcast> podcasts,
+  ) {
+    return SliverList.builder(
+      itemBuilder: (context, index) {
+        if (index == 0) return SectionHeading(title);
+        final podcast = podcasts[index - 1];
+        return ListTile(
+          isThreeLine: podcast.author != null,
+          leading: Artwork(url: podcast.artworkUrl),
+          onTap: () => _open(podcast),
+          subtitle: Column(
+            crossAxisAlignment: .start,
+            children: [
+              if (podcast.author case final author?)
+                Text(
+                  author,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              Text(
+                resultDetails(context.texts, podcast),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+          title: Text(
+            podcast.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: podcast.foundBy.isEmpty ? null : FoundBy(podcast.foundBy),
+        );
+      },
+      itemCount: podcasts.length + 1,
+    );
+  }
 
   void _onQueryChanged(String value) {
     _debounceTimer?.cancel();
@@ -242,10 +249,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
             text: context.texts.noPodcastsFound(query: _query),
           ),
         ),
-        AsyncData(value: final podcasts) => _list(
-          context.texts.results,
-          podcasts,
-        ),
+        AsyncData(value: final podcasts) => _list(context.texts.results, podcasts),
         AsyncError(:final error) => _error(error),
         _ => _nothing,
       },
@@ -262,8 +266,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
         (
           null,
           AsyncError(
-            error: NoPodcastIndexKey() ||
-                BadStatus(statusCode: StatusCode.unauthorized),
+            error: NoPodcastIndexKey() || BadStatus(statusCode: StatusCode.unauthorized),
           ),
         ) =>
           _nothing,
@@ -287,11 +290,16 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
   }
 }
 
-String _problem(PodkastTexts texts, SourceFailure failure) => switch (failure) {
-  AnswerNotRead() => texts.searchNotReached,
-  BadStatus(statusCode: StatusCode.unauthorized) => texts.indexRefusedKey,
-  BadStatus() => texts.searchNotReached,
-  NoPodcastIndexKey() => texts.keyMissing,
-  RequestRejected(:final reason) => reason ?? texts.requestRejected,
-  UnreadableAnswer() => texts.unexpectedFormat,
-};
+String _problem(
+  PodkastTexts texts,
+  SourceFailure failure,
+) {
+  return switch (failure) {
+    AnswerNotRead() => texts.searchNotReached,
+    BadStatus(statusCode: StatusCode.unauthorized) => texts.indexRefusedKey,
+    BadStatus() => texts.searchNotReached,
+    NoPodcastIndexKey() => texts.keyMissing,
+    RequestRejected(:final reason) => reason ?? texts.requestRejected,
+    UnreadableAnswer() => texts.unexpectedFormat,
+  };
+}

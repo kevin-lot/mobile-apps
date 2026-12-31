@@ -25,7 +25,10 @@ class _CountingDirectory implements PodcastDirectory {
     searches++;
     if (fail) return Err(BadStatus(StatusCode(500)));
     final results = [
-      Podcast(feedUrl: FeedUrl(Uri.parse('https://x.test/$term')), title: term),
+      Podcast(
+        feedUrl: FeedUrl(Uri.parse('https://x.test/$term')),
+        title: term,
+      ),
     ];
     return Ok(partial ? PartialResults(results) : results);
   }
@@ -38,53 +41,76 @@ class _CountingDirectory implements PodcastDirectory {
 }
 
 void main() {
-  test('reuses answers within the TTL, then asks again', () async {
-    var now = DateTime(2026, 11, 25, 9);
-    final inner = _CountingDirectory();
-    final directory = CachedPodcastDirectory(inner, clock: () => now);
+  test(
+    'reuses answers within the TTL, then asks again',
+    () async {
+      var now = DateTime(2026, 11, 25, 9);
+      final inner = _CountingDirectory();
+      final directory = CachedPodcastDirectory(inner, clock: () => now);
 
-    valueOf(await directory.search('Dart'));
-    valueOf(await directory.search(' dart ')); // Same query, normalised.
-    expect(inner.searches, 1);
+      valueOf(await directory.search('Dart'));
+      valueOf(await directory.search(' dart ')); // Same query, normalised.
+      expect(inner.searches, 1);
 
-    now = now.add(const Duration(minutes: 11));
-    valueOf(await directory.search('dart'));
-    expect(inner.searches, 2);
-  });
+      now = now.add(const Duration(minutes: 11));
+      valueOf(await directory.search('dart'));
+      expect(inner.searches, 2);
+    },
+  );
 
-  test('asks for each trending list: its store has its own delay', () async {
-    final inner = _CountingDirectory();
-    final directory = CachedPodcastDirectory(inner);
-    valueOf(await directory.trending());
-    valueOf(await directory.trending());
-    expect(inner.trendings, 2);
-  });
+  test(
+    'asks for each trending list: its store has its own delay',
+    () async {
+      final inner = _CountingDirectory();
+      final directory = CachedPodcastDirectory(inner);
+      valueOf(await directory.trending());
+      valueOf(await directory.trending());
+      expect(inner.trendings, 2);
+    },
+  );
 
-  test('does not cache partial results: one source missing', () async {
-    final inner = _CountingDirectory()..partial = true;
-    final directory = CachedPodcastDirectory(inner);
-    expect(valueOf(await directory.search('Dart')), hasLength(1));
-    inner.partial = false;
-    valueOf(await directory.search('Dart'));
-    valueOf(await directory.search('Dart'));
-    // Asked again after the partial answer, then kept.
-    expect(inner.searches, 2);
-  });
+  test(
+    'does not cache partial results: one source missing',
+    () async {
+      final inner = _CountingDirectory()..partial = true;
+      final directory = CachedPodcastDirectory(inner);
+      expect(
+        valueOf(await directory.search('Dart')),
+        hasLength(1),
+      );
+      inner.partial = false;
+      valueOf(await directory.search('Dart'));
+      valueOf(await directory.search('Dart'));
+      // Asked again after the partial answer, then kept.
+      expect(inner.searches, 2);
+    },
+  );
 
-  test('shares identical requests in flight', () async {
-    final inner = _CountingDirectory();
-    final directory = CachedPodcastDirectory(inner);
-    (await Future.wait([directory.search('a'), directory.search('a')]))
-        .forEach(valueOf);
-    expect(inner.searches, 1);
-  });
+  test(
+    'shares identical requests in flight',
+    () async {
+      final inner = _CountingDirectory();
+      final directory = CachedPodcastDirectory(inner);
+      (await Future.wait([directory.search('a'), directory.search('a')])).forEach(valueOf);
+      expect(inner.searches, 1);
+    },
+  );
 
-  test('does not cache failures', () async {
-    final inner = _CountingDirectory()..fail = true;
-    final directory = CachedPodcastDirectory(inner);
-    expect(failureOf(await directory.search('a')), isStatus(500));
-    inner.fail = false;
-    expect(valueOf(await directory.search('a')), hasLength(1));
-    expect(inner.searches, 2);
-  });
+  test(
+    'does not cache failures',
+    () async {
+      final inner = _CountingDirectory()..fail = true;
+      final directory = CachedPodcastDirectory(inner);
+      expect(
+        failureOf(await directory.search('a')),
+        isStatus(500),
+      );
+      inner.fail = false;
+      expect(
+        valueOf(await directory.search('a')),
+        hasLength(1),
+      );
+      expect(inner.searches, 2);
+    },
+  );
 }

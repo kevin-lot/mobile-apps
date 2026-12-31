@@ -8,7 +8,10 @@ void main() {
 
   setUp(() => chosen = []);
 
-  Future<void> open(WidgetTester tester, {required int? value}) async {
+  Future<void> open(
+    WidgetTester tester, {
+    required int? value,
+  }) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -27,34 +30,45 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Finder radio(String label) => find.widgetWithText(RadioListTile<int?>, label);
+  Finder radio(String label) {
+    return find.widgetWithText(RadioListTile<int?>, label);
+  }
 
-  testWidgets('the radio button of the value is on', (tester) async {
-    final semantics = tester.ensureSemantics();
-    await open(tester, value: 2);
-    expect(
-      tester.getSemantics(radio('Lines: 2')),
-      isSemantics(isChecked: true),
-    );
-    expect(
-      tester.getSemantics(radio('Lines: 1')),
-      isSemantics(isChecked: false),
-    );
-    semantics.dispose();
-  });
+  testWidgets(
+    'the radio button of the value is on',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester, value: 2);
+      expect(
+        tester.getSemantics(radio('Lines: 2')),
+        isSemantics(isChecked: true),
+      );
+      expect(
+        tester.getSemantics(radio('Lines: 1')),
+        isSemantics(isChecked: false),
+      );
+      semantics.dispose();
+    },
+  );
 
-  testWidgets('a tap on a choice gives it and closes the list', (tester) async {
-    await open(tester, value: 2);
-    await tester.tap(radio('Lines: 1'));
-    await tester.pumpAndSettle();
-    expect(chosen, [1]);
-    expect(find.byType(SimpleDialog), findsNothing);
-  });
+  testWidgets(
+    'a tap on a choice gives it and closes the list',
+    (tester) async {
+      await open(tester, value: 2);
+      await tester.tap(radio('Lines: 1'));
+      await tester.pumpAndSettle();
+      expect(chosen, [1]);
+      expect(find.byType(SimpleDialog), findsNothing);
+    },
+  );
 
-  testWidgets('null is a choice too', (tester) async {
-    await open(tester, value: 2);
-    await tester.tap(radio('Automatic'));
-    await tester.pumpAndSettle();
-    expect(chosen, [null]);
-  });
+  testWidgets(
+    'null is a choice too',
+    (tester) async {
+      await open(tester, value: 2);
+      await tester.tap(radio('Automatic'));
+      await tester.pumpAndSettle();
+      expect(chosen, [null]);
+    },
+  );
 }

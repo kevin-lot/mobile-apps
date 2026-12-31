@@ -44,28 +44,44 @@ class GoogleCaster extends Caster {
   double? _volume;
 
   @override
-  CastTarget? get castingTo => _castingTo;
+  CastTarget? get castingTo {
+    return _castingTo;
+  }
 
   @override
-  Duration? get duration => _duration;
+  Duration? get duration {
+    return _duration;
+  }
 
   @override
-  bool get isConnecting => _pending != null;
+  bool get isConnecting {
+    return _pending != null;
+  }
 
   @override
-  bool get isPlaying => _playing;
+  bool get isPlaying {
+    return _playing;
+  }
 
   @override
-  PodcastEpisode? get item => _castingTo == null ? null : _item;
+  PodcastEpisode? get item {
+    return _castingTo == null ? null : _item;
+  }
 
   @override
-  Duration get position => _position;
+  Duration get position {
+    return _position;
+  }
 
   @override
-  List<CastTarget> get targets => _targets;
+  List<CastTarget> get targets {
+    return _targets;
+  }
 
   @override
-  double? get volume => _volume;
+  double? get volume {
+    return _volume;
+  }
 
   @override
   Future<Result<void, EpisodeNotCast>> cast(
@@ -92,9 +108,7 @@ class GoogleCaster extends Caster {
         // The session is reported while still connecting; a load sent
         // before the receiver app is up is silently dropped by the SDK.
         await sessions.currentSessionStream
-            .firstWhere(
-              (s) => s?.connectionState == GoogleCastConnectState.connected,
-            )
+            .firstWhere((s) => s?.connectionState == GoogleCastConnectState.connected)
             .timeout(_connectTimeout);
       }
       if (!identical(_load, load)) return const Err(.cancelled());
@@ -124,8 +138,7 @@ class GoogleCaster extends Caster {
           duration: episode.duration,
           metadata: GoogleCastGenericMediaMetadata(
             images: [
-              if (item.artworkUrl case final art? when !art.isOnDevice)
-                GoogleCastImage(url: art.value),
+              if (item.artworkUrl case final art? when !art.isOnDevice) GoogleCastImage(url: art.value),
             ],
             subtitle: podcast.title,
             title: episode.title,
@@ -179,9 +192,7 @@ class GoogleCaster extends Caster {
         GoogleCastDiscoveryManager.instance.devicesStream.listen((devices) {
           // Kept after discovery stops (which reports no devices): the
           // picked speaker must still be known when casting starts.
-          _devices.addEntries(
-            devices.map((d) => MapEntry(SpeakerId(d.deviceID), d)),
-          );
+          _devices.addEntries(devices.map((d) => MapEntry(SpeakerId(d.deviceID), d)));
           _targets = [
             for (final d in devices)
               CastTarget(
@@ -206,13 +217,10 @@ class GoogleCaster extends Caster {
       ..add(
         GoogleCastRemoteMediaClient.instance.mediaStatusStream.listen((s) {
           final state = s?.playerState;
-          _playing =
-              state == CastMediaPlayerState.playing ||
-              state == CastMediaPlayerState.buffering;
+          _playing = state == CastMediaPlayerState.playing || state == CastMediaPlayerState.buffering;
           _duration = s?.mediaInformation?.duration ?? _duration;
           debugPrint('Cast status: $state ${s?.idleReason}');
-          if (state == CastMediaPlayerState.idle &&
-              s?.idleReason == GoogleCastMediaIdleReason.finished) {
+          if (state == CastMediaPlayerState.idle && s?.idleReason == GoogleCastMediaIdleReason.finished) {
             if (item case final ended?) {
               // Once: the next load replaces it.
               _item = null;
@@ -256,7 +264,10 @@ class GoogleCaster extends Caster {
     // Some receivers do not start after a load: seek and play again.
     final started = await media.mediaStatusStream
         .firstWhere((s) => s?.playerState == CastMediaPlayerState.playing)
-        .timeout(const Duration(seconds: 4), onTimeout: () => null);
+        .timeout(
+          const Duration(seconds: 4),
+          onTimeout: () => null,
+        );
     if (started != null || !_wantsPlay || !identical(_load, load)) return;
     final at = _position;
     debugPrint('Cast: not playing after load, seeking to $at and playing');
@@ -270,7 +281,9 @@ class GoogleCaster extends Caster {
     _moveTo(position);
     notifyListeners();
     await GoogleCastRemoteMediaClient.instance.seek(
-      GoogleCastMediaSeekOption(position: position),
+      GoogleCastMediaSeekOption(
+        position: position,
+      ),
     );
   }
 
@@ -283,8 +296,9 @@ class GoogleCaster extends Caster {
   }
 
   @override
-  Future<void> startDiscovery() =>
-      GoogleCastDiscoveryManager.instance.startDiscovery();
+  Future<void> startDiscovery() {
+    return GoogleCastDiscoveryManager.instance.startDiscovery();
+  }
 
   @override
   Future<void> stopCasting() async {
@@ -297,8 +311,9 @@ class GoogleCaster extends Caster {
   }
 
   @override
-  Future<void> stopDiscovery() =>
-      GoogleCastDiscoveryManager.instance.stopDiscovery();
+  Future<void> stopDiscovery() {
+    return GoogleCastDiscoveryManager.instance.stopDiscovery();
+  }
 
   /// Leaves the speaker as it was, after [exception] in [load].
   Future<Result<void, EpisodeNotCast>> _leave(

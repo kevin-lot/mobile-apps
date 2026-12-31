@@ -35,12 +35,7 @@ typedef AudioUriResolver = AudioUrl Function(PodcastEpisode item);
 /// Bridges just_audio to `audio_service` (system media controls) and to
 /// [Playback]. The queue methods are in [QueueControl].
 class PodkastAudioHandler extends BaseAudioHandler
-    with
-        SeekHandler,
-        RemoteVolumeRouting,
-        QueueControl,
-        PlaybackErrors,
-        ProgressTracking
+    with SeekHandler, RemoteVolumeRouting, QueueControl, PlaybackErrors, ProgressTracking
     implements Playback {
   PodkastAudioHandler({
     required this.history,
@@ -125,25 +120,39 @@ class PodkastAudioHandler extends BaseAudioHandler
   Duration? _seekedBeforeLoad;
 
   @override
-  PodcastEpisode? get inPlayer => _nowPlaying.value;
+  PodcastEpisode? get inPlayer {
+    return _nowPlaying.value;
+  }
 
   @override
-  Duration? get knownDuration => _status.value.duration;
+  Duration? get knownDuration {
+    return _status.value.duration;
+  }
 
   @override
-  ValueListenable<PodcastEpisode?> get nowPlaying => _nowPlaying;
+  ValueListenable<PodcastEpisode?> get nowPlaying {
+    return _nowPlaying;
+  }
 
   @override
-  ValueListenable<Duration> get position => _position;
+  ValueListenable<Duration> get position {
+    return _position;
+  }
 
   @override
-  ValueListenable<PlaybackStatus> get status => _status;
+  ValueListenable<PlaybackStatus> get status {
+    return _status;
+  }
 
   @override
-  AudioPlayer get timedPlayer => _player;
+  AudioPlayer get timedPlayer {
+    return _player;
+  }
 
   @override
-  void broadcastState() => _broadcast();
+  void broadcastState() {
+    _broadcast();
+  }
 
   @override
   Future<void> changeSpeed(PlaybackSpeed speed) async {
@@ -187,7 +196,9 @@ class PodkastAudioHandler extends BaseAudioHandler
   }
 
   @override
-  Future<void> fastForward() => seekBy(fastForwardInterval);
+  Future<void> fastForward() {
+    return seekBy(fastForwardInterval);
+  }
 
   /// Restores the queue and the episode of the player. The episode shows
   /// paused at its position; it loads only when played.
@@ -246,13 +257,18 @@ class PodkastAudioHandler extends BaseAudioHandler
     // Started by the user over another episode: that one goes first in the
     // queue, to resume after (and `next` leaves the queue).
     if (current != null && current != next && !_isFinished(current)) {
-      await setQueue([current, ...upNext.value], playing: next);
+      await setQueue(
+        [current, ...upNext.value],
+        playing: next,
+      );
     }
     await switchTo(next);
   }
 
   @override
-  Future<void> rewind() => seekBy(-rewindInterval);
+  Future<void> rewind() {
+    return seekBy(-rewindInterval);
+  }
 
   @override
   Future<void> seek(Duration position) async {
@@ -304,9 +320,7 @@ class PodkastAudioHandler extends BaseAudioHandler
   Future<void> switchTo(PodcastEpisode next) async {
     sleepTimer.release();
     final speaker = remotePlayer;
-    if (_nowPlaying.value == next &&
-        _status.value.error == null &&
-        !_needsLoad) {
+    if (_nowPlaying.value == next && _status.value.error == null && !_needsLoad) {
       if (speaker != null) return speaker.playEpisode(next);
       return _player.playing ? null : play();
     }
@@ -320,7 +334,10 @@ class PodkastAudioHandler extends BaseAudioHandler
     }
     if (!await _load(next, resumeAt) || !_playsOnceLoaded) return;
     await play();
-    await recordStart(next, position: resumeAt ?? Duration.zero);
+    await recordStart(
+      next,
+      position: resumeAt ?? Duration.zero,
+    );
   }
 
   /// Gives the system the image of [shown] when it is in the podcasts folder.
@@ -346,8 +363,7 @@ class PodkastAudioHandler extends BaseAudioHandler
     final phase = switch (_player.processingState) {
       ProcessingState.completed => PlayerPhase.completed,
       ProcessingState.idle => PlayerPhase.idle,
-      ProcessingState.loading ||
-      ProcessingState.buffering => PlayerPhase.loading,
+      ProcessingState.loading || ProcessingState.buffering => PlayerPhase.loading,
       ProcessingState.ready => PlayerPhase.ready,
     };
     // Keep an error visible until a new episode loads.
@@ -407,9 +423,7 @@ class PodkastAudioHandler extends BaseAudioHandler
     await queueStore.saveCurrent(null);
     _position.value = Duration.zero;
     _seek = null;
-    _status.value = PlaybackStatus(
-      speed: PlaybackSpeed.tryParse(_player.speed) ?? PlaybackSpeed.normal,
-    );
+    _status.value = PlaybackStatus(speed: PlaybackSpeed.tryParse(_player.speed) ?? PlaybackSpeed.normal);
     mediaItem.add(null);
     await super.stop();
   }
@@ -438,7 +452,10 @@ class PodkastAudioHandler extends BaseAudioHandler
     await saveProgress();
     await _player.stop();
     _nowPlaying.value = next;
-    await setQueue(upNext.value.skip(1).toList(), playing: next);
+    await setQueue(
+      upNext.value.skip(1).toList(),
+      playing: next,
+    );
     await queueStore.saveCurrent(next);
     clearCompletion();
     _showPaused(next);
@@ -446,7 +463,10 @@ class PodkastAudioHandler extends BaseAudioHandler
 
   /// Loads [next], shown by [_replaceLoading]. False when it did not load, or
   /// when another episode took its place.
-  Future<bool> _load(PodcastEpisode next, Duration? resumeAt) async {
+  Future<bool> _load(
+    PodcastEpisode next,
+    Duration? resumeAt,
+  ) async {
     final uri = _uriOf(next);
     try {
       await _player.setAudioSource(
@@ -512,8 +532,7 @@ class PodkastAudioHandler extends BaseAudioHandler
     if (preloader == null) return;
     final next = upNext.value.firstOrNull;
     final streamed = next != null && !_uriOf(next).isOnDevice;
-    if (preloader.fetching case final fetching?
-        when !streamed || fetching != next) {
+    if (preloader.fetching case final fetching? when !streamed || fetching != next) {
       preloader.cancel();
     }
     final duration = _player.duration ?? _status.value.duration;
@@ -568,7 +587,11 @@ class PodkastAudioHandler extends BaseAudioHandler
     if (EpisodeProgress.reachedEnd(duration: duration, position: position)) {
       return;
     }
-    await history.record(current, duration: duration, position: position);
+    await history.record(
+      current,
+      duration: duration,
+      position: position,
+    );
   }
 
   /// Seeks in the loaded episode. The status says so until the player is ready
@@ -615,10 +638,13 @@ class PodkastAudioHandler extends BaseAudioHandler
   void _stopLater({required bool playing}) {
     _pauseTimer?.cancel();
     if (playing || _nowPlaying.value == null || _needsLoad) return;
-    _pauseTimer = Timer(stopAfterPause, () {
-      if (_player.playing || playsRemotely) return;
-      unawaited(stop());
-    });
+    _pauseTimer = Timer(
+      stopAfterPause,
+      () {
+        if (_player.playing || playsRemotely) return;
+        unawaited(stop());
+      },
+    );
   }
 
   /// Where [item] plays from: its download, or its fetched file (see

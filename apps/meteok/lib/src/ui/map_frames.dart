@@ -22,13 +22,21 @@ extension type const MapFrame._(
     required DateTime time,
   }) : this._((layer: layer, state: state, time: time));
 
-  bool get isReady => state == .ready;
+  bool get isReady {
+    return state == .ready;
+  }
 
-  Widget get layer => _value.layer;
+  Widget get layer {
+    return _value.layer;
+  }
 
-  LayerState get state => _value.state;
+  LayerState get state {
+    return _value.state;
+  }
 
-  DateTime get time => _value.time;
+  DateTime get time {
+    return _value.time;
+  }
 }
 
 /// The [frames] on the map, one after the other, in a loop, with a line for
@@ -53,7 +61,9 @@ class MapFrames extends StatefulWidget {
   final RainView view;
 
   @override
-  State<MapFrames> createState() => _MapFramesState();
+  State<MapFrames> createState() {
+    return _MapFramesState();
+  }
 }
 
 /// The time that goes on: a line for each of the [count] frames, full to the
@@ -111,19 +121,25 @@ class MapProgress extends StatelessWidget {
     );
   }
 
-  Color _color(int line, {required Color full, required Color track}) {
+  Color _color(
+    int line, {
+    required Color full,
+    required Color track,
+  }) {
     final isNow = line == now;
     if (line <= shown) return isNow ? nowColor : full;
     // Now stays easy to find before its step.
-    return isNow
-        ? Color.alphaBlend(nowColor.withValues(alpha: 0.45), track)
-        : track;
+    return isNow ? Color.alphaBlend(nowColor.withValues(alpha: 0.45), track) : track;
   }
 }
 
 /// The time of a map with one step, at its top left.
 class MapTime extends StatelessWidget {
-  const MapTime({super.key, required this.icon, required this.text});
+  const MapTime({
+    super.key,
+    required this.icon,
+    required this.text,
+  });
 
   static const left = 8.0;
 
@@ -150,7 +166,10 @@ class MapTime extends StatelessWidget {
             Icon(icon, color: colors.onSurface, size: 16),
             const SizedBox(width: 4),
             Flexible(
-              child: Text(text, style: TextTheme.of(context).labelLarge),
+              child: Text(
+                text,
+                style: TextTheme.of(context).labelLarge,
+              ),
             ),
           ],
         ),
@@ -177,32 +196,34 @@ class StepTime extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Row(
-    spacing: MapProgress.gap,
-    children: [
-      for (var i = 0; i < count; i++)
-        Expanded(
-          child: i == shown
-              ? DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: .circular(8),
-                    color: _behindTime(ColorScheme.of(context)),
-                  ),
-                  child: Padding(
-                    padding: const .all(2),
-                    child: FittedBox(
-                      fit: .scaleDown,
-                      child: Text(
-                        text,
-                        style: TextTheme.of(context).labelLarge,
+  Widget build(BuildContext context) {
+    return Row(
+      spacing: MapProgress.gap,
+      children: [
+        for (var i = 0; i < count; i++)
+          Expanded(
+            child: i == shown
+                ? DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: .circular(8),
+                      color: _behindTime(ColorScheme.of(context)),
+                    ),
+                    child: Padding(
+                      padding: const .all(2),
+                      child: FittedBox(
+                        fit: .scaleDown,
+                        child: Text(
+                          text,
+                          style: TextTheme.of(context).labelLarge,
+                        ),
                       ),
                     ),
-                  ),
-                )
-              : const SizedBox.shrink(),
-        ),
-    ],
-  );
+                  )
+                : const SizedBox.shrink(),
+          ),
+      ],
+    );
+  }
 }
 
 class _MapFramesState extends State<MapFrames> {
@@ -216,7 +237,9 @@ class _MapFramesState extends State<MapFrames> {
   /// A timer, not a ticker: one build for each step, not for each frame.
   Timer? _timer;
 
-  bool get _isReady => widget.frames.any((frame) => frame.isReady);
+  bool get _isReady {
+    return widget.frames.any((frame) => frame.isReady);
+  }
 
   int get _shown {
     final frames = widget.frames;
@@ -258,7 +281,11 @@ class _MapFramesState extends State<MapFrames> {
             left: _margin,
             right: _margin,
             top: MapTime.top,
-            child: StepTime(count: frames.length, shown: shown, text: time),
+            child: StepTime(
+              count: frames.length,
+              shown: shown,
+              text: time,
+            ),
           ),
         ],
         if (_isReady && !moves)
@@ -312,4 +339,6 @@ class _MapFramesState extends State<MapFrames> {
 }
 
 /// Behind a time: it shows on the map and its colors.
-Color _behindTime(ColorScheme colors) => colors.surface.withValues(alpha: 0.85);
+Color _behindTime(ColorScheme colors) {
+  return colors.surface.withValues(alpha: 0.85);
+}

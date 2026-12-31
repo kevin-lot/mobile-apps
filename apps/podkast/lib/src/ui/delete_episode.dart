@@ -18,10 +18,7 @@ Future<void> deleteWithUndo(
 }) async {
   final path = downloads.setAside(item);
   if (path == null) return downloads.cancel(item);
-  final undone = await messenger.sayWithUndo(
-    texts.episodeDeleted,
-    undo: texts.undo,
-  );
+  final undone = await messenger.sayWithUndo(texts.episodeDeleted, undo: texts.undo);
   if (undone) return downloads.putBack(path);
   if (await downloads.deleteAside(item, path)) return;
   messenger.say(texts.episodesNotDeleted(count: 1));

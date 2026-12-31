@@ -33,49 +33,53 @@ class CategoryHeading extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => ConstrainedBox(
-    constraints: const BoxConstraints(minHeight: 48),
-    child: Row(
-      children: [
-        Expanded(
-          child: switch (onRename) {
-            final onRename? => _NameField(name: name, onDone: onRename),
-            null => InkWell(
-              onTap: onTap,
-              child: Padding(
-                padding: const .all(padding),
-                child: CategoryTitle(name),
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Row(
+        children: [
+          Expanded(
+            child: switch (onRename) {
+              final onRename? => _NameField(name: name, onDone: onRename),
+              null => InkWell(
+                onTap: onTap,
+                child: Padding(
+                  padding: const .all(padding),
+                  child: CategoryTitle(name),
+                ),
               ),
-            ),
-          },
-        ),
-        // A long name or a large font never pushes the counts out.
-        ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: MediaQuery.sizeOf(context).width / 2,
+            },
           ),
-          child: FittedBox(fit: .scaleDown, child: _Counts(counts)),
-        ),
-        const SizedBox(width: padding),
-      ],
-    ),
-  );
+          // A long name or a large font never pushes the counts out.
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width / 2),
+            child: FittedBox(fit: .scaleDown, child: _Counts(counts)),
+          ),
+          const SizedBox(width: padding),
+        ],
+      ),
+    );
+  }
 }
 
 /// The name of a category, as the title of a section.
 class CategoryTitle extends StatelessWidget {
-  const CategoryTitle(this.name, {super.key});
+  const CategoryTitle(
+    this.name, {
+    super.key,
+  });
 
   final String name;
 
   @override
-  Widget build(BuildContext context) => Text(
-    name,
-    maxLines: 1,
-    overflow: .ellipsis,
-    style: TextTheme.of(context).titleSmall
-        ?.copyWith(color: AppColors.of(context).brand),
-  );
+  Widget build(BuildContext context) {
+    return Text(
+      name,
+      maxLines: 1,
+      overflow: .ellipsis,
+      style: TextTheme.of(context).titleSmall?.copyWith(color: AppColors.of(context).brand),
+    );
+  }
 }
 
 class _Counts extends StatelessWidget {
@@ -91,8 +95,17 @@ class _Counts extends StatelessWidget {
       spacing: 8,
       children: [
         if (started > 0)
-          StartedCount(colors: colors, count: started, exact: true),
-        if (fresh > 0) NewBadge(colors: colors, count: fresh, exact: true),
+          StartedCount(
+            colors: colors,
+            count: started,
+            exact: true,
+          ),
+        if (fresh > 0)
+          NewBadge(
+            colors: colors,
+            count: fresh,
+            exact: true,
+          ),
       ],
     );
   }
@@ -101,41 +114,50 @@ class _Counts extends StatelessWidget {
 /// The field of the name: its text is selected, so the user types over it. The
 /// end of the typing, or a tap out of it, gives the name.
 class _NameField extends StatefulWidget {
-  const _NameField({required this.name, required this.onDone});
+  const _NameField({
+    required this.name,
+    required this.onDone,
+  });
 
   final String name;
   final ValueChanged<CategoryName?> onDone;
 
   @override
-  State<_NameField> createState() => _NameFieldState();
+  State<_NameField> createState() {
+    return _NameFieldState();
+  }
 }
 
 class _NameFieldState extends State<_NameField> {
-  late final _text = TextEditingController(
-    text: widget.name,
-  )..selection = TextSelection(baseOffset: 0, extentOffset: widget.name.length);
+  late final _text = TextEditingController(text: widget.name)
+    ..selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: widget.name.length,
+    );
   final _focus = FocusNode();
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const .symmetric(horizontal: CategoryHeading.padding),
-    child: TextField(
-      autofocus: true,
-      controller: _text,
-      decoration: InputDecoration(
-        hintText: context.texts.categoryName,
-        isDense: true,
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const .symmetric(horizontal: CategoryHeading.padding),
+      child: TextField(
+        autofocus: true,
+        controller: _text,
+        decoration: InputDecoration(
+          hintText: context.texts.categoryName,
+          isDense: true,
+        ),
+        focusNode: _focus,
+        inputFormatters: [
+          LengthLimitingTextInputFormatter(CategoryName.maxLength),
+        ],
+        onTapOutside: (_) => _focus.unfocus(),
+        style: TextTheme.of(context).titleSmall,
+        textCapitalization: .sentences,
+        textInputAction: .done,
       ),
-      focusNode: _focus,
-      inputFormatters: [
-        LengthLimitingTextInputFormatter(CategoryName.maxLength),
-      ],
-      onTapOutside: (_) => _focus.unfocus(),
-      style: TextTheme.of(context).titleSmall,
-      textCapitalization: .sentences,
-      textInputAction: .done,
-    ),
-  );
+    );
+  }
 
   @override
   void dispose() {

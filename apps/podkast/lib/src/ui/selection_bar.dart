@@ -22,16 +22,20 @@ class SelectionBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback onEnd;
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize {
+    return const Size.fromHeight(kToolbarHeight);
+  }
 
   @override
-  Widget build(BuildContext context) => AppBar(
-    actions: actions,
-    leading: IconButton(
-      icon: const Icon(Icons.close),
-      onPressed: onEnd,
-      tooltip: context.texts.endSelection,
-    ),
-    title: Text(context.texts.selectedCount(count: count)),
-  );
+  Widget build(BuildContext context) {
+    return AppBar(
+      actions: actions,
+      leading: IconButton(
+        icon: const Icon(Icons.close),
+        onPressed: onEnd,
+        tooltip: context.texts.endSelection,
+      ),
+      title: Text(context.texts.selectedCount(count: count)),
+    );
+  }
 }

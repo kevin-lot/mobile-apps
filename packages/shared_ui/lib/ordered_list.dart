@@ -44,7 +44,9 @@ class OrderedList<T> extends StatefulWidget {
   final Widget Function(T item, int index) rowBuilder;
 
   @override
-  State<OrderedList<T>> createState() => _OrderedListState<T>();
+  State<OrderedList<T>> createState() {
+    return _OrderedListState<T>();
+  }
 }
 
 class _OrderedListState<T> extends State<OrderedList<T>> {

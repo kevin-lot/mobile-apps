@@ -28,18 +28,23 @@ class LibraryOrderStore extends ChangeNotifier {
 
   /// The place of each podcast, 0 first, from the first category to the
   /// podcasts with no category.
-  Map<FeedUrl, int> get positions => {
-    for (final (i, url)
-        in _sections.expand((section) => section.podcasts).indexed)
-      url: i,
-  };
+  Map<FeedUrl, int> get positions {
+    return {
+      for (final (i, url) in _sections.expand((section) => section.podcasts).indexed) url: i,
+    };
+  }
 
   /// The categories in their order, then the podcasts with no category. A new
   /// list after each change.
-  List<LibrarySection> get sections => _sections;
+  List<LibrarySection> get sections {
+    return _sections;
+  }
 
   /// Makes a category with [podcast] in it, after the others.
-  Future<CategoryId> addCategory(CategoryName name, FeedUrl podcast) async {
+  Future<CategoryId> addCategory(
+    CategoryName name,
+    FeedUrl podcast,
+  ) async {
     final id = CategoryId(
       1 +
           _sections.fold(
@@ -60,14 +65,19 @@ class LibraryOrderStore extends ChangeNotifier {
   }
 
   /// Its podcasts stay in the library, with no category.
-  Future<void> deleteCategory(CategoryId id) => _change(
-    (sections) => [
-      for (final section in sections)
-        section.category?.id == id
-            ? LibrarySection(category: null, podcasts: section.podcasts)
-            : section,
-    ],
-  );
+  Future<void> deleteCategory(CategoryId id) {
+    return _change(
+      (sections) => [
+        for (final section in sections)
+          section.category?.id == id
+              ? LibrarySection(
+                  category: null,
+                  podcasts: section.podcasts,
+                )
+              : section,
+      ],
+    );
+  }
 
   @override
   void dispose() {
@@ -86,20 +96,24 @@ class LibraryOrderStore extends ChangeNotifier {
 
   /// Puts the category [id] before the category [before], or after all the
   /// others.
-  Future<void> moveCategory(CategoryId id, {required CategoryId? before}) =>
-      _change((sections) {
-        final moved = sections.where((s) => s.category?.id == id);
-        final others = [
-          for (final section in sections)
-            if (section.category?.id != id) section,
-        ];
-        final at = others.indexWhere((s) => s.category?.id == before);
-        return [
-          ...others.take(at < 0 ? others.length : at),
-          ...moved,
-          if (at >= 0) ...others.skip(at),
-        ];
-      });
+  Future<void> moveCategory(
+    CategoryId id, {
+    required CategoryId? before,
+  }) {
+    return _change((sections) {
+      final moved = sections.where((s) => s.category?.id == id);
+      final others = [
+        for (final section in sections)
+          if (section.category?.id != id) section,
+      ];
+      final at = others.indexWhere((s) => s.category?.id == before);
+      return [
+        ...others.take(at < 0 ? others.length : at),
+        ...moved,
+        if (at >= 0) ...others.skip(at),
+      ];
+    });
+  }
 
   /// Puts [podcast] in [category] (null: none), before the podcast [before],
   /// or after the others.
@@ -107,46 +121,54 @@ class LibraryOrderStore extends ChangeNotifier {
     FeedUrl podcast, {
     required FeedUrl? before,
     required CategoryId? category,
-  }) => _change((sections) {
-    final others = _without(sections, podcast);
-    // The category can be gone: then the podcast has none.
-    final target = others.where((s) => s.category?.id == category).firstOrNull;
-    if (target == null) {
+  }) {
+    return _change((sections) {
+      final others = _without(sections, podcast);
+      // The category can be gone: then the podcast has none.
+      final target = others.where((s) => s.category?.id == category).firstOrNull;
+      if (target == null) {
+        return [
+          ...others,
+          LibrarySection(category: null, podcasts: [podcast]),
+        ];
+      }
+      final at = before == null ? -1 : target.podcasts.indexOf(before);
       return [
-        ...others,
-        LibrarySection(category: null, podcasts: [podcast]),
+        for (final section in others)
+          section == target
+              ? LibrarySection(
+                  category: target.category,
+                  podcasts: [...target.podcasts]
+                    ..insert(
+                      at < 0 ? target.podcasts.length : at,
+                      podcast,
+                    ),
+                )
+              : section,
       ];
-    }
-    final at = before == null ? -1 : target.podcasts.indexOf(before);
-    return [
-      for (final section in others)
-        section == target
-            ? LibrarySection(
-                category: target.category,
-                podcasts: [...target.podcasts]
-                  ..insert(at < 0 ? target.podcasts.length : at, podcast),
-              )
-            : section,
-    ];
-  });
+    });
+  }
 
-  Future<void> renameCategory(CategoryId id, CategoryName name) => _change(
-    (sections) => [
-      for (final section in sections)
-        section.category?.id == id
-            ? LibrarySection(
-                category: PodcastCategory(id: id, name: name),
-                podcasts: section.podcasts,
-              )
-            : section,
-    ],
-  );
+  Future<void> renameCategory(
+    CategoryId id,
+    CategoryName name,
+  ) {
+    return _change(
+      (sections) => [
+        for (final section in sections)
+          section.category?.id == id
+              ? LibrarySection(
+                  category: PodcastCategory(id: id, name: name),
+                  podcasts: section.podcasts,
+                )
+              : section,
+      ],
+    );
+  }
 
   /// Does [change] in memory at once, then on the rows of the database: a place
   /// written since the last read (a subscribe) stays.
-  Future<void> _change(
-    List<LibrarySection> Function(List<LibrarySection> sections) change,
-  ) async {
+  Future<void> _change(List<LibrarySection> Function(List<LibrarySection> sections) change) async {
     _show(_tidy(change(_sections)));
     _writing++;
     try {
@@ -165,9 +187,15 @@ class LibraryOrderStore extends ChangeNotifier {
     final categories = _db.categories;
     final order = _db.libraryOrder;
     return _db.select(order).join([
-      leftOuterJoin(categories, categories.id.equalsExp(order.categoryId)),
+      leftOuterJoin(
+        categories,
+        categories.id.equalsExp(order.categoryId),
+      ),
     ])..orderBy([
-      OrderingTerm(expression: categories.position, nulls: NullsOrder.last),
+      OrderingTerm(
+        expression: categories.position,
+        nulls: NullsOrder.last,
+      ),
       OrderingTerm(expression: order.position),
     ]);
   }
@@ -179,14 +207,11 @@ class LibraryOrderStore extends ChangeNotifier {
       if (url == null) continue;
       final stored = row.readTableOrNull(_db.categories);
       final name = CategoryName.tryParse(stored?.name ?? '');
-      final category = stored == null || name == null
-          ? null
-          : PodcastCategory(id: CategoryId(stored.id), name: name);
+      final category = stored == null || name == null ? null : PodcastCategory(id: CategoryId(stored.id), name: name);
       podcasts.putIfAbsent(category, () => []).add(url);
     }
     return _tidy([
-      for (final MapEntry(:key, :value) in podcasts.entries)
-        LibrarySection(category: key, podcasts: value),
+      for (final MapEntry(:key, :value) in podcasts.entries) LibrarySection(category: key, podcasts: value),
     ]);
   }
 
@@ -205,8 +230,7 @@ class LibraryOrderStore extends ChangeNotifier {
     await _db.delete(_db.categories).go();
     var place = 0;
     await _db.batch((batch) {
-      for (final (i, LibrarySection(:category, :podcasts))
-          in sections.indexed) {
+      for (final (i, LibrarySection(:category, :podcasts)) in sections.indexed) {
         if (category != null) {
           batch.insert(
             _db.categories,
@@ -217,14 +241,17 @@ class LibraryOrderStore extends ChangeNotifier {
             ),
           );
         }
-        batch.insertAll(_db.libraryOrder, [
-          for (final (i, url) in podcasts.indexed)
-            LibraryOrderCompanion.insert(
-              categoryId: Value(category?.id.value),
-              feedUrl: '$url',
-              position: place + i,
-            ),
-        ]);
+        batch.insertAll(
+          _db.libraryOrder,
+          [
+            for (final (i, url) in podcasts.indexed)
+              LibraryOrderCompanion.insert(
+                categoryId: Value(category?.id.value),
+                feedUrl: '$url',
+                position: place + i,
+              ),
+          ],
+        );
         place += podcasts.length;
       }
     });
@@ -234,7 +261,10 @@ class LibraryOrderStore extends ChangeNotifier {
 /// A category with its podcasts, in the order of the user.
 @immutable
 class LibrarySection {
-  const LibrarySection({required this.category, required this.podcasts});
+  const LibrarySection({
+    required this.category,
+    required this.podcasts,
+  });
 
   /// Null: the podcasts with no category, always the last section.
   final PodcastCategory? category;
@@ -242,23 +272,28 @@ class LibrarySection {
   final List<FeedUrl> podcasts;
 
   @override
-  int get hashCode => Object.hash(category, Object.hashAll(podcasts));
+  int get hashCode {
+    return Object.hash(category, Object.hashAll(podcasts));
+  }
 
   @override
-  bool operator ==(Object other) =>
-      other is LibrarySection &&
-      other.category == category &&
-      listEquals(other.podcasts, podcasts);
+  bool operator ==(Object other) {
+    return other is LibrarySection && other.category == category && listEquals(other.podcasts, podcasts);
+  }
 }
 
 /// Puts [feedUrl] at the end of the library, unless it has a place.
-Future<void> appendToLibrary(AppDatabase db, FeedUrl feedUrl) =>
-    db.customInsert(
-      'INSERT OR IGNORE INTO library_order (feed_url, position) '
-      'SELECT ?, COALESCE(MAX(position) + 1, 0) FROM library_order',
-      updates: {db.libraryOrder},
-      variables: [Variable(feedUrl.toString())],
-    );
+Future<void> appendToLibrary(
+  AppDatabase db,
+  FeedUrl feedUrl,
+) {
+  return db.customInsert(
+    'INSERT OR IGNORE INTO library_order (feed_url, position) '
+    'SELECT ?, COALESCE(MAX(position) + 1, 0) FROM library_order',
+    updates: {db.libraryOrder},
+    variables: [Variable(feedUrl.toString())],
+  );
+}
 
 /// [podcasts] in the order of [positions]. A podcast without a place comes
 /// after the others, by title.
@@ -266,19 +301,27 @@ List<Podcast> inLibraryOrder(
   Iterable<Podcast> podcasts,
   Map<FeedUrl, int> positions,
 ) {
-  int compare(Podcast a, Podcast b) =>
-      switch ((positions[a.feedUrl], positions[b.feedUrl])) {
-        (final int x, final int y) => x.compareTo(y),
-        (int(), null) => -1,
-        (null, int()) => 1,
-        _ => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
-      };
+  int compare(
+    Podcast a,
+    Podcast b,
+  ) {
+    return switch ((positions[a.feedUrl], positions[b.feedUrl])) {
+      (final int x, final int y) => x.compareTo(y),
+      (int(), null) => -1,
+      (null, int()) => 1,
+      _ => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
+    };
+  }
+
   return podcasts.toList()..sort(compare);
 }
 
 /// Takes [feedUrl] out of the library: when it comes back, it goes at the end.
 /// Its category goes too when it was the last one in it.
-Future<void> removeFromLibrary(AppDatabase db, FeedUrl feedUrl) async {
+Future<void> removeFromLibrary(
+  AppDatabase db,
+  FeedUrl feedUrl,
+) async {
   final url = feedUrl.toString();
   await (db.delete(db.libraryOrder)..where((o) => o.feedUrl.equals(url))).go();
   await db.customUpdate(
@@ -303,14 +346,18 @@ List<LibrarySection> _tidy(List<LibrarySection> sections) {
   ];
 }
 
-List<LibrarySection> _without(List<LibrarySection> sections, FeedUrl podcast) =>
-    [
-      for (final LibrarySection(:category, :podcasts) in sections)
-        LibrarySection(
-          category: category,
-          podcasts: [
-            for (final url in podcasts)
-              if (url != podcast) url,
-          ],
-        ),
-    ];
+List<LibrarySection> _without(
+  List<LibrarySection> sections,
+  FeedUrl podcast,
+) {
+  return [
+    for (final LibrarySection(:category, :podcasts) in sections)
+      LibrarySection(
+        category: category,
+        podcasts: [
+          for (final url in podcasts)
+            if (url != podcast) url,
+        ],
+      ),
+  ];
+}

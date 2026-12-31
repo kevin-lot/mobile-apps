@@ -16,7 +16,10 @@ import 'package:shared_testing/real_time.dart';
 const _line = 45.0;
 
 /// 10 degrees of latitude, with 100 pixels for each one.
-final _bounds = LatLngBounds(const LatLng(40, -5), const LatLng(50, 5));
+final _bounds = LatLngBounds(
+  const LatLng(40, -5),
+  const LatLng(50, 5),
+);
 
 void main() {
   late ui.FragmentProgram program;
@@ -64,9 +67,7 @@ void main() {
       ),
     );
     for (var i = 0; i < 5; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
       await tester.pump();
     }
     final map = tester.renderObject<RenderRepaintBoundary>(find.byKey(key));
@@ -87,49 +88,84 @@ void main() {
     return sum / weights - (place - camera.pixelOrigin).dy;
   }
 
-  testWidgets('a latitude of the image is at its place on the map', (
-    tester,
-  ) async {
-    final rows = await shift(
+  testWidgets(
+    'a latitude of the image is at its place on the map',
+    (
       tester,
-      (image) => MercatorOverlayImage(
-        bounds: _bounds,
-        imageProvider: image,
-        program: program,
-      ),
-    );
-    expect(rows, closeTo(0, 0.5));
-  });
+    ) async {
+      final rows = await shift(
+        tester,
+        (image) => MercatorOverlayImage(
+          bounds: _bounds,
+          imageProvider: image,
+          program: program,
+        ),
+      );
+      expect(rows, closeTo(0, 0.5));
+    },
+  );
 
-  testWidgets('the class of flutter_map moves it: ours is necessary', (
-    tester,
-  ) async {
-    final rows = await shift(
+  testWidgets(
+    'the class of flutter_map moves it: ours is necessary',
+    (
       tester,
-      (image) => OverlayImage(bounds: _bounds, imageProvider: image),
-    );
-    expect(rows.abs(), greaterThan(2));
-  });
+    ) async {
+      final rows = await shift(
+        tester,
+        (image) => OverlayImage(bounds: _bounds, imageProvider: image),
+      );
+      expect(rows.abs(), greaterThan(2));
+    },
+  );
 
-  testWidgets('it tells when its image is there, or not', (tester) async {
-    final told = <LayerState>[];
-    MercatorOverlayImage overlay(LatLngBounds bounds, ImageProvider image) =>
-        MercatorOverlayImage(
+  testWidgets(
+    'it tells when its image is there, or not',
+    (tester) async {
+      final told = <LayerState>[];
+      MercatorOverlayImage overlay(
+        LatLngBounds bounds,
+        ImageProvider image,
+      ) {
+        return MercatorOverlayImage(
           bounds: bounds,
           imageProvider: image,
           onState: told.add,
           program: program,
         );
-    await shift(tester, (image) => overlay(_bounds, image));
-    expect(told, [LayerState.loads, LayerState.ready]);
+      }
 
-    // The old image of the same place is still right.
-    await shift(tester, (_) => overlay(_bounds, MemoryImage(Uint8List(3))));
-    expect(told, [LayerState.loads, LayerState.ready]);
+      await shift(
+        tester,
+        (image) => overlay(_bounds, image),
+      );
+      expect(
+        told,
+        [LayerState.loads, LayerState.ready],
+      );
 
-    // At another place, the rest of the map would look dry.
-    final other = LatLngBounds(const LatLng(41, -5), const LatLng(51, 5));
-    await shift(tester, (_) => overlay(other, MemoryImage(Uint8List(4))));
-    expect(told.skip(2), [LayerState.loads, LayerState.failed]);
-  });
+      // The old image of the same place is still right.
+      await shift(
+        tester,
+        (_) => overlay(_bounds, MemoryImage(Uint8List(3))),
+      );
+      expect(
+        told,
+        [LayerState.loads, LayerState.ready],
+      );
+
+      // At another place, the rest of the map would look dry.
+      final other = LatLngBounds(
+        const LatLng(41, -5),
+        const LatLng(51, 5),
+      );
+      await shift(
+        tester,
+        (_) => overlay(other, MemoryImage(Uint8List(4))),
+      );
+      expect(
+        told.skip(2),
+        [LayerState.loads, LayerState.failed],
+      );
+    },
+  );
 }

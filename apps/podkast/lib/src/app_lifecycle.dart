@@ -10,13 +10,15 @@ AppLifecycleListener followAppLifecycle({
   required AsyncCallback refreshFeeds,
   required AsyncCallback rescanFolder,
   required AsyncCallback saveProgress,
-}) => AppLifecycleListener(
-  // Android can stop the app after each of these, with no other sign.
-  onDetach: saveProgress,
-  onHide: saveProgress,
-  onInactive: saveProgress,
-  onResume: () {
-    refreshFeeds();
-    rescanFolder();
-  },
-);
+}) {
+  return AppLifecycleListener(
+    // Android can stop the app after each of these, with no other sign.
+    onDetach: saveProgress,
+    onHide: saveProgress,
+    onInactive: saveProgress,
+    onResume: () {
+      refreshFeeds();
+      rescanFolder();
+    },
+  );
+}

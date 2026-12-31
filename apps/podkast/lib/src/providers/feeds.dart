@@ -19,15 +19,15 @@ import 'services.dart';
 import 'state.dart';
 
 /// The Apple Podcasts rating of an online podcast, or null.
-final appleRatingProvider = FutureProvider.autoDispose
-    .family<AppleRating?, Podcast>(
-      (ref, podcast) => ref.watch(ratingsProvider).ratingFor(podcast),
-    );
+final appleRatingProvider = FutureProvider.autoDispose.family<AppleRating?, Podcast>(
+  (ref, podcast) => ref.watch(ratingsProvider).ratingFor(podcast),
+);
 
 /// The last refresh of a podcast's episodes: null before any, loading,
 /// done, or failed (e.g. offline: what's shown may be old).
-final feedRefreshProvider = NotifierProvider.autoDispose
-    .family<FeedRefresh, AsyncValue<void>?, Podcast>(FeedRefresh.new);
+final feedRefreshProvider = NotifierProvider.autoDispose.family<FeedRefresh, AsyncValue<void>?, Podcast>(
+  FeedRefresh.new,
+);
 
 /// The latest episodes of the subscriptions, newest first, live.
 final latestEpisodesProvider = StreamProvider.autoDispose<List<PodcastEpisode>>(
@@ -36,10 +36,9 @@ final latestEpisodesProvider = StreamProvider.autoDispose<List<PodcastEpisode>>(
 
 /// Started and unplayed episodes, by podcast (online and on the device),
 /// live: the line under each tile.
-final listeningCountsProvider =
-    StreamProvider.autoDispose<Map<FeedUrl, ListeningCounts>>(
-      (ref) => ref.watch(feedsProvider).watchCounts(),
-    );
+final listeningCountsProvider = StreamProvider.autoDispose<Map<FeedUrl, ListeningCounts>>(
+  (ref) => ref.watch(feedsProvider).watchCounts(),
+);
 
 /// How many episodes of an online podcast have a file in the folder, live.
 final offlineCountProvider = Provider.autoDispose.family<int, Podcast>((
@@ -51,31 +50,23 @@ final offlineCountProvider = Provider.autoDispose.family<int, Podcast>((
   ref.watch(localFolderProvider);
   final library = ref.watch(localLibraryProvider);
   final feed = ref.watch(podcastFeedProvider(podcast)).value;
-  return [...?feed?.episodes]
-      .where((e) => library.fileOf(PodcastEpisode(podcast, e)) != null)
-      .length;
+  return [...?feed?.episodes].where((e) => library.fileOf(PodcastEpisode(podcast, e)) != null).length;
 });
 
 /// A podcast and its episodes, live. Null while never read.
-final podcastFeedProvider = StreamProvider.autoDispose
-    .family<PodcastFeed?, Podcast>(
-      (ref, podcast) =>
-          ref.watch(episodeSourceProvider(podcast.feedUrl)).watch(podcast),
-    );
+final podcastFeedProvider = StreamProvider.autoDispose.family<PodcastFeed?, Podcast>(
+  (ref, podcast) => ref.watch(episodeSourceProvider(podcast.feedUrl)).watch(podcast),
+);
 
 /// The listening summary of a podcast, live.
-final podcastStatsProvider = StreamProvider.autoDispose
-    .family<PodcastStats, Podcast>(
-      (ref, podcast) =>
-          ref.watch(episodeSourceProvider(podcast.feedUrl)).watchStats(podcast),
-    );
+final podcastStatsProvider = StreamProvider.autoDispose.family<PodcastStats, Podcast>(
+  (ref, podcast) => ref.watch(episodeSourceProvider(podcast.feedUrl)).watchStats(podcast),
+);
 
 /// The results of the directories for a search (3 letters or more).
-final searchResultsProvider = FutureProvider.autoDispose
-    .family<List<Podcast>, String>(
-      (ref, query) async =>
-          valueOrThrow(await ref.watch(directoryProvider).search(query)),
-    );
+final searchResultsProvider = FutureProvider.autoDispose.family<List<Podcast>, String>(
+  (ref, query) async => valueOrThrow(await ref.watch(directoryProvider).search(query)),
+);
 
 /// The subscriptions that a link can have, in the order of the library. Read
 /// once: the list must not move while the user chooses.
@@ -95,10 +86,9 @@ final trendingPodcastsProvider = StreamProvider.autoDispose<List<Podcast>?>(
 );
 
 /// The last refresh of "Trending" (see [feedRefreshProvider]).
-final trendingRefreshProvider =
-    NotifierProvider.autoDispose<TrendingRefresh, AsyncValue<TrendingAnswer>?>(
-      TrendingRefresh.new,
-    );
+final trendingRefreshProvider = NotifierProvider.autoDispose<TrendingRefresh, AsyncValue<TrendingAnswer>?>(
+  TrendingRefresh.new,
+);
 
 /// The refresh of [podcast]: see [feedRefreshProvider].
 class FeedRefresh extends Notifier<AsyncValue<void>?> with _LastRefresh<void> {
@@ -107,24 +97,26 @@ class FeedRefresh extends Notifier<AsyncValue<void>?> with _LastRefresh<void> {
   final Podcast podcast;
 
   @override
-  AsyncValue<void>? build() => null;
+  AsyncValue<void>? build() {
+    return null;
+  }
 
   /// Reads the episodes again; without [force], only when stale.
-  Future<void> refresh({bool force = true}) => _run(
-    () => ref
-        .read(episodeSourceProvider(podcast.feedUrl))
-        .refresh(podcast, force: force),
-  );
+  Future<void> refresh({bool force = true}) {
+    return _run(() => ref.read(episodeSourceProvider(podcast.feedUrl)).refresh(podcast, force: force));
+  }
 }
 
 /// The refresh of "Trending": see [trendingRefreshProvider].
-class TrendingRefresh extends Notifier<AsyncValue<TrendingAnswer>?>
-    with _LastRefresh<TrendingAnswer> {
+class TrendingRefresh extends Notifier<AsyncValue<TrendingAnswer>?> with _LastRefresh<TrendingAnswer> {
   @override
-  AsyncValue<TrendingAnswer>? build() => null;
+  AsyncValue<TrendingAnswer>? build() {
+    return null;
+  }
 
-  Future<void> refresh({bool force = true}) =>
-      _run(() => ref.read(trendingProvider).refresh(force: force));
+  Future<void> refresh({bool force = true}) {
+    return _run(() => ref.read(trendingProvider).refresh(force: force));
+  }
 }
 
 /// The state of a refresh: only the newest one gives the result.
@@ -142,9 +134,7 @@ mixin _LastRefresh<T> {
     _started++;
     final run = _started;
     state = const AsyncLoading();
-    final result = await AsyncValue.guard(
-      () async => valueOrThrow(await read()),
-    );
+    final result = await AsyncValue.guard(() async => valueOrThrow(await read()));
     // The page can close during the refresh: then nobody reads the result.
     if (ref.mounted && run == _started) state = result;
   }

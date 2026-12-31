@@ -7,18 +7,22 @@ import 'dart:typed_data';
 
 /// The number that Android gives to an open file.
 extension type const FileDescriptor._(int value) implements Object {
-  factory FileDescriptor(int value) =>
-      tryParse(value) ??
-      (throw ArgumentError.value(value, 'value', 'must not be negative'));
+  factory FileDescriptor(int value) {
+    return tryParse(value) ?? (throw ArgumentError.value(value, 'value', 'must not be negative'));
+  }
 
-  static FileDescriptor? tryParse(int value) =>
-      value < 0 ? null : FileDescriptor._(value);
+  static FileDescriptor? tryParse(int value) {
+    return value < 0 ? null : FileDescriptor._(value);
+  }
 }
 
 /// A file that has no path for `dart:io`, only an open [descriptor]. The tag
 /// readers use [openSync] alone: the rest is not supported.
 class OpenedFile implements File {
-  const OpenedFile(this.path, {required this.descriptor});
+  const OpenedFile(
+    this.path, {
+    required this.descriptor,
+  });
 
   final FileDescriptor descriptor;
 
@@ -26,12 +30,15 @@ class OpenedFile implements File {
   final String path;
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      throw UnsupportedError('OpenedFile: ${invocation.memberName}');
+  dynamic noSuchMethod(Invocation invocation) {
+    throw UnsupportedError('OpenedFile: ${invocation.memberName}');
+  }
 
   /// Each reader has its own position. Closing one leaves the file open.
   @override
-  RandomAccessFile openSync({FileMode mode = FileMode.read}) => _Reader(this);
+  RandomAccessFile openSync({FileMode mode = FileMode.read}) {
+    return _Reader(this);
+  }
 }
 
 class _Reader implements RandomAccessFile {
@@ -45,26 +52,39 @@ class _Reader implements RandomAccessFile {
   final int _length;
 
   @override
-  String get path => _file.path;
+  String get path {
+    return _file.path;
+  }
 
   @override
   void closeSync() {}
 
   @override
-  int lengthSync() => _length;
+  int lengthSync() {
+    return _length;
+  }
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      throw UnsupportedError('OpenedFile reader: ${invocation.memberName}');
+  dynamic noSuchMethod(Invocation invocation) {
+    throw UnsupportedError('OpenedFile reader: ${invocation.memberName}');
+  }
 
   @override
-  int positionSync() => _position;
+  int positionSync() {
+    return _position;
+  }
 
   @override
-  int readByteSync() => readSync(1).firstOrNull ?? -1;
+  int readByteSync() {
+    return readSync(1).firstOrNull ?? -1;
+  }
 
   @override
-  int readIntoSync(List<int> buffer, [int start = 0, int? end]) {
+  int readIntoSync(
+    List<int> buffer, [
+    int start = 0,
+    int? end,
+  ]) {
     final bytes = readSync((end ?? buffer.length) - start);
     buffer.setRange(start, start + bytes.length, bytes);
     return bytes.length;
@@ -97,7 +117,9 @@ class _Reader implements RandomAccessFile {
   }
 
   @override
-  void setPositionSync(int position) => _position = position;
+  void setPositionSync(int position) {
+    _position = position;
+  }
 }
 
 /// Closes the [files] of `FolderAccess.open`.
@@ -114,7 +136,16 @@ external int _close(int descriptor);
   isLeaf: true,
   symbol: 'pread64',
 )
-external int _read(int descriptor, Pointer<Uint8> to, int count, int from);
+external int _read(
+  int descriptor,
+  Pointer<Uint8> to,
+  int count,
+  int from,
+);
 
 @Native<Int64 Function(Int, Int64, Int)>(isLeaf: true, symbol: 'lseek64')
-external int _seek(int descriptor, int offset, int from);
+external int _seek(
+  int descriptor,
+  int offset,
+  int from,
+);

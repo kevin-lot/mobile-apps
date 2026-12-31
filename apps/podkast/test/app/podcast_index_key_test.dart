@@ -17,68 +17,97 @@ import '../support/fakes.dart';
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
-  testWidgets('the settings show the sources of the data', (tester) async {
-    await pumpApp(tester);
-    await tester.tap(find.byTooltip('Settings'));
-    await tester.pumpAndSettle();
-    expect(find.text('Sources'), findsOneWidget);
-    expect(find.textContaining('podcastindex.org'), findsOneWidget);
-    expect(find.textContaining('podcasts.apple.com'), findsOneWidget);
-    // At the end, after the version, as in Meteok.
-    double top(String text) => tester.getTopLeft(find.text(text)).dy;
-    expect(top('Podkast Dev dev'), greaterThan(top('Podcasts folder')));
-    expect(top('Sources'), greaterThan(top('Podkast Dev dev')));
-  });
+  testWidgets(
+    'the settings show the sources of the data',
+    (tester) async {
+      await pumpApp(tester);
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sources'), findsOneWidget);
+      expect(
+        find.textContaining('podcastindex.org'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('podcasts.apple.com'),
+        findsOneWidget,
+      );
+      // At the end, after the version, as in Meteok.
+      double top(String text) {
+        return tester.getTopLeft(find.text(text)).dy;
+      }
 
-  testWidgets('on its side with a large text, the key card scrolls', (
-    tester,
-  ) async {
-    tester.view
-      ..devicePixelRatio = 1
-      ..physicalSize = const Size(800, 260);
-    addTearDown(tester.view.reset);
-    tester.platformDispatcher.textScaleFactorTestValue = 2;
-    addTearDown(tester.platformDispatcher.clearAllTestValues);
-    final directory = FakeDirectory()
-      ..trendingFailure = const NoPodcastIndexKey();
-    await pumpApp(tester, directory: directory);
-    await tester.tap(find.byTooltip('Find podcasts'));
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-    await tester.ensureVisible(find.text('Enter the key'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Enter the key'));
-    await tester.pumpAndSettle();
-    expect(find.byType(KeyScreen), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+      expect(
+        top('Podkast Dev dev'),
+        greaterThan(top('Podcasts folder')),
+      );
+      expect(
+        top('Sources'),
+        greaterThan(top('Podkast Dev dev')),
+      );
+    },
+  );
 
-  testWidgets('a Trending list from before does not hide the card', (
-    tester,
-  ) async {
-    final store = PodcastIndexKeyStore(MemorySecretStorage());
-    await store.save(apiKey: 'KEY', apiSecret: 'secret');
-    await pumpApp(tester, podcastIndexKey: store);
-    await tester.tap(find.byTooltip('Find podcasts'));
-    await tester.pumpAndSettle();
-    expect(find.text('Trending Show'), findsOneWidget);
-    expect(find.byType(SetupCard), findsNothing);
+  testWidgets(
+    'on its side with a large text, the key card scrolls',
+    (
+      tester,
+    ) async {
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = const Size(800, 260);
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      final directory = FakeDirectory()..trendingFailure = const NoPodcastIndexKey();
+      await pumpApp(tester, directory: directory);
+      await tester.tap(find.byTooltip('Find podcasts'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.ensureVisible(find.text('Enter the key'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Enter the key'));
+      await tester.pumpAndSettle();
+      expect(find.byType(KeyScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
-    await store.clear();
-    await tester.pumpAndSettle();
-    expect(find.text('Trending Show'), findsOneWidget);
-    expect(find.byType(SetupCard), findsOneWidget);
+  testWidgets(
+    'a Trending list from before does not hide the card',
+    (
+      tester,
+    ) async {
+      final store = PodcastIndexKeyStore(MemorySecretStorage());
+      await store.save(apiKey: 'KEY', apiSecret: 'secret');
+      await pumpApp(tester, podcastIndexKey: store);
+      await tester.tap(find.byTooltip('Find podcasts'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Trending Show'),
+        findsOneWidget,
+      );
+      expect(find.byType(SetupCard), findsNothing);
 
-    // Above the results of a search too, but not on the first page.
-    await tester.enterText(find.byType(TextField), 'dart');
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pumpAndSettle();
-    expect(find.text('Results'), findsOneWidget);
-    expect(find.byType(SetupCard), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.byType(SetupCard), findsNothing);
-  });
+      await store.clear();
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Trending Show'),
+        findsOneWidget,
+      );
+      expect(find.byType(SetupCard), findsOneWidget);
+
+      // Above the results of a search too, but not on the first page.
+      await tester.enterText(find.byType(TextField), 'dart');
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('Results'), findsOneWidget);
+      expect(find.byType(SetupCard), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(SetupCard), findsNothing);
+    },
+  );
 
   for (final (name, failure, text) in [
     ('no key', const NoPodcastIndexKey(), 'Enter your Podcast Index key'),
@@ -96,17 +125,27 @@ void main() {
         if (failure is! NoPodcastIndexKey) {
           await store.save(apiKey: 'OLD', apiSecret: 'old');
         }
-        await pumpApp(tester, directory: directory, podcastIndexKey: store);
+        await pumpApp(
+          tester,
+          directory: directory,
+          podcastIndexKey: store,
+        );
         await tester.tap(find.byTooltip('Find podcasts'));
         await tester.pumpAndSettle();
-        expect(find.textContaining(text), findsOneWidget);
+        expect(
+          find.textContaining(text),
+          findsOneWidget,
+        );
         expect(find.text('Try again'), findsNothing);
 
         await tester.tap(find.text('Enter the key'));
         await tester.pumpAndSettle();
         expect(find.byType(KeyScreen), findsOneWidget);
         // Also with a refused key: the user needs a new one.
-        expect(find.textContaining('website of Podcast Index'), findsOneWidget);
+        expect(
+          find.textContaining('website of Podcast Index'),
+          findsOneWidget,
+        );
         if (failure is! NoPodcastIndexKey) await tapRemove(tester);
         await tester.enterText(
           find.widgetWithText(TextField, 'API key'),
@@ -121,46 +160,67 @@ void main() {
         await tester.pumpAndSettle();
         await tester.pageBack();
         await tester.pumpAndSettle();
-        expect(find.text('Trending Show'), findsOneWidget);
+        expect(
+          find.text('Trending Show'),
+          findsOneWidget,
+        );
         expect(find.textContaining(text), findsNothing);
       },
     );
   }
 
-  testWidgets('entered in the settings, then removed', (tester) async {
-    final storage = MemorySecretStorage();
-    final store = PodcastIndexKeyStore(storage);
-    await pumpApp(tester, podcastIndexKey: store);
-    await tester.tap(find.byTooltip('Settings'));
-    await tester.pumpAndSettle();
-    expect(find.text('Podcast Index: not set'), findsOneWidget);
+  testWidgets(
+    'entered in the settings, then removed',
+    (tester) async {
+      final storage = MemorySecretStorage();
+      final store = PodcastIndexKeyStore(storage);
+      await pumpApp(tester, podcastIndexKey: store);
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Podcast Index: not set'),
+        findsOneWidget,
+      );
 
-    await tester.tap(find.text('API key'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TextField, 'API key'), 'KEY');
-    await tester.enterText(
-      find.widgetWithText(TextField, 'API secret'),
-      'secret',
-    );
-    await tapSave(tester);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('API key'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'API key'),
+        'KEY',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'API secret'),
+        'secret',
+      );
+      await tapSave(tester);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
 
-    expect(find.text('Podcast Index: set'), findsOneWidget);
-    expect(store.credentials?.apiKey.value, 'KEY');
-    expect(storage.values.values, containsAll(['KEY', 'secret']));
+      expect(
+        find.text('Podcast Index: set'),
+        findsOneWidget,
+      );
+      expect(store.credentials?.apiKey.value, 'KEY');
+      expect(
+        storage.values.values,
+        containsAll(['KEY', 'secret']),
+      );
 
-    await tester.tap(find.text('API key'));
-    await tester.pumpAndSettle();
-    // The message of the save is over the button for a time.
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pumpAndSettle();
-    await tapRemove(tester);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.text('Podcast Index: not set'), findsOneWidget);
-    expect(storage.values, isEmpty);
-  });
+      await tester.tap(find.text('API key'));
+      await tester.pumpAndSettle();
+      // The message of the save is over the button for a time.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await tapRemove(tester);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Podcast Index: not set'),
+        findsOneWidget,
+      );
+      expect(storage.values, isEmpty);
+    },
+  );
 }
 
 /// Removes the key of the page, and answers yes to the question.

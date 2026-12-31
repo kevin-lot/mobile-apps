@@ -21,8 +21,7 @@ class MeteokTextsFr extends MeteokTexts {
   String get apiKeys => 'Clés API';
 
   @override
-  String get aromePiRefused =>
-      'Météo-France a refusé la clé API pour AROME-PI.';
+  String get aromePiRefused => 'Météo-France a refusé la clé API pour AROME-PI.';
 
   @override
   String get aromeRefused => 'Météo-France a refusé la clé API pour AROME.';
@@ -79,16 +78,13 @@ class MeteokTextsFr extends MeteokTexts {
   }
 
   @override
-  String get enterKeyForRainMap =>
-      'Entrez la clé API Météo-France pour voir la pluie sur la carte.';
+  String get enterKeyForRainMap => 'Entrez la clé API Météo-France pour voir la pluie sur la carte.';
 
   @override
-  String get enterKeyForTemperature =>
-      'Entrez la clé API Météo-France pour voir la température.';
+  String get enterKeyForTemperature => 'Entrez la clé API Météo-France pour voir la température.';
 
   @override
-  String get freeRequestsUsed =>
-      'Les requêtes gratuites sont épuisées pour le moment. Réessayez plus tard.';
+  String get freeRequestsUsed => 'Les requêtes gratuites sont épuisées pour le moment. Réessayez plus tard.';
 
   @override
   String get heavyRain => 'pluie forte';
@@ -123,12 +119,10 @@ class MeteokTextsFr extends MeteokTexts {
   String get loading => 'Chargement';
 
   @override
-  String get locationNeeded =>
-      'Meteok a besoin de votre position pour afficher la météo où vous êtes.';
+  String get locationNeeded => 'Meteok a besoin de votre position pour afficher la météo où vous êtes.';
 
   @override
-  String get locationOff =>
-      'La localisation du téléphone est désactivée. Activez-la.';
+  String get locationOff => 'La localisation du téléphone est désactivée. Activez-la.';
 
   @override
   String get moderateRain => 'pluie modérée';
@@ -137,22 +131,19 @@ class MeteokTextsFr extends MeteokTexts {
   String get nameOfTown => 'Nom d’une commune';
 
   @override
-  String get noForecast =>
-      'Impossible d’obtenir les prévisions. Vérifiez la connexion, puis réessayez.';
+  String get noForecast => 'Impossible d’obtenir les prévisions. Vérifiez la connexion, puis réessayez.';
 
   @override
   String get noForecastYet => 'Pas encore de prévisions';
 
   @override
-  String get noPosition =>
-      'Impossible de trouver votre position. Approchez-vous d’une fenêtre, puis réessayez.';
+  String get noPosition => 'Impossible de trouver votre position. Approchez-vous d’une fenêtre, puis réessayez.';
 
   @override
   String get noRain => 'Pas de pluie';
 
   @override
-  String get noRainForecastHere =>
-      'Rainbow n’a pas de prévisions de pluie ici.';
+  String get noRainForecastHere => 'Rainbow n’a pas de prévisions de pluie ici.';
 
   @override
   String noRainForHours({required int hours}) {
@@ -165,8 +156,7 @@ class MeteokTextsFr extends MeteokTexts {
   }
 
   @override
-  String get noSavedPlace =>
-      'Aucun lieu enregistré. Pour en ajouter un, touchez le nom du lieu en haut d’une vue.';
+  String get noSavedPlace => 'Aucun lieu enregistré. Pour en ajouter un, touchez le nom du lieu en haut d’une vue.';
 
   @override
   String get noTemperature => 'Pas de température pour ces heures.';
@@ -180,8 +170,7 @@ class MeteokTextsFr extends MeteokTexts {
   String get noTown => 'Aucune commune de France ne porte ce nom.';
 
   @override
-  String get noTownSearch =>
-      'Impossible de rechercher les communes. Vérifiez la connexion, puis réessayez.';
+  String get noTownSearch => 'Impossible de rechercher les communes. Vérifiez la connexion, puis réessayez.';
 
   @override
   String get openSettings => 'Ouvrir les paramètres';
@@ -214,15 +203,13 @@ class MeteokTextsFr extends MeteokTexts {
   String get rain => 'Pluie';
 
   @override
-  String get rainbowGiftGraphs =>
-      'La pluie de la prochaine heure, à +24 h et +48 h';
+  String get rainbowGiftGraphs => 'La pluie de la prochaine heure, à +24 h et +48 h';
 
   @override
   String get rainbowGiftMap => 'La carte de pluie actuelle';
 
   @override
-  String get rainbowGiftTemperature =>
-      'Les graphiques de température à +24 h et +48 h';
+  String get rainbowGiftTemperature => 'Les graphiques de température à +24 h et +48 h';
 
   @override
   String rainbowHow({required String website}) {
@@ -233,8 +220,7 @@ class MeteokTextsFr extends MeteokTexts {
   String get rainbowKey => 'Clé Rainbow';
 
   @override
-  String get rainbowLoss =>
-      'Meteok n’affiche aucune prévision tant que vous n’entrez pas une nouvelle clé.';
+  String get rainbowLoss => 'Meteok n’affiche aucune prévision tant que vous n’entrez pas une nouvelle clé.';
 
   @override
   String rainForMinutes({required int minutes}) {
@@ -266,8 +252,7 @@ class MeteokTextsFr extends MeteokTexts {
   String get rainMapNow => 'Carte de la pluie autour de vous';
 
   @override
-  String get rainMapUnavailable =>
-      'La pluie sur la carte n’est pas disponible pour le moment.';
+  String get rainMapUnavailable => 'La pluie sur la carte n’est pas disponible pour le moment.';
 
   @override
   String rainStopsInMinutes({required int minutes}) {
@@ -279,11 +264,10 @@ class MeteokTextsFr extends MeteokTexts {
 
   @override
   String rate({required double rate}) {
-    final intl.NumberFormat rateNumberFormat =
-        intl.NumberFormat.decimalPatternDigits(
-          locale: localeName,
-          decimalDigits: 1,
-        );
+    final intl.NumberFormat rateNumberFormat = intl.NumberFormat.decimalPatternDigits(
+      locale: localeName,
+      decimalDigits: 1,
+    );
     final String rateString = rateNumberFormat.format(rate);
 
     return '$rateString';
@@ -331,12 +315,10 @@ class MeteokTextsFr extends MeteokTexts {
   String get sourceBaseMap => 'Carte : Plan IGN, cartes.gouv.fr';
 
   @override
-  String get sourceMaps =>
-      'Cartes de +24 h et +48 h, température : Météo-France, meteofrance.fr';
+  String get sourceMaps => 'Cartes de +24 h et +48 h, température : Météo-France, meteofrance.fr';
 
   @override
-  String get sourceOpenStreetMap =>
-      '© les contributeurs d’OpenStreetMap, openstreetmap.org/copyright';
+  String get sourceOpenStreetMap => '© les contributeurs d’OpenStreetMap, openstreetmap.org/copyright';
 
   @override
   String get sourcePlaceNames => 'Noms des lieux : geo.api.gouv.fr';
@@ -348,12 +330,10 @@ class MeteokTextsFr extends MeteokTexts {
   String get temperature => 'Température';
 
   @override
-  String get temperatureMapIn12Hours =>
-      'Carte de la température dans 12 heures';
+  String get temperatureMapIn12Hours => 'Carte de la température dans 12 heures';
 
   @override
-  String get temperatureMapIn36Hours =>
-      'Carte de la température dans 36 heures';
+  String get temperatureMapIn36Hours => 'Carte de la température dans 36 heures';
 
   @override
   String get temperatureMapNow => 'Carte de la température autour de vous';
@@ -364,8 +344,7 @@ class MeteokTextsFr extends MeteokTexts {
   }
 
   @override
-  String get temperatureUnavailable =>
-      'La température n’est pas disponible pour le moment.';
+  String get temperatureUnavailable => 'La température n’est pas disponible pour le moment.';
 
   @override
   String timeAt({required String time}) {
@@ -398,8 +377,7 @@ class MeteokTextsFr extends MeteokTexts {
   String get viewPlus48 => '+48 h';
 
   @override
-  String get weatherOfSavedPlace =>
-      'Ou consultez la météo d’un lieu enregistré.';
+  String get weatherOfSavedPlace => 'Ou consultez la météo d’un lieu enregistré.';
 
   @override
   String get wherePhoneIs => 'Où se trouve le téléphone';

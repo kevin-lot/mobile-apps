@@ -9,25 +9,35 @@ import 'texts.dart';
 /// The Podcast Index key: what it gives, how to get it, and its fields. The
 /// key is the user's own: it is not in the app.
 class KeyScreen extends ConsumerWidget {
-  const KeyScreen({super.key, this.isTarget = false});
+  const KeyScreen({
+    super.key,
+    this.isTarget = false,
+  });
 
   static const _service = 'Podcast Index';
 
   /// The key is missing or refused: see [KeyPage.target].
   final bool isTarget;
 
-  static Route<void> route({bool isTarget = false}) =>
-      MaterialPageRoute(builder: (_) => KeyScreen(isTarget: isTarget));
+  static Route<void> route({bool isTarget = false}) {
+    return MaterialPageRoute(builder: (_) => KeyScreen(isTarget: isTarget));
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final store = ref.watch(podcastIndexKeyProvider);
     final credentials = ref.watch(podcastIndexCredentialsProvider);
     return KeyPage(
       sections: [
         KeySection(
           fields: [
-            KeyField(hidden: false, label: context.texts.apiKey),
+            KeyField(
+              hidden: false,
+              label: context.texts.apiKey,
+            ),
             KeyField(label: context.texts.apiSecret),
           ],
           gifts: [
@@ -38,8 +48,7 @@ class KeyScreen extends ConsumerWidget {
           how: context.texts.keyHow,
           loss: context.texts.keyLoss,
           onRemove: credentials == null ? null : store.clear,
-          onSave: (values) =>
-              store.save(apiKey: values[0], apiSecret: values[1]),
+          onSave: (values) => store.save(apiKey: values[0], apiSecret: values[1]),
           service: _service,
           website: Uri.https('api.podcastindex.org', 'signup'),
         ),

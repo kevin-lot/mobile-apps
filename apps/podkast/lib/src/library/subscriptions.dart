@@ -12,8 +12,10 @@ import 'stored_feeds.dart';
 /// The subscribed podcasts, in memory and in the database. Reads are
 /// synchronous, so tiles and buttons render without a wait.
 class SubscriptionStore extends ChangeNotifier {
-  SubscriptionStore(this._db, {DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now;
+  SubscriptionStore(
+    this._db, {
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now;
 
   final Map<FeedUrl, Podcast> _byFeed = {};
 
@@ -23,15 +25,20 @@ class SubscriptionStore extends ChangeNotifier {
 
   /// Subscribed podcasts, by title. The library has its own order:
   /// `LibraryOrderStore`.
-  List<Podcast> get podcasts => _byFeed.values.toList()
-    ..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+  List<Podcast> get podcasts {
+    return _byFeed.values.toList()..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+  }
 
-  static bool _same(Podcast a, Podcast b) =>
-      a.title == b.title &&
-      a.author == b.author &&
-      a.artworkUrl == b.artworkUrl &&
-      a.id == b.id &&
-      a.itunesId == b.itunesId;
+  static bool _same(
+    Podcast a,
+    Podcast b,
+  ) {
+    return a.title == b.title &&
+        a.author == b.author &&
+        a.artworkUrl == b.artworkUrl &&
+        a.id == b.id &&
+        a.itunesId == b.itunesId;
+  }
 
   @override
   void dispose() {
@@ -39,7 +46,9 @@ class SubscriptionStore extends ChangeNotifier {
     super.dispose();
   }
 
-  bool isSubscribed(FeedUrl feedUrl) => _byFeed.containsKey(feedUrl);
+  bool isSubscribed(FeedUrl feedUrl) {
+    return _byFeed.containsKey(feedUrl);
+  }
 
   /// Loads subscriptions and drops feeds nobody follows. Then follows their
   /// [Podcasts] rows, so a new title or artwork shows at once.
@@ -52,10 +61,7 @@ class SubscriptionStore extends ChangeNotifier {
     await StoredFeeds(_db).forgetUnsubscribedFeeds();
     notifyListeners();
     await _details?.cancel();
-    _details = _subscribed()
-        .watch()
-        .map((rows) => [...rows.nonNulls])
-        .listen(_update);
+    _details = _subscribed().watch().map((rows) => [...rows.nonNulls]).listen(_update);
   }
 
   /// Subscribes to [podcast]: its [Podcasts] row (added, or completed with
@@ -84,21 +90,21 @@ class SubscriptionStore extends ChangeNotifier {
     notifyListeners();
     final url = feedUrl.toString();
     await _db.transaction(() async {
-      await (_db.delete(
-        _db.subscriptions,
-      )..where((s) => s.feedUrl.equals(url))).go();
+      await (_db.delete(_db.subscriptions)..where((s) => s.feedUrl.equals(url))).go();
       await removeFromLibrary(_db, feedUrl);
     });
   }
 
   /// The subscribed podcasts, from their [Podcasts] rows. Null for a row whose
   /// address is wrong.
-  Selectable<Podcast?> _subscribed() => (_db.select(_db.podcasts).join([
-    innerJoin(
-      _db.subscriptions,
-      _db.subscriptions.feedUrl.equalsExp(_db.podcasts.feedUrl),
-    ),
-  ])).map((row) => StoredFeeds.podcastOf(row.readTable(_db.podcasts)));
+  Selectable<Podcast?> _subscribed() {
+    return (_db.select(_db.podcasts).join([
+      innerJoin(
+        _db.subscriptions,
+        _db.subscriptions.feedUrl.equalsExp(_db.podcasts.feedUrl),
+      ),
+    ])).map((row) => StoredFeeds.podcastOf(row.readTable(_db.podcasts)));
+  }
 
   /// New details of subscribed podcasts. Who's subscribed is only changed
   /// by [subscribe] and [unsubscribe]: a late read can't undo them.

@@ -7,18 +7,27 @@ import 'package:drift/drift.dart';
 import '../database.steps.dart';
 
 extension type const _Show._(({String title, String url}) _value) {
-  const _Show({required String title, required String url})
-    : this._((title: title, url: url));
+  const _Show({
+    required String title,
+    required String url,
+  }) : this._((title: title, url: url));
 
-  String get title => _value.title;
+  String get title {
+    return _value.title;
+  }
 
-  String get url => _value.url;
+  String get url {
+    return _value.url;
+  }
 }
 
 /// Gives each podcast of the library its place by title: the subscriptions and
 /// the shows of the folder. Uses version 12 shapes, so later versions work.
 class LibraryOrderImporter {
-  LibraryOrderImporter({required this._db, required this._schema});
+  LibraryOrderImporter({
+    required this._db,
+    required this._schema,
+  });
 
   final GeneratedDatabase _db;
   final Schema12 _schema;
@@ -43,10 +52,12 @@ class LibraryOrderImporter {
       await _db
           .into(_schema.libraryOrder)
           .insert(
-            RawValuesInsertable({
-              'feed_url': Variable(url),
-              'position': Variable(position),
-            }),
+            RawValuesInsertable(
+              {
+                'feed_url': Variable(url),
+                'position': Variable(position),
+              },
+            ),
           );
     }
   }

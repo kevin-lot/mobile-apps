@@ -44,13 +44,18 @@ class PodcastRows extends ConsumerStatefulWidget {
   final List<PodcastSection> sections;
 
   @override
-  ConsumerState<PodcastRows> createState() => _PodcastRowsState();
+  ConsumerState<PodcastRows> createState() {
+    return _PodcastRowsState();
+  }
 }
 
 /// The podcasts to show in a category.
 @immutable
 class PodcastSection {
-  const PodcastSection({required this.category, required this.podcasts});
+  const PodcastSection({
+    required this.category,
+    required this.podcasts,
+  });
 
   /// Null: the podcasts with no category, always the last section.
   final PodcastCategory? category;
@@ -58,18 +63,22 @@ class PodcastSection {
   final List<Podcast> podcasts;
 
   @override
-  int get hashCode => Object.hash(category, Object.hashAll(podcasts));
+  int get hashCode {
+    return Object.hash(category, Object.hashAll(podcasts));
+  }
 
-  CategoryId? get id => category?.id;
+  CategoryId? get id {
+    return category?.id;
+  }
 
-  PodcastSection withPodcasts(List<Podcast> podcasts) =>
-      PodcastSection(category: category, podcasts: podcasts);
+  PodcastSection withPodcasts(List<Podcast> podcasts) {
+    return PodcastSection(category: category, podcasts: podcasts);
+  }
 
   @override
-  bool operator ==(Object other) =>
-      other is PodcastSection &&
-      other.category == category &&
-      listEquals(other.podcasts, podcasts);
+  bool operator ==(Object other) {
+    return other is PodcastSection && other.category == category && listEquals(other.podcasts, podcasts);
+  }
 }
 
 /// What the finger moves.
@@ -141,9 +150,15 @@ class _DropZone extends StatelessWidget {
 /// the user sees that the row scrolls.
 @immutable
 class _Measures {
-  const _Measures({required this.columns, required this.tile});
+  const _Measures({
+    required this.columns,
+    required this.tile,
+  });
 
-  factory _Measures.of(double width, {required bool landscape}) {
+  factory _Measures.of(
+    double width, {
+    required bool landscape,
+  }) {
     final columns = (width / _target).floor().clamp(landscape ? 5 : 4, 10);
     return _Measures(
       columns: columns,
@@ -170,9 +185,13 @@ class _Measures {
   final double tile;
 
   /// The artwork, then the line of the counts.
-  double get line => tile + TileCounts.height;
+  double get line {
+    return tile + TileCounts.height;
+  }
 
-  double heightOf(int lines) => lines * line + (lines - 1) * lineSpacing;
+  double heightOf(int lines) {
+    return lines * line + (lines - 1) * lineSpacing;
+  }
 }
 
 class _PodcastRowsState extends ConsumerState<PodcastRows> {
@@ -208,56 +227,63 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
   /// The category that the user names.
   CategoryId? _naming;
 
-  List<PodcastSection> get _shown => _moved ?? widget.sections;
+  List<PodcastSection> get _shown {
+    return _moved ?? widget.sections;
+  }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      _measures = .of(constraints.maxWidth, landscape: isLandscape(context));
-      final counts = ref.watch(listeningCountsProvider).value ?? const {};
-      final lines = ref.watch(categoryLinesProvider);
-      return OverlayPortal(
-        controller: _zone,
-        overlayChildBuilder: _buildZone,
-        child: EntranceStagger(
-          // The tiles come in a random order.
-          shuffle: Random(),
-          child: DragTarget<_Lifted>(
-            builder: (context, _, _) => SizedBox.expand(
-              // The place under the rows takes a drop too.
-              child: SingleChildScrollView(
-                controller: _scroll,
-                key: _list,
-                padding: const .only(bottom: _Measures.padding),
-                // Pull-to-refresh needs it scrollable even when it fits.
-                physics: const AlwaysScrollableScrollPhysics(),
-                child: Column(
-                  crossAxisAlignment: .stretch,
-                  spacing: _Measures.sectionSpacing,
-                  children: [
-                    for (final (i, section) in _shown.indexed)
-                      _buildSection(
-                        section,
-                        counts,
-                        first: _countBefore(i),
-                        lines: lines,
-                      ),
-                  ],
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        _measures = .of(
+          constraints.maxWidth,
+          landscape: isLandscape(context),
+        );
+        final counts = ref.watch(listeningCountsProvider).value ?? const {};
+        final lines = ref.watch(categoryLinesProvider);
+        return OverlayPortal(
+          controller: _zone,
+          overlayChildBuilder: _buildZone,
+          child: EntranceStagger(
+            // The tiles come in a random order.
+            shuffle: Random(),
+            child: DragTarget<_Lifted>(
+              builder: (context, _, _) => SizedBox.expand(
+                // The place under the rows takes a drop too.
+                child: SingleChildScrollView(
+                  controller: _scroll,
+                  key: _list,
+                  padding: const .only(bottom: _Measures.padding),
+                  // Pull-to-refresh needs it scrollable even when it fits.
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  child: Column(
+                    crossAxisAlignment: .stretch,
+                    spacing: _Measures.sectionSpacing,
+                    children: [
+                      for (final (i, section) in _shown.indexed)
+                        _buildSection(
+                          section,
+                          counts,
+                          first: _countBefore(i),
+                          lines: lines,
+                        ),
+                    ],
+                  ),
                 ),
               ),
+              onAcceptWithDetails: (_) => _drop(),
+              onLeave: (_) {
+                _stopScroll();
+                // If not, the title stays over the name of a new category.
+                Tooltip.dismissAllToolTips();
+              },
+              onMove: (details) => _follow(details.offset),
             ),
-            onAcceptWithDetails: (_) => _drop(),
-            onLeave: (_) {
-              _stopScroll();
-              // If not, the title stays over the name of a new category.
-              Tooltip.dismissAllToolTips();
-            },
-            onMove: (details) => _follow(details.offset),
           ),
-        ),
-      );
-    },
-  );
+        );
+      },
+    );
+  }
 
   @override
   void didUpdateWidget(PodcastRows oldWidget) {
@@ -286,7 +312,10 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
   Future<void> _add(Podcast podcast) async {
     final id = await ref
         .read(libraryOrderProvider)
-        .addCategory(CategoryName(context.texts.newCategory), podcast.feedUrl);
+        .addCategory(
+          CategoryName(context.texts.newCategory),
+          podcast.feedUrl,
+        );
     if (mounted) setState(() => _naming = id);
   }
 
@@ -304,9 +333,17 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
       list.globalToLocal(_zoneAt.topLeft).dy,
     );
     final moved = [
-      _scrollNear(at: place.dy, length: bottom, scroll: _scroll),
+      _scrollNear(
+        at: place.dy,
+        length: bottom,
+        scroll: _scroll,
+      ),
       if (row != null)
-        _scrollNear(at: place.dx, length: list.size.width, scroll: row.scroll),
+        _scrollNear(
+          at: place.dx,
+          length: list.size.width,
+          scroll: row.scroll,
+        ),
     ];
     if (!moved.contains(true)) return _stopScroll();
     _place(at);
@@ -336,9 +373,7 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
             child: GridView.builder(
               controller: row.scroll,
               findChildIndexCallback: (key) => switch (key) {
-                ValueKey<FeedUrl>(:final value) => switch (podcasts.indexWhere(
-                  (podcast) => podcast.feedUrl == value,
-                )) {
+                ValueKey<FeedUrl>(:final value) => switch (podcasts.indexWhere((podcast) => podcast.feedUrl == value)) {
                   // A podcast gone from the row: no index, not -1.
                   -1 => null,
                   final place => place,
@@ -366,34 +401,41 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
     );
   }
 
-  Widget _buildZone(BuildContext context) => Positioned.fromRect(
-    rect: _zoneAt,
-    child: switch (_lifted) {
-      _LiftedCategory(:final category) => _DropZone(
-        icon: Icons.delete_outline,
-        iconColor: ColorScheme.of(context).error,
-        label: context.texts.dropToDeleteCategory,
-        onDrop: () {
-          _end();
-          unawaited(_delete(category));
-        },
-      ),
-      _LiftedPodcast(:final podcast) => _DropZone(
-        icon: Icons.add,
-        label: context.texts.dropToAddCategory,
-        onDrop: () {
-          _end();
-          unawaited(_add(podcast));
-        },
-      ),
-      null => const SizedBox.shrink(),
-    },
-  );
+  Widget _buildZone(BuildContext context) {
+    return Positioned.fromRect(
+      rect: _zoneAt,
+      child: switch (_lifted) {
+        _LiftedCategory(:final category) => _DropZone(
+          icon: Icons.delete_outline,
+          iconColor: ColorScheme.of(context).error,
+          label: context.texts.dropToDeleteCategory,
+          onDrop: () {
+            _end();
+            unawaited(_delete(category));
+          },
+        ),
+        _LiftedPodcast(:final podcast) => _DropZone(
+          icon: Icons.add,
+          label: context.texts.dropToAddCategory,
+          onDrop: () {
+            _end();
+            unawaited(_add(podcast));
+          },
+        ),
+        null => const SizedBox.shrink(),
+      },
+    );
+  }
 
   /// How many podcasts are in the sections before the one at [place].
-  int _countBefore(int place) => _shown
-      .take(place)
-      .fold(0, (count, section) => count + section.podcasts.length);
+  int _countBefore(int place) {
+    return _shown
+        .take(place)
+        .fold(
+          0,
+          (count, section) => count + section.podcasts.length,
+        );
+  }
 
   Future<void> _delete(PodcastCategory category) async {
     final order = ref.read(libraryOrderProvider);
@@ -413,7 +455,10 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
     switch (lifted) {
       case _LiftedCategory(:final category):
         final at = moved.indexWhere((section) => section.id == category.id);
-        _moveCategory(category, before: moved.elementAtOrNull(at + 1));
+        _moveCategory(
+          category,
+          before: moved.elementAtOrNull(at + 1),
+        );
       case _LiftedPodcast(:final podcast):
         final section = moved.firstWhere((s) => s.podcasts.contains(podcast));
         final at = section.podcasts.indexOf(podcast);
@@ -455,10 +500,16 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
     });
   }
 
-  Widget _heading(PodcastSection section, ListeningCounts counts) {
+  Widget _heading(
+    PodcastSection section,
+    ListeningCounts counts,
+  ) {
     final category = section.category;
     if (category == null) {
-      return CategoryHeading(counts: counts, name: context.texts.noCategory);
+      return CategoryHeading(
+        counts: counts,
+        name: context.texts.noCategory,
+      );
     }
     if (category.id == _naming) {
       return CategoryHeading(
@@ -473,19 +524,18 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
     final place = categories.indexOf(category);
     return Semantics(
       customSemanticsActions: {
-        CustomSemanticsAction(label: context.texts.renameCategory): () =>
-            _name(category),
+        CustomSemanticsAction(label: context.texts.renameCategory): () => _name(category),
         if (place > 0)
-          CustomSemanticsAction(label: context.texts.moveUp): () =>
-              _moveCategory(category, before: widget.sections[place - 1]),
+          CustomSemanticsAction(label: context.texts.moveUp): () => _moveCategory(
+            category,
+            before: widget.sections[place - 1],
+          ),
         if (place < categories.length - 1)
-          CustomSemanticsAction(label: context.texts.moveDown): () =>
-              _moveCategory(
-                category,
-                before: widget.sections.elementAtOrNull(place + 2),
-              ),
-        CustomSemanticsAction(label: context.texts.deleteCategory): () =>
-            unawaited(_delete(category)),
+          CustomSemanticsAction(label: context.texts.moveDown): () => _moveCategory(
+            category,
+            before: widget.sections.elementAtOrNull(place + 2),
+          ),
+        CustomSemanticsAction(label: context.texts.deleteCategory): () => unawaited(_delete(category)),
       },
       child: LongPressDraggable<_Lifted>(
         data: _LiftedCategory(category),
@@ -515,27 +565,29 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
   void _moveCategory(
     PodcastCategory category, {
     required PodcastSection? before,
-  }) => unawaited(
-    ref
-        .read(libraryOrderProvider)
-        .moveCategory(category.id, before: before?.id),
-  );
+  }) {
+    unawaited(ref.read(libraryOrderProvider).moveCategory(category.id, before: before?.id));
+  }
 
   void _movePodcast(
     Podcast podcast, {
     required Podcast? before,
     required CategoryId? category,
-  }) => unawaited(
-    ref
-        .read(libraryOrderProvider)
-        .movePodcast(
-          podcast.feedUrl,
-          before: before?.feedUrl,
-          category: category,
-        ),
-  );
+  }) {
+    unawaited(
+      ref
+          .read(libraryOrderProvider)
+          .movePodcast(
+            podcast.feedUrl,
+            before: before?.feedUrl,
+            category: category,
+          ),
+    );
+  }
 
-  void _name(PodcastCategory category) => setState(() => _naming = category.id);
+  void _name(PodcastCategory category) {
+    setState(() => _naming = category.id);
+  }
 
   /// Puts what the finger moves at the place under [at].
   void _place(Offset at) {
@@ -549,7 +601,10 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
     setState(() => _moved = moved);
   }
 
-  void _rename(PodcastCategory category, CategoryName? name) {
+  void _rename(
+    PodcastCategory category,
+    CategoryName? name,
+  ) {
     setState(() => _naming = null);
     if (name == null || name == category.name) return;
     unawaited(ref.read(libraryOrderProvider).renameCategory(category.id, name));
@@ -568,7 +623,9 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
     return last;
   }
 
-  _Row _rowOf(CategoryId? id) => _rows.putIfAbsent(id, _Row.new);
+  _Row _rowOf(CategoryId? id) {
+    return _rows.putIfAbsent(id, _Row.new);
+  }
 
   /// Whether [scroll] moved: [at] is near one of its edges, 0 and [length].
   bool _scrollNear({
@@ -624,39 +681,35 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
     _autoScroll = null;
   }
 
-  Widget _tile(PodcastSection section, int place) {
+  Widget _tile(
+    PodcastSection section,
+    int place,
+  ) {
     final podcasts = section.podcasts;
     final podcast = podcasts[place];
     final tooltip = _tooltips.putIfAbsent(podcast.feedUrl, GlobalKey.new);
     return Semantics(
       customSemanticsActions: {
         if (place > 0)
-          CustomSemanticsAction(label: context.texts.moveLeft): () =>
-              _movePodcast(
-                podcast,
-                before: podcasts[place - 1],
-                category: section.id,
-              ),
+          CustomSemanticsAction(label: context.texts.moveLeft): () => _movePodcast(
+            podcast,
+            before: podcasts[place - 1],
+            category: section.id,
+          ),
         if (place < podcasts.length - 1)
-          CustomSemanticsAction(label: context.texts.moveRight): () =>
-              _movePodcast(
-                podcast,
-                before: podcasts.elementAtOrNull(place + 2),
-                category: section.id,
-              ),
+          CustomSemanticsAction(label: context.texts.moveRight): () => _movePodcast(
+            podcast,
+            before: podcasts.elementAtOrNull(place + 2),
+            category: section.id,
+          ),
         for (final PodcastSection(:category, :id) in widget.sections)
           if (category != null && id != section.id)
-            CustomSemanticsAction(
-              label: context.texts.moveToCategory(name: category.name.value),
-            ): () =>
+            CustomSemanticsAction(label: context.texts.moveToCategory(name: category.name.value)): () =>
                 _movePodcast(podcast, before: null, category: id),
         if (section.category != null)
-          CustomSemanticsAction(
-            label: context.texts.moveToCategory(name: context.texts.noCategory),
-          ): () =>
+          CustomSemanticsAction(label: context.texts.moveToCategory(name: context.texts.noCategory)): () =>
               _movePodcast(podcast, before: null, category: null),
-        CustomSemanticsAction(label: context.texts.moveToNewCategory): () =>
-            unawaited(_add(podcast)),
+        CustomSemanticsAction(label: context.texts.moveToNewCategory): () => unawaited(_add(podcast)),
       },
       child: LongPressDraggable<_Lifted>(
         data: _LiftedPodcast(podcast),
@@ -682,7 +735,10 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
   }
 
   /// The sections with [category] before or after the one at the height [y].
-  List<PodcastSection>? _withCategoryAt(PodcastCategory category, double y) {
+  List<PodcastSection>? _withCategoryAt(
+    PodcastCategory category,
+    double y,
+  ) {
     final over = _rowAt(y);
     final box = over?.section.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || identical(over, _rowOf(category.id))) return null;
@@ -702,7 +758,10 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
   }
 
   /// The sections with [podcast] at the place under [at].
-  List<PodcastSection>? _withPodcastAt(Podcast podcast, Offset at) {
+  List<PodcastSection>? _withPodcastAt(
+    Podcast podcast,
+    Offset at,
+  ) {
     final row = _rowAt(at.dy);
     final box = row?.grid.currentContext?.findRenderObject() as RenderBox?;
     if (row == null || box == null || !row.scroll.hasClients) return null;
@@ -710,19 +769,14 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
     final x = local.dx + row.scroll.offset - _Measures.padding;
     final step = _measures.tile + _Measures.spacing;
     final column = max(0, (x + _Measures.spacing / 2) ~/ step);
-    final line = (local.dy ~/ (_measures.line + _Measures.lineSpacing)).clamp(
-      0,
-      row.lines - 1,
-    );
+    final line = (local.dy ~/ (_measures.line + _Measures.lineSpacing)).clamp(0, row.lines - 1);
     return [
       for (final section in _shown)
         section.withPodcasts(
           _withPodcast(
             section.podcasts,
             podcast,
-            identical(_rowOf(section.id), row)
-                ? column * row.lines + line
-                : null,
+            identical(_rowOf(section.id), row) ? column * row.lines + line : null,
           ),
         ),
     ];
@@ -747,7 +801,10 @@ ListeningCounts _sum(
   return ListeningCounts(
     fresh: all.fold(0, (sum, counts) => sum + counts.fresh),
     started: all.fold(0, (sum, counts) => sum + counts.started),
-    unplayed: all.fold(0, (sum, counts) => sum + counts.unplayed),
+    unplayed: all.fold(
+      0,
+      (sum, counts) => sum + counts.unplayed,
+    ),
   );
 }
 

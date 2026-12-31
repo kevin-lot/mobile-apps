@@ -18,13 +18,19 @@ export 'package:shared_ui/motion.dart';
 /// The artwork of [feedUrl] flies from its tile to its page's header and back.
 /// Without animations, it stays in place.
 class ArtworkHero extends StatelessWidget {
-  const ArtworkHero({super.key, required this.child, required this.feedUrl});
+  const ArtworkHero({
+    super.key,
+    required this.child,
+    required this.feedUrl,
+  });
 
   final Widget child;
   final FeedUrl feedUrl;
 
   /// One tag for each podcast: a route shows each podcast's artwork once.
-  static Object tagOf(FeedUrl feedUrl) => ('artwork', feedUrl);
+  static Object tagOf(FeedUrl feedUrl) {
+    return ('artwork', feedUrl);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +42,11 @@ class ArtworkHero extends StatelessWidget {
 /// Item [index] fades in and rises, [step] after the one before, in the
 /// window of its [EntranceStagger]. After this window, it shows at once.
 class Entrance extends StatefulWidget {
-  const Entrance({super.key, required this.child, required this.index});
+  const Entrance({
+    super.key,
+    required this.child,
+    required this.index,
+  });
 
   static const duration = Duration(milliseconds: 450);
 
@@ -50,13 +60,19 @@ class Entrance extends StatefulWidget {
   final int index;
 
   @override
-  State<Entrance> createState() => _EntranceState();
+  State<Entrance> createState() {
+    return _EntranceState();
+  }
 }
 
 /// Lets the [Entrance] items come in one after another, in the first [window]
 /// only. Items scrolled to or added later show at once.
 class EntranceStagger extends StatefulWidget {
-  const EntranceStagger({super.key, required this.child, this.shuffle});
+  const EntranceStagger({
+    super.key,
+    required this.child,
+    this.shuffle,
+  });
 
   static const window = Duration(milliseconds: 1000);
 
@@ -64,18 +80,25 @@ class EntranceStagger extends StatefulWidget {
   final math.Random? shuffle;
 
   @override
-  State<EntranceStagger> createState() => _EntranceStaggerState();
+  State<EntranceStagger> createState() {
+    return _EntranceStaggerState();
+  }
 }
 
 /// Lets the [ArtworkHero] in [child] fly only while the scroll shows it. If
 /// not, it would come from its place far above the screen.
 class FliesWhenVisible extends StatefulWidget {
-  const FliesWhenVisible({super.key, required this.child});
+  const FliesWhenVisible({
+    super.key,
+    required this.child,
+  });
 
   final Widget child;
 
   @override
-  State<FliesWhenVisible> createState() => _FliesWhenVisibleState();
+  State<FliesWhenVisible> createState() {
+    return _FliesWhenVisibleState();
+  }
 }
 
 /// Runs the animation of [builder] in a loop of [period] while [running];
@@ -98,7 +121,9 @@ class Looping extends StatefulWidget {
   final bool running;
 
   @override
-  State<Looping> createState() => _LoopingState();
+  State<Looping> createState() {
+    return _LoopingState();
+  }
 }
 
 /// An [IconButton] whose icon nudges in [direction] (a quick turn and
@@ -122,33 +147,42 @@ class NudgeIconButton extends StatefulWidget {
   final String tooltip;
 
   @override
-  State<NudgeIconButton> createState() => _NudgeIconButtonState();
+  State<NudgeIconButton> createState() {
+    return _NudgeIconButtonState();
+  }
 }
 
 /// [child] grows in with a small bounce when it first shows. An
 /// [AnimatedSwitcher] does not animate its first child.
 class PopIn extends StatelessWidget {
-  const PopIn({super.key, required this.child});
+  const PopIn({
+    super.key,
+    required this.child,
+  });
 
   static const duration = Duration(milliseconds: 350);
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    builder: (context, scale, child) =>
-        Transform.scale(scale: scale, child: child),
-    curve: Curves.easeOutBack,
-    duration: motionDuration(context, duration),
-    tween: Tween(begin: 0, end: 1),
-    child: child,
-  );
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      builder: (context, scale, child) => Transform.scale(scale: scale, child: child),
+      curve: Curves.easeOutBack,
+      duration: motionDuration(context, duration),
+      tween: Tween(begin: 0, end: 1),
+      child: child,
+    );
+  }
 }
 
 /// [child] sinks under the finger, then springs back with a bounce. It only
 /// listens: the tap goes to the button.
 class Squish extends StatefulWidget {
-  const Squish({super.key, required this.child});
+  const Squish({
+    super.key,
+    required this.child,
+  });
 
   /// How far it sinks: 1 is its full size.
   static const pressed = 0.85;
@@ -156,60 +190,84 @@ class Squish extends StatefulWidget {
   final Widget child;
 
   @override
-  State<Squish> createState() => _SquishState();
+  State<Squish> createState() {
+    return _SquishState();
+  }
 }
 
 /// [icon] that swaps with a quick scale and fade when it changes: play and
 /// pause.
 class SwapIcon extends StatelessWidget {
-  const SwapIcon(this.icon, {super.key, this.color, this.size});
+  const SwapIcon(
+    this.icon, {
+    super.key,
+    this.color,
+    this.size,
+  });
 
   final Color? color;
   final IconData icon;
   final double? size;
 
   @override
-  Widget build(BuildContext context) => AnimatedSwitcher(
-    duration: motionDuration(context, const Duration(milliseconds: 200)),
-    switchInCurve: Curves.easeOutBack,
-    switchOutCurve: Curves.easeIn,
-    transitionBuilder: (child, animation) => ScaleTransition(
-      scale: Tween(begin: 0.6, end: 1.0).animate(animation),
-      child: FadeTransition(opacity: animation, child: child),
-    ),
-    child: Icon(icon, color: color, key: ValueKey(icon), size: size),
-  );
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: motionDuration(
+        context,
+        const Duration(milliseconds: 200),
+      ),
+      switchInCurve: Curves.easeOutBack,
+      switchOutCurve: Curves.easeIn,
+      transitionBuilder: (child, animation) => ScaleTransition(
+        scale: Tween(begin: 0.6, end: 1.0).animate(animation),
+        child: FadeTransition(opacity: animation, child: child),
+      ),
+      child: Icon(
+        icon,
+        color: color,
+        key: ValueKey(icon),
+        size: size,
+      ),
+    );
+  }
 }
 
 /// An app bar that gives way to another: the new one comes down as the old
 /// one fades. The bars need distinct keys.
 class SwitchingAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const SwitchingAppBar({super.key, required this.child});
+  const SwitchingAppBar({
+    super.key,
+    required this.child,
+  });
 
   static const duration = Duration(milliseconds: 320);
 
   final PreferredSizeWidget child;
 
   @override
-  Size get preferredSize => child.preferredSize;
+  Size get preferredSize {
+    return child.preferredSize;
+  }
 
   @override
-  Widget build(BuildContext context) => AnimatedSwitcher(
-    duration: motionDuration(context, duration),
-    switchInCurve: Curves.easeOutCubic,
-    switchOutCurve: Curves.easeInCubic,
-    transitionBuilder: (child, animation) => FadeTransition(
-      opacity: animation,
-      child: SlideTransition(
-        position: Tween(
-          begin: const Offset(0, -1),
-          end: Offset.zero,
-        ).animate(animation),
-        child: child,
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: motionDuration(context, duration),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: SlideTransition(
+          position: Tween(
+            begin: const Offset(0, -1),
+            end: Offset.zero,
+          ).animate(animation),
+          child: child,
+        ),
       ),
-    ),
-    child: child,
-  );
+      child: child,
+    );
+  }
 }
 
 class _EntranceStaggerState extends State<EntranceStagger> {
@@ -217,8 +275,9 @@ class _EntranceStaggerState extends State<EntranceStagger> {
   Timer? _timer;
 
   @override
-  Widget build(BuildContext context) =>
-      _StaggerScope(stagger: _stagger, child: widget.child);
+  Widget build(BuildContext context) {
+    return _StaggerScope(stagger: _stagger, child: widget.child);
+  }
 
   @override
   void dispose() {
@@ -229,12 +288,14 @@ class _EntranceStaggerState extends State<EntranceStagger> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer(EntranceStagger.window, () => _stagger.open = false);
+    _timer = Timer(
+      EntranceStagger.window,
+      () => _stagger.open = false,
+    );
   }
 }
 
-class _EntranceState extends State<Entrance>
-    with SingleTickerProviderStateMixin {
+class _EntranceState extends State<Entrance> with SingleTickerProviderStateMixin {
   late final _controller = AnimationController(
     duration: Entrance.duration,
     value: 1,
@@ -248,24 +309,24 @@ class _EntranceState extends State<Entrance>
   Timer? _wait;
 
   @override
-  Widget build(BuildContext context) => FadeTransition(
-    opacity: _curve,
-    child: SlideTransition(
-      position: Tween(
-        begin: const Offset(0, 0.15),
-        end: Offset.zero,
-      ).animate(_curve),
-      child: widget.child,
-    ),
-  );
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: _curve,
+      child: SlideTransition(
+        position: Tween(
+          begin: const Offset(0, 0.15),
+          end: Offset.zero,
+        ).animate(_curve),
+        child: widget.child,
+      ),
+    );
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_stagger != null) return;
-    final stagger = context
-        .getInheritedWidgetOfExactType<_StaggerScope>()
-        ?.stagger;
+    final stagger = context.getInheritedWidgetOfExactType<_StaggerScope>()?.stagger;
     if (stagger == null) return;
     _stagger = stagger;
     if (!_hasScrolled()) _enter(stagger);
@@ -283,9 +344,12 @@ class _EntranceState extends State<Entrance>
   void _enter(_Stagger stagger) {
     if (!stagger.open || animationsOff(context)) return;
     _controller.value = 0;
-    _wait = Timer(Entrance.step * stagger.stepsOf(widget.index), () {
-      if (mounted) _controller.forward();
-    });
+    _wait = Timer(
+      Entrance.step * stagger.stepsOf(widget.index),
+      () {
+        if (mounted) _controller.forward();
+      },
+    );
   }
 
   /// Whether the list has left its top: the item then shows at once. The
@@ -302,8 +366,9 @@ class _FliesWhenVisibleState extends State<FliesWhenVisible> {
   ScrollPosition? _position;
 
   @override
-  Widget build(BuildContext context) =>
-      HeroMode(enabled: _visible, child: widget.child);
+  Widget build(BuildContext context) {
+    return HeroMode(enabled: _visible, child: widget.child);
+  }
 
   @override
   void didChangeDependencies() {
@@ -336,7 +401,9 @@ class _LoopingState extends State<Looping> with SingleTickerProviderStateMixin {
   );
 
   @override
-  Widget build(BuildContext context) => widget.builder(context, _time);
+  Widget build(BuildContext context) {
+    return widget.builder(context, _time);
+  }
 
   @override
   void didChangeDependencies() {
@@ -369,34 +436,30 @@ class _LoopingState extends State<Looping> with SingleTickerProviderStateMixin {
   }
 }
 
-class _NudgeIconButtonState extends State<NudgeIconButton>
-    with SingleTickerProviderStateMixin {
+class _NudgeIconButtonState extends State<NudgeIconButton> with SingleTickerProviderStateMixin {
   static const _duration = Duration(milliseconds: 320);
 
-  late final _controller = AnimationController(
-    duration: _duration,
-    vsync: this,
-  );
+  late final _controller = AnimationController(duration: _duration, vsync: this);
 
   late final _scale = TweenSequence([
-    TweenSequenceItem(tween: Tween(begin: 1.0, end: 0.85), weight: 40),
-    TweenSequenceItem(tween: Tween(begin: 0.85, end: 1.0), weight: 60),
+    TweenSequenceItem(
+      tween: Tween(begin: 1.0, end: 0.85),
+      weight: 40,
+    ),
+    TweenSequenceItem(
+      tween: Tween(begin: 0.85, end: 1.0),
+      weight: 60,
+    ),
   ]).animate(_controller);
 
   /// Out to an eighth of a turn, then back.
   late final _turns = TweenSequence([
     TweenSequenceItem(
-      tween: Tween(
-        begin: 0.0,
-        end: 0.125,
-      ).chain(CurveTween(curve: Curves.easeOut)),
+      tween: Tween(begin: 0.0, end: 0.125).chain(CurveTween(curve: Curves.easeOut)),
       weight: 40,
     ),
     TweenSequenceItem(
-      tween: Tween(
-        begin: 0.125,
-        end: 0.0,
-      ).chain(CurveTween(curve: Curves.easeOutBack)),
+      tween: Tween(begin: 0.125, end: 0.0).chain(CurveTween(curve: Curves.easeOutBack)),
       weight: 60,
     ),
   ]).animate(_controller);
@@ -435,11 +498,7 @@ class _NudgeIconButtonState extends State<NudgeIconButton>
 
 class _SquishState extends State<Squish> with SingleTickerProviderStateMixin {
   /// Soft: it goes past its size once or twice before it settles.
-  static const _spring = SpringDescription(
-    damping: 12,
-    mass: 1,
-    stiffness: 500,
-  );
+  static const _spring = SpringDescription(damping: 12, mass: 1, stiffness: 500);
 
   /// The push of a quick tap: it sinks most of the way, then bounces back.
   static const _tapVelocity = 20.0;
@@ -456,22 +515,24 @@ class _SquishState extends State<Squish> with SingleTickerProviderStateMixin {
   Timer? _wait;
 
   @override
-  Widget build(BuildContext context) => Listener(
-    // Its full box: a finger on the blank space around the child sinks it too.
-    behavior: HitTestBehavior.translucent,
-    onPointerCancel: _cancel,
-    onPointerDown: _down,
-    onPointerMove: _move,
-    onPointerUp: _up,
-    child: AnimatedBuilder(
-      animation: _press,
-      builder: (context, child) => Transform.scale(
-        scale: 1 - (1 - Squish.pressed) * _press.value,
-        child: child,
+  Widget build(BuildContext context) {
+    return Listener(
+      // Its full box: a finger on the blank space around the child sinks it too.
+      behavior: HitTestBehavior.translucent,
+      onPointerCancel: _cancel,
+      onPointerDown: _down,
+      onPointerMove: _move,
+      onPointerUp: _up,
+      child: AnimatedBuilder(
+        animation: _press,
+        builder: (context, child) => Transform.scale(
+          scale: 1 - (1 - Squish.pressed) * _press.value,
+          child: child,
+        ),
+        child: widget.child,
       ),
-      child: widget.child,
-    ),
-  );
+    );
+  }
 
   @override
   void dispose() {
@@ -489,13 +550,16 @@ class _SquishState extends State<Squish> with SingleTickerProviderStateMixin {
     if (animationsOff(context) || _pointer != null) return;
     _pointer = event.pointer;
     _start = event.position;
-    _wait = Timer(kPressTimeout, () {
-      _press.animateTo(
-        1,
-        curve: Curves.easeOut,
-        duration: const Duration(milliseconds: 90),
-      );
-    });
+    _wait = Timer(
+      kPressTimeout,
+      () {
+        _press.animateTo(
+          1,
+          curve: Curves.easeOut,
+          duration: const Duration(milliseconds: 90),
+        );
+      },
+    );
   }
 
   void _move(PointerMoveEvent event) {
@@ -508,7 +572,14 @@ class _SquishState extends State<Squish> with SingleTickerProviderStateMixin {
   void _release({required double velocity}) {
     _wait?.cancel();
     _pointer = null;
-    _press.animateWith(SpringSimulation(_spring, _press.value, 0, velocity));
+    _press.animateWith(
+      SpringSimulation(
+        _spring,
+        _press.value,
+        0,
+        velocity,
+      ),
+    );
   }
 
   void _up(PointerUpEvent event) {
@@ -541,10 +612,15 @@ class _Stagger {
 }
 
 class _StaggerScope extends InheritedWidget {
-  const _StaggerScope({required super.child, required this.stagger});
+  const _StaggerScope({
+    required super.child,
+    required this.stagger,
+  });
 
   final _Stagger stagger;
 
   @override
-  bool updateShouldNotify(_StaggerScope oldWidget) => false;
+  bool updateShouldNotify(_StaggerScope oldWidget) {
+    return false;
+  }
 }

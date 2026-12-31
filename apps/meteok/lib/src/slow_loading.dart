@@ -10,7 +10,10 @@ import 'package:shared_storage/settings.dart';
 /// with its data.
 class SlowLoading extends Notifier<bool> {
   /// [_stored] is the value from [stored], read before the first screen.
-  SlowLoading(this._settings, [this._stored = false]);
+  SlowLoading(
+    this._settings, [
+    this._stored = false,
+  ]);
 
   static const shortest = Duration(seconds: 4);
 
@@ -30,7 +33,9 @@ class SlowLoading extends Notifier<bool> {
   }
 
   @override
-  bool build() => _stored;
+  bool build() {
+    return _stored;
+  }
 
   /// Changes the setting, and keeps it for the next start.
   Future<void> change({required bool on}) async {

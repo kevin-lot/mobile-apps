@@ -28,9 +28,7 @@ class DatabaseQueueStore implements QueueStore {
 
   @override
   Future<List<PodcastEpisode>> load() async {
-    final rows = await (_db.select(
-      _db.queueItems,
-    )..orderBy([(q) => OrderingTerm(expression: q.position)])).get();
+    final rows = await (_db.select(_db.queueItems)..orderBy([(q) => OrderingTerm(expression: q.position)])).get();
     return _itemsOf([
       for (final row in rows) EpisodeKey.stored(row.episodeKey),
     ]);
@@ -46,21 +44,26 @@ class DatabaseQueueStore implements QueueStore {
 
   /// Rewrites the whole queue: it's short, and this keeps positions dense.
   @override
-  Future<void> save(List<PodcastEpisode> queue) => _db.transaction(() async {
-    for (final item in queue) {
-      await _stored.keep(item);
-    }
-    await _db.delete(_db.queueItems).go();
-    await _db.batch((batch) {
-      batch.insertAll(_db.queueItems, [
-        for (final (index, item) in queue.indexed)
-          QueueItemsCompanion.insert(
-            episodeKey: item.key.value,
-            position: index,
-          ),
-      ]);
+  Future<void> save(List<PodcastEpisode> queue) {
+    return _db.transaction(() async {
+      for (final item in queue) {
+        await _stored.keep(item);
+      }
+      await _db.delete(_db.queueItems).go();
+      await _db.batch((batch) {
+        batch.insertAll(
+          _db.queueItems,
+          [
+            for (final (index, item) in queue.indexed)
+              QueueItemsCompanion.insert(
+                episodeKey: item.key.value,
+                position: index,
+              ),
+          ],
+        );
+      });
     });
-  });
+  }
 
   @override
   Future<void> saveCurrent(PodcastEpisode? current) async {
@@ -97,15 +100,22 @@ class InMemoryQueueStore implements QueueStore {
   PodcastEpisode? current;
 
   @override
-  Future<List<PodcastEpisode>> load() async => saved;
+  Future<List<PodcastEpisode>> load() async {
+    return saved;
+  }
 
   @override
-  Future<PodcastEpisode?> loadCurrent() async => current;
+  Future<PodcastEpisode?> loadCurrent() async {
+    return current;
+  }
 
   @override
-  Future<void> save(List<PodcastEpisode> queue) async => saved = List.of(queue);
+  Future<void> save(List<PodcastEpisode> queue) async {
+    saved = List.of(queue);
+  }
 
   @override
-  Future<void> saveCurrent(PodcastEpisode? current) async =>
-      this.current = current;
+  Future<void> saveCurrent(PodcastEpisode? current) async {
+    this.current = current;
+  }
 }

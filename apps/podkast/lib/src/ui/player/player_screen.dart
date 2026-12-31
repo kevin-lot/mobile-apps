@@ -32,7 +32,10 @@ const _outlineStroke = 4.0;
 /// Full-screen player that never scrolls: the artwork takes the room left by
 /// the controls. Play/pause and skips sit on it, to give it more room.
 class PlayerScreen extends ConsumerStatefulWidget {
-  const PlayerScreen({super.key, this.sheet});
+  const PlayerScreen({
+    super.key,
+    this.sheet,
+  });
 
   /// The position of its sheet, 0 closed to 1 open, when it is not in a
   /// route: the mini player shows it so while it is dragged up.
@@ -42,13 +45,17 @@ class PlayerScreen extends ConsumerStatefulWidget {
   static Route<void> route(
     BuildContext context, {
     AnimationController? position,
-  }) => PlayerSheet(
-    dock: PlayerDock.of(context),
-    screen: const PlayerScreen(),
-  ).route(context, position: position);
+  }) {
+    return PlayerSheet(
+      dock: PlayerDock.of(context),
+      screen: const PlayerScreen(),
+    ).route(context, position: position);
+  }
 
   @override
-  ConsumerState<PlayerScreen> createState() => _PlayerScreenState();
+  ConsumerState<PlayerScreen> createState() {
+    return _PlayerScreenState();
+  }
 }
 
 /// The artwork, as large as its space, with see-through play and skip buttons
@@ -65,7 +72,10 @@ class _ArtworkWithControls extends ConsumerWidget {
   final ArtworkUrl? url;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return FittedSquare(
@@ -93,17 +103,12 @@ class _ArtworkWithControls extends ConsumerWidget {
                   color: colors.surface.withValues(alpha: backgroundAlpha),
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 10,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
                   child: Theme(
                     // The filled play button, and the skip icons.
                     data: theme.copyWith(
                       colorScheme: colors.copyWith(
-                        onSurfaceVariant: colors.onSurfaceVariant.withValues(
-                          alpha: buttonAlpha,
-                        ),
+                        onSurfaceVariant: colors.onSurfaceVariant.withValues(alpha: buttonAlpha),
                         primary: colors.primary.withValues(alpha: buttonAlpha),
                       ),
                     ),
@@ -123,7 +128,10 @@ class _ArtworkWithControls extends ConsumerWidget {
 /// The artwork grows as its sheet rises from the bottom. Not from the left:
 /// a scale from its top would look like a zoom from a corner.
 class _GrowsWithSheet extends StatelessWidget {
-  const _GrowsWithSheet({required this.child, required this.sheet});
+  const _GrowsWithSheet({
+    required this.child,
+    required this.sheet,
+  });
 
   /// The size of the artwork when the sheet starts to rise.
   static const _from = 0.4;
@@ -170,7 +178,10 @@ class _PlayerControls extends ConsumerWidget {
   final bool withTitles;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     return Column(
       mainAxisSize: .min,
       children: [
@@ -197,7 +208,10 @@ class _PlayerControls extends ConsumerWidget {
                   BoostButton(playback: playback),
                   const SleepTimerButton(),
                   QueueButton(playback: playback),
-                  CastButton(nowPlaying: nowPlaying, playback: playback),
+                  CastButton(
+                    nowPlaying: nowPlaying,
+                    playback: playback,
+                  ),
                 ],
               ),
             ),
@@ -233,10 +247,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     // In its route, not while dragged up. Nothing left to play: the player
     // and its "Up next" close, back to the screen under them.
     if (sheet == null) {
-      ref.listen(nowPlayingProvider, (before, now) {
-        if (before == null || now != null) return;
-        PlayerSheet.close(context);
-      });
+      ref.listen(
+        nowPlayingProvider,
+        (before, now) {
+          if (before == null || now != null) return;
+          PlayerSheet.close(context);
+        },
+      );
     }
     return Scaffold(
       body: Builder(
@@ -290,9 +307,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                   // The same space above the artwork, under it and under
                   // the controls: [_PlayerControls.gap] and a third each.
                   : Padding(
-                      padding: const EdgeInsets.only(
-                        top: _PlayerControls.gap - _artworkPadding,
-                      ),
+                      padding: const EdgeInsets.only(top: _PlayerControls.gap - _artworkPadding),
                       child: Column(
                         mainAxisAlignment: .spaceEvenly,
                         children: [
@@ -320,13 +335,17 @@ class _RestsInPause extends ConsumerWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final playing = ref.watch(
-      playStateProvider.select((state) => state.isPlaying),
-    );
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
+    final playing = ref.watch(playStateProvider.select((state) => state.isPlaying));
     return AnimatedScale(
       curve: playing ? Curves.easeOutBack : Curves.easeOutCubic,
-      duration: motionDuration(context, const Duration(milliseconds: 400)),
+      duration: motionDuration(
+        context,
+        const Duration(milliseconds: 400),
+      ),
       scale: playing ? 1 : paused,
       child: child,
     );
@@ -344,11 +363,12 @@ class _SeekBlock extends ConsumerWidget {
   final bool spaced;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     const gap = _PlayerControls.gap;
-    final hasChapters = ref.watch(
-      chaptersProvider.select((chapters) => chapters.isNotEmpty),
-    );
+    final hasChapters = ref.watch(chaptersProvider.select((chapters) => chapters.isNotEmpty));
     const seek = SeekBar();
     // A larger font makes the label higher in a button of the same height.
     final label = scaledLineHeight(
@@ -365,9 +385,7 @@ class _SeekBlock extends ConsumerWidget {
               // [gap] from the label to the track. The touch areas overlap
               // above the track: there, the slider is on top.
               Padding(
-                padding: EdgeInsets.only(
-                  top: labelTop + label + gap - SeekBar.trackTop,
-                ),
+                padding: EdgeInsets.only(top: labelTop + label + gap - SeekBar.trackTop),
                 child: seek,
               ),
             ],
@@ -377,7 +395,10 @@ class _SeekBlock extends ConsumerWidget {
     return AnimatedSize(
       alignment: Alignment.topCenter,
       curve: Curves.easeOutCubic,
-      duration: motionDuration(context, const Duration(milliseconds: 300)),
+      duration: motionDuration(
+        context,
+        const Duration(milliseconds: 300),
+      ),
       child: Padding(
         padding: EdgeInsets.only(top: spaced ? gap - above : 0),
         child: block,
@@ -389,7 +410,10 @@ class _SeekBlock extends ConsumerWidget {
 /// The episode and podcast titles; [compact] under the artwork
 /// (landscape): one line each.
 class _Titles extends StatelessWidget {
-  const _Titles({required this.nowPlaying, this.compact = false});
+  const _Titles({
+    required this.nowPlaying,
+    this.compact = false,
+  });
 
   final bool compact;
   final PodcastEpisode nowPlaying;
@@ -423,7 +447,10 @@ class _Titles extends StatelessWidget {
 /// The height of one line of [style] at the user's font size. From the font
 /// size: Android 14 scales a small font more than a large one.
 @visibleForTesting
-double scaledLineHeight(TextScaler scaler, TextStyle style) {
+double scaledLineHeight(
+  TextScaler scaler,
+  TextStyle style,
+) {
   final fontSize = style.fontSize ?? 14;
   return scaler.scale(fontSize) * (style.height ?? 1);
 }

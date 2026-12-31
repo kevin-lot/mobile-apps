@@ -13,7 +13,9 @@ final class UnreadableCopy implements Failure {
   final String message;
 
   @override
-  String toString() => message;
+  String toString() {
+    return message;
+  }
 }
 
 Result<Map<String, Object?>, UnreadableCopy> copyOf(String text) {
@@ -23,6 +25,10 @@ Result<Map<String, Object?>, UnreadableCopy> copyOf(String text) {
       _ => const Err(UnreadableCopy('Not an object')),
     };
   } on FormatException catch (error) {
-    return Err(UnreadableCopy('Not JSON: ${error.message}'));
+    return Err(
+      UnreadableCopy(
+        'Not JSON: ${error.message}',
+      ),
+    );
   }
 }

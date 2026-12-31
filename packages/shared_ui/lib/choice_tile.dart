@@ -26,12 +26,14 @@ class ChoiceTile<T> extends StatelessWidget {
   final T value;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    leading: Icon(icon),
-    onTap: () => unawaited(_choose(context)),
-    subtitle: Text(label(value)),
-    title: Text(title),
-  );
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Icon(icon),
+      onTap: () => unawaited(_choose(context)),
+      subtitle: Text(label(value)),
+      title: Text(title),
+    );
+  }
 
   Future<void> _choose(BuildContext context) async {
     final answer = await showDialog<_Answer<T>>(
@@ -47,7 +49,10 @@ class ChoiceTile<T> extends StatelessWidget {
             child: Column(
               children: [
                 for (final choice in choices)
-                  RadioListTile<T>(title: Text(label(choice)), value: choice),
+                  RadioListTile<T>(
+                    title: Text(label(choice)),
+                    value: choice,
+                  ),
               ],
             ),
           ),

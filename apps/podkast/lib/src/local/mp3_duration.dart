@@ -3,12 +3,18 @@ import 'dart:typed_data';
 
 /// A frame [header], and where it starts.
 extension type const _FoundFrame._(({_FrameHeader header, int offset}) _value) {
-  const _FoundFrame({required _FrameHeader header, required int offset})
-    : this._((header: header, offset: offset));
+  const _FoundFrame({
+    required _FrameHeader header,
+    required int offset,
+  }) : this._((header: header, offset: offset));
 
-  _FrameHeader get header => _value.header;
+  _FrameHeader get header {
+    return _value.header;
+  }
 
-  int get offset => _value.offset;
+  int get offset {
+    return _value.offset;
+  }
 }
 
 /// Bitrates in kbit/s, indexed by the 4-bit header field (0 = free, 15 = bad).
@@ -61,21 +67,28 @@ class _FrameHeader {
     return factor * bitrate ~/ sampleRate + pad;
   }
 
-  int get samplesPerFrame => switch (layer) {
-    1 => 384,
-    2 => 1152,
-    _ => version == _Version.mpeg1 ? 1152 : 576,
-  };
+  int get samplesPerFrame {
+    return switch (layer) {
+      1 => 384,
+      2 => 1152,
+      _ => version == _Version.mpeg1 ? 1152 : 576,
+    };
+  }
 
   /// Layer III side information, between the header and the Xing tag.
-  int get sideInfoSize => switch ((version, mono)) {
-    (_Version.mpeg1, true) => 17,
-    (_Version.mpeg1, false) => 32,
-    (_, true) => 9,
-    (_, false) => 17,
-  };
+  int get sideInfoSize {
+    return switch ((version, mono)) {
+      (_Version.mpeg1, true) => 17,
+      (_Version.mpeg1, false) => 32,
+      (_, true) => 9,
+      (_, false) => 17,
+    };
+  }
 
-  static _FrameHeader? parse(Uint8List b, int at) {
+  static _FrameHeader? parse(
+    Uint8List b,
+    int at,
+  ) {
     if (at + 4 > b.length || b[at] != 0xFF || b[at + 1] & 0xE0 != 0xE0) {
       return null;
     }
@@ -93,9 +106,7 @@ class _FrameHeader {
     };
     final bitrateIndex = b[at + 2] >> 4;
     final sampleRateIndex = (b[at + 2] >> 2) & 0x3;
-    final bitrates = (version == _Version.mpeg1
-        ? _bitratesV1
-        : _bitratesV2)[layer];
+    final bitrates = (version == _Version.mpeg1 ? _bitratesV1 : _bitratesV2)[layer];
     final sampleRates = _sampleRates[version];
     if (version == null ||
         layer == null ||
@@ -149,13 +160,11 @@ Duration? _duration(RandomAccessFile raf) {
   // Xing/Info sits right after the side information; VBRI at a fixed 32.
   final tagOffset = offset + 4 + header.sideInfoSize;
   final vbriOffset = offset + 36;
-  final frames =
-      _xingFrameCount(window, tagOffset) ?? _vbriFrameCount(window, vbriOffset);
+  final frames = _xingFrameCount(window, tagOffset) ?? _vbriFrameCount(window, vbriOffset);
   if (frames != null && frames > 0) {
     // LAME stores the silence it added at both ends; drop it to match the
     // decoded length (what ffprobe and the players report).
-    final samples =
-        frames * header.samplesPerFrame - _lameGapSamples(window, tagOffset);
+    final samples = frames * header.samplesPerFrame - _lameGapSamples(window, tagOffset);
     return _microseconds(samples / header.sampleRate);
   }
 
@@ -176,7 +185,10 @@ Duration? _duration(RandomAccessFile raf) {
 
 /// The first frame header at or after [start]. A second header must follow it:
 /// random bytes often look like a sync word.
-_FoundFrame? _findFrame(Uint8List bytes, int start) {
+_FoundFrame? _findFrame(
+  Uint8List bytes,
+  int start,
+) {
   for (var i = start; i + 4 <= bytes.length; i++) {
     if (bytes[i] != 0xFF) continue;
     final header = _FrameHeader.parse(bytes, i);
@@ -190,16 +202,28 @@ _FoundFrame? _findFrame(Uint8List bytes, int start) {
   return null;
 }
 
-bool _hasId3v1(RandomAccessFile raf, int length) {
+bool _hasId3v1(
+  RandomAccessFile raf,
+  int length,
+) {
   if (length < 128) return false;
   raf.setPositionSync(length - 128);
   return _matches(raf.readSync(3), 0, 'TAG');
 }
 
-bool _hasTag(Uint8List b, int at) =>
-    _matches(b, at, 'Xing') || _matches(b, at, 'Info');
+bool _hasTag(
+  Uint8List b,
+  int at,
+) {
+  return _matches(b, at, 'Xing') || _matches(b, at, 'Info');
+}
 
-bool _hasVbri(Uint8List b, int at) => _matches(b, at, 'VBRI');
+bool _hasVbri(
+  Uint8List b,
+  int at,
+) {
+  return _matches(b, at, 'VBRI');
+}
 
 int _id3v2Size(RandomAccessFile raf) {
   raf.setPositionSync(0);
@@ -212,7 +236,10 @@ int _id3v2Size(RandomAccessFile raf) {
 
 /// Encoder delay and padding from the LAME extension of a Xing/Info header,
 /// or 0. LAME and ffmpeg write it.
-int _lameGapSamples(Uint8List b, int at) {
+int _lameGapSamples(
+  Uint8List b,
+  int at,
+) {
   final flags = _uint32(b, at + 4);
   // The extension follows the optional frames, bytes, TOC and quality fields.
   var lame = at + 8;
@@ -229,7 +256,11 @@ int _lameGapSamples(Uint8List b, int at) {
   return delay + padding;
 }
 
-bool _matches(Uint8List b, int at, String tag) {
+bool _matches(
+  Uint8List b,
+  int at,
+  String tag,
+) {
   if (at < 0 || at + tag.length > b.length) return false;
   for (var i = 0; i < tag.length; i++) {
     if (b[at + i] != tag.codeUnitAt(i)) return false;
@@ -237,18 +268,29 @@ bool _matches(Uint8List b, int at, String tag) {
   return true;
 }
 
-Duration _microseconds(double seconds) =>
-    Duration(microseconds: (seconds * Duration.microsecondsPerSecond).round());
+Duration _microseconds(double seconds) {
+  return Duration(microseconds: (seconds * Duration.microsecondsPerSecond).round());
+}
 
-int _uint32(Uint8List b, int at) =>
-    (b[at] << 24) | (b[at + 1] << 16) | (b[at + 2] << 8) | b[at + 3];
+int _uint32(
+  Uint8List b,
+  int at,
+) {
+  return (b[at] << 24) | (b[at + 1] << 16) | (b[at + 2] << 8) | b[at + 3];
+}
 
-int? _vbriFrameCount(Uint8List b, int at) {
+int? _vbriFrameCount(
+  Uint8List b,
+  int at,
+) {
   if (!_hasVbri(b, at) || at + 18 > b.length) return null;
   return _uint32(b, at + 14);
 }
 
-int? _xingFrameCount(Uint8List b, int at) {
+int? _xingFrameCount(
+  Uint8List b,
+  int at,
+) {
   if (!_hasTag(b, at) || at + 12 > b.length) return null;
   final flags = _uint32(b, at + 4);
   return flags & 0x1 != 0 ? _uint32(b, at + 8) : null;

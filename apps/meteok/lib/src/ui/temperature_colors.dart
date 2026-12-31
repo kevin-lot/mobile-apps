@@ -19,5 +19,6 @@ const temperatureStops = <ColorStop>[
 
 /// The color of [celsius]. Under the first stop and over the last one, their
 /// colors.
-Color temperatureColor(Celsius celsius) =>
-    colorAt(temperatureStops, celsius.value);
+Color temperatureColor(Celsius celsius) {
+  return colorAt(temperatureStops, celsius.value);
+}

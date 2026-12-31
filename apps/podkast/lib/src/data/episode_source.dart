@@ -14,7 +14,9 @@ sealed class RefreshFailure implements Failure {
   const RefreshFailure();
 
   @override
-  String toString() => message;
+  String toString() {
+    return message;
+  }
 }
 
 /// The episodes of a podcast, now and as they change: a stored online feed or
@@ -42,7 +44,9 @@ final class FeedNotRead extends RefreshFailure {
   final SourceFailure cause;
 
   @override
-  String get message => cause.message;
+  String get message {
+    return cause.message;
+  }
 }
 
 final class FolderNotRead extends RefreshFailure {
@@ -51,5 +55,7 @@ final class FolderNotRead extends RefreshFailure {
   final FolderFailure cause;
 
   @override
-  String get message => cause.message;
+  String get message {
+    return cause.message;
+  }
 }

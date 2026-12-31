@@ -14,15 +14,16 @@ import '../database.steps.dart';
 /// Adds or completes a row for each subscribed podcast before the JSON goes.
 /// Uses version 9 shapes, so later versions do not break it.
 class SubscriptionsImporter {
-  SubscriptionsImporter({required this._db, required this._schema});
+  SubscriptionsImporter({
+    required this._db,
+    required this._schema,
+  });
 
   final GeneratedDatabase _db;
   final Schema9 _schema;
 
   Future<void> run() async {
-    final rows = await _db
-        .customSelect('SELECT feed_url, podcast_json FROM subscriptions')
-        .get();
+    final rows = await _db.customSelect('SELECT feed_url, podcast_json FROM subscriptions').get();
     for (final row in rows) {
       final url = row.read<String>('feed_url');
       switch (Podcast.decode(row.read<String>('podcast_json'))) {
@@ -34,7 +35,10 @@ class SubscriptionsImporter {
     }
   }
 
-  Future<void> _keep(String url, Podcast podcast) async {
+  Future<void> _keep(
+    String url,
+    Podcast podcast,
+  ) async {
     await _db
         .into(_schema.podcasts)
         .insert(
@@ -67,10 +71,16 @@ class SubscriptionsImporter {
     );
   }
 
-  Future<void> _keepTitleOnly(String url, UnreadableCopy failure) async {
+  Future<void> _keepTitleOnly(
+    String url,
+    UnreadableCopy failure,
+  ) async {
     debugPrint('Migration 9: $url: unreadable copy, title only: $failure');
     final feedUrl = FeedUrl.tryParse(url);
     if (feedUrl == null) return;
-    await _keep(url, Podcast(feedUrl: feedUrl, title: url));
+    await _keep(
+      url,
+      Podcast(feedUrl: feedUrl, title: url),
+    );
   }
 }

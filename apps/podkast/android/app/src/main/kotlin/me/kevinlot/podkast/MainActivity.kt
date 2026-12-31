@@ -31,7 +31,10 @@ class MainActivity : AudioServiceActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         // Free space where downloads are saved (DeviceStorageSpace).
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "podkast/storage").setMethodCallHandler { call, result ->
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "podkast/storage",
+        ).setMethodCallHandler { call, result ->
             if (call.method != "freeBytes") {
                 result.notImplemented()
                 return@setMethodCallHandler
@@ -48,7 +51,10 @@ class MainActivity : AudioServiceActivity() {
             }
         }
         // The link that opened the app (AndroidOpenedLink).
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "podkast/link").setMethodCallHandler { call, result ->
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "podkast/link",
+        ).setMethodCallHandler { call, result ->
             if (call.method != "take") {
                 result.notImplemented()
                 return@setMethodCallHandler
@@ -56,7 +62,10 @@ class MainActivity : AudioServiceActivity() {
             result.success(LinkActivity.takeLink())
         }
         // The folder picker needs the screen (AndroidFolderAccess.pick).
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "podkast/folder_picker").setMethodCallHandler { call, result ->
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "podkast/folder_picker",
+        ).setMethodCallHandler { call, result ->
             if (call.method != "pick") {
                 result.notImplemented()
                 return@setMethodCallHandler
@@ -93,7 +102,9 @@ class MainActivity : AudioServiceActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // Back on the first page sends the app to the background: the engine stays (decision 0008).
         // Before Flutter: its callback, more recent, has Back while a page can go back.
-        onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { moveTaskToBack(true) }
+        onBackInvokedDispatcher.registerOnBackInvokedCallback(
+            OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+        ) { moveTaskToBack(true) }
         super.onCreate(savedInstanceState)
     }
 

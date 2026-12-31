@@ -11,10 +11,17 @@ class DownloadsPlugin : FlutterPlugin {
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         val context = binding.applicationContext
-        channel = MethodChannel(binding.binaryMessenger, "podkast/downloads").apply {
+        channel = MethodChannel(
+            binding.binaryMessenger,
+            "podkast/downloads",
+        ).apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
-                    "hold" -> hold(context, call.argument<Int>("count") ?: 1, result)
+                    "hold" -> hold(
+                        context,
+                        call.argument<Int>("count") ?: 1,
+                        result,
+                    )
                     "release" -> {
                         DownloadService.release(context)
                         result.success(null)

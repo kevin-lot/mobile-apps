@@ -10,7 +10,10 @@ const _together = 6;
 /// The podcasts that a link can have, and the others. The address of a private
 /// or paid podcast often has the code of its listener.
 class ShareablePodcasts {
-  const ShareablePodcasts({required this.private, required this.public});
+  const ShareablePodcasts({
+    required this.private,
+    required this.public,
+  });
 
   /// Also those that the directory could not check.
   final List<Podcast> private;

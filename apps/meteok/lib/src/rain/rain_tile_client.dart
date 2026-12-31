@@ -41,7 +41,7 @@ class RainTileClient extends http.BaseClient {
   }
 
   /// A tile that left the map is not a problem: flutter_map stops it.
-  Object _visible(Object error) => error is http.RequestAbortedException
-      ? error
-      : SourceUnreachable('$error');
+  Object _visible(Object error) {
+    return error is http.RequestAbortedException ? error : SourceUnreachable('$error');
+  }
 }

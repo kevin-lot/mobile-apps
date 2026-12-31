@@ -22,31 +22,34 @@ import 'texts.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
-  static Route<void> route() =>
-      MaterialPageRoute(builder: (_) => const SettingsScreen());
+  static Route<void> route() {
+    return MaterialPageRoute(builder: (_) => const SettingsScreen());
+  }
 
   @override
-  Widget build(BuildContext context) => SettingsPage(
-    app: appTitle('Meteok'),
-    // Rainbow and the Licence Ouverte ask for the source. Plan IGN may use
-    // OpenStreetMap out of France: IGN does not tell.
-    sources: [
-      context.texts.sourceRainbow,
-      context.texts.sourceMaps,
-      context.texts.sourcePlaceNames,
-      context.texts.sourceBaseMap,
-      context.texts.sourceOpenStreetMap,
-    ],
-    children: [
-      SectionHeading(context.texts.sectionPlaces),
-      const _PlacesTile(),
-      SectionHeading(context.texts.sectionOnline),
-      const _KeysTile(),
-      SectionHeading(context.texts.sectionDisplay),
-      const LanguageTile(),
-      const _SlowLoadingTile(),
-    ],
-  );
+  Widget build(BuildContext context) {
+    return SettingsPage(
+      app: appTitle('Meteok'),
+      // Rainbow and the Licence Ouverte ask for the source. Plan IGN may use
+      // OpenStreetMap out of France: IGN does not tell.
+      sources: [
+        context.texts.sourceRainbow,
+        context.texts.sourceMaps,
+        context.texts.sourcePlaceNames,
+        context.texts.sourceBaseMap,
+        context.texts.sourceOpenStreetMap,
+      ],
+      children: [
+        SectionHeading(context.texts.sectionPlaces),
+        const _PlacesTile(),
+        SectionHeading(context.texts.sectionOnline),
+        const _KeysTile(),
+        SectionHeading(context.texts.sectionDisplay),
+        const LanguageTile(),
+        const _SlowLoadingTile(),
+      ],
+    );
+  }
 }
 
 /// The keys of the sources, and which ones are set. A tap opens their page.
@@ -54,17 +57,30 @@ class _KeysTile extends ConsumerWidget {
   const _KeysTile();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    String state(KeySource source, {required bool isSet}) => isSet
-        ? context.texts.keySet(source: source.label)
-        : context.texts.keyNotSet(source: source.label);
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
+    String state(
+      KeySource source, {
+      required bool isSet,
+    }) {
+      return isSet ? context.texts.keySet(source: source.label) : context.texts.keyNotSet(source: source.label);
+    }
+
     return ListTile(
       leading: const Icon(Icons.key),
       onTap: () => Navigator.of(context).push(KeysScreen.route()),
       subtitle: Text(
         [
-          state(.rainbow, isSet: ref.watch(rainbowKeyProvider) != null),
-          state(.portal, isSet: ref.watch(portalKeyProvider) != null),
+          state(
+            .rainbow,
+            isSet: ref.watch(rainbowKeyProvider) != null,
+          ),
+          state(
+            .portal,
+            isSet: ref.watch(portalKeyProvider) != null,
+          ),
         ].join(' · '),
       ),
       title: Text(context.texts.apiKeys),
@@ -76,7 +92,10 @@ class _PlacesTile extends ConsumerWidget {
   const _PlacesTile();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final count = ref.watch(savedPlacesProvider).length;
     return ListTile(
       leading: const Icon(Icons.place_outlined),
@@ -91,14 +110,16 @@ class _SlowLoadingTile extends ConsumerWidget {
   const _SlowLoadingTile();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => SwitchListTile(
-    onChanged: (on) =>
-        unawaited(ref.read(slowLoadingProvider.notifier).change(on: on)),
-    secondary: const Icon(Icons.slow_motion_video),
-    subtitle: Text(
-      context.texts.slowLoadingText(seconds: SlowLoading.shortest.inSeconds),
-    ),
-    title: Text(context.texts.slowLoading),
-    value: ref.watch(slowLoadingProvider),
-  );
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
+    return SwitchListTile(
+      onChanged: (on) => unawaited(ref.read(slowLoadingProvider.notifier).change(on: on)),
+      secondary: const Icon(Icons.slow_motion_video),
+      subtitle: Text(context.texts.slowLoadingText(seconds: SlowLoading.shortest.inSeconds)),
+      title: Text(context.texts.slowLoading),
+      value: ref.watch(slowLoadingProvider),
+    );
+  }
 }

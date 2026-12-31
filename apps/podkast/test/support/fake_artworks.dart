@@ -10,13 +10,19 @@ import 'package:shared_result/result.dart';
 
 /// A check asked for, of the image at [url].
 extension type const ArtworkCheck._(({bool force, ArtworkUrl url}) _value) {
-  const ArtworkCheck({required bool force, required ArtworkUrl url})
-    : this._((force: force, url: url));
+  const ArtworkCheck({
+    required bool force,
+    required ArtworkUrl url,
+  }) : this._((force: force, url: url));
 
   /// The age of the copy does not count.
-  bool get force => _value.force;
+  bool get force {
+    return _value.force;
+  }
 
-  ArtworkUrl get url => _value.url;
+  ArtworkUrl get url {
+    return _value.url;
+  }
 }
 
 class FakeArtworks extends ChangeNotifier implements Artworks {
@@ -31,7 +37,9 @@ class FakeArtworks extends ChangeNotifier implements Artworks {
   }
 
   @override
-  Future<File?> fileOf(ArtworkUrl url) async => File.fromUri(url.value);
+  Future<File?> fileOf(ArtworkUrl url) async {
+    return File.fromUri(url.value);
+  }
 
   @override
   Future<Result<Uint8List, ArtworkNotRead>> load(ArtworkUrl url) async {
@@ -43,9 +51,15 @@ class FakeArtworks extends ChangeNotifier implements Artworks {
   }
 
   @override
-  Future<void> refresh(ArtworkUrl url, {bool force = false}) async =>
-      checks.add(ArtworkCheck(force: force, url: url));
+  Future<void> refresh(
+    ArtworkUrl url, {
+    bool force = false,
+  }) async {
+    checks.add(ArtworkCheck(force: force, url: url));
+  }
 
   @override
-  int revisionOf(ArtworkUrl url) => _changes[url] ?? 0;
+  int revisionOf(ArtworkUrl url) {
+    return _changes[url] ?? 0;
+  }
 }

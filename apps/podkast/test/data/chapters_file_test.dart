@@ -10,11 +10,17 @@ import 'package:shared_result/testing.dart';
 
 import '../support/fixtures.dart';
 
-final _url = ChaptersUrl(Uri.parse('https://example.com/chapters.json'));
+final _url = ChaptersUrl(
+  Uri.parse(
+    'https://example.com/chapters.json',
+  ),
+);
 
 void main() {
-  test('parseChaptersFile keeps the chapters of the table of contents', () {
-    const json = '''
+  test(
+    'parseChaptersFile keeps the chapters of the table of contents',
+    () {
+      const json = '''
 {
   "version": "1.2.0",
   "chapters": [
@@ -28,55 +34,89 @@ void main() {
     "not a chapter"
   ]
 }''';
-    expect(parseChaptersFile(json), const [
-      Chapter(start: Duration.zero, title: 'First'),
-      Chapter(start: Duration(milliseconds: 62500), title: 'Second'),
-    ]);
-  });
-
-  test('parseChaptersFile: garbage gives no chapters', () {
-    for (final garbage in ['', '{', '[]', '{"chapters": 3}', 'null']) {
-      expect(parseChaptersFile(garbage), isEmpty, reason: garbage);
-    }
-  });
-
-  group('ChaptersFileClient', () {
-    test('downloads and parses', () async {
-      final client = ChaptersFileClient(
-        httpClient: MockClient(
-          (_) async => http.Response(
-            '{"chapters": [{"startTime": 0, "title": "Café"}]}',
-            200,
-            headers: {'content-type': 'application/json; charset=utf-8'},
-          ),
-        ),
-      );
-      expect(valueOf(await client.fetchChapters(_url)), const [
-        Chapter(start: Duration.zero, title: 'Café'),
-      ]);
-    });
-
-    test('reports HTTP errors', () async {
-      final client = ChaptersFileClient(
-        httpClient: MockClient((_) async => http.Response('', 404)),
-      );
-      expect(failureOf(await client.fetchChapters(_url)), isStatus(404));
-    });
-
-    test('refuses a file too large', () async {
-      final client = ChaptersFileClient(
-        httpClient: MockClient(
-          (_) async => http.Response('x' * (maxChaptersFileBytes + 1), 200),
-        ),
-      );
       expect(
-        failureOf(await client.fetchChapters(_url)),
-        isA<AnswerNotRead>().having(
-          (failure) => failure.cause.message,
-          'cause',
-          const AnswerTooLarge(maxChaptersFileBytes).message,
-        ),
+        parseChaptersFile(json),
+        const [
+          Chapter(start: Duration.zero, title: 'First'),
+          Chapter(
+            start: Duration(milliseconds: 62500),
+            title: 'Second',
+          ),
+        ],
       );
-    });
-  });
+    },
+  );
+
+  test(
+    'parseChaptersFile: garbage gives no chapters',
+    () {
+      for (final garbage in ['', '{', '[]', '{"chapters": 3}', 'null']) {
+        expect(
+          parseChaptersFile(garbage),
+          isEmpty,
+          reason: garbage,
+        );
+      }
+    },
+  );
+
+  group(
+    'ChaptersFileClient',
+    () {
+      test(
+        'downloads and parses',
+        () async {
+          final client = ChaptersFileClient(
+            httpClient: MockClient(
+              (_) async => http.Response(
+                '{"chapters": [{"startTime": 0, "title": "Café"}]}',
+                200,
+                headers: {'content-type': 'application/json; charset=utf-8'},
+              ),
+            ),
+          );
+          expect(
+            valueOf(await client.fetchChapters(_url)),
+            const [
+              Chapter(start: Duration.zero, title: 'Café'),
+            ],
+          );
+        },
+      );
+
+      test(
+        'reports HTTP errors',
+        () async {
+          final client = ChaptersFileClient(
+            httpClient: MockClient(
+              (_) async => http.Response('', 404),
+            ),
+          );
+          expect(
+            failureOf(await client.fetchChapters(_url)),
+            isStatus(404),
+          );
+        },
+      );
+
+      test(
+        'refuses a file too large',
+        () async {
+          final client = ChaptersFileClient(
+            httpClient: MockClient(
+              (_) async => http.Response('x' * (maxChaptersFileBytes + 1), 200),
+            ),
+          );
+          expect(
+            failureOf(await client.fetchChapters(_url)),
+            isA<AnswerNotRead>().having(
+              (failure) => failure.cause.message,
+              'cause',
+              const AnswerTooLarge(maxChaptersFileBytes).message,
+            ),
+          );
+        },
+      );
+    },
+  );
 }

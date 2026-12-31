@@ -39,22 +39,27 @@ class AromeImage extends ImageProvider<AromeImage> {
   final int reading;
 
   @override
-  int get hashCode => Object.hash(address, client, reading);
+  int get hashCode {
+    return Object.hash(address, client, reading);
+  }
 
   @override
-  ImageStreamCompleter loadImage(AromeImage key, ImageDecoderCallback decode) =>
-      MultiFrameImageStreamCompleter(codec: _load(decode), scale: 1);
+  ImageStreamCompleter loadImage(
+    AromeImage key,
+    ImageDecoderCallback decode,
+  ) {
+    return MultiFrameImageStreamCompleter(codec: _load(decode), scale: 1);
+  }
 
   @override
-  Future<AromeImage> obtainKey(ImageConfiguration configuration) =>
-      SynchronousFuture(this);
+  Future<AromeImage> obtainKey(ImageConfiguration configuration) {
+    return SynchronousFuture(this);
+  }
 
   @override
-  bool operator ==(Object other) =>
-      other is AromeImage &&
-      address == other.address &&
-      client == other.client &&
-      reading == other.reading;
+  bool operator ==(Object other) {
+    return other is AromeImage && address == other.address && client == other.client && reading == other.reading;
+  }
 
   Future<Result<Uint8List, SourceFailure>> _bytes() async {
     if (!cache.isSupported) return client.image(address);
@@ -69,13 +74,22 @@ class AromeImage extends ImageProvider<AromeImage> {
     return image;
   }
 
-  void _keep(Uint8List bytes, String url) {
+  void _keep(
+    Uint8List bytes,
+    String url,
+  ) {
     final metadata = CachedMapTileMetadata(
       etag: null,
       lastModified: null,
       staleAt: DateTime.timestamp().add(freshness),
     );
-    unawaited(cache.putTile(bytes: bytes, metadata: metadata, url: url));
+    unawaited(
+      cache.putTile(
+        bytes: bytes,
+        metadata: metadata,
+        url: url,
+      ),
+    );
   }
 
   Future<CachedMapTile?> _kept(String url) async {
@@ -98,9 +112,7 @@ class AromeImage extends ImageProvider<AromeImage> {
     } finally {
       // If not, the next layer gets this failure, and not a new try.
       if (!loaded) {
-        scheduleMicrotask(
-          () => PaintingBinding.instance.imageCache.evict(this),
-        );
+        scheduleMicrotask(() => PaintingBinding.instance.imageCache.evict(this));
       }
     }
   }
@@ -137,25 +149,27 @@ class AromeLayer extends StatelessWidget {
   final DateTime time;
 
   @override
-  Widget build(BuildContext context) => AromeZoneLayer(
-    builder: (context, zone) => OverlayImageLayer(
-      overlayImages: [
-        MercatorOverlayImage(
-          bounds: zone,
-          imageProvider: AromeImage(
-            aromeImage(zone, time: time),
-            cache: cache,
-            client: client,
-            reading: reading,
+  Widget build(BuildContext context) {
+    return AromeZoneLayer(
+      builder: (context, zone) => OverlayImageLayer(
+        overlayImages: [
+          MercatorOverlayImage(
+            bounds: zone,
+            imageProvider: AromeImage(
+              aromeImage(zone, time: time),
+              cache: cache,
+              client: client,
+              reading: reading,
+            ),
+            onState: onState,
+            opacity: opacity,
+            program: program,
           ),
-          onState: onState,
-          opacity: opacity,
-          program: program,
-        ),
-      ],
-    ),
-    onState: onState,
-  );
+        ],
+      ),
+      onState: onState,
+    );
+  }
 }
 
 /// The layer of [builder], in the zone of AROME that the map shows. Out of it,
@@ -173,11 +187,12 @@ class AromeZoneLayer extends StatelessWidget {
   final ValueChanged<LayerState> onState;
 
   @override
-  Widget build(BuildContext context) =>
-      switch (aromeZone(MapCamera.of(context).visibleBounds)) {
-        final zone? => builder(context, zone),
-        null => _OutOfZone(onState: onState),
-      };
+  Widget build(BuildContext context) {
+    return switch (aromeZone(MapCamera.of(context).visibleBounds)) {
+      final zone? => builder(context, zone),
+      null => _OutOfZone(onState: onState),
+    };
+  }
 }
 
 /// Shows nothing, and tells the map to wait no more.
@@ -187,12 +202,16 @@ class _OutOfZone extends StatefulWidget {
   final ValueChanged<LayerState> onState;
 
   @override
-  State<_OutOfZone> createState() => _OutOfZoneState();
+  State<_OutOfZone> createState() {
+    return _OutOfZoneState();
+  }
 }
 
 class _OutOfZoneState extends State<_OutOfZone> {
   @override
-  Widget build(BuildContext context) => const SizedBox.shrink();
+  Widget build(BuildContext context) {
+    return const SizedBox.shrink();
+  }
 
   @override
   void initState() {

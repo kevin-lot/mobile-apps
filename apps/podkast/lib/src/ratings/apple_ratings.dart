@@ -36,9 +36,7 @@ class ApplePodcastsPage implements AppleRatingSource {
   final http.Client _http;
 
   @override
-  Future<Result<AppleRating?, SourceFailure>> ratingFor(
-    ItunesId itunesId,
-  ) async {
+  Future<Result<AppleRating?, SourceFailure>> ratingFor(ItunesId itunesId) async {
     final page = await bodyOf(
       _http.get(
         Uri.https(
@@ -49,12 +47,12 @@ class ApplePodcastsPage implements AppleRatingSource {
       ),
     );
     return switch (page) {
-      Err(failure: BadStatus(statusCode: StatusCode.notFound)) => const Ok(
-        null,
-      ),
+      Err(failure: BadStatus(statusCode: StatusCode.notFound)) => const Ok(null),
       _ => page.map(
-        (html) =>
-            parseAppleRating(utf8.decode(html, allowMalformed: true), itunesId),
+        (html) => parseAppleRating(
+          utf8.decode(html, allowMalformed: true),
+          itunesId,
+        ),
       ),
     };
   }
@@ -63,7 +61,10 @@ class ApplePodcastsPage implements AppleRatingSource {
 /// A podcast's average rating on Apple Podcasts.
 @immutable
 class AppleRating {
-  const AppleRating({required this.average, required this.count});
+  const AppleRating({
+    required this.average,
+    required this.count,
+  });
 
   /// Out of 5.
   final double average;
@@ -71,14 +72,19 @@ class AppleRating {
   final int count;
 
   @override
-  int get hashCode => Object.hash(average, count);
+  int get hashCode {
+    return Object.hash(average, count);
+  }
 
   @override
-  String toString() => 'AppleRating($average, $count)';
+  String toString() {
+    return 'AppleRating($average, $count)';
+  }
 
   @override
-  bool operator ==(Object other) =>
-      other is AppleRating && other.average == average && other.count == count;
+  bool operator ==(Object other) {
+    return other is AppleRating && other.average == average && other.count == count;
+  }
 }
 
 /// Apple ratings of online podcasts, cached in the database for [maxAge].
@@ -97,27 +103,23 @@ class AppleRatings {
   final ItunesIdLookup _lookup;
   final AppleRatingSource _source;
 
-  static AppleRating? _ratingOf(AppleRatingRow? row) => switch (row) {
-    AppleRatingRow(:final average?, :final count?) => AppleRating(
-      average: average,
-      count: count,
-    ),
-    _ => null,
-  };
+  static AppleRating? _ratingOf(AppleRatingRow? row) {
+    return switch (row) {
+      AppleRatingRow(:final average?, :final count?) => AppleRating(average: average, count: count),
+      _ => null,
+    };
+  }
 
   /// The rating of [podcast], or null (none, local podcast, offline with
   /// nothing cached).
   Future<AppleRating?> ratingFor(Podcast podcast) async {
     if (podcast.feedUrl.isFolder) return null;
     final key = podcast.feedUrl.toString();
-    final cached = await (_db.select(
-      _db.appleRatingCache,
-    )..where((r) => r.feedUrl.equals(key))).getSingleOrNull();
+    final cached = await (_db.select(_db.appleRatingCache)..where((r) => r.feedUrl.equals(key))).getSingleOrNull();
     if (!isStale(cached?.fetchedAt, maxAge, now: _clock())) {
       return _ratingOf(cached);
     }
-    final id = switch (podcast.itunesId ??
-        ItunesId.tryParse(cached?.itunesId)) {
+    final id = switch (podcast.itunesId ?? ItunesId.tryParse(cached?.itunesId)) {
       final known? => Ok<ItunesId?, SourceFailure>(known),
       null => await _lookup.itunesIdFor(podcast),
     };
@@ -151,7 +153,10 @@ class AppleRatings {
 /// The rating of [itunesId] in an Apple Podcasts page (other shows on the
 /// page have theirs too), or null.
 @visibleForTesting
-AppleRating? parseAppleRating(String html, ItunesId itunesId) {
+AppleRating? parseAppleRating(
+  String html,
+  ItunesId itunesId,
+) {
   final match = RegExp(
     '"productId":"${itunesId.value}","ratingAverage":([0-9.]+),'
     '"totalNumberOfRatings":([0-9]+)',

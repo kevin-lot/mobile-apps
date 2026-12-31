@@ -63,8 +63,7 @@ import 'podkast_texts_fr.dart';
 /// be consistent with the languages listed in the PodkastTexts.supportedLocales
 /// property.
 abstract class PodkastTexts {
-  PodkastTexts(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  PodkastTexts(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -72,8 +71,7 @@ abstract class PodkastTexts {
     return Localizations.of<PodkastTexts>(context, PodkastTexts)!;
   }
 
-  static const LocalizationsDelegate<PodkastTexts> delegate =
-      _PodkastTextsDelegate();
+  static const LocalizationsDelegate<PodkastTexts> delegate = _PodkastTextsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -84,17 +82,13 @@ abstract class PodkastTexts {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
-      <LocalizationsDelegate<dynamic>>[
-        delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
+    delegate,
+    ...GlobalMaterialLocalizations.delegates,
+  ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[
-    Locale('en'),
-    Locale('fr'),
-  ];
+  static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('fr')];
 
   /// No description provided for @addPodcasts.
   ///
@@ -1486,11 +1480,7 @@ abstract class PodkastTexts {
   ///
   /// In en, this message translates to:
   /// **'{count, plural, =1{This episode} other{{count} episodes}}: about {size}. Only {left} would be left on this phone.'**
-  String spaceLittleText({
-    required int count,
-    required String left,
-    required String size,
-  });
+  String spaceLittleText({required int count, required String left, required String size});
 
   /// No description provided for @spaceMissing.
   ///
@@ -1502,11 +1492,7 @@ abstract class PodkastTexts {
   ///
   /// In en, this message translates to:
   /// **'{count, plural, =1{This episode} other{{count} episodes}}: about {size}, but only {free} is free on this phone.'**
-  String spaceMissingText({
-    required int count,
-    required String free,
-    required String size,
-  });
+  String spaceMissingText({required int count, required String free, required String size});
 
   /// No description provided for @speed.
   ///
@@ -1692,8 +1678,7 @@ class _PodkastTextsDelegate extends LocalizationsDelegate<PodkastTexts> {
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['en', 'fr'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['en', 'fr'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_PodkastTextsDelegate old) => false;

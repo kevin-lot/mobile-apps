@@ -20,13 +20,15 @@ class MiniPlayer extends ConsumerWidget {
   const MiniPlayer({super.key});
 
   /// The artwork fills the bar, between its margins.
-  static const _artwork =
-      bottomBarHeight - PlaybackProgressBar.thickness - 2 * _margin;
+  static const _artwork = bottomBarHeight - PlaybackProgressBar.thickness - 2 * _margin;
 
   static const _margin = 12.0;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final nowPlaying = ref.watch(nowPlayingProvider);
     final colors = Theme.of(context).colorScheme;
     final idle = nowPlaying == null;
@@ -38,23 +40,14 @@ class MiniPlayer extends ConsumerWidget {
         child: DragToOpen(
           enabled: !idle,
           child: InkWell(
-            onTap: idle
-                ? null
-                : () => Navigator.of(context).push(PlayerScreen.route(context)),
+            onTap: idle ? null : () => Navigator.of(context).push(PlayerScreen.route(context)),
             child: Column(
               mainAxisSize: .min,
               children: [
                 // Idle: the same height as the progress bar.
-                idle
-                    ? const SizedBox(height: PlaybackProgressBar.thickness)
-                    : const PlaybackProgressBar(),
+                idle ? const SizedBox(height: PlaybackProgressBar.thickness) : const PlaybackProgressBar(),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    _margin,
-                    _margin,
-                    4,
-                    _margin,
-                  ),
+                  padding: const EdgeInsets.fromLTRB(_margin, _margin, 4, _margin),
                   child: Row(
                     children: [
                       Expanded(
@@ -72,11 +65,7 @@ class MiniPlayer extends ConsumerWidget {
                                 size: _artwork,
                               ),
                               const SizedBox(width: 12),
-                              Expanded(
-                                child: idle
-                                    ? const IdleTitles()
-                                    : NowPlayingTitles(nowPlaying: nowPlaying),
-                              ),
+                              Expanded(child: idle ? const IdleTitles() : NowPlayingTitles(nowPlaying: nowPlaying)),
                             ],
                           ),
                         ),
@@ -97,7 +86,10 @@ class MiniPlayer extends ConsumerWidget {
 /// At a change of episode, the old one goes down out of the bar and the new
 /// one comes up.
 class _Swap extends StatelessWidget {
-  const _Swap({required this.child, required this.id});
+  const _Swap({
+    required this.child,
+    required this.id,
+  });
 
   static const duration = Duration(milliseconds: 350);
 
@@ -107,23 +99,25 @@ class _Swap extends StatelessWidget {
   final PodcastEpisode? id;
 
   @override
-  Widget build(BuildContext context) => ClipRect(
-    child: AnimatedSwitcher(
-      duration: motionDuration(context, duration),
-      layoutBuilder: (current, previous) => Stack(
-        alignment: Alignment.centerLeft,
-        children: [...previous, ?current],
+  Widget build(BuildContext context) {
+    return ClipRect(
+      child: AnimatedSwitcher(
+        duration: motionDuration(context, duration),
+        layoutBuilder: (current, previous) => Stack(
+          alignment: Alignment.centerLeft,
+          children: [...previous, ?current],
+        ),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        transitionBuilder: (child, animation) => SlideTransition(
+          position: Tween(
+            begin: const Offset(0, 1),
+            end: Offset.zero,
+          ).animate(animation),
+          child: FadeTransition(opacity: animation, child: child),
+        ),
+        child: KeyedSubtree(key: ValueKey(id), child: child),
       ),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
-      transitionBuilder: (child, animation) => SlideTransition(
-        position: Tween(
-          begin: const Offset(0, 1),
-          end: Offset.zero,
-        ).animate(animation),
-        child: FadeTransition(opacity: animation, child: child),
-      ),
-      child: KeyedSubtree(key: ValueKey(id), child: child),
-    ),
-  );
+    );
+  }
 }

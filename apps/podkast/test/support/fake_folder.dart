@@ -43,18 +43,25 @@ class FakeFolderAccess implements FolderAccess {
   /// What the user picks; null: they cancel.
   RootFolder? picked;
 
-  static Uri addressOf(String path) =>
-      Uri.parse('content://folder/document/${Uri.encodeComponent(path)}');
+  static Uri addressOf(String path) {
+    return Uri.parse('content://folder/document/${Uri.encodeComponent(path)}');
+  }
 
-  static String _parent(String path) =>
-      path.substring(0, path.lastIndexOf('/'));
+  static String _parent(String path) {
+    return path.substring(0, path.lastIndexOf('/'));
+  }
 
-  static String _pathOf(Uri url) =>
-      Uri.decodeComponent(url.path.split('/').last);
+  static String _pathOf(Uri url) {
+    return Uri.decodeComponent(url.path.split('/').last);
+  }
 
   @override
-  AudioUrl audioUrlOf(RootFolder root, FilePath path) =>
-      AudioUrl(addressOf(path.value));
+  AudioUrl audioUrlOf(
+    RootFolder root,
+    FilePath path,
+  ) {
+    return AudioUrl(addressOf(path.value));
+  }
 
   @override
   Future<Result<void, FolderFailure>> delete(
@@ -64,7 +71,12 @@ class FakeFolderAccess implements FolderAccess {
     final file = File(path.value);
     if (!file.existsSync()) return Err(FolderMissing(path.value));
     if (refuses(path.value)) {
-      return const Err(FolderCallFailed(cause: 'refused', operation: 'delete'));
+      return const Err(
+        FolderCallFailed(
+          cause: 'refused',
+          operation: 'delete',
+        ),
+      );
     }
     file.deleteSync();
     return const Ok(null);
@@ -98,8 +110,9 @@ class FakeFolderAccess implements FolderAccess {
   }
 
   @override
-  Future<Result<RootFolder?, FolderFailure>> grantedFolder() async =>
-      Ok(granted ? kept : null);
+  Future<Result<RootFolder?, FolderFailure>> grantedFolder() async {
+    return Ok(granted ? kept : null);
+  }
 
   @override
   Future<Result<bool, FolderFailure>> hasAccess(RootFolder folder) async {
@@ -108,23 +121,24 @@ class FakeFolderAccess implements FolderAccess {
   }
 
   @override
-  ArtworkUrl imageUrlOf(RootFolder root, FilePath path) =>
-      ArtworkUrl(addressOf(path.value));
+  ArtworkUrl imageUrlOf(
+    RootFolder root,
+    FilePath path,
+  ) {
+    return ArtworkUrl(addressOf(path.value));
+  }
 
   @override
   Future<Result<List<File?>, FolderFailure>> open(List<AudioUrl> urls) async {
     opened.add(urls);
     return Ok([
-      for (final url in urls)
-        refuses(_pathOf(url.value)) ? null : File(_pathOf(url.value)),
+      for (final url in urls) refuses(_pathOf(url.value)) ? null : File(_pathOf(url.value)),
     ]);
   }
 
   /// Picking a folder gives its access.
   @override
-  Future<Result<RootFolder?, FolderFailure>> pick({
-    RootFolder? initialDirectory,
-  }) async {
+  Future<Result<RootFolder?, FolderFailure>> pick({RootFolder? initialDirectory}) async {
     if (picked != null) granted = true;
     return Ok(picked);
   }
@@ -172,16 +186,16 @@ class FakeFolderAccess implements FolderAccess {
     required RootFolder root,
   }) async {
     final target = File(path.value);
-    if (!granted ||
-        refuses(path.value) ||
-        target.existsSync() ||
-        !source.existsSync()) {
-      return const Err(FolderCallFailed(cause: 'refused', operation: 'save'));
+    if (!granted || refuses(path.value) || target.existsSync() || !source.existsSync()) {
+      return const Err(
+        FolderCallFailed(
+          cause: 'refused',
+          operation: 'save',
+        ),
+      );
     }
     target.parent.createSync(recursive: true);
-    source
-        .copySync('${target.parent.path}/${part.value}')
-        .renameSync(path.value);
+    source.copySync('${target.parent.path}/${part.value}').renameSync(path.value);
     return const Ok(null);
   }
 }

@@ -29,7 +29,11 @@ sealed interface FolderFailure : Failure {
 // Gives outcome to Dart: folder_access.dart reads these codes.
 fun MethodChannel.Result.answer(outcome: Outcome<Any?, FolderFailure>) {
     when (outcome) {
-        is Outcome.Err -> error(codeOf(outcome.failure), outcome.failure.message, null)
+        is Outcome.Err -> error(
+            codeOf(outcome.failure),
+            outcome.failure.message,
+            null,
+        )
         is Outcome.Ok -> success(outcome.value)
     }
 }

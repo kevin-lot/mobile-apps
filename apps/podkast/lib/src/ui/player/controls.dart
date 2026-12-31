@@ -21,37 +21,48 @@ const miniIconSize = 32.0;
 
 /// Square artwork as large as the space it's given, in a [PlayedOutline].
 class FittedArtwork extends StatelessWidget {
-  const FittedArtwork({super.key, required this.url});
+  const FittedArtwork({
+    super.key,
+    required this.url,
+  });
 
   final ArtworkUrl? url;
 
   @override
-  Widget build(BuildContext context) => FittedSquare(
-    builder: (side) => PlayedOutline(
-      builder: (inner) => Artwork(size: inner, url: url),
-      size: side,
-    ),
-  );
+  Widget build(BuildContext context) {
+    return FittedSquare(
+      builder: (side) => PlayedOutline(
+        builder: (inner) => Artwork(size: inner, url: url),
+        size: side,
+      ),
+    );
+  }
 }
 
 /// The largest centred square in its space, filled by [builder]. With [hug],
 /// only as high as the square, so a [Flexible] column puts the space elsewhere.
 class FittedSquare extends StatelessWidget {
-  const FittedSquare({super.key, required this.builder, this.hug = false});
+  const FittedSquare({
+    super.key,
+    required this.builder,
+    this.hug = false,
+  });
 
   final Widget Function(double side) builder;
   final bool hug;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      final side = box.biggest.shortestSide;
-      return Align(
-        heightFactor: hug ? 1 : null,
-        child: SizedBox.square(dimension: side, child: builder(side)),
-      );
-    },
-  );
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) {
+        final side = box.biggest.shortestSide;
+        return Align(
+          heightFactor: hug ? 1 : null,
+          child: SizedBox.square(dimension: side, child: builder(side)),
+        );
+      },
+    );
+  }
 }
 
 /// What the mini player says when nothing is loaded.
@@ -82,12 +93,18 @@ class IdleTitles extends StatelessWidget {
 }
 
 class NowPlayingTitles extends ConsumerWidget {
-  const NowPlayingTitles({super.key, required this.nowPlaying});
+  const NowPlayingTitles({
+    super.key,
+    required this.nowPlaying,
+  });
 
   final PodcastEpisode nowPlaying;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final text = Theme.of(context).textTheme;
     final error = ref.watch(playbackStatusProvider.select((s) => s.error));
     final speaker = ref.watch(castStateProvider.select((c) => c.castingTo));
@@ -104,16 +121,12 @@ class NowPlayingTitles extends ConsumerWidget {
         Text(
           switch ((error, speaker)) {
             (final error?, _) => playbackProblem(context.texts, error),
-            (_, final speaker?) => context.texts.onSpeaker(
-              speaker: speaker.name,
-            ),
+            (_, final speaker?) => context.texts.onSpeaker(speaker: speaker.name),
             _ => nowPlaying.podcast.title,
           },
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: text.bodySmall?.copyWith(
-            color: error == null ? null : Theme.of(context).colorScheme.error,
-          ),
+          style: text.bodySmall?.copyWith(color: error == null ? null : Theme.of(context).colorScheme.error),
         ),
       ],
     );
@@ -122,19 +135,23 @@ class NowPlayingTitles extends ConsumerWidget {
 
 /// A thin line of the played share. [Axis.vertical] fills from the top down.
 class PlaybackProgressBar extends ConsumerWidget {
-  const PlaybackProgressBar({super.key, this.axis = Axis.horizontal});
+  const PlaybackProgressBar({
+    super.key,
+    this.axis = Axis.horizontal,
+  });
 
   static const thickness = 2.0;
 
   final Axis axis;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final bar = LinearProgressIndicator(
       minHeight: thickness,
-      value: ref.watch(
-        playStateProvider.select((state) => state.playedFraction),
-      ),
+      value: ref.watch(playStateProvider.select((state) => state.playedFraction)),
     );
     if (axis == Axis.horizontal) return bar;
     // A quarter turn clockwise: the start of the line goes to the top.
@@ -161,13 +178,14 @@ class PlayedOutline extends StatelessWidget {
   Widget build(BuildContext context) {
     // Built once: the position changes only the outline.
     final artwork = builder(
-      ProgressOutline.innerSide(size: size, strokeWidth: strokeWidth),
+      ProgressOutline.innerSide(
+        size: size,
+        strokeWidth: strokeWidth,
+      ),
     );
     return Consumer(
       builder: (context, ref, _) => ProgressOutline(
-        fraction: ref.watch(
-          playStateProvider.select((state) => state.playedFraction),
-        ),
+        fraction: ref.watch(playStateProvider.select((state) => state.playedFraction)),
         size: size,
         strokeWidth: strokeWidth,
         child: artwork,
@@ -177,12 +195,18 @@ class PlayedOutline extends StatelessWidget {
 }
 
 class PlayPauseButton extends ConsumerWidget {
-  const PlayPauseButton({super.key, this.large = false});
+  const PlayPauseButton({
+    super.key,
+    this.large = false,
+  });
 
   final bool large;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     // Large: filled, a little larger than the 10 s skips.
     final size = large ? 36.0 : miniIconSize;
     if (ref.watch(playStateProvider.select((state) => state.isLoading))) {
@@ -195,9 +219,7 @@ class PlayPauseButton extends ConsumerWidget {
         ),
       );
     }
-    final playing = ref.watch(
-      playStateProvider.select((state) => state.isPlaying),
-    );
+    final playing = ref.watch(playStateProvider.select((state) => state.isPlaying));
     final icon = SwapIcon(playing ? Icons.pause : Icons.play_arrow);
     final tooltip = playing ? context.texts.pause : context.texts.play;
     final onPressed = ref.watch(episodePlayerProvider).toggle;
@@ -220,12 +242,18 @@ class PlayPauseButton extends ConsumerWidget {
 /// Back 10 s, play/pause, forward 10 s: the full player's (large) and the
 /// side player's. Disabled with no episode in the player.
 class TransportButtons extends ConsumerWidget {
-  const TransportButtons({super.key, this.large = false});
+  const TransportButtons({
+    super.key,
+    this.large = false,
+  });
 
   final bool large;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final idle = ref.watch(nowPlayingProvider) == null;
     final player = ref.watch(episodePlayerProvider);
     final gap = SizedBox(width: large ? 16 : 0);
@@ -254,9 +282,7 @@ class TransportButtons extends ConsumerWidget {
           icon: Icons.forward_10,
           iconSize: miniIconSize,
           onPressed: idle ? null : () => player.seekBy(fastForwardInterval),
-          tooltip: context.texts.forwardSeconds(
-            seconds: fastForwardInterval.inSeconds,
-          ),
+          tooltip: context.texts.forwardSeconds(seconds: fastForwardInterval.inSeconds),
         ),
       ],
     );
@@ -264,8 +290,12 @@ class TransportButtons extends ConsumerWidget {
 }
 
 /// Why the player does not play, for the user.
-String playbackProblem(PodkastTexts texts, PlaybackFailure failure) =>
-    switch (failure) {
-      EpisodeNotLoaded(:final cause) => cause ?? texts.playbackFailed,
-      PlaybackCut(:final cause) => texts.playbackStopped(cause: cause),
-    };
+String playbackProblem(
+  PodkastTexts texts,
+  PlaybackFailure failure,
+) {
+  return switch (failure) {
+    EpisodeNotLoaded(:final cause) => cause ?? texts.playbackFailed,
+    PlaybackCut(:final cause) => texts.playbackStopped(cause: cause),
+  };
+}

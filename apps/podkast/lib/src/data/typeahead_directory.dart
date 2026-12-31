@@ -19,11 +19,7 @@ class TypeaheadDirectory implements PodcastDirectory {
     required String partial,
     required String term,
   }) {
-    final completions = broader.where(
-      (p) =>
-          _words('${p.title} ${p.author ?? ''}')
-              .any((w) => w.startsWith(partial)),
-    );
+    final completions = broader.where((p) => _words('${p.title} ${p.author ?? ''}').any((w) => w.startsWith(partial)));
 
     final typed = _normalize(term);
     // The two searches can give the same show with two addresses.
@@ -33,23 +29,25 @@ class TypeaheadDirectory implements PodcastDirectory {
       for (final podcast in exact)
         if (seen.add(podcast.feedUrl.sameFeedKey)) podcast,
       for (final podcast in completions)
-        if (!exactIds.contains(podcast.itunesId) &&
-            seen.add(podcast.feedUrl.sameFeedKey))
-          podcast,
+        if (!exactIds.contains(podcast.itunesId) && seen.add(podcast.feedUrl.sameFeedKey)) podcast,
     ];
     // Stable: titles containing what was typed first, then the rest.
-    bool matches(Podcast p) => _normalize(p.title).contains(typed);
+    bool matches(Podcast p) {
+      return _normalize(p.title).contains(typed);
+    }
+
     return [...merged.where(matches), ...merged.where((p) => !matches(p))];
   }
 
-  static String _normalize(String text) => text.toLowerCase().trim();
+  static String _normalize(String text) {
+    return text.toLowerCase().trim();
+  }
 
   /// Words of [text], split on anything that isn't a letter or digit, so
   /// "n'est" gives "n" and "est".
-  static Iterable<String> _words(String text) =>
-      _normalize(text)
-          .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
-          .where((w) => w.isNotEmpty);
+  static Iterable<String> _words(String text) {
+    return _normalize(text).split(RegExp(r'[^\p{L}\p{N}]+', unicode: true)).where((w) => w.isNotEmpty);
+  }
 
   @override
   Future<Result<List<Podcast>, SourceFailure>> search(
@@ -81,6 +79,7 @@ class TypeaheadDirectory implements PodcastDirectory {
   }
 
   @override
-  Future<Result<List<Podcast>, SourceFailure>> trending({int max = 30}) =>
-      _inner.trending(max: max);
+  Future<Result<List<Podcast>, SourceFailure>> trending({int max = 30}) {
+    return _inner.trending(max: max);
+  }
 }

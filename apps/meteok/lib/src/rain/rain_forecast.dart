@@ -21,10 +21,14 @@ enum RainLevel {
   moderate,
   heavy;
 
-  bool get isWet => this != dry;
+  bool get isWet {
+    return this != dry;
+  }
 
   /// The stronger of this level and [other].
-  RainLevel stronger(RainLevel other) => index >= other.index ? this : other;
+  RainLevel stronger(RainLevel other) {
+    return index >= other.index ? this : other;
+  }
 }
 
 /// No step of the forecast is still to come: it must be updated.
@@ -42,7 +46,11 @@ final class NoRain extends RainSummary {
 /// It rains now. [stops] is null when the rain lasts to [until], the end of
 /// the forecast.
 final class RainNow extends RainSummary {
-  const RainNow({required this.level, required this.until, this.stops});
+  const RainNow({
+    required this.level,
+    required this.until,
+    this.stops,
+  });
 
   final RainLevel level;
 
@@ -54,7 +62,11 @@ final class RainNow extends RainSummary {
 /// The rain starts at [starts]. [level] is the strongest level of this
 /// rain. [stops] is null when it lasts to the end of the forecast.
 final class RainSoon extends RainSummary {
-  const RainSoon({required this.level, required this.starts, this.stops});
+  const RainSoon({
+    required this.level,
+    required this.starts,
+    this.stops,
+  });
 
   final RainLevel level;
 
@@ -82,16 +94,21 @@ class RainForecast {
 
   /// The steps by 5, for the graph: one for each minute would be too thin. The
   /// strongest level stays, so that a short shower shows.
-  List<RainStep> get bars => [
-    for (var i = 0; i < steps.length; i += 5)
-      _joined(steps.sublist(i, math.min(i + 5, steps.length))),
-  ];
+  List<RainStep> get bars {
+    return [
+      for (var i = 0; i < steps.length; i += 5) _joined(steps.sublist(i, math.min(i + 5, steps.length))),
+    ];
+  }
 
   /// The hours of the graph, with only its start and its end: it is short.
   GraphHours get hours {
     final start = steps.first.start;
     final end = steps.last.end;
-    return GraphHours(end: end, start: start, times: [start, end]);
+    return GraphHours(
+      end: end,
+      start: start,
+      times: [start, end],
+    );
   }
 
   /// The summary at [now]: the steps that ended before [now] are ignored.
@@ -112,7 +129,10 @@ class RainForecast {
         until: ahead.last.end,
       );
     }
-    final rain = ahead.sublist(firstWet, dryAfter == -1 ? null : dryAfter);
+    final rain = ahead.sublist(
+      firstWet,
+      dryAfter == -1 ? null : dryAfter,
+    );
     return RainSoon(
       level: rain.map((step) => step.level).reduce((a, b) => a.stronger(b)),
       starts: ahead[firstWet].start,
@@ -120,16 +140,22 @@ class RainForecast {
     );
   }
 
-  RainStep _joined(List<RainStep> group) => RainStep(
-    end: group.last.end,
-    level: group.map((step) => step.level).reduce((a, b) => a.stronger(b)),
-    start: group.first.start,
-  );
+  RainStep _joined(List<RainStep> group) {
+    return RainStep(
+      end: group.last.end,
+      level: group.map((step) => step.level).reduce((a, b) => a.stronger(b)),
+      start: group.first.start,
+    );
+  }
 }
 
 /// The rain from [start] to [end].
 class RainStep {
-  const RainStep({required this.end, required this.level, required this.start});
+  const RainStep({
+    required this.end,
+    required this.level,
+    required this.start,
+  });
 
   final DateTime end;
 
@@ -137,5 +163,7 @@ class RainStep {
 
   final DateTime start;
 
-  Duration get length => end.difference(start);
+  Duration get length {
+    return end.difference(start);
+  }
 }

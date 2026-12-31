@@ -11,35 +11,46 @@ import 'texts.dart';
 /// Subscribes to a podcast, or unsubscribes and asks whether to keep the
 /// downloads. Also on the page of a folder that names its feed.
 class SubscribeButton extends ConsumerWidget {
-  const SubscribeButton({super.key, required this.podcast});
+  const SubscribeButton({
+    super.key,
+    required this.podcast,
+  });
 
   final Podcast podcast;
 
   /// Null when the user stays subscribed.
-  static Future<_Files?> _ask(BuildContext context, int count) => showDialog(
-    builder: (context) => AlertDialog(
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(context.sharedTexts.cancel),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(_Files.delete),
-          child: Text(context.texts.delete),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(_Files.keep),
-          child: Text(context.texts.keep),
-        ),
-      ],
-      content: Text(context.texts.keepFilesText(count: count)),
-      title: Text(context.texts.keepFilesQuestion(count: count)),
-    ),
-    context: context,
-  );
+  static Future<_Files?> _ask(
+    BuildContext context,
+    int count,
+  ) {
+    return showDialog(
+      builder: (context) => AlertDialog(
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(context.sharedTexts.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(_Files.delete),
+            child: Text(context.texts.delete),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(_Files.keep),
+            child: Text(context.texts.keep),
+          ),
+        ],
+        content: Text(context.texts.keepFilesText(count: count)),
+        title: Text(context.texts.keepFilesQuestion(count: count)),
+      ),
+      context: context,
+    );
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final subscriptions = ref.watch(subscriptionsProvider);
     final downloads = ref.watch(downloadsProvider);
     final feeds = ref.watch(feedsProvider);
@@ -93,32 +104,32 @@ class _Label extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Stack(
-    alignment: .center,
-    children: [
-      for (final label in [context.texts.subscribe, context.texts.subscribed])
-        Visibility(
-          maintainAnimation: true,
-          maintainSize: true,
-          maintainState: true,
-          visible: false,
-          // Not a Text: a search for the label finds only the shown one.
-          child: RichText(
-            maxLines: 1,
-            text: TextSpan(
-              // A Text is bold with the Android setting "Bold text": this label
-              // must be bold too.
-              style: DefaultTextStyle.of(context).style.copyWith(
-                fontWeight: MediaQuery.boldTextOf(context)
-                    ? FontWeight.bold
-                    : null,
+  Widget build(BuildContext context) {
+    return Stack(
+      alignment: .center,
+      children: [
+        for (final label in [context.texts.subscribe, context.texts.subscribed])
+          Visibility(
+            maintainAnimation: true,
+            maintainSize: true,
+            maintainState: true,
+            visible: false,
+            // Not a Text: a search for the label finds only the shown one.
+            child: RichText(
+              maxLines: 1,
+              text: TextSpan(
+                // A Text is bold with the Android setting "Bold text": this label
+                // must be bold too.
+                style: DefaultTextStyle.of(context).style.copyWith(
+                  fontWeight: MediaQuery.boldTextOf(context) ? FontWeight.bold : null,
+                ),
+                text: label,
               ),
-              text: label,
+              textScaler: MediaQuery.textScalerOf(context),
             ),
-            textScaler: MediaQuery.textScalerOf(context),
           ),
-        ),
-      Text(text),
-    ],
-  );
+        Text(text),
+      ],
+    );
+  }
 }

@@ -30,7 +30,10 @@ class CastButton extends ConsumerWidget {
   final Playback playback;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final cast = ref.watch(castStateProvider);
     final caster = ref.read(casterProvider);
     final speaker = cast.castingTo;
@@ -132,8 +135,7 @@ class CastButton extends ConsumerWidget {
       debugPrint('Cast to ${target.name} failed: $failure');
       if (wasPlaying && !sleepTimer.isStopped) await playback.play();
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context)
-          .say(context.texts.castFailed(speaker: target.name));
+      ScaffoldMessenger.of(context).say(context.texts.castFailed(speaker: target.name));
       return;
     }
     // During the connection, the timer can stop the playback, and the user can

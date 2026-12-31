@@ -23,11 +23,23 @@ mixin PlaybackErrors on BaseAudioHandler {
   @protected
   void onPlaybackError(PlayerException error) {
     if (inPlayer == null) return;
-    fail(PlaybackCut(error.message ?? 'error ${error.code}'));
+    fail(
+      PlaybackCut(
+        error.message ?? 'error ${error.code}',
+      ),
+    );
   }
 
   /// A load error, or an error of the player's event stream.
   @protected
-  void onPlayerError(Object error, [StackTrace? _]) =>
-      fail(EpisodeNotLoaded(error is PlayerException ? error.message : null));
+  void onPlayerError(
+    Object error, [
+    StackTrace? _,
+  ]) {
+    fail(
+      EpisodeNotLoaded(
+        error is PlayerException ? error.message : null,
+      ),
+    );
+  }
 }

@@ -11,7 +11,10 @@ import 'side_player.dart';
 /// A screen with the compact player docked where [PlayerDock] says: its
 /// bottom bar ([builder]), or a [SidePlayer] on its left.
 class PlayerFrame extends StatelessWidget {
-  const PlayerFrame({super.key, required this.builder});
+  const PlayerFrame({
+    super.key,
+    required this.builder,
+  });
 
   final Widget Function(BuildContext context, Widget? bottomBar) builder;
 

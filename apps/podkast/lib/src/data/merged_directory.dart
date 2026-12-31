@@ -11,7 +11,10 @@ import 'source_failure.dart';
 /// Searches Apple (popular first) and Podcast Index (more shows) together.
 /// How the results merge: design/podkast/feature/search.md.
 class MergedDirectory implements PodcastDirectory {
-  MergedDirectory({required this._apple, required this._index});
+  MergedDirectory({
+    required this._apple,
+    required this._index,
+  });
 
   final PodcastSearch _apple;
   final PodcastDirectory _index;
@@ -29,8 +32,7 @@ class MergedDirectory implements PodcastDirectory {
     final merged = <Podcast>[];
     final seen = <String>{};
     for (final podcast in apple) {
-      final match =
-          byItunesId[podcast.itunesId] ?? byFeed[podcast.feedUrl.sameFeedKey];
+      final match = byItunesId[podcast.itunesId] ?? byFeed[podcast.feedUrl.sameFeedKey];
       final chosen = match == null ? podcast : match.foundAlsoAs(podcast);
       if (match != null) used.add(match);
       if (seen.add(chosen.feedUrl.sameFeedKey)) merged.add(chosen);
@@ -50,7 +52,10 @@ class MergedDirectory implements PodcastDirectory {
   }) {
     final merged = merge(apple: apple, index: index);
     final typed = term.trim().toLowerCase();
-    bool matches(Podcast p) => p.title.toLowerCase().contains(typed);
+    bool matches(Podcast p) {
+      return p.title.toLowerCase().contains(typed);
+    }
+
     return [...merged.where(matches), ...merged.where((p) => !matches(p))];
   }
 
@@ -69,16 +74,31 @@ class MergedDirectory implements PodcastDirectory {
         return Err(failure);
       case (Err(:final failure), Ok(value: final apple)):
         debugPrint('Podcast Index search failed: $failure');
-        return Ok(PartialResults(_ranked(term, apple: apple)));
+        return Ok(
+          PartialResults(
+            _ranked(term, apple: apple),
+          ),
+        );
       case (Ok(value: final index), Err(:final failure)):
         debugPrint('Apple search failed: $failure');
-        return Ok(PartialResults(_ranked(term, index: index)));
+        return Ok(
+          PartialResults(
+            _ranked(term, index: index),
+          ),
+        );
       case (Ok(value: final index), Ok(value: final apple)):
-        return Ok(_ranked(term, apple: apple, index: index));
+        return Ok(
+          _ranked(
+            term,
+            apple: apple,
+            index: index,
+          ),
+        );
     }
   }
 
   @override
-  Future<Result<List<Podcast>, SourceFailure>> trending({int max = 30}) =>
-      _index.trending(max: max);
+  Future<Result<List<Podcast>, SourceFailure>> trending({int max = 30}) {
+    return _index.trending(max: max);
+  }
 }

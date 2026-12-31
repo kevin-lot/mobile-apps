@@ -20,12 +20,18 @@ import 'fixtures.dart';
 
 /// A request of a feed, with the `ETag` sent.
 extension type const FeedRequest._(({ETag? etag, FeedUrl url}) _value) {
-  const FeedRequest({required ETag? etag, required FeedUrl url})
-    : this._((etag: etag, url: url));
+  const FeedRequest({
+    required ETag? etag,
+    required FeedUrl url,
+  }) : this._((etag: etag, url: url));
 
-  ETag? get etag => _value.etag;
+  ETag? get etag {
+    return _value.etag;
+  }
 
-  FeedUrl get url => _value.url;
+  FeedUrl get url {
+    return _value.url;
+  }
 }
 
 /// Serves [chapters] for every chapters file; records what was asked.
@@ -43,9 +49,7 @@ class FakeChaptersFetcher implements ChaptersFileFetcher {
   Future<void>? slow;
 
   @override
-  Future<Result<List<Chapter>, SourceFailure>> fetchChapters(
-    ChaptersUrl url,
-  ) async {
+  Future<Result<List<Chapter>, SourceFailure>> fetchChapters(ChaptersUrl url) async {
     asked.add(url);
     await slow;
     if (offline) return const Err(offlineFailure);
@@ -54,7 +58,10 @@ class FakeChaptersFetcher implements ChaptersFileFetcher {
 }
 
 class FakeDirectory implements PodcastDirectory {
-  FakeDirectory({this.results, this.trends});
+  FakeDirectory({
+    this.results,
+    this.trends,
+  });
 
   final searches = <String>[];
   var trendingCalls = 0;
@@ -98,13 +105,15 @@ class FakeDirectory implements PodcastDirectory {
 /// The network side of feeds: serves [feed], and answers 304 when the
 /// `ETag` sent matches [etag].
 class FakeFeedFetcher implements FeedFetcher {
-  FakeFeedFetcher({this.etag, PodcastFeed? feed})
-    : feed =
-          feed ??
-          PodcastFeed(
-            episodes: [nullSafetyEpisode, olderEpisode],
-            podcast: dartPodcast,
-          );
+  FakeFeedFetcher({
+    this.etag,
+    PodcastFeed? feed,
+  }) : feed =
+           feed ??
+           PodcastFeed(
+             episodes: [nullSafetyEpisode, olderEpisode],
+             podcast: dartPodcast,
+           );
 
   /// Fails like a phone offline.
   bool offline = false;
@@ -133,7 +142,10 @@ class FakeFeedFetcher implements FeedFetcher {
 
 /// Lists the feeds of [listed]; offline for the ones of [notChecked].
 class FakeFeedLookup implements FeedLookup {
-  FakeFeedLookup({this.listed = const {}, this.notChecked = const {}});
+  FakeFeedLookup({
+    this.listed = const {},
+    this.notChecked = const {},
+  });
 
   final asked = <FeedUrl>[];
 
@@ -175,9 +187,7 @@ class FakeRatingSource implements AppleRatingSource {
   final Map<ItunesId, AppleRating> ratings;
 
   @override
-  Future<Result<AppleRating?, SourceFailure>> ratingFor(
-    ItunesId itunesId,
-  ) async {
+  Future<Result<AppleRating?, SourceFailure>> ratingFor(ItunesId itunesId) async {
     asked.add(itunesId);
     if (fail) return const Err(offlineFailure);
     return Ok(ratings[itunesId]);

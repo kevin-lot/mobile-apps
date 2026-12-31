@@ -7,7 +7,9 @@ sealed class PlaybackFailure implements Failure {
   const PlaybackFailure();
 
   @override
-  String toString() => message;
+  String toString() {
+    return message;
+  }
 }
 
 /// The episode did not load. [cause] comes from the player.
@@ -17,7 +19,9 @@ final class EpisodeNotLoaded extends PlaybackFailure {
   final String? cause;
 
   @override
-  String get message => cause ?? 'Playback failed';
+  String get message {
+    return cause ?? 'Playback failed';
+  }
 }
 
 /// An error stopped the episode that played.
@@ -27,5 +31,7 @@ final class PlaybackCut extends PlaybackFailure {
   final String cause;
 
   @override
-  String get message => 'Playback stopped: $cause';
+  String get message {
+    return 'Playback stopped: $cause';
+  }
 }

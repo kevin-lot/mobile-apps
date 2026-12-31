@@ -20,7 +20,10 @@ void main() {
     ('soon', null),
     ('', null),
   ]) {
-    test('the date "$text"', () => expect(parseTagDate(text), date));
+    test(
+      'the date "$text"',
+      () => expect(parseTagDate(text), date),
+    );
   }
 
   for (final (name, version, frames, date) in [
@@ -52,12 +55,28 @@ void main() {
     ('a year alone', 3, {'TYER': '2026'}, DateTime(2026)),
     ('no date', 4, {'TIT2': '2026-11-25'}, null),
   ]) {
-    test('the tag, $name', () {
-      expect(parseId3Date(id3Tag(version, frames)), date);
-    });
+    test(
+      'the tag, $name',
+      () {
+        expect(
+          parseId3Date(id3Tag(version, frames)),
+          date,
+        );
+      },
+    );
   }
 
-  test('not a tag: no date', () {
-    expect(parseId3Date(Uint8List.fromList(utf8.encode('not a tag'))), isNull);
-  });
+  test(
+    'not a tag: no date',
+    () {
+      expect(
+        parseId3Date(
+          Uint8List.fromList(
+            utf8.encode('not a tag'),
+          ),
+        ),
+        isNull,
+      );
+    },
+  );
 }

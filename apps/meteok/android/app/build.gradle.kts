@@ -36,7 +36,9 @@ android {
             // The debug key of the computer that builds.
             signingConfig = signingConfigs.getByName("debug")
         }
-        create("prod") {
+        create(
+            "prod",
+        ) {
             dimension = "app"
             manifestPlaceholders["appLabel"] = "Meteok"
         }

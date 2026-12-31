@@ -24,7 +24,11 @@ import 'package:shared_storage/settings.dart';
 import 'fake_audio_platform.dart';
 
 final podcast = Podcast(
-  feedUrl: FeedUrl(Uri.parse('https://example.com/feed.xml')),
+  feedUrl: FeedUrl(
+    Uri.parse(
+      'https://example.com/feed.xml',
+    ),
+  ),
   title: 'Example Show',
 );
 
@@ -33,7 +37,9 @@ class FakeLoudnessBoost implements LoudnessBoost {
   final gains = <BoostLevel>[];
 
   @override
-  Future<void> setGain(BoostLevel boost) async => gains.add(boost);
+  Future<void> setGain(BoostLevel boost) async {
+    gains.add(boost);
+  }
 }
 
 /// A player, its fake native backend and its listening history: new for
@@ -74,13 +80,17 @@ class HandlerFixture {
     return record;
   }
 
-  EpisodeKey key(Episode episode) => PodcastEpisode(podcast, episode).key;
+  EpisodeKey key(Episode episode) {
+    return PodcastEpisode(podcast, episode).key;
+  }
 
   /// A player that leaves interruptions and the audio session alone.
-  AudioPlayer newPlayer() => createAudioPlayer(
-    handleAudioSessionActivation: false,
-    handleInterruptions: false,
-  );
+  AudioPlayer newPlayer() {
+    return createAudioPlayer(
+      handleAudioSessionActivation: false,
+      handleInterruptions: false,
+    );
+  }
 
   /// The time of [sleepTimer] is out: it stops the playback.
   Future<void> runOut() async {
@@ -127,21 +137,32 @@ class HeldProgressStore extends InMemoryProgressStore {
   Completer<void>? saveGate;
 
   @override
-  Future<void> save(EpisodeKey key, EpisodeProgress progress) async {
+  Future<void> save(
+    EpisodeKey key,
+    EpisodeProgress progress,
+  ) async {
     await saveGate?.future;
     await super.save(key, progress);
   }
 }
 
-Episode anEpisode(String idText) => Episode(
-  audioUrl: AudioUrl(Uri.parse('https://example.com/$idText.mp3')),
-  guid: EpisodeId(idText),
-  title: 'Episode $idText',
-);
+Episode anEpisode(String idText) {
+  return Episode(
+    audioUrl: AudioUrl(
+      Uri.parse(
+        'https://example.com/$idText.mp3',
+      ),
+    ),
+    guid: EpisodeId(idText),
+    title: 'Episode $idText',
+  );
+}
 
 /// just_audio advances the position by wall-clock time while playing.
-Matcher around(Duration expected) => isA<Duration>().having(
-  (d) => (d - expected).inMilliseconds.abs(),
-  'distance from $expected in ms',
-  lessThan(500),
-);
+Matcher around(Duration expected) {
+  return isA<Duration>().having(
+    (d) => (d - expected).inMilliseconds.abs(),
+    'distance from $expected in ms',
+    lessThan(500),
+  );
+}
