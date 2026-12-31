@@ -5,6 +5,7 @@ import 'package:podkast/src/cast/caster.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/episode_player.dart';
 import 'package:podkast/src/playback/playback.dart';
+import 'package:podkast/src/playback/sleep_timer.dart';
 import 'package:shared_result/testing.dart';
 
 import '../support/fakes.dart';
@@ -19,6 +20,7 @@ void main() {
 
   Future<void> castAt(Duration position) async {
     valueOf(await caster.cast(kitchen, item, position));
+    await caster.play();
     caster.calls.clear();
   }
 
@@ -33,7 +35,11 @@ void main() {
         phase: PlayerPhase.ready,
         playing: true,
       );
-    player = EpisodePlayer(caster: caster, playback: playback);
+    player = EpisodePlayer(
+      caster: caster,
+      playback: playback,
+      sleepTimer: SleepTimer(),
+    );
   });
 
   test('on the phone: its state, and its commands', () async {
@@ -101,7 +107,7 @@ void main() {
     connection.complete();
     valueOf(await cast);
     await player.toggle();
-    expect(caster.calls, ['pause']);
+    expect(caster.calls, ['play']);
   });
 
   test('no length: no played share', () {
@@ -120,6 +126,6 @@ void main() {
     playback.status.value = const PlaybackStatus();
     expect(changes, 2);
     await castAt(Duration.zero);
-    expect(changes, 3);
+    expect(changes, 4);
   });
 }

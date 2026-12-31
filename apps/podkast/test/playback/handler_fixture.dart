@@ -2,6 +2,8 @@
 /// podcast and the episodes of the player tests are here too.
 library;
 
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart' show AudioPlayer;
 import 'package:just_audio_platform_interface/just_audio_platform_interface.dart';
@@ -55,9 +57,22 @@ class HandlerFixture {
   late PodkastAudioHandler handler;
   late ListeningHistory history;
   late FakeJustAudioPlatform platform;
+
+  /// The player of [handler].
+  late AudioPlayer player;
+
   late SleepTimer sleepTimer;
   late PodcastSoundStore sounds;
-  late InMemoryProgressStore store;
+  late HeldProgressStore store;
+
+  /// The episode ends, and stays in the player until the test completes the
+  /// answer: its record waits.
+  Future<Completer<void>> holdAtEnd() async {
+    final record = store.saveGate = Completer<void>();
+    platform.player.complete();
+    await pumpEventQueue();
+    return record;
+  }
 
   EpisodeKey key(Episode episode) => PodcastEpisode(podcast, episode).key;
 
@@ -67,22 +82,54 @@ class HandlerFixture {
     handleInterruptions: false,
   );
 
+  /// The time of [sleepTimer] is out: it stops the playback.
+  Future<void> runOut() async {
+    final stopped = Completer<void>();
+    void onChange() {
+      if (sleepTimer.value == null) stopped.complete();
+    }
+
+    sleepTimer.start(const Duration(seconds: 1));
+    sleepTimer.addListener(onChange);
+    await stopped.future;
+    sleepTimer.removeListener(onChange);
+    await pumpEventQueue();
+  }
+
   void _create() {
     platform = FakeJustAudioPlatform();
     JustAudioPlatform.instance = platform;
-    store = InMemoryProgressStore();
+    store = HeldProgressStore();
     history = ListeningHistory(store);
     sounds = PodcastSoundStore(MemorySettings());
     boost = FakeLoudnessBoost();
     sleepTimer = SleepTimer();
+    player = newPlayer();
     handler = PodkastAudioHandler(
       boost: boost,
       history: history,
-      player: newPlayer(),
+      player: player,
       sleepTimer: sleepTimer,
       sounds: sounds,
     );
-    sleepTimer.follow(EpisodePlayer(caster: NoCaster(), playback: handler));
+    sleepTimer.follow(
+      EpisodePlayer(
+        caster: NoCaster(),
+        playback: handler,
+        sleepTimer: sleepTimer,
+      ),
+    );
+  }
+}
+
+/// Its saves wait for [saveGate], if any.
+class HeldProgressStore extends InMemoryProgressStore {
+  Completer<void>? saveGate;
+
+  @override
+  Future<void> save(EpisodeKey key, EpisodeProgress progress) async {
+    await saveGate?.future;
+    await super.save(key, progress);
   }
 }
 

@@ -18,7 +18,15 @@ class GoogleCaster extends Caster {
   final _subscriptions = <StreamSubscription<Object?>>[];
   List<CastTarget> _targets = const [];
   final Map<SpeakerId, GoogleCastDevice> _devices = {};
+
+  /// The episode is loaded, and did not play yet.
+  bool _isFirstPlay = false;
+
   bool _playing = false;
+
+  /// The last command was [play], not [pause].
+  bool _wantsPlay = false;
+
   Duration _position = Duration.zero;
 
   /// Right after a load, speakers report position 0 for a moment: not where the
@@ -94,15 +102,18 @@ class GoogleCaster extends Caster {
       final PodcastEpisode(:episode, :podcast) = item;
       final contentId = episode.audioUrl.toString();
       final before = media.mediaStatus?.mediaInformation?.contentId;
-      // The load itself reports nothing: the speaker's first status with the
-      // new media confirms it took the episode.
+      // The load itself reports nothing: a status with the new media does.
+      // Not the first one of the stream: it is from before the load.
       final loaded = media.mediaStatusStream
+          .skip(1)
           .firstWhere(
-            (s) => hasLoaded(
-              s?.mediaInformation?.contentId,
-              asked: contentId,
-              before: before,
-            ),
+            (s) =>
+                s?.playerState != CastMediaPlayerState.idle &&
+                hasLoaded(
+                  s?.mediaInformation?.contentId,
+                  asked: contentId,
+                  before: before,
+                ),
           )
           .timeout(_connectTimeout);
       await media.loadMedia(
@@ -121,17 +132,18 @@ class GoogleCaster extends Caster {
           ),
           streamType: CastMediaStreamType.buffered,
         ),
+        autoPlay: false,
         playPosition: from,
       );
-      final status = await loaded;
+      await loaded;
       if (!identical(_load, load)) return const Err(.cancelled());
       _castingTo = target;
       _item = item;
       _moveTo(from);
       _duration = episode.duration;
+      _isFirstPlay = true;
       // Now: a seek of the user goes to the speaker from here.
       notifyListeners();
-      await _ensurePlaying(status, load);
       return const Ok(null);
     } on PlatformException catch (e) {
       return await _leave(e, load);
@@ -227,10 +239,30 @@ class GoogleCaster extends Caster {
   }
 
   @override
-  Future<void> pause() => GoogleCastRemoteMediaClient.instance.pause();
+  Future<void> pause() {
+    _wantsPlay = false;
+    return GoogleCastRemoteMediaClient.instance.pause();
+  }
 
   @override
-  Future<void> play() => GoogleCastRemoteMediaClient.instance.play();
+  Future<void> play() async {
+    final media = GoogleCastRemoteMediaClient.instance;
+    final load = _load;
+    final isFirstPlay = _isFirstPlay;
+    _isFirstPlay = false;
+    _wantsPlay = true;
+    await media.play();
+    if (!isFirstPlay) return;
+    // Some receivers do not start after a load: seek and play again.
+    final started = await media.mediaStatusStream
+        .firstWhere((s) => s?.playerState == CastMediaPlayerState.playing)
+        .timeout(const Duration(seconds: 4), onTimeout: () => null);
+    if (started != null || !_wantsPlay || !identical(_load, load)) return;
+    final at = _position;
+    debugPrint('Cast: not playing after load, seeking to $at and playing');
+    if (at > Duration.zero) await seekTo(at);
+    await media.play();
+  }
 
   @override
   Future<void> seekTo(Duration position) async {
@@ -267,26 +299,6 @@ class GoogleCaster extends Caster {
   @override
   Future<void> stopDiscovery() =>
       GoogleCastDiscoveryManager.instance.stopDiscovery();
-
-  /// Some receivers load paused or from the start: seek and play again.
-  /// `GoggleCast…` is the plugin's own spelling, not a typo.
-  Future<void> _ensurePlaying(
-    GoggleCastMediaStatus? status,
-    Object load,
-  ) async {
-    bool playing(GoggleCastMediaStatus? s) =>
-        s?.playerState == CastMediaPlayerState.playing;
-    if (playing(status)) return;
-    final media = GoogleCastRemoteMediaClient.instance;
-    final started = await media.mediaStatusStream
-        .firstWhere(playing)
-        .timeout(const Duration(seconds: 4), onTimeout: () => null);
-    if (started != null || !identical(_load, load)) return;
-    final at = _position;
-    debugPrint('Cast: not playing after load, seeking to $at and playing');
-    if (at > Duration.zero) await seekTo(at);
-    await play();
-  }
 
   /// Leaves the speaker as it was, after [exception] in [load].
   Future<Result<void, EpisodeNotCast>> _leave(

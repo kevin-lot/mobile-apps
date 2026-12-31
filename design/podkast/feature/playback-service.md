@@ -33,20 +33,24 @@ the screen off or locked. `PodkastAudioHandler` does this.
 - The episode is marked played.
 - With nothing queued, the player empties. The episode starts from the
   beginning when it plays again.
-- With the sleep timer at the end of the episode, the player stops.
-- If not, the next queued episode plays.
+- The next queued episode plays, or waits in pause after a stop of the sleep
+  timer.
 - The player still says "playing" when an episode ends, and while the next
   one loads. On Android, the service then stays in the foreground with its
   wake lock.
 
 ### Sleep timer
-- `SleepTimer` is outside the player. It reads and pauses the episode with
-  `EpisodePlayer`, on the phone and on a Cast speaker.
-- It counts the listening time only: not a pause, not a load.
+- `SleepTimer` stops the playback after 5, 10 or 15 minutes, or at the end of
+  the first episode that ends.
+- The minutes are an hourglass, a `Timer.periodic` of Dart. A pause, a seek, the
+  speed, the queue and an empty player change nothing. A second that comes late
+  counts.
+- Stopped means: a pause, on the phone or on a Cast speaker. Then no episode
+  follows another one until the user plays. The end of a phone call does not
+  start the episode again.
 - At the end of an episode, the phone (`PodkastAudioHandler`) and the speaker
-  (`CastSync`) ask it `stopsAtEnd` before the next episode.
-- At the end of the episode, only the end itself stops the playback. The time
-  left is only for the user.
+  (`CastSync`) ask it `stopsAtEnd`. When it stopped, the next episode takes its
+  place in the player, in pause.
 
 ## Examples
 - Good: the screen is locked, and an episode ends. The next queued episode

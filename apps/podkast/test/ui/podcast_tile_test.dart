@@ -7,6 +7,7 @@ import 'package:podkast/src/library/podcast_stats.dart';
 import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
+import 'package:podkast/src/playback/sleep_timer.dart';
 import 'package:podkast/src/providers/feeds.dart';
 import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ui/artwork.dart';
@@ -32,6 +33,7 @@ void main() {
         overrides: [
           casterProvider.overrideWithValue(NoCaster()),
           playbackProvider.overrideWithValue(playback),
+          sleepTimerProvider.overrideWithValue(SleepTimer()),
           listeningCountsProvider.overrideWith((_) => Stream.value({})),
         ],
         child: MaterialApp(
@@ -195,6 +197,7 @@ void main() {
           artworksProvider.overrideWithValue(FakeArtworks()),
           casterProvider.overrideWithValue(NoCaster()),
           playbackProvider.overrideWithValue(playback),
+          sleepTimerProvider.overrideWithValue(SleepTimer()),
           listeningCountsProvider.overrideWith(
             (_) => Stream.value({
               podcast.feedUrl: ListeningCounts(

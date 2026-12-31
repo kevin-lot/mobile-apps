@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../cast/caster.dart';
 import 'playback.dart';
+import 'sleep_timer.dart';
 
 /// What the players show of the episode, wherever it plays.
 extension type const PlayState._(
@@ -55,25 +56,19 @@ extension type const PlayState._(
 /// Shows and controls the episode wherever it plays. Only this chooses between
 /// the phone and the Cast speaker. `CastSync` has the queue and the volume.
 class EpisodePlayer {
-  const EpisodePlayer({required this._caster, required this._playback});
+  const EpisodePlayer({
+    required this._caster,
+    required this._playback,
+    required this._sleepTimer,
+  });
 
   final Caster _caster;
   final Playback _playback;
+  final SleepTimer _sleepTimer;
 
   /// Notifies when [state] can be different.
   Listenable get changes =>
       Listenable.merge([_caster, _playback.position, _playback.status]);
-
-  /// Listening time left in the episode, at the current speed. Null while the
-  /// length is not known. The speaker always plays at the normal speed.
-  Duration? get listeningTimeLeft {
-    final PlayState(:duration, :position) = state;
-    if (duration == null) return null;
-    final left = duration - position;
-    if (left <= Duration.zero) return Duration.zero;
-    if (_caster.isCasting) return left;
-    return left * (1 / _playback.status.value.speed.value);
-  }
 
   PlayState get state {
     final casting = _caster.isCasting;
@@ -105,7 +100,11 @@ class EpisodePlayer {
   Future<void> toggle() async {
     final PlayState(:isLoading, :isPlaying) = state;
     if (isLoading) return;
-    if (_onSpeaker) return isPlaying ? _caster.pause() : _caster.play();
+    if (_onSpeaker) {
+      if (isPlaying) return _caster.pause();
+      _sleepTimer.release();
+      return _caster.play();
+    }
     if (isPlaying) return _playback.pause();
     await _playback.play();
   }

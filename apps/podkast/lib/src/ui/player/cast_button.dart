@@ -10,6 +10,7 @@ import 'package:shared_ui/messages.dart';
 import '../../cast/caster.dart';
 import '../../models/podcast_episode.dart';
 import '../../playback/playback.dart';
+import '../../playback/sleep_timer.dart';
 import '../../providers/services.dart';
 import '../../providers/state.dart';
 import '../texts.dart';
@@ -40,7 +41,11 @@ class CastButton extends ConsumerWidget {
         borderRadius: LabelledIcon.inkRadius,
         onTap: switch (speaker) {
           final speaker? => () => _confirmStop(context, caster, speaker),
-          null when enabled => () => _pickSpeaker(context, caster),
+          null when enabled => () => _pickSpeaker(
+            caster: caster,
+            context: context,
+            sleepTimer: ref.read(sleepTimerProvider),
+          ),
           null => null,
         },
         child: LabelledIcon(
@@ -71,7 +76,11 @@ class CastButton extends ConsumerWidget {
     if (stop) await caster.stopCasting();
   }
 
-  Future<void> _pickSpeaker(BuildContext context, Caster caster) async {
+  Future<void> _pickSpeaker({
+    required Caster caster,
+    required BuildContext context,
+    required SleepTimer sleepTimer,
+  }) async {
     await caster.startDiscovery();
     // The player closed during the start: only this stops the discovery.
     if (!context.mounted) return caster.stopDiscovery();
@@ -117,13 +126,19 @@ class CastButton extends ConsumerWidget {
     // Hand over: the phone pauses, the speaker starts where we were.
     final from = playback.position.value;
     final wasPlaying = playback.status.value.playing;
+    sleepTimer.release();
     await playback.pause();
     if (await caster.cast(target, nowPlaying, from) case Err(:final failure)) {
       debugPrint('Cast to ${target.name} failed: $failure');
-      if (wasPlaying) await playback.play();
+      if (wasPlaying && !sleepTimer.isStopped) await playback.play();
       if (!context.mounted) return;
       ScaffoldMessenger.of(context)
           .say(context.texts.castFailed(speaker: target.name));
+      return;
     }
+    // During the connection, the timer can stop the playback, and the user can
+    // start another episode.
+    if (sleepTimer.isStopped || playback.nowPlaying.value != nowPlaying) return;
+    await caster.play();
   }
 }

@@ -137,10 +137,7 @@ void main() {
   test('a skip back from the end is not a loading', () async {
     await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
     await f.handler.addToQueue(PodcastEpisode(podcast, anEpisode('b')));
-    // The sleep timer keeps the episode in the player, at its end.
-    f.sleepTimer.startEndOfEpisode();
-    f.platform.player.complete();
-    await pumpEventQueue();
+    final record = await f.holdAtEnd();
     expect(f.handler.status.value.phase, PlayerPhase.completed);
     final loadings = <bool>[];
     f.handler.status.addListener(
@@ -152,9 +149,11 @@ void main() {
     await pumpEventQueue();
     expect(f.handler.status.value.phase, PlayerPhase.loading);
     gate.complete();
-    await skip;
     await pumpEventQueue();
     expect(loadings, isNot(contains(true)));
+    record.complete();
+    await skip;
+    await pumpEventQueue();
   });
 
   test('a skip to the end does not hide the load of the next one', () async {
@@ -282,14 +281,11 @@ void main() {
   test(
     'play on an ended episode starts it over (notification, headset)',
     () async {
-      // Stopped at its end by the sleep timer, with an episode queued: it
-      // stays in the player.
+      // At its end, before the next one.
       final episode = anEpisode('a');
       await f.handler.playEpisode(PodcastEpisode(podcast, episode));
       await f.handler.addToQueue(PodcastEpisode(podcast, anEpisode('b')));
-      f.sleepTimer.startEndOfEpisode();
-      f.platform.player.complete();
-      await pumpEventQueue();
+      final record = await f.holdAtEnd();
       expect(f.handler.status.value.phase, PlayerPhase.completed);
 
       // What the notification's and the headset's Play button call.
@@ -298,6 +294,8 @@ void main() {
 
       expect(f.platform.player.position, Duration.zero);
       expect(f.handler.status.value.phase, isNot(PlayerPhase.completed));
+      record.complete();
+      await pumpEventQueue();
     },
   );
 

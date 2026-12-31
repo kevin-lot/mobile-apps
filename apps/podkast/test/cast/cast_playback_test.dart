@@ -22,6 +22,7 @@ void main() {
   final first = PodcastEpisode(podcast, anEpisode('a'));
   final other = PodcastEpisode(podcast, anEpisode('b'));
   late FakeCaster caster;
+  late EpisodePlayer player;
 
   /// The speaker plays [first] at 30:00, handed over at 5:00.
   setUp(() async {
@@ -31,12 +32,18 @@ void main() {
       playback: f.handler,
       sleepTimer: f.sleepTimer,
     )..start();
-    f.sleepTimer.follow(EpisodePlayer(caster: caster, playback: f.handler));
+    player = EpisodePlayer(
+      caster: caster,
+      playback: f.handler,
+      sleepTimer: f.sleepTimer,
+    );
+    f.sleepTimer.follow(player);
     addTearDown(sync.dispose);
     await f.handler.playEpisode(first);
     await f.handler.seek(const Duration(minutes: 5));
     await f.handler.pause();
     valueOf(await caster.cast(kitchen, first, const Duration(minutes: 5)));
+    await caster.play();
     // Its last save is less than 5 s old.
     caster
       ..advanceTo(const Duration(minutes: 30))
@@ -51,7 +58,10 @@ void main() {
 
     expect(f.handler.status.value.playing, isFalse);
     expect(f.handler.nowPlaying.value, other);
-    expect(caster.calls.last, 'cast Kitchen 420');
+    expect(caster.calls.sublist(caster.calls.length - 2), [
+      'cast Kitchen 420',
+      'play',
+    ]);
     expect(caster.item, other);
     // The first one waits, where the speaker left it.
     expect(f.handler.upNext.value, [first]);
@@ -220,43 +230,59 @@ void main() {
   });
 
   group('sleep timer', () {
-    test('pauses the speaker after the set listening time', () async {
-      f.sleepTimer.start(const Duration(minutes: 5));
-      await f.sleepTimer.tick(const Duration(minutes: 3));
-      expect(f.sleepTimer.value?.remaining, const Duration(minutes: 2));
-
-      // A pause on the speaker does not count.
-      await caster.pause();
-      await f.sleepTimer.tick(const Duration(minutes: 10));
-      expect(f.sleepTimer.value?.remaining, const Duration(minutes: 2));
-
-      await caster.play();
-      await f.sleepTimer.tick(const Duration(minutes: 2));
-      expect(f.sleepTimer.value, isNull);
-      expect(caster.calls.last, 'pause');
+    /// [other] is on the speaker, and waits.
+    void expectNextWaits() {
+      expect(f.history.progressOf(first)?.isFinished, isTrue);
+      expect(f.handler.nowPlaying.value, other);
+      expect(caster.item, other);
       expect(caster.isPlaying, isFalse);
+      expect(f.handler.status.value.playing, isFalse);
+    }
+
+    test('the time is out: the speaker is in pause', () async {
+      await f.runOut();
+      expect(caster.calls.last, 'pause');
+      expect(caster.item, first);
     });
 
-    test('end of episode: the cast ends, the next one waits', () async {
+    test('the pause crosses the end: the next one waits', () async {
       await f.handler.addToQueue(other);
-      f.sleepTimer.startEndOfEpisode();
-      // The speaker is at 30:02 of 42:00.
-      expect(
-        f.sleepTimer.value?.remaining,
-        const Duration(minutes: 11, seconds: 58),
-      );
-      final loads = f.platform.player.loads.length;
-
+      await f.runOut();
       caster.finish();
       await pumpEventQueue();
+      expectNextWaits();
 
+      // The user plays: the episodes follow each other again.
+      await player.toggle();
+      final third = PodcastEpisode(podcast, anEpisode('c'));
+      await f.handler.addToQueue(third);
+      caster.finish();
+      await pumpEventQueue();
+      expect(caster.item, third);
+      expect(caster.isPlaying, isTrue);
+    });
+
+    test('end of episode: the next one waits, with no sound', () async {
+      await f.handler.addToQueue(other);
+      f.sleepTimer.startEndOfEpisode();
+      final before = caster.calls.length;
+      caster.finish();
+      await pumpEventQueue();
+      expectNextWaits();
+      expect(caster.calls.sublist(before), ['cast Kitchen 0']);
       expect(f.sleepTimer.value, isNull);
-      expect(f.history.progressOf(first)?.isFinished, isTrue);
-      expect(caster.isCasting, isFalse);
-      expect(caster.calls.last, 'stopCasting');
-      expect(f.handler.nowPlaying.value, other);
-      expect(f.handler.status.value.playing, isFalse);
-      expect(f.platform.player.loads, hasLength(loads));
+    });
+
+    test('the time is out during a load: the episode waits', () async {
+      final loading = caster.loading = Completer<void>();
+      final tap = f.handler.playEpisode(other);
+      await pumpEventQueue();
+      await f.runOut();
+      loading.complete();
+      await tap;
+      await pumpEventQueue();
+      expect(caster.item, other);
+      expect(caster.isPlaying, isFalse);
     });
   });
 

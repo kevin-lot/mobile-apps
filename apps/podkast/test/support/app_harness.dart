@@ -194,8 +194,10 @@ Future<TestApp> pumpApp(
   );
   await downloads.load();
   final speaker = caster ?? NoCaster();
-  final sleepTimer = SleepTimer()
-    ..follow(EpisodePlayer(caster: speaker, playback: playback));
+  final sleepTimer = SleepTimer();
+  sleepTimer.follow(
+    EpisodePlayer(caster: speaker, playback: playback, sleepTimer: sleepTimer),
+  );
   addTearDown(sleepTimer.dispose);
   final castSync = CastSync(
     caster: speaker,

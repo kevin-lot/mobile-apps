@@ -168,8 +168,8 @@ class SleepTimerButton extends ConsumerWidget {
     final timer = ref.watch(sleepTimerStateProvider);
     final label = switch (timer) {
       null => context.texts.sleep,
-      SleepTimerState(endOfEpisode: true) => context.texts.endOfEpisode,
-      SleepTimerState(:final remaining) => formatPosition(remaining),
+      SleepAtEndOfEpisode() => context.texts.endOfEpisode,
+      SleepCountdown(:final left) => formatPosition(left),
     };
     return PopupMenuButton<int>(
       borderRadius: LabelledIcon.inkRadius,

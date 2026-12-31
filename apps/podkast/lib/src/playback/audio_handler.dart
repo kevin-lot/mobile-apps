@@ -68,10 +68,7 @@ class PodkastAudioHandler extends BaseAudioHandler
       // Errors while playing (a connection lost mid-episode): since
       // just_audio 0.10 they come here, not as playbackEventStream errors.
       _player.errorStream.listen(onPlaybackError),
-      _player.playingStream.listen((playing) {
-        _broadcast();
-        _stopLater(playing: playing);
-      }),
+      _player.playingStream.listen(_onPlaying),
       // Each podcast's speed, set as its episode loads: shown at once.
       _player.speedStream.listen((_) => _broadcast()),
       _player.durationStream.listen(_onDuration),
@@ -231,6 +228,7 @@ class PodkastAudioHandler extends BaseAudioHandler
   /// played to its end starts again, from any control.
   @override
   Future<void> play() async {
+    sleepTimer.release();
     _playsOnceLoaded = true;
     final current = _nowPlaying.value;
     if (current != null && (_needsLoad || playsRemotely)) {
@@ -304,6 +302,7 @@ class PodkastAudioHandler extends BaseAudioHandler
   /// order: its own chaining, "next" and the resume at the start need it.
   @override
   Future<void> switchTo(PodcastEpisode next) async {
+    sleepTimer.release();
     final speaker = remotePlayer;
     if (_nowPlaying.value == next &&
         _status.value.error == null &&
@@ -470,19 +469,16 @@ class PodkastAudioHandler extends BaseAudioHandler
     }
   }
 
-  /// At the end of an episode, marks it played, then stops or chains the next
-  /// one. Why it stays "playing": design/podkast/feature/playback-service.md.
+  /// Marks the episode played, then chains the next one. Why it stays
+  /// "playing": design/podkast/feature/playback-service.md.
   Future<void> _onCompleted() async {
     if (completionRecorded) return;
-    // First: a pause of the sleep timer can end during the record.
-    final stops = sleepTimer.stopsAtEnd();
     await recordCompletion();
+    final stops = sleepTimer.stopsAtEnd();
     if (upNext.value.isEmpty) return _empty();
-    if (stops) {
-      await _player.pause();
-      return;
-    }
-    await skipToNext();
+    if (!stops) return skipToNext();
+    await _player.pause();
+    await _leavePlayer();
   }
 
   void _onDuration(Duration? duration) {
@@ -492,6 +488,13 @@ class PodkastAudioHandler extends BaseAudioHandler
     if (item != null && item.duration != duration) {
       mediaItem.add(item.copyWith(duration: duration));
     }
+  }
+
+  void _onPlaying(bool playing) {
+    // Not the user: just_audio plays again after a phone call.
+    if (playing && sleepTimer.isStopped) unawaited(pause());
+    _broadcast();
+    _stopLater(playing: playing);
   }
 
   void _onPosition(Duration position) {

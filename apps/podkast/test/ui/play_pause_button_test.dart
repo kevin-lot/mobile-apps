@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/cast/caster.dart';
 import 'package:podkast/src/playback/playback.dart';
+import 'package:podkast/src/playback/sleep_timer.dart';
 import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ui/player/controls.dart';
 import 'package:podkast/src/ui/texts.dart';
@@ -83,6 +84,7 @@ void main() {
               playbackProvider.overrideWithValue(
                 FakePlayback()..status.value = c.status,
               ),
+              sleepTimerProvider.overrideWithValue(SleepTimer()),
             ],
             child: MaterialApp(
               home: Scaffold(body: PlayPauseButton(large: large)),

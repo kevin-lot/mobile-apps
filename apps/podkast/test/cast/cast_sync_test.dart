@@ -42,6 +42,7 @@ void main() {
         const Duration(minutes: 1),
       ),
     );
+    await caster.play();
     await pumpEventQueue();
     expect(savedAt(nullSafetyEpisode), const Duration(minutes: 1));
 
@@ -128,7 +129,7 @@ void main() {
       isTrue,
     );
     expect(playback.nowPlaying.value, item(olderEpisode));
-    expect(caster.calls.last, 'cast Kitchen 420');
+    expect(caster.calls.sublist(1), ['cast Kitchen 420', 'play']);
     expect(caster.item, item(olderEpisode));
   });
 
