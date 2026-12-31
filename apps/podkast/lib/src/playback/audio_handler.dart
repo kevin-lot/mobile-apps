@@ -100,7 +100,7 @@ class PodkastAudioHandler extends BaseAudioHandler
   @override
   final QueueStore queueStore;
 
-  /// Told before each seek and each change of speed.
+  /// Told before each seek and each change of speed. Off in an empty player.
   final SleepTimer sleepTimer;
 
   @override
@@ -407,6 +407,7 @@ class PodkastAudioHandler extends BaseAudioHandler
     _needsLoad = false;
     _seekedBeforeLoad = null;
     _nowPlaying.value = null;
+    sleepTimer.cancel();
     await queueStore.saveCurrent(null);
     _position.value = Duration.zero;
     _seek = null;

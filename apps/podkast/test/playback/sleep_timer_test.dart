@@ -187,6 +187,15 @@ void main() {
       expect(f.sleepTimer.value, isNull);
     });
 
+    test('the last episode ends: the timer is off', () async {
+      await f.handler.clearQueue();
+      f.sleepTimer.start(const Duration(minutes: 5));
+      f.platform.player.complete();
+      await pumpEventQueue();
+      expect(f.handler.nowPlaying.value, isNull);
+      expect(f.sleepTimer.value, isNull);
+    });
+
     test('a pause during the record of the end stays', () async {
       await f.stopAtEnd();
       expect(f.handler.nowPlaying.value, first);

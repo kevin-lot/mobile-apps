@@ -48,7 +48,8 @@ the screen off or locked. `PodkastAudioHandler` does this.
 - It knows nothing of the queue. When an episode ends just before `endsAt`, the
   next one plays until then.
 - A pause while the end of an episode is saved stays: the next one waits.
-- Once it paused, it is off: a play has no limit.
+- Once it paused, it is off: a play has no limit. It is also off when the
+  player empties.
 
 ## Examples
 - Good: the screen is locked, and an episode ends. The next queued episode
