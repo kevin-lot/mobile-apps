@@ -45,7 +45,9 @@ class FolderPlugin : FlutterPlugin {
             return call.argument<T>(name) ?: error("AndroidFolderAccess gives $name to ${call.method}")
         }
 
-        fun text(name: String) = required<String>(name)
+        fun text(name: String): String {
+            return required<String>(name)
+        }
         when (call.method) {
             "delete" -> result.answer(folder.delete(Uri.parse(text("url"))))
             "files" -> result.answer(folder.files(
