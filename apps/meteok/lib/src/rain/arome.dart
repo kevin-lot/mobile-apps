@@ -46,9 +46,7 @@ class AromeClient {
   Future<Result<Uint8List, SourceFailure>> image(Uri address) async {
     final body = await _body(address);
     // A WMS can also give its errors as a text, with the status 200.
-    return body.andThen(
-      (image) => isPng(image) ? Ok(image) : const Err(UnreadableAnswer('Not an image')),
-    );
+    return body.andThen((image) => isPng(image) ? Ok(image) : const Err(UnreadableAnswer('Not an image')));
   }
 
   /// Météo-France refuses the key, at [now]: a key opens only the APIs that

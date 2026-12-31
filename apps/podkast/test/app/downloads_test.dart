@@ -40,9 +40,7 @@ void main() {
   ) async {
     var finished = false;
     await tester.runAsync(() async {
-      unawaited(
-        app.downloads.download(PodcastEpisode(dartPodcast, episode)).whenComplete(() => finished = true),
-      );
+      unawaited(app.downloads.download(PodcastEpisode(dartPodcast, episode)).whenComplete(() => finished = true));
     });
     await tester.waitUntil('the download ends', () => finished);
     await tester.pumpAndSettle();

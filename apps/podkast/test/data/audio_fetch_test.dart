@@ -65,9 +65,7 @@ void main() {
         ),
       );
 
-      final result = await fetch.run(
-        onBytes: (received, total) => told.add('${received.value}/${total?.value}'),
-      );
+      final result = await fetch.run(onBytes: (received, total) => told.add('${received.value}/${total?.value}'));
 
       expect(result, isA<Ok<void, SourceFailure>>());
       expect(told, ['2/3', '3/3']);

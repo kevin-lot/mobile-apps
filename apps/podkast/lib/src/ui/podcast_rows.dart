@@ -566,9 +566,7 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
     PodcastCategory category, {
     required PodcastSection? before,
   }) {
-    unawaited(
-      ref.read(libraryOrderProvider).moveCategory(category.id, before: before?.id),
-    );
+    unawaited(ref.read(libraryOrderProvider).moveCategory(category.id, before: before?.id));
   }
 
   void _movePodcast(

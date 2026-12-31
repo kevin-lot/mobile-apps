@@ -868,9 +868,7 @@ void main() {
                     200,
                     headers: {'content-type': type},
                   )
-                : audio.send(
-                    http.Request('GET', request.url)..headers.addAll(request.headers),
-                  ),
+                : audio.send(http.Request('GET', request.url)..headers.addAll(request.headers)),
           ),
         );
         await downloads.download(_item);

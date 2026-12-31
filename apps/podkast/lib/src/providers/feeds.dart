@@ -103,9 +103,7 @@ class FeedRefresh extends Notifier<AsyncValue<void>?> with _LastRefresh<void> {
 
   /// Reads the episodes again; without [force], only when stale.
   Future<void> refresh({bool force = true}) {
-    return _run(
-      () => ref.read(episodeSourceProvider(podcast.feedUrl)).refresh(podcast, force: force),
-    );
+    return _run(() => ref.read(episodeSourceProvider(podcast.feedUrl)).refresh(podcast, force: force));
   }
 }
 

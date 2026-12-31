@@ -268,7 +268,5 @@ http.Client _serving(
   Stream<List<int>> body, {
   int? contentLength,
 }) {
-  return MockClient.streaming(
-    (request, _) async => http.StreamedResponse(body, 200, contentLength: contentLength),
-  );
+  return MockClient.streaming((request, _) async => http.StreamedResponse(body, 200, contentLength: contentLength));
 }

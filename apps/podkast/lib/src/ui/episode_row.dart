@@ -72,9 +72,7 @@ class EpisodeRow extends StatelessWidget {
                       child: badge,
                     ),
                   ),
-                TextSpan(
-                  text: detail == null ? item.podcast.title : '${item.podcast.title} · $detail',
-                ),
+                TextSpan(text: detail == null ? item.podcast.title : '${item.podcast.title} · $detail'),
               ],
             ),
             maxLines: 1,

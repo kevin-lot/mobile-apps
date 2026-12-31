@@ -74,9 +74,7 @@ class PodcastTile extends ConsumerWidget {
     WidgetRef ref,
   ) {
     final radius = BorderRadius.circular(Artwork.radiusOf(size));
-    final current = ref.watch(
-      nowPlayingProvider.select((now) => now?.podcast.feedUrl == podcast.feedUrl),
-    );
+    final current = ref.watch(nowPlayingProvider.select((now) => now?.podcast.feedUrl == podcast.feedUrl));
     final playing = current && ref.watch(playStateProvider.select((state) => state.isPlaying));
     final counts = ref.watch(listeningCountsProvider.select((all) => all.value?[podcast.feedUrl]));
     final colors = podcastColors(context, ref, podcast);

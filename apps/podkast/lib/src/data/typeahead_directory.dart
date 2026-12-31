@@ -19,9 +19,7 @@ class TypeaheadDirectory implements PodcastDirectory {
     required String partial,
     required String term,
   }) {
-    final completions = broader.where(
-      (p) => _words('${p.title} ${p.author ?? ''}').any((w) => w.startsWith(partial)),
-    );
+    final completions = broader.where((p) => _words('${p.title} ${p.author ?? ''}').any((w) => w.startsWith(partial)));
 
     final typed = _normalize(term);
     // The two searches can give the same show with two addresses.

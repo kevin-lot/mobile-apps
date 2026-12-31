@@ -223,9 +223,7 @@ class _SheetPreview extends StatelessWidget {
               children: [
                 Positioned.fill(
                   child: ColoredBox(
-                    color: barrier.withValues(
-                      alpha: barrier.a * _barrierCurve.transform(position.value),
-                    ),
+                    color: barrier.withValues(alpha: barrier.a * _barrierCurve.transform(position.value)),
                   ),
                 ),
                 Positioned.fill(

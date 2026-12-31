@@ -90,9 +90,7 @@ void main() {
         contains('android:paddingMode="stack"'),
       );
       double inset(String side) {
-        return int.parse(
-              RegExp('android:inset$side="([0-9]+)%"').firstMatch(xml)?[1] ?? fail('No inset for $side'),
-            ) /
+        return int.parse(RegExp('android:inset$side="([0-9]+)%"').firstMatch(xml)?[1] ?? fail('No inset for $side')) /
             100;
       }
 

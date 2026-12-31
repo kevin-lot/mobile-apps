@@ -35,9 +35,7 @@ class ChaptersFileClient implements ChaptersFileFetcher {
         final body = await answerOf(response.bytesUpTo(maxChaptersFileBytes));
         return body
             .mapFailure<SourceFailure>(AnswerNotRead.new)
-            .map(
-              (bytes) => parseChaptersFile(utf8.decode(bytes, allowMalformed: true)),
-            );
+            .map((bytes) => parseChaptersFile(utf8.decode(bytes, allowMalformed: true)));
     }
   }
 }

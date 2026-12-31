@@ -184,9 +184,7 @@ class LocalShowStore {
       for (final url in await _localFeedUrls())
         if (folder.holds(url.value)) ?await _stored.read(url),
     ].where((show) => show.episodes.isNotEmpty).toList();
-    shows.sort(
-      (a, b) => a.podcast.title.toLowerCase().compareTo(b.podcast.title.toLowerCase()),
-    );
+    shows.sort((a, b) => a.podcast.title.toLowerCase().compareTo(b.podcast.title.toLowerCase()));
     return shows;
   }
 

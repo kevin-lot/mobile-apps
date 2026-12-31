@@ -129,9 +129,7 @@ class FakeAudioPlayerPlatform extends AudioPlayerPlatform {
       _emit(ProcessingStateMessage.ready);
       return SeekResponse();
     }
-    _emit(
-      _state == ProcessingStateMessage.completed ? ProcessingStateMessage.ready : _state,
-    );
+    _emit(_state == ProcessingStateMessage.completed ? ProcessingStateMessage.ready : _state);
     return SeekResponse();
   }
 

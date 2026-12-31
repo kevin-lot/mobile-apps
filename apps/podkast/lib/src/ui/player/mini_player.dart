@@ -65,9 +65,7 @@ class MiniPlayer extends ConsumerWidget {
                                 size: _artwork,
                               ),
                               const SizedBox(width: 12),
-                              Expanded(
-                                child: idle ? const IdleTitles() : NowPlayingTitles(nowPlaying: nowPlaying),
-                              ),
+                              Expanded(child: idle ? const IdleTitles() : NowPlayingTitles(nowPlaying: nowPlaying)),
                             ],
                           ),
                         ),

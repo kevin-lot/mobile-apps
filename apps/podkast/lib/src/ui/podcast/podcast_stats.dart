@@ -166,9 +166,7 @@ class _StatsView extends StatelessWidget {
                               style: const TextStyle(fontWeight: FontWeight.w700),
                               text: '${stats.played}',
                             ),
-                            TextSpan(
-                              text: ' ${context.texts.playedOfTotal(total: stats.total)}',
-                            ),
+                            TextSpan(text: ' ${context.texts.playedOfTotal(total: stats.total)}'),
                           ],
                         ),
                   style: text.titleSmall,

@@ -129,14 +129,11 @@ class _NameField extends StatefulWidget {
 }
 
 class _NameFieldState extends State<_NameField> {
-  late final _text =
-      TextEditingController(
-          text: widget.name,
-        )
-        ..selection = TextSelection(
-          baseOffset: 0,
-          extentOffset: widget.name.length,
-        );
+  late final _text = TextEditingController(text: widget.name)
+    ..selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: widget.name.length,
+    );
   final _focus = FocusNode();
 
   @override

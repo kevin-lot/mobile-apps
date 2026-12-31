@@ -7,9 +7,7 @@ void main() {
   group(
     'SharedPreferencesSettings',
     () {
-      setUp(
-        () => SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty(),
-      );
+      setUp(() => SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty());
 
       test(
         'replaceAll removes the old choices and keeps each type',

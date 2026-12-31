@@ -45,9 +45,7 @@ class _WholeWordDirectory implements PodcastDirectory {
     if (failure case final failure?) return Err(failure);
     if (results[term] case final found?) return Ok(found);
     final wanted = _words(term);
-    return Ok(
-      _catalog.where((p) => _words('${p.title} ${p.author ?? ''}').containsAll(wanted)).take(max).toList(),
-    );
+    return Ok(_catalog.where((p) => _words('${p.title} ${p.author ?? ''}').containsAll(wanted)).take(max).toList());
   }
 
   @override

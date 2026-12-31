@@ -110,9 +110,7 @@ class LocalScanner {
           shows.add(show);
       }
     }
-    shows.sort(
-      (a, b) => a.podcast.title.toLowerCase().compareTo(b.podcast.title.toLowerCase()),
-    );
+    shows.sort((a, b) => a.podcast.title.toLowerCase().compareTo(b.podcast.title.toLowerCase()));
     final cache = artworkCache;
     await Isolate.run(() => _deleteUnusedCovers(cache, shows, before: started));
     return Ok(shows);

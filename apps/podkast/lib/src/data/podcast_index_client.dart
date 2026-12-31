@@ -125,9 +125,7 @@ class PodcastIndexClient implements PodcastDirectory, FeedLookup, ItunesIdLookup
   /// the secret itself is never sent.
   Map<String, String> authHeaders(PodcastIndexCredentials credentials) {
     final epoch = (_clock().millisecondsSinceEpoch ~/ 1000).toString();
-    final hash = sha1.convert(
-      utf8.encode('${credentials.apiKey.value}${credentials.apiSecret.value}$epoch'),
-    );
+    final hash = sha1.convert(utf8.encode('${credentials.apiKey.value}${credentials.apiSecret.value}$epoch'));
     return {
       'User-Agent': userAgent,
       'X-Auth-Key': credentials.apiKey.value,
