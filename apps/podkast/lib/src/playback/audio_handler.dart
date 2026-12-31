@@ -476,9 +476,11 @@ class PodkastAudioHandler extends BaseAudioHandler
     if (completionRecorded) return;
     // First: a pause of the sleep timer can end during the record.
     final stops = sleepTimer.stopsAtEnd();
+    final wasPlaying = _player.playing;
     await recordCompletion();
     if (upNext.value.isEmpty) return _empty();
-    if (stops) {
+    // Or a pause came during the record, from the timer or the user.
+    if (stops || (wasPlaying && !_player.playing)) {
       await _player.pause();
       return;
     }

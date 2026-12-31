@@ -62,6 +62,37 @@ void main() {
     expect(f.handler.status.value.playing, isFalse);
   });
 
+  test('the time since the last tick counts at the end: no next', () async {
+    f.sleepTimer.start(const Duration(minutes: 5));
+    // No tick comes before the end of the episode.
+    f.now = f.now.add(const Duration(minutes: 5));
+    f.platform.player.complete();
+    await pumpEventQueue();
+    expectStoppedOnFirst();
+  });
+
+  test('the time left goes on in the next episode', () async {
+    f.sleepTimer.start(const Duration(minutes: 5));
+    f.now = f.now.add(const Duration(minutes: 3));
+    f.platform.player.complete();
+    await pumpEventQueue();
+    expect(f.handler.nowPlaying.value, next);
+    expect(f.handler.status.value.playing, isTrue);
+    expect(f.sleepTimer.value?.remaining, const Duration(minutes: 2));
+  });
+
+  test('the time is out during the record of the end: no next', () async {
+    f.sleepTimer.start(const Duration(minutes: 5));
+    final record = f.store.saveGate = Completer<void>();
+    f.platform.player.complete();
+    await pumpEventQueue();
+    await f.sleepTimer.tick(const Duration(minutes: 5));
+
+    record.complete();
+    await pumpEventQueue();
+    expectStoppedOnFirst();
+  });
+
   test('the episode ends during the pause of the timer: no next', () async {
     f.sleepTimer.start(const Duration(minutes: 5));
     final paused = f.sleepTimer.tick(const Duration(minutes: 5));

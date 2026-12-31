@@ -10,13 +10,17 @@ import 'episode_player.dart';
 /// Stops the playback after some listening time, or at the end of the episode.
 /// Before what comes after an episode, the players ask [stopsAtEnd].
 class SleepTimer extends ValueNotifier<SleepTimerState?> {
-  SleepTimer() : super(null);
+  SleepTimer({DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now,
+      super(null);
 
-  DateTime _lastTick = DateTime.now();
+  /// Until then, the listening time is counted.
+  late DateTime _countedUntil;
 
   /// The time is out, and the player is not in pause yet.
   bool _pausing = false;
 
+  final DateTime Function() _clock;
   EpisodePlayer? _player;
   Timer? _ticker;
 
@@ -47,13 +51,17 @@ class SleepTimer extends ValueNotifier<SleepTimerState?> {
   );
 
   /// At the end of an episode: whether nothing plays after it. The timer is
-  /// then off.
+  /// then off. The next tick would come during a load, which does not count.
   bool stopsAtEnd() {
-    if (value?.endOfEpisode ?? false) {
+    final timer = value;
+    if (timer == null) return _pausing;
+    final remaining = timer.remaining - _takeElapsed();
+    if (timer.endOfEpisode || remaining <= Duration.zero) {
       cancel();
       return true;
     }
-    return _pausing;
+    value = SleepTimerState(remaining: remaining);
+    return false;
   }
 
   /// Advances by [elapsed] wall time. A pause and a load do not count: a load
@@ -86,15 +94,21 @@ class SleepTimer extends ValueNotifier<SleepTimerState?> {
   }
 
   void _run(SleepTimerState timer) {
+    _countedUntil = _clock();
     value = timer;
     _ticker?.cancel();
-    _lastTick = DateTime.now();
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-      final now = DateTime.now();
-      final elapsed = now.difference(_lastTick);
-      _lastTick = now;
-      unawaited(tick(elapsed));
-    });
+    _ticker = Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => unawaited(tick(_takeElapsed())),
+    );
+  }
+
+  /// The time since the last count, which now counts until here.
+  Duration _takeElapsed() {
+    final now = _clock();
+    final elapsed = now.difference(_countedUntil);
+    _countedUntil = now;
+    return elapsed;
   }
 }
 

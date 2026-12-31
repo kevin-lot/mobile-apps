@@ -2,6 +2,8 @@
 /// podcast and the episodes of the player tests are here too.
 library;
 
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart' show AudioPlayer;
 import 'package:just_audio_platform_interface/just_audio_platform_interface.dart';
@@ -57,7 +59,10 @@ class HandlerFixture {
   late FakeJustAudioPlatform platform;
   late SleepTimer sleepTimer;
   late PodcastSoundStore sounds;
-  late InMemoryProgressStore store;
+  late HeldProgressStore store;
+
+  /// The clock of [sleepTimer]: it moves only when a test says so.
+  DateTime now = DateTime(2026);
 
   EpisodeKey key(Episode episode) => PodcastEpisode(podcast, episode).key;
 
@@ -70,11 +75,11 @@ class HandlerFixture {
   void _create() {
     platform = FakeJustAudioPlatform();
     JustAudioPlatform.instance = platform;
-    store = InMemoryProgressStore();
+    store = HeldProgressStore();
     history = ListeningHistory(store);
     sounds = PodcastSoundStore(MemorySettings());
     boost = FakeLoudnessBoost();
-    sleepTimer = SleepTimer();
+    sleepTimer = SleepTimer(clock: () => now);
     handler = PodkastAudioHandler(
       boost: boost,
       history: history,
@@ -83,6 +88,17 @@ class HandlerFixture {
       sounds: sounds,
     );
     sleepTimer.follow(EpisodePlayer(caster: NoCaster(), playback: handler));
+  }
+}
+
+/// Its saves wait for [saveGate], if any.
+class HeldProgressStore extends InMemoryProgressStore {
+  Completer<void>? saveGate;
+
+  @override
+  Future<void> save(EpisodeKey key, EpisodeProgress progress) async {
+    await saveGate?.future;
+    await super.save(key, progress);
   }
 }
 

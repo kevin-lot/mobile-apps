@@ -237,6 +237,20 @@ void main() {
       expect(caster.isPlaying, isFalse);
     });
 
+    test('the time since the last tick counts at the end', () async {
+      await f.handler.addToQueue(other);
+      f.sleepTimer.start(const Duration(minutes: 5));
+      f.now = f.now.add(const Duration(minutes: 5));
+
+      caster.finish();
+      await pumpEventQueue();
+
+      expect(f.sleepTimer.value, isNull);
+      expect(caster.isCasting, isFalse);
+      expect(f.handler.nowPlaying.value, other);
+      expect(f.handler.status.value.playing, isFalse);
+    });
+
     test('end of episode: the cast ends, the next one waits', () async {
       await f.handler.addToQueue(other);
       f.sleepTimer.startEndOfEpisode();

@@ -44,7 +44,9 @@ the screen off or locked. `PodkastAudioHandler` does this.
   `EpisodePlayer`, on the phone and on a Cast speaker.
 - It counts the listening time only: not a pause, not a load.
 - At the end of an episode, the phone (`PodkastAudioHandler`) and the speaker
-  (`CastSync`) ask it `stopsAtEnd` before the next episode.
+  (`CastSync`) ask it `stopsAtEnd` before the next episode. It first counts the
+  time since its last tick: when the time is out, the next episode waits.
+- A pause while the end of an episode is saved stays: the next one waits.
 - At the end of the episode, only the end itself stops the playback. The time
   left is only for the user.
 
