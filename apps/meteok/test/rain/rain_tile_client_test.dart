@@ -24,7 +24,11 @@ void main() {
       final inTheImage = RainTileClient(
         MockClient.streaming(
           (_, _) async => http.StreamedResponse(
-            Stream.error(http.ClientException('Connection closed')),
+            Stream.error(
+              http.ClientException(
+                'Connection closed',
+              ),
+            ),
             200,
           ),
         ),
