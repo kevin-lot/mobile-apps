@@ -33,10 +33,12 @@ class EpisodeRow extends StatelessWidget {
   final Widget? trailing;
 
   @override
-  Widget build(BuildContext context) => PodcastColors(
-    podcast: item.podcast,
-    child: Builder(builder: _row),
-  );
+  Widget build(BuildContext context) {
+    return PodcastColors(
+      podcast: item.podcast,
+      child: Builder(builder: _row),
+    );
+  }
 
   Widget _row(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
@@ -44,7 +46,12 @@ class EpisodeRow extends StatelessWidget {
     final detail = this.detail;
     return DecoratedBox(
       decoration: BoxDecoration(
-        border: Border(left: BorderSide(color: primary, width: 4)),
+        border: Border(
+          left: BorderSide(
+            color: primary,
+            width: 4,
+          ),
+        ),
       ),
       key: const ValueKey('podcast-strip'),
       child: ListTileTheme.merge(
@@ -66,9 +73,7 @@ class EpisodeRow extends StatelessWidget {
                     ),
                   ),
                 TextSpan(
-                  text: detail == null
-                      ? item.podcast.title
-                      : '${item.podcast.title} · $detail',
+                  text: detail == null ? item.podcast.title : '${item.podcast.title} · $detail',
                 ),
               ],
             ),

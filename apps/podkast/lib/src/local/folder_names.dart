@@ -32,8 +32,9 @@ FileName episodeFileName(Episode episode) {
 }
 
 /// A hidden file of a copy that a killed copy can leave: see [partName].
-bool isPartName(FileName name) =>
-    name.isHidden && name.value.contains('.part.');
+bool isPartName(FileName name) {
+  return name.isHidden && name.value.contains('.part.');
+}
 
 /// The feed that a [linkFileName] names. Null when it names none: the folder is
 /// a show of its own.
@@ -53,26 +54,35 @@ FeedUrl? linkedFeed(Uint8List link) {
 
 /// The hidden file of a copy to [path]: a short name, one for each [source].
 /// The same extension, because Android adds one to a name of another type.
-FileName partName(File source, FilePath path) {
+FileName partName(
+  File source,
+  FilePath path,
+) {
   final hash = sha1.convert(utf8.encode('${source.path}\n${path.value}'));
   return FileName('.${'$hash'.substring(0, 16)}.part${path.name.extension}');
 }
 
 /// The folder name of a podcast: its title, or `<title> (n)` from 2.
-FileName podcastFolderName(String title, int n) {
+FileName podcastFolderName(
+  String title,
+  int n,
+) {
   if (n < 2) return safeFileName(title);
   final suffix = ' ($n)';
-  final name = safeFileName(title, maxBytes: FileName.maxBytes - suffix.length);
+  final name = safeFileName(
+    title,
+    maxBytes: FileName.maxBytes - suffix.length,
+  );
   return FileName('${name.value}$suffix');
 }
 
 /// [name] without what file systems refuse (`/ \ : * ? " < > |`, control
 /// characters, trailing dots), at most 100 characters and [maxBytes].
-FileName safeFileName(String name, {int maxBytes = FileName.maxBytes}) {
-  var safe = name
-      .replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1F]'), ' ')
-      .replaceAll(RegExp(r'\s+'), ' ')
-      .trim();
+FileName safeFileName(
+  String name, {
+  int maxBytes = FileName.maxBytes,
+}) {
+  var safe = name.replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1F]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
   if (safe.length > 100) {
     // Not after the first half of an emoji: it would stay broken.
     final end = _isHighSurrogate(safe.codeUnitAt(99)) ? 99 : 100;
@@ -94,7 +104,10 @@ String _audioExtension(Episode episode) {
 }
 
 /// [text] without its last characters, to at most [maxBytes] in UTF-8.
-String _cutToBytes(String text, int maxBytes) {
+String _cutToBytes(
+  String text,
+  int maxBytes,
+) {
   var cut = text;
   while (utf8.encode(cut).length > maxBytes) {
     cut = String.fromCharCodes(cut.runes.toList()..removeLast()).trim();
@@ -102,4 +115,6 @@ String _cutToBytes(String text, int maxBytes) {
   return cut;
 }
 
-bool _isHighSurrogate(int codeUnit) => codeUnit >= 0xD800 && codeUnit <= 0xDBFF;
+bool _isHighSurrogate(int codeUnit) {
+  return codeUnit >= 0xD800 && codeUnit <= 0xDBFF;
+}

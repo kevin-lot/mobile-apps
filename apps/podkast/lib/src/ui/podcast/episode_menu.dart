@@ -27,7 +27,10 @@ class EpisodeMenu extends ConsumerWidget {
   final PodcastEpisode item;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final playback = ref.watch(playbackProvider);
     final downloads = ref.watch(downloadsProvider);
 
@@ -112,9 +115,7 @@ class EpisodeMenu extends ConsumerWidget {
           flyToPlayer(context, item.artworkUrl);
           return playback.playNext(item);
         }(),
-        _EpisodeAction.removeFromQueue => playback.removeFromQueue(
-          playback.upNext.value.indexOf(item),
-        ),
+        _EpisodeAction.removeFromQueue => playback.removeFromQueue(playback.upNext.value.indexOf(item)),
       },
       tooltip: context.texts.more,
     );
@@ -135,7 +136,9 @@ PopupMenuItem<_EpisodeAction> _item(
   _EpisodeAction action,
   IconData icon,
   String label,
-) => PopupMenuItem(
-  value: action,
-  child: ListTile(leading: Icon(icon), title: Text(label)),
-);
+) {
+  return PopupMenuItem(
+    value: action,
+    child: ListTile(leading: Icon(icon), title: Text(label)),
+  );
+}

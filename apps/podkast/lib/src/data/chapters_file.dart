@@ -21,17 +21,13 @@ abstract interface class ChaptersFileFetcher {
 }
 
 class ChaptersFileClient implements ChaptersFileFetcher {
-  ChaptersFileClient({http.Client? httpClient})
-    : _http = httpClient ?? newHttpClient();
+  ChaptersFileClient({http.Client? httpClient}) : _http = httpClient ?? newHttpClient();
 
   final http.Client _http;
 
   @override
-  Future<Result<List<Chapter>, SourceFailure>> fetchChapters(
-    ChaptersUrl url,
-  ) async {
-    final request = http.Request('GET', url.value)
-      ..headers['User-Agent'] = PodcastIndexClient.userAgent;
+  Future<Result<List<Chapter>, SourceFailure>> fetchChapters(ChaptersUrl url) async {
+    final request = http.Request('GET', url.value)..headers['User-Agent'] = PodcastIndexClient.userAgent;
     switch (await openedOf(_http.send(request))) {
       case Err(:final failure):
         return Err(failure);
@@ -40,8 +36,7 @@ class ChaptersFileClient implements ChaptersFileFetcher {
         return body
             .mapFailure<SourceFailure>(AnswerNotRead.new)
             .map(
-              (bytes) =>
-                  parseChaptersFile(utf8.decode(bytes, allowMalformed: true)),
+              (bytes) => parseChaptersFile(utf8.decode(bytes, allowMalformed: true)),
             );
     }
   }
@@ -62,16 +57,18 @@ List<Chapter> parseChaptersFile(String json) {
   return const [];
 }
 
-Chapter? _chapterOf(Object? item) => switch (item) {
-  {'toc': false} => null,
-  {'startTime': final num seconds, 'title': final String title}
-      when _isStart(seconds) =>
-    Chapter(
+Chapter? _chapterOf(Object? item) {
+  return switch (item) {
+    {'toc': false} => null,
+    {'startTime': final num seconds, 'title': final String title} when _isStart(seconds) => Chapter(
       start: Duration(milliseconds: (seconds * 1000).round()),
       title: title,
     ),
-  _ => null,
-};
+    _ => null,
+  };
+}
 
 /// Up to 1000 hours, as for the duration of an episode.
-bool _isStart(num seconds) => seconds >= 0 && seconds <= 3600 * 1000;
+bool _isStart(num seconds) {
+  return seconds >= 0 && seconds <= 3600 * 1000;
+}

@@ -46,10 +46,14 @@ class CastSync implements RemotePlayer {
   PodcastEpisode? _starting;
 
   @override
-  double? get volume => _caster.volume;
+  double? get volume {
+    return _caster.volume;
+  }
 
   @override
-  void addListener(VoidCallback listener) => _caster.addListener(listener);
+  void addListener(VoidCallback listener) {
+    _caster.addListener(listener);
+  }
 
   void dispose() {
     _caster.removeListener(_onChange);
@@ -73,8 +77,9 @@ class CastSync implements RemotePlayer {
   }
 
   @override
-  void removeListener(VoidCallback listener) =>
-      _caster.removeListener(listener);
+  void removeListener(VoidCallback listener) {
+    _caster.removeListener(listener);
+  }
 
   /// See [RemotePlayer.replaceWith]. An episode that ended counts as played to
   /// its end: the next one plays.
@@ -88,7 +93,9 @@ class CastSync implements RemotePlayer {
   }
 
   @override
-  Future<void> setVolume(double volume) => _caster.setVolume(volume);
+  Future<void> setVolume(double volume) {
+    return _caster.setVolume(volume);
+  }
 
   void start() {
     _caster.addListener(_onChange);
@@ -97,13 +104,15 @@ class CastSync implements RemotePlayer {
 
   /// Loads [item] on [target], from where the user was. If not possible, the
   /// cast ends, and the answer is false.
-  Future<bool> _castOn(CastTarget? target, PodcastEpisode item) async {
+  Future<bool> _castOn(
+    CastTarget? target,
+    PodcastEpisode item,
+  ) async {
     if (target == null || !canCast(item)) {
       await _caster.stopCasting();
       return false;
     }
-    final from =
-        _playback.history.progressOf(item)?.resumePosition ?? Duration.zero;
+    final from = _playback.history.progressOf(item)?.resumePosition ?? Duration.zero;
     _starting = item;
     final result = await _caster.cast(target, item, from);
     if (_starting == item) _starting = null;
@@ -136,9 +145,7 @@ class CastSync implements RemotePlayer {
 
   void _onChange() {
     if (!_caster.isCasting) {
-      _phoneFrom = _caster.isConnecting
-          ? _phoneFrom ?? _playback.position.value
-          : null;
+      _phoneFrom = _caster.isConnecting ? _phoneFrom ?? _playback.position.value : null;
     }
     final starts = _caster.isCasting && !_wasCasting;
     _wasCasting = _caster.isCasting;
@@ -196,9 +203,7 @@ class CastSync implements RemotePlayer {
     _phoneFrom = null;
     // First: the phone and the speaker never play at the same time.
     if (playing) await _playback.pause();
-    if (from != null &&
-        _playback.nowPlaying.value == _caster.item &&
-        (to - from).abs() >= _leastSeek) {
+    if (from != null && _playback.nowPlaying.value == _caster.item && (to - from).abs() >= _leastSeek) {
       await _caster.seekTo(to);
     }
     if (!playing) return;

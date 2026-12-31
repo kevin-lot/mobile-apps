@@ -9,14 +9,18 @@ final class PodcastIndexKey {
   final String value;
 
   /// Without the spaces around it. Null when nothing stays.
-  static PodcastIndexKey? tryParse(String? text) => switch (text?.trim()) {
-    null || '' => null,
-    final value => PodcastIndexKey._(value),
-  };
+  static PodcastIndexKey? tryParse(String? text) {
+    return switch (text?.trim()) {
+      null || '' => null,
+      final value => PodcastIndexKey._(value),
+    };
+  }
 
   /// Never the value: a log or an error can show this text.
   @override
-  String toString() => 'PodcastIndexKey(hidden)';
+  String toString() {
+    return 'PodcastIndexKey(hidden)';
+  }
 }
 
 /// The secret that signs each request. It is never sent.
@@ -26,14 +30,18 @@ final class PodcastIndexSecret {
   final String value;
 
   /// Without the spaces around it. Null when nothing stays.
-  static PodcastIndexSecret? tryParse(String? text) => switch (text?.trim()) {
-    null || '' => null,
-    final value => PodcastIndexSecret._(value),
-  };
+  static PodcastIndexSecret? tryParse(String? text) {
+    return switch (text?.trim()) {
+      null || '' => null,
+      final value => PodcastIndexSecret._(value),
+    };
+  }
 
   /// Never the value: a log or an error can show this text.
   @override
-  String toString() => 'PodcastIndexSecret(hidden)';
+  String toString() {
+    return 'PodcastIndexSecret(hidden)';
+  }
 }
 
 /// The key and the secret of the user.

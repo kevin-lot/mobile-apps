@@ -39,13 +39,16 @@ class DayView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ViewTop(
-      graph: RainGraph(hours: day.hours, now: now, steps: day.steps),
+      graph: RainGraph(
+        hours: day.hours,
+        now: now,
+        steps: day.steps,
+      ),
       headline: Headline(
         chip: switch (day.range) {
           final range? => InfoChip(
             icon: Icons.thermostat,
-            text:
-                '${degreesText(range.lowest)} / ${degreesText(range.highest)}',
+            text: '${degreesText(range.lowest)} / ${degreesText(range.highest)}',
             words: context.texts.rangeWords(range),
           ),
           null => null,

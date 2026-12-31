@@ -24,7 +24,9 @@ final class ArtworkNotRead implements Failure {
   final String message;
 
   @override
-  String toString() => message;
+  String toString() {
+    return message;
+  }
 }
 
 /// Keeps one copy of each artwork, and shows only the copy. A check replaces it
@@ -74,7 +76,10 @@ class Artworks extends ChangeNotifier {
 
   /// Checks the source of [url] when the copy is old, or at once with [force].
   /// A new image replaces the copy. After a failure, the copy stays.
-  Future<void> refresh(ArtworkUrl url, {bool force = false}) async {
+  Future<void> refresh(
+    ArtworkUrl url, {
+    bool force = false,
+  }) async {
     final copy = await _copies.getFileFromCache('$url');
     // Never shown: [load] makes the copy.
     if (copy == null) return;
@@ -83,7 +88,9 @@ class Artworks extends ChangeNotifier {
   }
 
   /// How many times the image at [url] changed since the start of the app.
-  int revisionOf(ArtworkUrl url) => _revisions[url] ?? 0;
+  int revisionOf(ArtworkUrl url) {
+    return _revisions[url] ?? 0;
+  }
 
   /// The image in [copy]. The system can empty the cache at any time.
   Future<Result<Uint8List, ArtworkNotRead>> _bytesOf(FileInfo copy) async {
@@ -110,8 +117,9 @@ class Artworks extends ChangeNotifier {
     }
   }
 
-  Future<Result<Uint8List, ArtworkNotRead>> _firstCopy(ArtworkUrl url) =>
-      _copying.run(url, () => _makeCopy(url));
+  Future<Result<Uint8List, ArtworkNotRead>> _firstCopy(ArtworkUrl url) {
+    return _copying.run(url, () => _makeCopy(url));
+  }
 
   /// Never fresh for longer than [MaxAge.onlineArtwork]: the copies of the old
   /// versions have the date of the server, often in one year.
@@ -152,10 +160,7 @@ class Artworks extends ChangeNotifier {
       case Ok(value: final after):
         return switch ((old, await _bytesOf(after))) {
           // Some servers send the same image again.
-          (Ok(value: final old), Ok(value: final bytes)) => !listEquals(
-            old,
-            bytes,
-          ),
+          (Ok(value: final old), Ok(value: final bytes)) => !listEquals(old, bytes),
           (_, Ok()) => true,
           (_, Err()) => false,
         };

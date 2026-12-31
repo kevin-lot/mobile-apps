@@ -13,15 +13,21 @@ const _step = Duration(milliseconds: 10);
 
 extension RealTime on WidgetTester {
   /// The value of [work], that needs real time.
-  Future<T> inRealTime<T extends Object>(Future<T> Function() work) async =>
-      await runAsync(work) ?? fail('The work in real time has failed');
+  Future<T> inRealTime<T extends Object>(Future<T> Function() work) async {
+    return await runAsync(work) ?? fail('The work in real time has failed');
+  }
 
   /// Waits until [finder] finds a widget.
-  Future<void> waitFor(Finder finder, {Duration limit = _limit}) => waitUntil(
-    finder.describeMatch(Plurality.one),
-    () => finder.evaluate().isNotEmpty,
-    limit: limit,
-  );
+  Future<void> waitFor(
+    Finder finder, {
+    Duration limit = _limit,
+  }) {
+    return waitUntil(
+      finder.describeMatch(Plurality.one),
+      () => finder.evaluate().isNotEmpty,
+      limit: limit,
+    );
+  }
 
   /// Pumps frames until [done]. At the [limit], the test fails and tells
   /// [what] did not come.

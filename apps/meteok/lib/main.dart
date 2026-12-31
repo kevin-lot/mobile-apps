@@ -21,14 +21,16 @@ class MeteokApp extends StatelessWidget {
   const MeteokApp({super.key});
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    darkTheme: _theme(.dark),
-    home: const RainScreen(),
-    localizationsDelegates: meteokTextsDelegates,
-    supportedLocales: AppLanguage.locales,
-    theme: _theme(.light),
-    title: appTitle('Meteok'),
-  );
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      darkTheme: _theme(.dark),
+      home: const RainScreen(),
+      localizationsDelegates: meteokTextsDelegates,
+      supportedLocales: AppLanguage.locales,
+      theme: _theme(.light),
+      title: appTitle('Meteok'),
+    );
+  }
 }
 
 Future<void> main() async {
@@ -53,9 +55,7 @@ Future<void> main() async {
         rainProgramProvider.overrideWithValue(rainProgram),
         rainbowKeyStoreProvider.overrideWithValue(rainbowKey),
         savedPlacesStoreProvider.overrideWithValue(savedPlaces),
-        slowLoadingProvider.overrideWith(
-          () => SlowLoading(settings, slowLoading),
-        ),
+        slowLoadingProvider.overrideWith(() => SlowLoading(settings, slowLoading)),
       ],
       retry: noRetry,
       child: const MeteokApp(),
@@ -63,5 +63,9 @@ Future<void> main() async {
   );
 }
 
-ThemeData _theme(Brightness brightness) =>
-    appTheme(brightness: brightness, seed: AppLogo.color);
+ThemeData _theme(Brightness brightness) {
+  return appTheme(
+    brightness: brightness,
+    seed: AppLogo.color,
+  );
+}

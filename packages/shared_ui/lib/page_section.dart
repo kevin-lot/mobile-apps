@@ -51,9 +51,7 @@ class PageSection extends StatelessWidget {
               if (text case final text?)
                 Text(
                   text,
-                  style: TextTheme.of(context).bodyMedium?.copyWith(
-                    color: ColorScheme.of(context).onSurfaceVariant,
-                  ),
+                  style: TextTheme.of(context).bodyMedium?.copyWith(color: ColorScheme.of(context).onSurfaceVariant),
                 ),
               ...points,
               ...children,
@@ -86,42 +84,57 @@ class SectionButton extends StatelessWidget {
   final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) => main
-      ? FilledButton.tonalIcon(
-          icon: Icon(icon),
-          label: Text(label),
-          onPressed: onPressed,
-        )
-      : OutlinedButton.icon(
-          icon: Icon(icon),
-          label: Text(label),
-          onPressed: onPressed,
-        );
+  Widget build(BuildContext context) {
+    return main
+        ? FilledButton.tonalIcon(
+            icon: Icon(icon),
+            label: Text(label),
+            onPressed: onPressed,
+          )
+        : OutlinedButton.icon(
+            icon: Icon(icon),
+            label: Text(label),
+            onPressed: onPressed,
+          );
+  }
 }
 
 /// A page of the settings, with a [PageSection] for each subject.
 class SectionPage extends StatelessWidget {
-  const SectionPage({super.key, required this.children, required this.title});
+  const SectionPage({
+    super.key,
+    required this.children,
+    required this.title,
+  });
 
   final List<Widget> children;
   final String title;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title)),
-    // Not a lazy list: a target must exist before the page scrolls to it.
-    body: SingleChildScrollView(
-      child: SafeArea(
-        top: false,
-        child: Column(crossAxisAlignment: .stretch, children: children),
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      // Not a lazy list: a target must exist before the page scrolls to it.
+      body: SingleChildScrollView(
+        child: SafeArea(
+          top: false,
+          child: Column(
+            crossAxisAlignment: .stretch,
+            children: children,
+          ),
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// A short line of a [PageSection], after a check.
 class SectionPoint extends StatelessWidget {
-  const SectionPoint(this.text, {super.key, this.included = true});
+  const SectionPoint(
+    this.text, {
+    super.key,
+    this.included = true,
+  });
 
   /// If not, the line tells what the user does not get: a grey cross.
   final bool included;
@@ -143,8 +156,7 @@ class SectionPoint extends StatelessWidget {
         Expanded(
           child: Text(
             text,
-            style: TextTheme.of(context).bodyMedium
-                ?.copyWith(color: included ? null : grey),
+            style: TextTheme.of(context).bodyMedium?.copyWith(color: included ? null : grey),
           ),
         ),
       ],

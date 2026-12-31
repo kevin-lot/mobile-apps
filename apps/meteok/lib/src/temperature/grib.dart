@@ -37,11 +37,17 @@ class TemperatureGrid {
   /// The longitude of the centre of the first column.
   final Longitude west;
 
-  Longitude get east => west.moved((columns - 1) * step);
+  Longitude get east {
+    return west.moved((columns - 1) * step);
+  }
 
-  int get rows => celsius.length ~/ columns;
+  int get rows {
+    return celsius.length ~/ columns;
+  }
 
-  Latitude get south => north.moved(-(rows - 1) * step);
+  Latitude get south {
+    return north.moved(-(rows - 1) * step);
+  }
 
   /// The value of the cell nearest to [place]. Null out of the grid, or with no
   /// value.
@@ -65,8 +71,7 @@ Result<TemperatureGrid, SourceFailure> parseGrib(Uint8List bytes) {
   }
   final sections = <int, ByteData>{};
   var at = 16;
-  while (at + 5 <= bytes.length &&
-      String.fromCharCodes(bytes, at, at + 4) != '7777') {
+  while (at + 5 <= bytes.length && String.fromCharCodes(bytes, at, at + 4) != '7777') {
     final length = data.getUint32(at);
     if (length < 5 || at + length > bytes.length) {
       return const Err(UnreadableAnswer('Cut GRIB'));
@@ -84,11 +89,19 @@ Result<TemperatureGrid, SourceFailure> parseGrib(Uint8List bytes) {
   if (grid == null || packing == null || bitmap == null || values == null) {
     return const Err(UnreadableAnswer('Missing GRIB section'));
   }
-  return _grid(bitmap: bitmap, grid: grid, packing: packing, values: values);
+  return _grid(
+    bitmap: bitmap,
+    grid: grid,
+    packing: packing,
+    values: values,
+  );
 }
 
 /// The degrees of the 4 bytes at [offset]: millionths, with a bit of sign.
-double _degrees(ByteData section, int offset) {
+double _degrees(
+  ByteData section,
+  int offset,
+) {
   final raw = section.getUint32(offset);
   final value = (raw & 0x7FFFFFFF) / 1e6;
   return raw & 0x80000000 == 0 ? value : -value;
@@ -102,7 +115,11 @@ Result<TemperatureGrid, SourceFailure> _grid({
 }) {
   // The offsets are the octets of the WMO tables, from 1.
   if (grid.getUint16(12) != 0) {
-    return const Err(UnreadableAnswer('Not a latitude and longitude grid'));
+    return const Err(
+      UnreadableAnswer(
+        'Not a latitude and longitude grid',
+      ),
+    );
   }
   if (packing.getUint16(9) != 0) {
     return const Err(UnreadableAnswer('Not simple packing'));
@@ -128,7 +145,11 @@ Result<TemperatureGrid, SourceFailure> _grid({
   // 355 is -5.
   final west = Longitude.tryParse(start > 180 ? start - 360 : start);
   if (north == null || west == null) {
-    return const Err(UnreadableAnswer('A grid out of the map'));
+    return const Err(
+      UnreadableAnswer(
+        'A grid out of the map',
+      ),
+    );
   }
   final reference = packing.getFloat32(11);
   final binary = _signed(packing.getUint16(15));
@@ -138,9 +159,10 @@ Result<TemperatureGrid, SourceFailure> _grid({
   if (hasBitmap && bitmap.lengthInBytes - 6 < (count + 7) ~/ 8) {
     return const Err(UnreadableAnswer('Cut bitmap'));
   }
-  bool known(int cell) =>
-      !hasBitmap ||
-      bitmap.getUint8(6 + (cell >> 3)) >> (7 - (cell & 7)) & 1 == 1;
+  bool known(int cell) {
+    return !hasBitmap || bitmap.getUint8(6 + (cell >> 3)) >> (7 - (cell & 7)) & 1 == 1;
+  }
+
   var packedCount = 0;
   for (var cell = 0; cell < count; cell++) {
     if (known(cell)) packedCount++;
@@ -175,7 +197,11 @@ Result<TemperatureGrid, SourceFailure> _grid({
 
 /// The [index]th number of [bits] bits after the 5 bytes of the header of
 /// [values]. AROME gives 16 bits: they are read at once.
-int _packed({required int bits, required int index, required ByteData values}) {
+int _packed({
+  required int bits,
+  required int index,
+  required ByteData values,
+}) {
   if (bits == 16) return values.getUint16(5 + index * 2);
   var packed = 0;
   for (var bit = 40 + index * bits, end = bit + bits; bit < end; bit++) {
@@ -185,4 +211,6 @@ int _packed({required int bits, required int index, required ByteData values}) {
 }
 
 /// A number of 16 bits with a bit of sign, not in two's complement.
-int _signed(int raw) => raw & 0x8000 == 0 ? raw : -(raw & 0x7FFF);
+int _signed(int raw) {
+  return raw & 0x8000 == 0 ? raw : -(raw & 0x7FFF);
+}

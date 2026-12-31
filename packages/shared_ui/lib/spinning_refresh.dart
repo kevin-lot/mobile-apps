@@ -89,11 +89,12 @@ class SpinningRefresh extends StatefulWidget {
   final bool refreshing;
 
   @override
-  State<SpinningRefresh> createState() => _SpinningRefreshState();
+  State<SpinningRefresh> createState() {
+    return _SpinningRefreshState();
+  }
 }
 
-class _SpinningRefreshState extends State<SpinningRefresh>
-    with TickerProviderStateMixin {
+class _SpinningRefreshState extends State<SpinningRefresh> with TickerProviderStateMixin {
   /// From above the list to its place, with no finger.
   late final _drop = AnimationController(
     duration: const Duration(milliseconds: 250),
@@ -118,21 +119,21 @@ class _SpinningRefreshState extends State<SpinningRefresh>
   RefreshIndicatorStatus? _status;
 
   /// A refresh runs: the mark is at its place and spins.
-  bool get _busy =>
-      _refreshing ||
-      _status == RefreshIndicatorStatus.snap ||
-      _status == RefreshIndicatorStatus.refresh;
+  bool get _busy {
+    return _refreshing || _status == RefreshIndicatorStatus.snap || _status == RefreshIndicatorStatus.refresh;
+  }
 
-  bool get _pulling =>
-      _status == RefreshIndicatorStatus.drag ||
-      _status == RefreshIndicatorStatus.armed;
+  bool get _pulling {
+    return _status == RefreshIndicatorStatus.drag || _status == RefreshIndicatorStatus.armed;
+  }
 
   /// 0 above the list, 1 at its place. A cancelled pull fades where the finger
   /// left it: above the list for a scroll down from the top.
-  double get _reach =>
-      !_refreshing && (_pulling || _status == RefreshIndicatorStatus.canceled)
-      ? (_pull / SpinningRefresh.pullFor).clamp(0.0, 1.0)
-      : _drop.value;
+  double get _reach {
+    return !_refreshing && (_pulling || _status == RefreshIndicatorStatus.canceled)
+        ? (_pull / SpinningRefresh.pullFor).clamp(0.0, 1.0)
+        : _drop.value;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -156,9 +157,7 @@ class _SpinningRefreshState extends State<SpinningRefresh>
             builder: (context, child) => Positioned(
               left: 0,
               right: 0,
-              top:
-                  -SpinningRefresh.size +
-                  (SpinningRefresh.restsAt + SpinningRefresh.size) * _reach,
+              top: -SpinningRefresh.size + (SpinningRefresh.restsAt + SpinningRefresh.size) * _reach,
               // With no pull, out of sight: its shadow would show under the
               // top.
               child: Offstage(offstage: _reach == 0, child: child),
@@ -244,14 +243,13 @@ class _SpinningRefreshState extends State<SpinningRefresh>
 
   /// Without animations, nothing fades: the mark goes with the status. If
   /// not, the fade's onEnd would call setState during a build.
-  bool _goneAtOnce(RefreshIndicatorStatus? status) =>
-      animationsOff(context) &&
-      switch (status) {
-        RefreshIndicatorStatus.done ||
-        RefreshIndicatorStatus.canceled ||
-        null => true,
-        _ => false,
-      };
+  bool _goneAtOnce(RefreshIndicatorStatus? status) {
+    return animationsOff(context) &&
+        switch (status) {
+          RefreshIndicatorStatus.done || RefreshIndicatorStatus.canceled || null => true,
+          _ => false,
+        };
+  }
 
   bool _onScroll(ScrollNotification notification) {
     if (!_pulls(notification) || !_pulling) return false;
@@ -277,16 +275,11 @@ class _SpinningRefreshState extends State<SpinningRefresh>
       _ => false,
     };
     // From armed, the finger only goes back: the same pull goes on.
-    final starts =
-        status == RefreshIndicatorStatus.drag &&
-        _status != RefreshIndicatorStatus.armed;
+    final starts = status == RefreshIndicatorStatus.drag && _status != RefreshIndicatorStatus.armed;
     if (starts) _pull = 0;
     if (starts && !_refreshing) _spin.value = 0;
     // The refresh has the mark, or had it: the end of a pull leaves it there.
-    final over =
-        _goneAtOnce(status) ||
-        status == RefreshIndicatorStatus.canceled &&
-            (_refreshing || _status == null);
+    final over = _goneAtOnce(status) || status == RefreshIndicatorStatus.canceled && (_refreshing || _status == null);
     setState(() => _status = over ? null : status);
     if (busy) _drop.value = 1;
     _turn();
@@ -294,8 +287,9 @@ class _SpinningRefreshState extends State<SpinningRefresh>
 
   /// Also a scroll view in [SpinningRefresh.child], for example a message that
   /// is too high: it takes the finger, not the page.
-  bool _pulls(ScrollNotification notification) =>
-      notification.metrics.axis == .vertical;
+  bool _pulls(ScrollNotification notification) {
+    return notification.metrics.axis == .vertical;
+  }
 
   /// Spins while a refresh runs.
   void _turn() {

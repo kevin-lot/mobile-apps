@@ -41,17 +41,16 @@ mixin ProgressTracking on BaseAudioHandler {
 
   /// Whether the end of the episode in the player is recorded.
   @protected
-  bool get completionRecorded => _completionRecorded;
+  bool get completionRecorded {
+    return _completionRecorded;
+  }
 
   /// Nothing to save with no episode, or with one that failed, still loads or
   /// is finished. During a cast, the player of the phone is at an old position.
   Future<void> saveProgress() async {
     final current = inPlayer;
     final status = this.status.value;
-    if (current == null ||
-        playsRemotely ||
-        status.error != null ||
-        status.phase != PlayerPhase.ready) {
+    if (current == null || playsRemotely || status.error != null || status.phase != PlayerPhase.ready) {
       return;
     }
     _lastSavedAt = DateTime.now();
@@ -65,7 +64,9 @@ mixin ProgressTracking on BaseAudioHandler {
   /// The episode in the player is not at its end any more: a new episode,
   /// or a seek back after the end.
   @protected
-  void clearCompletion() => _completionRecorded = false;
+  void clearCompletion() {
+    _completionRecorded = false;
+  }
 
   /// Records the episode in the player as played to its end, once.
   @protected

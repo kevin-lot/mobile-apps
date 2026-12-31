@@ -34,14 +34,22 @@ extension type const PlayState._(
        ));
 
   /// Null on a speaker, which does not tell it.
-  Duration? get buffered => _value.buffered;
+  Duration? get buffered {
+    return _value.buffered;
+  }
 
   /// Null while unknown.
-  Duration? get duration => _value.duration;
+  Duration? get duration {
+    return _value.duration;
+  }
 
-  bool get isLoading => _value.isLoading;
+  bool get isLoading {
+    return _value.isLoading;
+  }
 
-  bool get isPlaying => _value.isPlaying;
+  bool get isPlaying {
+    return _value.isPlaying;
+  }
 
   /// The played share, 0 to 1. 0 while the length is not known.
   double get playedFraction {
@@ -50,7 +58,9 @@ extension type const PlayState._(
     return (position.inMilliseconds / total).clamp(0.0, 1.0);
   }
 
-  Duration get position => _value.position;
+  Duration get position {
+    return _value.position;
+  }
 }
 
 /// Shows and controls the episode wherever it plays. Only this chooses between
@@ -67,8 +77,9 @@ class EpisodePlayer {
   final SleepTimer _sleepTimer;
 
   /// Notifies when [state] can be different.
-  Listenable get changes =>
-      Listenable.merge([_caster, _playback.position, _playback.status]);
+  Listenable get changes {
+    return Listenable.merge([_caster, _playback.position, _playback.status]);
+  }
 
   PlayState get state {
     final casting = _caster.isCasting;
@@ -84,17 +95,22 @@ class EpisodePlayer {
 
   /// Play and pause go to the speaker as soon as it connects. The position
   /// stays the one of the phone until the speaker has the episode.
-  bool get _onSpeaker => _caster.isCasting || _caster.isConnecting;
+  bool get _onSpeaker {
+    return _caster.isCasting || _caster.isConnecting;
+  }
 
-  Future<void> pause() =>
-      _caster.isCasting ? _caster.pause() : _playback.pause();
+  Future<void> pause() {
+    return _caster.isCasting ? _caster.pause() : _playback.pause();
+  }
 
-  Future<void> seek(Duration position) =>
-      _caster.isCasting ? _caster.seekTo(position) : _playback.seek(position);
+  Future<void> seek(Duration position) {
+    return _caster.isCasting ? _caster.seekTo(position) : _playback.seek(position);
+  }
 
   /// Seeks relative to the current position, clamped to the episode.
-  Future<void> seekBy(Duration offset) =>
-      _caster.isCasting ? _caster.seekBy(offset) : _playback.seekBy(offset);
+  Future<void> seekBy(Duration offset) {
+    return _caster.isCasting ? _caster.seekBy(offset) : _playback.seekBy(offset);
+  }
 
   /// Plays or pauses. Nothing while the phone or the speaker loads the episode.
   Future<void> toggle() async {

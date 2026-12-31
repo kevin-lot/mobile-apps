@@ -19,31 +19,42 @@ import '../shared_run.dart';
 import 'audio_handler.dart' show AudioUriResolver;
 
 /// Reads the chapters of an audio file of the phone.
-typedef FileChapterReader =
-    Future<Result<List<Chapter>, FolderFailure>> Function(AudioUrl audio);
+typedef FileChapterReader = Future<Result<List<Chapter>, FolderFailure>> Function(AudioUrl audio);
 
 /// The chapters in an episode's row, from its feed.
 extension type const _FeedChapters._(
   ({String? chapters, ChaptersUrl? url}) _value,
 ) {
-  const _FeedChapters({required String? chapters, required ChaptersUrl? url})
-    : this._((chapters: chapters, url: url));
+  const _FeedChapters({
+    required String? chapters,
+    required ChaptersUrl? url,
+  }) : this._((chapters: chapters, url: url));
 
-  String? get chapters => _value.chapters;
+  String? get chapters {
+    return _value.chapters;
+  }
 
-  ChaptersUrl? get url => _value.url;
+  ChaptersUrl? get url {
+    return _value.url;
+  }
 }
 
 /// The chapters file at [url], for the episode of [key].
 extension type const _FileRequest._(
   ({EpisodeKey key, ChaptersUrl url}) _value,
 ) {
-  const _FileRequest({required EpisodeKey key, required ChaptersUrl url})
-    : this._((key: key, url: url));
+  const _FileRequest({
+    required EpisodeKey key,
+    required ChaptersUrl url,
+  }) : this._((key: key, url: url));
 
-  EpisodeKey get key => _value.key;
+  EpisodeKey get key {
+    return _value.key;
+  }
 
-  ChaptersUrl get url => _value.url;
+  ChaptersUrl get url {
+    return _value.url;
+  }
 }
 
 /// Loads the chapters of each episode that the player loads. The database
@@ -86,15 +97,25 @@ class PlayerChapters {
 
   /// The chapters of the episode in the player, in order. Empty while they
   /// load, and for an episode without chapters.
-  ValueListenable<List<Chapter>> get chapters => _chapters;
+  ValueListenable<List<Chapter>> get chapters {
+    return _chapters;
+  }
 
-  bool get _onSpeaker => _caster?.isCasting ?? false;
+  bool get _onSpeaker {
+    return _caster?.isCasting ?? false;
+  }
 
   /// Loads the chapters of each episode of [nowPlaying]. They load again when
   /// its feed changes them, and when [caster] starts or stops.
-  void follow(ValueListenable<PodcastEpisode?> nowPlaying, {Caster? caster}) {
+  void follow(
+    ValueListenable<PodcastEpisode?> nowPlaying, {
+    Caster? caster,
+  }) {
     _caster = caster;
-    void changed() => _show(nowPlaying.value);
+    void changed() {
+      _show(nowPlaying.value);
+    }
+
     nowPlaying.addListener(changed);
     caster?.addListener(_onCaster);
     changed();
@@ -115,9 +136,7 @@ class PlayerChapters {
     }
     // The row has the last read of the feed; [item] can be older.
     final row = await _row(item);
-    final url = row == null
-        ? item.episode.chaptersUrl
-        : ChaptersUrl.tryParse(row.chaptersUrl);
+    final url = row == null ? item.episode.chaptersUrl : ChaptersUrl.tryParse(row.chaptersUrl);
     if (url != null) {
       final fromUrl = await _chaptersFile(item, row, url);
       if (fromUrl.isNotEmpty) return fromUrl;
@@ -132,8 +151,7 @@ class PlayerChapters {
     EpisodeRow? row,
     ChaptersUrl url,
   ) async {
-    if (row?.fetchedChapters case final stored?
-        when row?.chaptersUrl == '$url') {
+    if (row?.fetchedChapters case final stored? when row?.chaptersUrl == '$url') {
       return decodeChapters(stored);
     }
     final request = _FileRequest(key: item.key, url: url);
@@ -157,12 +175,13 @@ class PlayerChapters {
     }
     if (chapters.isEmpty) return chapters;
     // Only while the feed still gives this file.
-    await (_db.update(_db.episodes)..where(
-          (e) => e.episodeKey.equals(key.value) & e.chaptersUrl.equals('$url'),
-        ))
-        .write(
-          EpisodesCompanion(fetchedChapters: Value(encodeChapters(chapters))),
-        );
+    await (_db.update(_db.episodes)..where((e) => e.episodeKey.equals(key.value) & e.chaptersUrl.equals('$url'))).write(
+      EpisodesCompanion(
+        fetchedChapters: Value(
+          encodeChapters(chapters),
+        ),
+      ),
+    );
     return chapters;
   }
 
@@ -184,7 +203,10 @@ class PlayerChapters {
   }
 
   /// Shows the chapters of [item], unless a later load started meanwhile.
-  Future<void> _loadAs(int number, PodcastEpisode item) async {
+  Future<void> _loadAs(
+    int number,
+    PodcastEpisode item,
+  ) async {
     final chapters = await load(item);
     if (number == _lastLoad) _chapters.value = chapters;
   }
@@ -204,9 +226,7 @@ class PlayerChapters {
 
   Future<EpisodeRow?> _row(PodcastEpisode item) {
     final key = item.key;
-    return (_db.select(
-      _db.episodes,
-    )..where((e) => e.episodeKey.equals(key.value))).getSingleOrNull();
+    return (_db.select(_db.episodes)..where((e) => e.episodeKey.equals(key.value))).getSingleOrNull();
   }
 
   void _show(PodcastEpisode? item) {

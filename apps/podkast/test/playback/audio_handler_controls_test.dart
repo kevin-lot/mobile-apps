@@ -41,10 +41,16 @@ void main() {
       await f.handler.pause();
 
       f.handler.routeTo(_Speaker(0.5));
-      await f.history.record(item, position: const Duration(minutes: 30));
+      await f.history.record(
+        item,
+        position: const Duration(minutes: 30),
+      );
       // The app goes to the background.
       await f.handler.saveProgress();
-      expect(f.history.progressOf(item)?.position, const Duration(minutes: 30));
+      expect(
+        f.history.progressOf(item)?.position,
+        const Duration(minutes: 30),
+      );
 
       // Back on the phone, its player has the position again.
       f.handler.routeTo(null);
@@ -56,33 +62,41 @@ void main() {
     },
   );
 
-  group('volume', () {
-    test('routed to a speaker: the system panel and keys drive it', () async {
-      final speaker = _Speaker(0.5);
-      f.handler.routeTo(speaker);
-      expect(
-        f.handler.androidPlaybackInfo.value,
-        RemoteAndroidPlaybackInfo(
-          maxVolume: 20,
-          volume: 10,
-          volumeControlType: AndroidVolumeControlType.absolute,
-        ),
-      );
+  group(
+    'volume',
+    () {
+      test(
+        'routed to a speaker: the system panel and keys drive it',
+        () async {
+          final speaker = _Speaker(0.5);
+          f.handler.routeTo(speaker);
+          expect(
+            f.handler.androidPlaybackInfo.value,
+            RemoteAndroidPlaybackInfo(
+              maxVolume: 20,
+              volume: 10,
+              volumeControlType: AndroidVolumeControlType.absolute,
+            ),
+          );
 
-      await f.handler.androidAdjustRemoteVolume(AndroidVolumeDirection.raise);
-      expect(speaker.volume, closeTo(0.55, 0.001));
-      expect(
-        (f.handler.androidPlaybackInfo.value as RemoteAndroidPlaybackInfo)
-            .volume,
-        11,
-      );
-      await f.handler.androidSetRemoteVolume(4);
-      expect(speaker.volume, closeTo(0.2, 0.001));
+          await f.handler.androidAdjustRemoteVolume(AndroidVolumeDirection.raise);
+          expect(speaker.volume, closeTo(0.55, 0.001));
+          expect(
+            (f.handler.androidPlaybackInfo.value as RemoteAndroidPlaybackInfo).volume,
+            11,
+          );
+          await f.handler.androidSetRemoteVolume(4);
+          expect(speaker.volume, closeTo(0.2, 0.001));
 
-      f.handler.routeTo(null);
-      expect(f.handler.androidPlaybackInfo.value, LocalAndroidPlaybackInfo());
-      await f.handler.androidAdjustRemoteVolume(AndroidVolumeDirection.raise);
-      expect(speaker.volume, closeTo(0.2, 0.001));
-    });
-  });
+          f.handler.routeTo(null);
+          expect(
+            f.handler.androidPlaybackInfo.value,
+            LocalAndroidPlaybackInfo(),
+          );
+          await f.handler.androidAdjustRemoteVolume(AndroidVolumeDirection.raise);
+          expect(speaker.volume, closeTo(0.2, 0.001));
+        },
+      );
+    },
+  );
 }

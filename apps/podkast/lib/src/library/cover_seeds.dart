@@ -15,7 +15,10 @@ class CoverSeeds {
   /// In memory only (tests, or before the database is open).
   CoverSeeds() : _db = null, _seeds = {};
 
-  CoverSeeds._stored(AppDatabase this._db, this._seeds);
+  CoverSeeds._stored(
+    AppDatabase this._db,
+    this._seeds,
+  );
 
   final AppDatabase? _db;
   final Map<ArtworkUrl, CoverSeed> _seeds;
@@ -28,10 +31,12 @@ class CoverSeeds {
       '(SELECT artwork_url FROM podcasts WHERE artwork_url IS NOT NULL)',
     );
     final rows = await db.select(db.coverColors).get();
-    return CoverSeeds._stored(db, {
-      for (final row in rows)
-        ?ArtworkUrl.tryParse(row.artworkUrl): CoverSeed(row.seed),
-    });
+    return CoverSeeds._stored(
+      db,
+      {
+        for (final row in rows) ?ArtworkUrl.tryParse(row.artworkUrl): CoverSeed(row.seed),
+      },
+    );
   }
 
   /// The cover at [artworkUrl] changed: its colour is read again. The old one
@@ -39,13 +44,14 @@ class CoverSeeds {
   Future<void> forget(ArtworkUrl artworkUrl) async {
     final db = _db;
     if (db == null) return;
-    await (db.delete(
-      db.coverColors,
-    )..where((c) => c.artworkUrl.equals('$artworkUrl'))).go();
+    await (db.delete(db.coverColors)..where((c) => c.artworkUrl.equals('$artworkUrl'))).go();
   }
 
   /// Keeps the colour of the cover at [artworkUrl].
-  Future<void> save(ArtworkUrl artworkUrl, CoverSeed seed) async {
+  Future<void> save(
+    ArtworkUrl artworkUrl,
+    CoverSeed seed,
+  ) async {
     _seeds[artworkUrl] = seed;
     final db = _db;
     if (db == null) return;
@@ -60,5 +66,7 @@ class CoverSeeds {
   }
 
   /// The colour of the cover at [artworkUrl], when read before.
-  CoverSeed? operator [](ArtworkUrl artworkUrl) => _seeds[artworkUrl];
+  CoverSeed? operator [](ArtworkUrl artworkUrl) {
+    return _seeds[artworkUrl];
+  }
 }

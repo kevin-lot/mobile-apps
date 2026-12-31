@@ -25,13 +25,21 @@ class OutlinePainter extends CustomPainter {
   final Color track;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final path = outlinePath((Offset.zero & size).deflate(stroke / 2), radius);
-    Paint line(Color color) => Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.round;
+  void paint(
+    Canvas canvas,
+    Size size,
+  ) {
+    final path = outlinePath(
+      (Offset.zero & size).deflate(stroke / 2),
+      radius,
+    );
+    Paint line(Color color) {
+      return Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..strokeCap = StrokeCap.round;
+    }
 
     canvas.drawPath(path, line(track));
     if (fraction <= 0) return;
@@ -43,12 +51,13 @@ class OutlinePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(OutlinePainter old) =>
-      old.fraction != fraction ||
-      old.progress != progress ||
-      old.radius != radius ||
-      old.stroke != stroke ||
-      old.track != track;
+  bool shouldRepaint(OutlinePainter old) {
+    return old.fraction != fraction ||
+        old.progress != progress ||
+        old.radius != radius ||
+        old.stroke != stroke ||
+        old.track != track;
+  }
 }
 
 /// A faint outline around [child], an [Artwork] of [innerSide], with a
@@ -80,7 +89,9 @@ class ProgressOutline extends StatelessWidget {
   static double innerSide({
     required double size,
     required double strokeWidth,
-  }) => math.max(0, size - 2 * (strokeWidth + gap));
+  }) {
+    return math.max(0, size - 2 * (strokeWidth + gap));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -106,10 +117,18 @@ class ProgressOutline extends StatelessWidget {
 
 /// The rounded square on [rect], from 12 o'clock and clockwise: the way the
 /// progress grows.
-Path outlinePath(Rect rect, double radius) {
+Path outlinePath(
+  Rect rect,
+  double radius,
+) {
   final r = math.min(radius, rect.shortestSide / 2);
-  Rect corner({required double left, required double top}) =>
-      Rect.fromLTWH(left, top, 2 * r, 2 * r);
+  Rect corner({
+    required double left,
+    required double top,
+  }) {
+    return Rect.fromLTWH(left, top, 2 * r, 2 * r);
+  }
+
   return Path()
     ..moveTo(rect.center.dx, rect.top)
     ..lineTo(rect.right - r, rect.top)
@@ -121,19 +140,30 @@ Path outlinePath(Rect rect, double radius) {
     )
     ..lineTo(rect.right, rect.bottom - r)
     ..arcTo(
-      corner(left: rect.right - 2 * r, top: rect.bottom - 2 * r),
+      corner(
+        left: rect.right - 2 * r,
+        top: rect.bottom - 2 * r,
+      ),
       0,
       math.pi / 2,
       false,
     )
     ..lineTo(rect.left + r, rect.bottom)
     ..arcTo(
-      corner(left: rect.left, top: rect.bottom - 2 * r),
+      corner(
+        left: rect.left,
+        top: rect.bottom - 2 * r,
+      ),
       math.pi / 2,
       math.pi / 2,
       false,
     )
     ..lineTo(rect.left, rect.top + r)
-    ..arcTo(corner(left: rect.left, top: rect.top), math.pi, math.pi / 2, false)
+    ..arcTo(
+      corner(left: rect.left, top: rect.top),
+      math.pi,
+      math.pi / 2,
+      false,
+    )
     ..close();
 }

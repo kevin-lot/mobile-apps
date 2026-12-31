@@ -20,35 +20,49 @@ void main() {
           return http.Response('data', 200);
         });
         valueOf(await bodyWithKey(key, client, address));
-        expect(asked.single.headers[key.source.header], 'a-key');
+        expect(
+          asked.single.headers[key.source.header],
+          'a-key',
+        );
         expect(asked.single.url, address);
       }
-      expect(keys.map((key) => key.source), KeySource.values);
+      expect(
+        keys.map((key) => key.source),
+        KeySource.values,
+      );
     },
   );
 
-  test('401 and 403: the source refuses the key', () async {
-    for (final key in keys) {
-      for (final status in [401, 403]) {
-        final client = MockClient((_) async => http.Response('', status));
-        expect(
-          failureOf(await bodyWithKey(key, client, address)),
-          isA<KeyRefused>().having((e) => e.source, 'source', key.source),
-        );
+  test(
+    '401 and 403: the source refuses the key',
+    () async {
+      for (final key in keys) {
+        for (final status in [401, 403]) {
+          final client = MockClient((_) async => http.Response('', status));
+          expect(
+            failureOf(await bodyWithKey(key, client, address)),
+            isA<KeyRefused>().having((e) => e.source, 'source', key.source),
+          );
+        }
       }
-    }
-  });
+    },
+  );
 
-  test('another status, or a source with no key: only the status', () async {
-    MockClient answers(int status) =>
-        MockClient((_) async => http.Response('', status));
-    expect(
-      failureOf(await bodyWithKey(keys.first, answers(500), address)),
-      isA<BadStatus>(),
-    );
-    expect(
-      failureOf(await bodyOf(answers(401).get(address))),
-      isA<BadStatus>(),
-    );
-  });
+  test(
+    'another status, or a source with no key: only the status',
+    () async {
+      MockClient answers(int status) {
+        return MockClient((_) async => http.Response('', status));
+      }
+
+      expect(
+        failureOf(await bodyWithKey(keys.first, answers(500), address)),
+        isA<BadStatus>(),
+      );
+      expect(
+        failureOf(await bodyOf(answers(401).get(address))),
+        isA<BadStatus>(),
+      );
+    },
+  );
 }

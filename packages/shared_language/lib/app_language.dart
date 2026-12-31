@@ -11,7 +11,10 @@ enum AppLanguage {
   english(code: 'en', label: 'English'),
   french(code: 'fr', label: 'Français');
 
-  const AppLanguage({required this.code, required this.label});
+  const AppLanguage({
+    required this.code,
+    required this.label,
+  });
 
   static const _channel = MethodChannel('shared_language');
 
@@ -24,11 +27,14 @@ enum AppLanguage {
   /// Its name in its own language: the user finds it in each language.
   final String label;
 
-  Locale get locale => Locale(code);
+  Locale get locale {
+    return Locale(code);
+  }
 
   /// Changes the language of the app at once. Null: the one of the phone.
-  static Future<void> choose(AppLanguage? language) =>
-      _channel.invokeMethod<void>('choose', language?.code);
+  static Future<void> choose(AppLanguage? language) {
+    return _channel.invokeMethod<void>('choose', language?.code);
+  }
 
   /// The choice of the user. Null: the language of the phone.
   static Future<AppLanguage?> chosen() async {

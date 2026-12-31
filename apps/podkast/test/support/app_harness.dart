@@ -156,20 +156,19 @@ Future<TestApp> pumpApp(
   // With [realFolder]: an empty podcasts folder on the disk, and its scan.
   final root = Directory('${downloadDir.path}/Podcasts');
   if (realFolder) root.createSync();
-  LocalLibrary realLibrary(AppDatabase db) => fakeLibrary(
-    db: db,
-    folder: MemoryFolderPreference(RootFolder(root.path)),
-    folderAccess: access,
-    scanner: LocalScanner(
-      artworkCache: Directory('${downloadDir.path}/art'),
-      folder: access,
-    ),
-  );
-  final localLibrary =
-      (library ??
-      (realFolder
-          ? realLibrary
-          : (db) => fakeLibrary(db: db, folderAccess: access)))(db);
+  LocalLibrary realLibrary(AppDatabase db) {
+    return fakeLibrary(
+      db: db,
+      folder: MemoryFolderPreference(RootFolder(root.path)),
+      folderAccess: access,
+      scanner: LocalScanner(
+        artworkCache: Directory('${downloadDir.path}/art'),
+        folder: access,
+      ),
+    );
+  }
+
+  final localLibrary = (library ?? (realFolder ? realLibrary : (db) => fakeLibrary(db: db, folderAccess: access)))(db);
   // A real scan needs real time.
   await tester.runAsync(localLibrary.init);
   final subscriptions = SubscriptionStore(db);
@@ -177,8 +176,10 @@ Future<TestApp> pumpApp(
   await libraryOrder.load();
   addTearDown(libraryOrder.dispose);
   // No real network in tests: every download fails unless overridden.
-  http.Client client() =>
-      downloadClient ?? MockClient((_) async => http.Response('', 404));
+  http.Client client() {
+    return downloadClient ?? MockClient((_) async => http.Response('', 404));
+  }
+
   final downloads = DownloadManager(
     db: db,
     folders: PodcastFolders(
@@ -196,7 +197,11 @@ Future<TestApp> pumpApp(
   final speaker = caster ?? NoCaster();
   final sleepTimer = SleepTimer();
   sleepTimer.follow(
-    EpisodePlayer(caster: speaker, playback: playback, sleepTimer: sleepTimer),
+    EpisodePlayer(
+      caster: speaker,
+      playback: playback,
+      sleepTimer: sleepTimer,
+    ),
   );
   addTearDown(sleepTimer.dispose);
   final castSync = CastSync(
@@ -206,9 +211,7 @@ Future<TestApp> pumpApp(
   )..start();
   addTearDown(castSync.dispose);
   final chapters = PlayerChapters(
-    audioUriFor: (item) => localLibrary.playableUrl(
-      downloads.localFileFor(item) ?? item.episode.audioUrl,
-    ),
+    audioUriFor: (item) => localLibrary.playableUrl(downloads.localFileFor(item) ?? item.episode.audioUrl),
     db: db,
     fetcher: chaptersFetcher ?? FakeChaptersFetcher(),
     readFile: (audio) => deviceChapters(audio, folder: access),
@@ -224,15 +227,16 @@ Future<TestApp> pumpApp(
         folderAccessProvider.overrideWithValue(access),
         playbackProvider.overrideWithValue(playback),
         sleepTimerProvider.overrideWithValue(sleepTimer),
-        podcastIndexKeyProvider.overrideWithValue(
-          podcastIndexKey ?? PodcastIndexKeyStore(MemorySecretStorage()),
-        ),
+        podcastIndexKeyProvider.overrideWithValue(podcastIndexKey ?? PodcastIndexKeyStore(MemorySecretStorage())),
         subscriptionsProvider.overrideWithValue(subscriptions),
         downloadsProvider.overrideWithValue(downloads),
         feedLookupProvider.overrideWithValue(feedLookup ?? FakeFeedLookup()),
         openedLinkProvider.overrideWithValue(openedLink ?? FakeOpenedLink()),
         feedsProvider.overrideWithValue(
-          FeedRepository(db: db, fetcher: feedFetcher ?? FakeFeedFetcher()),
+          FeedRepository(
+            db: db,
+            fetcher: feedFetcher ?? FakeFeedFetcher(),
+          ),
         ),
         libraryOrderProvider.overrideWithValue(libraryOrder),
         localLibraryProvider.overrideWithValue(localLibrary),
@@ -247,7 +251,10 @@ Future<TestApp> pumpApp(
           ),
         ),
         trendingProvider.overrideWithValue(
-          TrendingStore(db: db, directory: podcastDirectory),
+          TrendingStore(
+            db: db,
+            directory: podcastDirectory,
+          ),
         ),
         storageSpaceProvider.overrideWithValue(storage ?? FakeStorageSpace()),
         settingsProvider.overrideWithValue(settings),
@@ -261,12 +268,9 @@ Future<TestApp> pumpApp(
         ),
         appExitProvider.overrideWithValue(exitApp ?? () async {}),
         if (pickFile != null) filePickerProvider.overrideWithValue(pickFile),
-        if (pickFolder != null)
-          folderPickerProvider.overrideWithValue(pickFolder),
-        if (exportFolder != null)
-          exportFolderProvider.overrideWithValue(exportFolder),
-        if (pickTextFile != null)
-          textFilePickerProvider.overrideWithValue(pickTextFile),
+        if (pickFolder != null) folderPickerProvider.overrideWithValue(pickFolder),
+        if (exportFolder != null) exportFolderProvider.overrideWithValue(exportFolder),
+        if (pickTextFile != null) textFilePickerProvider.overrideWithValue(pickTextFile),
       ],
       retry: noRetry,
       child: const PodkastApp(),

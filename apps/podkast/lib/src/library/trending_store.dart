@@ -37,9 +37,7 @@ class TrendingStore {
 
   /// Fetches the list again when it's stale (or [force]), and replaces the
   /// stored one. After a failure, the stored list stays.
-  Future<Result<TrendingAnswer, SourceFailure>> refresh({
-    bool force = false,
-  }) async {
+  Future<Result<TrendingAnswer, SourceFailure>> refresh({bool force = false}) async {
     if (!force && !await _isStale()) return const Ok(.listed);
     switch (await _directory.trending()) {
       case Err(:final failure):
@@ -52,18 +50,16 @@ class TrendingStore {
 
   /// The stored list, in order, then again after each refresh. Null when
   /// never fetched, or after the answer [TrendingAnswer.empty].
-  Stream<List<Podcast>?> watch() =>
-      (_db.select(
-        _db.trendingPodcasts,
-      )..orderBy([(t) => OrderingTerm(expression: t.position)])).watch().map(
-        (rows) => rows.isEmpty
-            ? null
-            : [
-                for (final row in rows)
-                  if (Podcast.decode(row.podcastJson) case Ok(:final value))
-                    value,
-              ],
-      );
+  Stream<List<Podcast>?> watch() {
+    return (_db.select(_db.trendingPodcasts)..orderBy([(t) => OrderingTerm(expression: t.position)])).watch().map(
+      (rows) => rows.isEmpty
+          ? null
+          : [
+              for (final row in rows)
+                if (Podcast.decode(row.podcastJson) case Ok(:final value)) value,
+            ],
+    );
+  }
 
   Future<bool> _isStale() async {
     final row =
@@ -80,14 +76,17 @@ class TrendingStore {
     await _db.transaction(() async {
       await _db.delete(_db.trendingPodcasts).go();
       await _db.batch(
-        (batch) => batch.insertAll(_db.trendingPodcasts, [
-          for (final (position, podcast) in podcasts.indexed)
-            TrendingPodcastsCompanion.insert(
-              fetchedAt: now,
-              podcastJson: jsonEncode(podcast.toJson()),
-              position: Value(position),
-            ),
-        ]),
+        (batch) => batch.insertAll(
+          _db.trendingPodcasts,
+          [
+            for (final (position, podcast) in podcasts.indexed)
+              TrendingPodcastsCompanion.insert(
+                fetchedAt: now,
+                podcastJson: jsonEncode(podcast.toJson()),
+                position: Value(position),
+              ),
+          ],
+        ),
       );
     });
   }

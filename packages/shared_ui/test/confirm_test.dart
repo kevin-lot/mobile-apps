@@ -9,35 +9,38 @@ void main() {
     ('Cancel', false),
     (null, false),
   ]) {
-    testWidgets('${tap ?? 'a tap out of the dialog'}: $answer', (tester) async {
-      late BuildContext page;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Builder(
-            builder: (context) {
-              page = context;
-              return const Scaffold();
-            },
+    testWidgets(
+      '${tap ?? 'a tap out of the dialog'}: $answer',
+      (tester) async {
+        late BuildContext page;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Builder(
+              builder: (context) {
+                page = context;
+                return const Scaffold();
+              },
+            ),
+            localizationsDelegates: sharedTextsDelegates,
           ),
-          localizationsDelegates: sharedTextsDelegates,
-        ),
-      );
-      final sure = confirm(
-        page,
-        action: 'Delete',
-        text: 'It does not come back.',
-        title: 'Delete it?',
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Delete it?'), findsOneWidget);
+        );
+        final sure = confirm(
+          page,
+          action: 'Delete',
+          text: 'It does not come back.',
+          title: 'Delete it?',
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Delete it?'), findsOneWidget);
 
-      await switch (tap) {
-        final text? => tester.tap(find.text(text)),
-        null => tester.tapAt(Offset.zero),
-      };
-      await tester.pumpAndSettle();
-      expect(await sure, answer);
-      expect(find.text('Delete it?'), findsNothing);
-    });
+        await switch (tap) {
+          final text? => tester.tap(find.text(text)),
+          null => tester.tapAt(Offset.zero),
+        };
+        await tester.pumpAndSettle();
+        expect(await sure, answer);
+        expect(find.text('Delete it?'), findsNothing);
+      },
+    );
   }
 }

@@ -25,8 +25,7 @@ typedef _Action = Future<String> Function(
 
 /// The actions on the selected episodes. An action ends selecting ([onDone]);
 /// past [askAbove] episodes, it asks first.
-class EpisodeSelectionBar extends ConsumerWidget
-    implements PreferredSizeWidget {
+class EpisodeSelectionBar extends ConsumerWidget implements PreferredSizeWidget {
   const EpisodeSelectionBar({
     super.key,
     required this.inOrder,
@@ -47,21 +46,29 @@ class EpisodeSelectionBar extends ConsumerWidget
   final RowSelection<Episode> selection;
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize {
+    return const Size.fromHeight(kToolbarHeight);
+  }
 
-  static Future<bool> _confirm(BuildContext context, _What what, int count) =>
-      confirm(
-        context,
-        action: what.label(context.texts),
-        icon: Icons.checklist,
-        text: what == .delete
-            ? context.texts.filesGo
-            : context.texts.selectionApplies,
-        title: what.question(context.texts, count),
-      );
+  static Future<bool> _confirm(
+    BuildContext context,
+    _What what,
+    int count,
+  ) {
+    return confirm(
+      context,
+      action: what.label(context.texts),
+      icon: Icons.checklist,
+      text: what == .delete ? context.texts.filesGo : context.texts.selectionApplies,
+      title: what.question(context.texts, count),
+    );
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final local = podcast.feedUrl.isFolder;
     final selected = [
       for (final e in inOrder)
@@ -69,18 +76,28 @@ class EpisodeSelectionBar extends ConsumerWidget
     ];
     final deletable = [
       for (final episode in selected)
-        if (ref.watch(downloadInfoProvider(PodcastEpisode(podcast, episode)))
+        if (ref.watch(
+              downloadInfoProvider(
+                PodcastEpisode(podcast, episode),
+              ),
+            )
             case final info? when !info.isProtected)
           episode,
     ];
-    Future<void> run(_What what, _Action action) => _run(
-      action: action,
-      ask: false,
-      context: context,
-      episodes: selected,
-      ref: ref,
-      what: what,
-    );
+    Future<void> run(
+      _What what,
+      _Action action,
+    ) {
+      return _run(
+        action: action,
+        ask: false,
+        context: context,
+        episodes: selected,
+        ref: ref,
+        what: what,
+      );
+    }
+
     return SelectionBar(
       actions: [
         if (!local)
@@ -129,9 +146,7 @@ class EpisodeSelectionBar extends ConsumerWidget
     final downloads = ref.read(downloadsProvider);
     final items = [
       for (final episode in episodes)
-        if (PodcastEpisode(podcast, episode) case final item
-            when !(downloads.infoFor(item)?.isProtected ?? true))
-          item,
+        if (PodcastEpisode(podcast, episode) case final item when !(downloads.infoFor(item)?.isProtected ?? true)) item,
     ];
     if (items.isEmpty) return texts.nothingToDelete;
     final left = await downloads.deleteAll(items);
@@ -151,9 +166,7 @@ class EpisodeSelectionBar extends ConsumerWidget
       podcast: podcast,
       ref: ref,
     );
-    return started == 0
-        ? texts.nothingToDownload
-        : texts.episodesDownloading(count: started);
+    return started == 0 ? texts.nothingToDownload : texts.episodesDownloading(count: started);
   }
 
   Future<String> _markPlayed(
@@ -164,11 +177,17 @@ class EpisodeSelectionBar extends ConsumerWidget
     final texts = context.texts;
     final playback = ref.read(playbackProvider);
     final inPlayer = playback.nowPlaying.value;
-    bool playing(Episode e) => inPlayer == PodcastEpisode(podcast, e);
+    bool playing(Episode e) {
+      return inPlayer == PodcastEpisode(podcast, e);
+    }
+
     // All at once: hundreds one by one kept the app busy for long.
     await ref
         .read(historyProvider)
-        .markAllPlayed(podcast, episodes.where((e) => !playing(e)));
+        .markAllPlayed(
+          podcast,
+          episodes.where((e) => !playing(e)),
+        );
     // The episode in the player leaves it.
     if (inPlayer != null && episodes.any(playing)) {
       await playback.markPlayed(inPlayer);
@@ -196,8 +215,7 @@ class EpisodeSelectionBar extends ConsumerWidget
     required WidgetRef ref,
     required _What what,
   }) async {
-    if ((ask || episodes.length > askAbove) &&
-        !await _confirm(context, what, episodes.length)) {
+    if ((ask || episodes.length > askAbove) && !await _confirm(context, what, episodes.length)) {
       return; // Declined: the selection stays, to change it.
     }
     if (!context.mounted) return;
@@ -216,17 +234,24 @@ enum _What {
   markPlayed,
   markUnplayed;
 
-  String label(PodkastTexts texts) => switch (this) {
-    delete => texts.delete,
-    download => texts.download,
-    markPlayed => texts.markAsPlayed,
-    markUnplayed => texts.markAsUnplayed,
-  };
+  String label(PodkastTexts texts) {
+    return switch (this) {
+      delete => texts.delete,
+      download => texts.download,
+      markPlayed => texts.markAsPlayed,
+      markUnplayed => texts.markAsUnplayed,
+    };
+  }
 
-  String question(PodkastTexts texts, int count) => switch (this) {
-    delete => texts.episodesDeleteQuestion(count: count),
-    download => texts.episodesDownloadQuestion(count: count),
-    markPlayed => texts.episodesPlayedQuestion(count: count),
-    markUnplayed => texts.episodesUnplayedQuestion(count: count),
-  };
+  String question(
+    PodkastTexts texts,
+    int count,
+  ) {
+    return switch (this) {
+      delete => texts.episodesDeleteQuestion(count: count),
+      download => texts.episodesDownloadQuestion(count: count),
+      markPlayed => texts.episodesPlayedQuestion(count: count),
+      markUnplayed => texts.episodesUnplayedQuestion(count: count),
+    };
+  }
 }

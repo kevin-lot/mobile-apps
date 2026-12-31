@@ -15,21 +15,25 @@ class LanguageTile extends StatefulWidget {
   const LanguageTile({super.key});
 
   @override
-  State<LanguageTile> createState() => _LanguageTileState();
+  State<LanguageTile> createState() {
+    return _LanguageTileState();
+  }
 }
 
 class _LanguageTileState extends State<LanguageTile> {
   AppLanguage? _chosen;
 
   @override
-  Widget build(BuildContext context) => ChoiceTile<AppLanguage?>(
-    choices: const [null, ...AppLanguage.values],
-    icon: Icons.language,
-    label: (language) => language?.label ?? context.sharedTexts.phoneLanguage,
-    onChosen: (language) => unawaited(_choose(language)),
-    title: context.sharedTexts.language,
-    value: _chosen,
-  );
+  Widget build(BuildContext context) {
+    return ChoiceTile<AppLanguage?>(
+      choices: const [null, ...AppLanguage.values],
+      icon: Icons.language,
+      label: (language) => language?.label ?? context.sharedTexts.phoneLanguage,
+      onChosen: (language) => unawaited(_choose(language)),
+      title: context.sharedTexts.language,
+      value: _chosen,
+    );
+  }
 
   @override
   void initState() {

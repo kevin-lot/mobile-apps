@@ -11,16 +11,20 @@ import 'motion.dart';
 /// The part of a page that the user must see: the page scrolls to it, and its
 /// background blinks. With no animations, the background stays for the same time.
 class BlinkingTarget extends StatefulWidget {
-  const BlinkingTarget({super.key, required this.child});
+  const BlinkingTarget({
+    super.key,
+    required this.child,
+  });
 
   final Widget child;
 
   @override
-  State<BlinkingTarget> createState() => _BlinkingTargetState();
+  State<BlinkingTarget> createState() {
+    return _BlinkingTargetState();
+  }
 }
 
-class _BlinkingTargetState extends State<BlinkingTarget>
-    with SingleTickerProviderStateMixin {
+class _BlinkingTargetState extends State<BlinkingTarget> with SingleTickerProviderStateMixin {
   static const _blinks = 3;
 
   late final _blink = AnimationController(
@@ -37,15 +41,20 @@ class _BlinkingTargetState extends State<BlinkingTarget>
   );
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _strength,
-    builder: (context, child) => Material(
-      color: ColorScheme.of(context).secondaryContainer
-          .withValues(alpha: _alpha(steady: animationsOff(context))),
-      child: child,
-    ),
-    child: widget.child,
-  );
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _strength,
+      builder: (context, child) => Material(
+        color: ColorScheme.of(context).secondaryContainer.withValues(
+          alpha: _alpha(
+            steady: animationsOff(context),
+          ),
+        ),
+        child: child,
+      ),
+      child: widget.child,
+    );
+  }
 
   @override
   void dispose() {
@@ -72,7 +81,10 @@ class _BlinkingTargetState extends State<BlinkingTarget>
   double _alpha({required bool steady}) {
     if (steady) return _blink.isCompleted ? 0 : 1;
     return math
-        .pow(math.sin(math.pi * _blinks * _strength.value), 2)
+        .pow(
+          math.sin(math.pi * _blinks * _strength.value),
+          2,
+        )
         .toDouble();
   }
 }

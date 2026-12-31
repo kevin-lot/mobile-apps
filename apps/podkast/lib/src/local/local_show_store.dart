@@ -18,9 +18,11 @@ import 'local_scanner.dart';
 /// Writes and reads the rows found by scans of the podcasts folder. The
 /// callers group the writes in transactions.
 class LocalShowStore {
-  LocalShowStore(this._db, {DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now,
-      _stored = StoredFeeds(_db);
+  LocalShowStore(
+    this._db, {
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now,
+       _stored = StoredFeeds(_db);
 
   final DateTime Function() _clock;
   final AppDatabase _db;
@@ -40,9 +42,7 @@ class LocalShowStore {
     await (_db.delete(_db.localFiles)..where((f) => f.feedUrl.isIn(urls))).go();
     final marks = List.filled(urls.length, '?').join(', ');
     final variables = [for (final url in urls) Variable<String>(url)];
-    final unlessInUse = keepInUse
-        ? ' AND episode_key NOT IN (${StoredFeeds.inUseKeysSql})'
-        : '';
+    final unlessInUse = keepInUse ? ' AND episode_key NOT IN (${StoredFeeds.inUseKeysSql})' : '';
     await _db.customUpdate(
       'DELETE FROM episodes WHERE feed_url IN ($marks)$unlessInUse',
       updateKind: UpdateKind.delete,
@@ -64,21 +64,20 @@ class LocalShowStore {
       for (final row in await _db.select(_db.folderLinks).get())
         if (row.folderUrl.startsWith('$folder')) row.folderUrl,
     ];
-    await (_db.delete(
-      _db.folderLinks,
-    )..where((l) => l.folderUrl.isIn(urls))).go();
+    await (_db.delete(_db.folderLinks)..where((l) => l.folderUrl.isIn(urls))).go();
   }
 
   /// The files that the app downloaded, in every folder.
-  Future<Set<FilePath>> downloadedFiles() async => {
-    for (final row in await _db.select(_db.downloadedFiles).get())
-      ?FilePath.tryParse(row.path),
-  };
+  Future<Set<FilePath>> downloadedFiles() async {
+    return {
+      for (final row in await _db.select(_db.downloadedFiles).get()) ?FilePath.tryParse(row.path),
+    };
+  }
 
   /// Forgets that the app downloaded the files at [paths]: they are gone.
-  Future<void> forgetDownloaded(Iterable<FilePath> paths) => (_db.delete(
-    _db.downloadedFiles,
-  )..where((f) => f.path.isIn([for (final path in paths) path.value]))).go();
+  Future<void> forgetDownloaded(Iterable<FilePath> paths) {
+    return (_db.delete(_db.downloadedFiles)..where((f) => f.path.isIn([for (final path in paths) path.value]))).go();
+  }
 
   /// What the previous scans read, for the shows matching [inFeed].
   Future<KnownFiles> knownFiles(bool Function(FeedUrl feedUrl) inFeed) async {
@@ -99,12 +98,14 @@ class LocalShowStore {
   }
 
   /// The feed that each folder of [folder] names.
-  Future<Map<FolderUrl, FeedUrl>> links(FolderUrl folder) async => {
-    for (final row in await _db.select(_db.folderLinks).get())
-      if ((FolderUrl.tryParse(row.folderUrl), FeedUrl.tryParse(row.feedUrl))
-          case (final linked?, final feed?) when folder.holds(linked.value))
-        linked: feed,
-  };
+  Future<Map<FolderUrl, FeedUrl>> links(FolderUrl folder) async {
+    return {
+      for (final row in await _db.select(_db.folderLinks).get())
+        if ((FolderUrl.tryParse(row.folderUrl), FeedUrl.tryParse(row.feedUrl)) case (final linked?, final feed?)
+            when folder.holds(linked.value))
+          linked: feed,
+    };
+  }
 
   /// Writes [show] when it changed; returns whether it did.
   Future<bool> store(ScannedShow show) async {
@@ -118,9 +119,7 @@ class LocalShowStore {
               .get())
         row.episodeKey: row,
     };
-    final podcastRow = await (_db.select(
-      _db.podcasts,
-    )..where((p) => p.feedUrl.equals(url))).getSingleOrNull();
+    final podcastRow = await (_db.select(_db.podcasts)..where((p) => p.feedUrl.equals(url))).getSingleOrNull();
     final keys = [
       for (final f in show.files) EpisodeKey(feedUrl, f.episode.guid).value,
     ];
@@ -173,12 +172,8 @@ class LocalShowStore {
     }
     final gone = before.keys.toSet().difference(keys.toSet());
     if (gone.isNotEmpty) {
-      await (_db.delete(
-        _db.episodes,
-      )..where((e) => e.episodeKey.isIn(gone))).go();
-      await (_db.delete(
-        _db.localFiles,
-      )..where((f) => f.episodeKey.isIn(gone))).go();
+      await (_db.delete(_db.episodes)..where((e) => e.episodeKey.isIn(gone))).go();
+      await (_db.delete(_db.localFiles)..where((f) => f.episodeKey.isIn(gone))).go();
     }
     return true;
   }
@@ -190,19 +185,20 @@ class LocalShowStore {
         if (folder.holds(url.value)) ?await _stored.read(url),
     ].where((show) => show.episodes.isNotEmpty).toList();
     shows.sort(
-      (a, b) => a.podcast.title.toLowerCase().compareTo(
-        b.podcast.title.toLowerCase(),
-      ),
+      (a, b) => a.podcast.title.toLowerCase().compareTo(b.podcast.title.toLowerCase()),
     );
     return shows;
   }
 
   Future<void> storeLinks(Map<FolderUrl, FeedUrl> links) async {
     await _db.batch(
-      (batch) => batch.insertAllOnConflictUpdate(_db.folderLinks, [
-        for (final MapEntry(key: folder, value: feed) in links.entries)
-          FolderLinksCompanion.insert(feedUrl: '$feed', folderUrl: '$folder'),
-      ]),
+      (batch) => batch.insertAllOnConflictUpdate(
+        _db.folderLinks,
+        [
+          for (final MapEntry(key: folder, value: feed) in links.entries)
+            FolderLinksCompanion.insert(feedUrl: '$feed', folderUrl: '$folder'),
+        ],
+      ),
     );
   }
 
@@ -224,12 +220,14 @@ class LocalShowStore {
     );
   }
 
-  Future<List<FeedUrl>> _localFeedUrls() async => [
-    for (final row
-        in await (_db.selectOnly(_db.podcasts)
-              ..addColumns([_db.podcasts.feedUrl])
-              ..where(_db.podcasts.feedUrl.like('file:%')))
-            .get())
-      ?FeedUrl.tryParse(row.read(_db.podcasts.feedUrl)),
-  ];
+  Future<List<FeedUrl>> _localFeedUrls() async {
+    return [
+      for (final row
+          in await (_db.selectOnly(_db.podcasts)
+                ..addColumns([_db.podcasts.feedUrl])
+                ..where(_db.podcasts.feedUrl.like('file:%')))
+              .get())
+        ?FeedUrl.tryParse(row.read(_db.podcasts.feedUrl)),
+    ];
+  }
 }

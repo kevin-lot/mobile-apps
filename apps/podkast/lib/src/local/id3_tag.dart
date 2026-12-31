@@ -6,12 +6,18 @@ import 'dart:io';
 import 'dart:typed_data';
 
 extension type const Id3Frame._(({Uint8List data, Id3FrameId id}) _value) {
-  const Id3Frame({required Uint8List data, required Id3FrameId id})
-    : this._((data: data, id: id));
+  const Id3Frame({
+    required Uint8List data,
+    required Id3FrameId id,
+  }) : this._((data: data, id: id));
 
-  Uint8List get data => _value.data;
+  Uint8List get data {
+    return _value.data;
+  }
 
-  Id3FrameId get id => _value.id;
+  Id3FrameId get id {
+    return _value.id;
+  }
 }
 
 /// What a frame has. No check: a file can have any frame, and the unknown ones
@@ -36,12 +42,18 @@ extension type const Id3FrameId(String value) implements Object {
 
 /// The [frames] of an ID3v2 tag, and its [version]: 3 or 4.
 extension type const Id3Tag._(({List<Id3Frame> frames, int version}) _value) {
-  const Id3Tag({required List<Id3Frame> frames, required int version})
-    : this._((frames: frames, version: version));
+  const Id3Tag({
+    required List<Id3Frame> frames,
+    required int version,
+  }) : this._((frames: frames, version: version));
 
-  List<Id3Frame> get frames => _value.frames;
+  List<Id3Frame> get frames {
+    return _value.frames;
+  }
 
-  int get version => _value.version;
+  int get version {
+    return _value.version;
+  }
 }
 
 /// The largest tag read: a cover takes some MB, chapters with images more.
@@ -102,7 +114,11 @@ Id3Tag? parseId3Tag(Uint8List tag) {
   final start = flags & 0x40 == 0 ? 0 : _extendedHeaderSize(body, version);
   if (start == null) return null;
   return Id3Tag(
-    frames: id3Frames(body: body, start: start, version: version),
+    frames: id3Frames(
+      body: body,
+      start: start,
+      version: version,
+    ),
     version: version,
   );
 }
@@ -129,7 +145,10 @@ Uint8List? readId3Tag(File file) {
 }
 
 /// The size of the extended header (v2.3: without its size field).
-int? _extendedHeaderSize(Uint8List body, int version) {
+int? _extendedHeaderSize(
+  Uint8List body,
+  int version,
+) {
   if (body.length < 4) return null;
   if (version == 4) return _syncsafe(body, 0);
   return 4 + ByteData.sublistView(body).getUint32(0);
@@ -153,15 +172,16 @@ int _frameSize({
 
 /// Whether a frame can end at [at]: the end of the tag, the padding, or
 /// the id of the next frame.
-bool _isBoundary(Uint8List body, int at) {
+bool _isBoundary(
+  Uint8List body,
+  int at,
+) {
   if (at == body.length) return true;
   if (at > body.length) return false;
   // Padding: zeros up to the end of the tag.
   if (body[at] == 0) return body.skip(at).every((byte) => byte == 0);
   if (at + 4 > body.length) return false;
-  return body
-      .sublist(at, at + 4)
-      .every((c) => c >= 0x30 && c <= 0x39 || c >= 0x41 && c <= 0x5A);
+  return body.sublist(at, at + 4).every((c) => c >= 0x30 && c <= 0x39 || c >= 0x41 && c <= 0x5A);
 }
 
 /// Undoes the unsynchronisation: `FF 00` was `FF`.
@@ -174,11 +194,19 @@ Uint8List _resync(Uint8List bytes) {
   return out.takeBytes();
 }
 
-bool _skipped({required int formatFlags, required int version}) =>
-    version == 4 ? formatFlags & 0x0C != 0 : formatFlags & 0xC0 != 0;
+bool _skipped({
+  required int formatFlags,
+  required int version,
+}) {
+  return version == 4 ? formatFlags & 0x0C != 0 : formatFlags & 0xC0 != 0;
+}
 
-int _syncsafe(Uint8List bytes, int at) =>
-    bytes[at] << 21 | bytes[at + 1] << 14 | bytes[at + 2] << 7 | bytes[at + 3];
+int _syncsafe(
+  Uint8List bytes,
+  int at,
+) {
+  return bytes[at] << 21 | bytes[at + 1] << 14 | bytes[at + 2] << 7 | bytes[at + 3];
+}
 
 /// The size of the tag after its header, for ID3v2.3 and v2.4 only.
 int? _tagSize(Uint8List header) {
@@ -190,15 +218,17 @@ int? _tagSize(Uint8List header) {
 }
 
 /// UTF-16: a byte order mark first, or [bigEndian].
-String _utf16(Uint8List bytes, {required bool bigEndian}) {
+String _utf16(
+  Uint8List bytes, {
+  required bool bigEndian,
+}) {
   final (big, start) = switch (bytes) {
     [0xFF, 0xFE, ...] => (false, 2),
     [0xFE, 0xFF, ...] => (true, 2),
     _ => (bigEndian, 0),
   };
   final units = [
-    for (var i = start; i + 1 < bytes.length; i += 2)
-      big ? bytes[i] << 8 | bytes[i + 1] : bytes[i + 1] << 8 | bytes[i],
+    for (var i = start; i + 1 < bytes.length; i += 2) big ? bytes[i] << 8 | bytes[i + 1] : bytes[i + 1] << 8 | bytes[i],
   ];
   return String.fromCharCodes(units);
 }

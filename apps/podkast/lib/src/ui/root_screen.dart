@@ -20,7 +20,9 @@ class RootScreen extends ConsumerStatefulWidget {
   const RootScreen({super.key});
 
   @override
-  ConsumerState<RootScreen> createState() => _RootScreenState();
+  ConsumerState<RootScreen> createState() {
+    return _RootScreenState();
+  }
 }
 
 class _RootScreenState extends ConsumerState<RootScreen> {
@@ -36,14 +38,15 @@ class _RootScreenState extends ConsumerState<RootScreen> {
           actions: [
             IconButton(
               icon: const Icon(Icons.crisis_alert_outlined),
-              onPressed: () =>
-                  Navigator.of(context).push(LatestEpisodesScreen.route()),
+              onPressed: () => Navigator.of(context).push(LatestEpisodesScreen.route()),
               tooltip: context.texts.latestEpisodes,
             ),
             IconButton(
               icon: const Icon(Icons.search),
               onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const DiscoverScreen()),
+                MaterialPageRoute<void>(
+                  builder: (_) => const DiscoverScreen(),
+                ),
               ),
               tooltip: context.texts.findPodcasts,
             ),

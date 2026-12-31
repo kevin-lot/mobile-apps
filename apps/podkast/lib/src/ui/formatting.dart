@@ -28,14 +28,14 @@ extension Formatting on PodkastTexts {
       value /= 1024;
       unit++;
     }
-    final size = unit >= 3 && value < 10
-        ? decimal(value: value)
-        : value.toStringAsFixed(0);
+    final size = unit >= 3 && value < 10 ? decimal(value: value) : value.toStringAsFixed(0);
     return units[unit](size: size);
   }
 
   /// `24 Nov 2026`, in local time.
-  String formatDate(DateTime date) => this.date(date: date.toLocal());
+  String formatDate(DateTime date) {
+    return this.date(date: date.toLocal());
+  }
 
   /// `1 h 05 min`, `42 min` or `30 s`.
   String formatDuration(Duration duration) {
@@ -55,17 +55,20 @@ extension Formatting on PodkastTexts {
   /// which is most often a tag with only a year.
   String formatFileDate(DateTime date) {
     final local = date.toLocal();
-    return local.month == 1 && local.day == 1
-        ? '${local.year}'
-        : formatDate(local);
+    return local.month == 1 && local.day == 1 ? '${local.year}' : formatDate(local);
   }
 }
 
 /// The last part of the path of [folder]: `Download` for
 /// `/storage/emulated/0/Download/`.
-String folderName(Directory folder) => folder.path
-    .split('/')
-    .lastWhere((part) => part.isNotEmpty, orElse: () => '/');
+String folderName(Directory folder) {
+  return folder.path
+      .split('/')
+      .lastWhere(
+        (part) => part.isNotEmpty,
+        orElse: () => '/',
+      );
+}
 
 /// Clock-style position: `1:02:03` or `2:03`.
 String formatPosition(Duration position) {
@@ -84,5 +87,9 @@ String plainText(String html) {
 }
 
 /// Where the user finds [file]: `Download/podkast-backup-2026-12-10.sqlite`.
-String savedAt(Directory folder, File file) =>
-    '${folderName(folder)}/${file.uri.pathSegments.last}';
+String savedAt(
+  Directory folder,
+  File file,
+) {
+  return '${folderName(folder)}/${file.uri.pathSegments.last}';
+}

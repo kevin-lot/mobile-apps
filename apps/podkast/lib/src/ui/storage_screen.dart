@@ -30,11 +30,14 @@ import 'texts.dart';
 class StorageScreen extends ConsumerStatefulWidget {
   const StorageScreen({super.key});
 
-  static Route<void> route() =>
-      MaterialPageRoute(builder: (_) => const StorageScreen());
+  static Route<void> route() {
+    return MaterialPageRoute(builder: (_) => const StorageScreen());
+  }
 
   @override
-  ConsumerState<StorageScreen> createState() => _StorageScreenState();
+  ConsumerState<StorageScreen> createState() {
+    return _StorageScreenState();
+  }
 }
 
 /// A download: its state, and the size or the progress.
@@ -52,26 +55,24 @@ class _DownloadRow extends StatelessWidget {
   final bool selected;
 
   @override
-  Widget build(BuildContext context) => EpisodeRow(
-    badge: DownloadBadge(download: info),
-    detail: switch (info.status) {
-      DownloadStatus.done => context.texts.formatBytes(
-        info.totalBytes ?? info.receivedBytes,
-      ),
-      DownloadStatus.downloading => switch (info.progress) {
-        final p? => context.texts.downloadingPercent(
-          percent: (p * 100).round(),
-        ),
-        null => context.texts.downloading,
+  Widget build(BuildContext context) {
+    return EpisodeRow(
+      badge: DownloadBadge(download: info),
+      detail: switch (info.status) {
+        DownloadStatus.done => context.texts.formatBytes(info.totalBytes ?? info.receivedBytes),
+        DownloadStatus.downloading => switch (info.progress) {
+          final p? => context.texts.downloadingPercent(percent: (p * 100).round()),
+          null => context.texts.downloading,
+        },
+        DownloadStatus.failed => context.texts.downloadFailed,
       },
-      DownloadStatus.failed => context.texts.downloadFailed,
-    },
-    item: info.item,
-    onLongPress: onLongPress,
-    onTap: onTap,
-    selected: selected,
-    trailing: selected ? const Icon(Icons.check_circle) : null,
-  );
+      item: info.item,
+      onLongPress: onLongPress,
+      onTap: onTap,
+      selected: selected,
+      trailing: selected ? const Icon(Icons.check_circle) : null,
+    );
+  }
 }
 
 class _StorageScreenState extends ConsumerState<StorageScreen> {
@@ -83,9 +84,7 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
   @override
   Widget build(BuildContext context) {
     final downloads = ref.watch(downloadsProvider);
-    final DownloadList(all: newest, :bytesOnDisk) = ref.watch(
-      downloadListProvider,
-    );
+    final DownloadList(all: newest, :bytesOnDisk) = ref.watch(downloadListProvider);
     final items = _byPodcast
         ? byPodcast(
             newest,
@@ -112,13 +111,9 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
               ? AppBar(
                   actions: [
                     IconButton(
-                      icon: Icon(
-                        _byPodcast ? Icons.schedule : Icons.sort_by_alpha,
-                      ),
+                      icon: Icon(_byPodcast ? Icons.schedule : Icons.sort_by_alpha),
                       onPressed: () => setState(() => _byPodcast = !_byPodcast),
-                      tooltip: _byPodcast
-                          ? context.texts.newestFirst
-                          : context.texts.byPodcast,
+                      tooltip: _byPodcast ? context.texts.newestFirst : context.texts.byPodcast,
                     ),
                   ],
                   key: const ValueKey('storage-bar'),
@@ -128,10 +123,14 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
                   actions: [
                     IconButton(
                       icon: const Icon(Icons.delete_outline),
-                      onPressed: () => _confirmDelete(downloads, [
-                        for (final info in items)
-                          if (selection.contains(info.item.key)) info,
-                      ], all: false),
+                      onPressed: () => _confirmDelete(
+                        downloads,
+                        [
+                          for (final info in items)
+                            if (selection.contains(info.item.key)) info,
+                        ],
+                        all: false,
+                      ),
                       tooltip: context.texts.deleteFromPhone,
                     ),
                   ],
@@ -156,8 +155,7 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
                       action: TextLink(
                         context.texts.deleteAll,
                         brand: true,
-                        onPressed: () =>
-                            _confirmDelete(downloads, items, all: true),
+                        onPressed: () => _confirmDelete(downloads, items, all: true),
                       ),
                     );
                   }
@@ -220,9 +218,7 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
         count: items.length,
         size: context.texts.formatBytes(bytes),
       ),
-      title: all
-          ? context.texts.deleteAllQuestion
-          : context.texts.deleteQuestion,
+      title: all ? context.texts.deleteAllQuestion : context.texts.deleteQuestion,
     );
     if (!confirmed || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
@@ -234,10 +230,16 @@ class _StorageScreenState extends ConsumerState<StorageScreen> {
     if (left > 0) messenger.sayNow(texts.episodesNotDeleted(count: left));
   }
 
-  void _endSelection() => setState(() => _selection = const RowSelection());
+  void _endSelection() {
+    setState(() => _selection = const RowSelection());
+  }
 
-  void _toggle(List<EpisodeKey> listed, EpisodeKey key) =>
-      setState(() => _selection = _selection.toggled(key, listed: listed));
+  void _toggle(
+    List<EpisodeKey> listed,
+    EpisodeKey key,
+  ) {
+    setState(() => _selection = _selection.toggled(key, listed: listed));
+  }
 }
 
 /// [items] with the podcasts in the order of the library ([positions]), the
@@ -258,14 +260,11 @@ List<DownloadInfo> byPodcast(
   }
 
   final indexed = [
-    for (final (i, info) in items.indexed)
-      (i: i, info: info, place: placeOf(info)),
+    for (final (i, info) in items.indexed) (i: i, info: info, place: placeOf(info)),
   ];
   indexed.sort(
     (a, b) => switch (a.place.compareTo(b.place)) {
-      0 => switch (a.info.item.podcast.title.toLowerCase().compareTo(
-        b.info.item.podcast.title.toLowerCase(),
-      )) {
+      0 => switch (a.info.item.podcast.title.toLowerCase().compareTo(b.info.item.podcast.title.toLowerCase())) {
         0 => a.i.compareTo(b.i),
         final order => order,
       },

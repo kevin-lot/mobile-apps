@@ -15,5 +15,7 @@ const meteokTextsDelegates = <LocalizationsDelegate<Object?>>[
 ];
 
 extension MeteokTextsOfContext on BuildContext {
-  MeteokTexts get texts => MeteokTexts.of(this);
+  MeteokTexts get texts {
+    return MeteokTexts.of(this);
+  }
 }

@@ -27,5 +27,9 @@ MediaItem mediaItemFor(PodcastEpisode nowPlaying) {
 }
 
 /// [item] with its image in [file], which `audio_service` opens.
-MediaItem withArtworkFile(MediaItem item, File file) =>
-    item.copyWith(extras: {...?item.extras, 'artCacheFile': file.path});
+MediaItem withArtworkFile(
+  MediaItem item,
+  File file,
+) {
+  return item.copyWith(extras: {...?item.extras, 'artCacheFile': file.path});
+}

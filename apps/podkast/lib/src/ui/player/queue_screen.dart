@@ -22,13 +22,18 @@ class QueueScreen extends ConsumerWidget {
   const QueueScreen({super.key});
 
   /// From where the player came.
-  static Route<void> route(BuildContext context) => PlayerSheet(
-    dock: PlayerDock.of(context),
-    screen: const QueueScreen(),
-  ).route(context);
+  static Route<void> route(BuildContext context) {
+    return PlayerSheet(
+      dock: PlayerDock.of(context),
+      screen: const QueueScreen(),
+    ).route(context);
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final playback = ref.watch(playbackProvider);
     final queue = ref.watch(upNextProvider);
     // No title bar: the sheet's handle is on top, and the headings of the
@@ -64,15 +69,17 @@ class _EmptyQueue extends StatelessWidget {
   const _EmptyQueue();
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      screenMargin,
-      8,
-      screenMargin,
-      screenMargin,
-    ),
-    child: Text(context.texts.queueEmpty),
-  );
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        screenMargin,
+        8,
+        screenMargin,
+        screenMargin,
+      ),
+      child: Text(context.texts.queueEmpty),
+    );
+  }
 }
 
 /// The episode playing, above the queue: tapping a queued one swaps them.
@@ -83,7 +90,10 @@ class _NowPlayingHeader extends ConsumerWidget {
   final Playback playback;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final current = ref.watch(nowPlayingProvider);
     return Column(
       crossAxisAlignment: .start,

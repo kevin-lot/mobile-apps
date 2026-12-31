@@ -10,18 +10,28 @@ import 'rain_icons.dart';
 
 /// The [color] of a [value] on a scale.
 extension type const ColorStop._(({Color color, double value}) _value) {
-  const ColorStop({required Color color, required double value})
-    : this._((color: color, value: value));
+  const ColorStop({
+    required Color color,
+    required double value,
+  }) : this._((color: color, value: value));
 
-  Color get color => _value.color;
+  Color get color {
+    return _value.color;
+  }
 
-  double get value => _value.value;
+  double get value {
+    return _value.value;
+  }
 }
 
 /// The legend of a map: its [colors] from left to right, and [labels] under
 /// them at equal distances, each in the middle of its place.
 class ColorScale extends StatelessWidget {
-  const ColorScale({super.key, required this.colors, required this.labels});
+  const ColorScale({
+    super.key,
+    required this.colors,
+    required this.labels,
+  });
 
   static const height = 6.0;
 
@@ -31,8 +41,7 @@ class ColorScale extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = TextTheme.of(context).labelSmall
-        ?.copyWith(color: ColorScheme.of(context).onSurfaceVariant);
+    final style = TextTheme.of(context).labelSmall?.copyWith(color: ColorScheme.of(context).onSurfaceVariant);
     return ExcludeSemantics(
       child: Column(
         children: [
@@ -78,10 +87,7 @@ class _Labels extends MultiChildLayoutDelegate {
         i,
         Offset(
           // A label wider than the legend starts at its left edge.
-          (size.width * middle - width / 2).clamp(
-            0,
-            math.max(0, size.width - width),
-          ),
+          (size.width * middle - width / 2).clamp(0, math.max(0, size.width - width)),
           0,
         ),
       );
@@ -89,12 +95,17 @@ class _Labels extends MultiChildLayoutDelegate {
   }
 
   @override
-  bool shouldRelayout(_Labels old) => old.count != count;
+  bool shouldRelayout(_Labels old) {
+    return old.count != count;
+  }
 }
 
 /// A color for each value at fixed [stops]: the colors between them are mixed.
 /// Under the first stop and over the last one, their colors.
-Color colorAt(List<ColorStop> stops, double value) {
+Color colorAt(
+  List<ColorStop> stops,
+  double value,
+) {
   if (value <= stops.first.value) return stops.first.color;
   for (final (i, stop) in stops.indexed.skip(1)) {
     if (value > stop.value) continue;

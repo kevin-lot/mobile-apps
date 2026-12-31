@@ -42,11 +42,17 @@ extension type const CastState._(
          targets: targets,
        ));
 
-  CastTarget? get castingTo => _value.castingTo;
+  CastTarget? get castingTo {
+    return _value.castingTo;
+  }
 
-  bool get isConnecting => _value.isConnecting;
+  bool get isConnecting {
+    return _value.isConnecting;
+  }
 
-  List<CastTarget> get targets => _value.targets;
+  List<CastTarget> get targets {
+    return _value.targets;
+  }
 }
 
 /// The downloads, and the space that the files use.
@@ -58,9 +64,13 @@ extension type const DownloadList._(
     required ByteSize bytesOnDisk,
   }) : this._((all: all, bytesOnDisk: bytesOnDisk));
 
-  List<DownloadInfo> get all => _value.all;
+  List<DownloadInfo> get all {
+    return _value.all;
+  }
 
-  ByteSize get bytesOnDisk => _value.bytesOnDisk;
+  ByteSize get bytesOnDisk {
+    return _value.bytesOnDisk;
+  }
 }
 
 /// What the podcast list and the settings show of the folder.
@@ -91,17 +101,29 @@ extension type const LocalFolderState._(
          shows: shows,
        ));
 
-  LocalAccess get access => _value.access;
+  LocalAccess get access {
+    return _value.access;
+  }
 
-  RootFolder? get folder => _value.folder;
+  RootFolder? get folder {
+    return _value.folder;
+  }
 
-  bool get folderMissing => _value.folderMissing;
+  bool get folderMissing {
+    return _value.folderMissing;
+  }
 
-  bool get isScanning => _value.isScanning;
+  bool get isScanning {
+    return _value.isScanning;
+  }
 
-  Map<FeedUrl, FolderUrl> get linkedFolders => _value.linkedFolders;
+  Map<FeedUrl, FolderUrl> get linkedFolders {
+    return _value.linkedFolders;
+  }
 
-  List<PodcastFeed>? get shows => _value.shows;
+  List<PodcastFeed>? get shows {
+    return _value.shows;
+  }
 }
 
 /// How many times the image at [url] changed: what shows it watches this.
@@ -125,14 +147,14 @@ final castStateProvider = Provider.autoDispose<CastState>((ref) {
 });
 
 /// How many lines of podcasts a category has in the library.
-final categoryLinesProvider =
-    NotifierProvider<CategoryLinesChoice, CategoryLines>(
-      CategoryLinesChoice.new,
-    );
+final categoryLinesProvider = NotifierProvider<CategoryLinesChoice, CategoryLines>(CategoryLinesChoice.new);
 
 /// The chapters of the episode in the player, in order; empty without.
 final chaptersProvider = Provider.autoDispose<List<Chapter>>(
-  (ref) => _value(ref, ref.watch(playerChaptersProvider).chapters),
+  (ref) => _value(
+    ref,
+    ref.watch(playerChaptersProvider).chapters,
+  ),
 );
 
 /// The chapter that plays now, on the phone or on the Cast speaker.
@@ -156,12 +178,11 @@ final currentSoundProvider = Provider.autoDispose<PodcastSound?>((ref) {
 });
 
 /// One episode's download, or null.
-final downloadInfoProvider = Provider.autoDispose
-    .family<DownloadInfo?, PodcastEpisode>((ref, item) {
-      final downloads = ref.watch(downloadsProvider);
-      follow(ref, downloads);
-      return downloads.infoFor(item);
-    });
+final downloadInfoProvider = Provider.autoDispose.family<DownloadInfo?, PodcastEpisode>((ref, item) {
+  final downloads = ref.watch(downloadsProvider);
+  follow(ref, downloads);
+  return downloads.infoFor(item);
+});
 
 /// Every running or failed download, then every file of the folder, the
 /// newest first; and the space that the files use.
@@ -175,21 +196,18 @@ final downloadListProvider = Provider.autoDispose<DownloadList>((ref) {
 });
 
 /// Saved progress of one episode.
-final episodeProgressProvider = Provider.autoDispose
-    .family<EpisodeProgress?, PodcastEpisode>((ref, item) {
-      final history = ref.watch(historyProvider);
-      follow(ref, history);
-      return history.progressOf(item);
-    });
+final episodeProgressProvider = Provider.autoDispose.family<EpisodeProgress?, PodcastEpisode>((ref, item) {
+  final history = ref.watch(historyProvider);
+  follow(ref, history);
+  return history.progressOf(item);
+});
 
 /// Episode lists hide the played episodes: one choice for every podcast,
 /// kept across runs.
 final hidePlayedProvider = NotifierProvider<HidePlayed, bool>(HidePlayed.new);
 
 final isSubscribedProvider = Provider.autoDispose.family<bool, FeedUrl>(
-  (ref, feedUrl) => ref
-      .watch(subscribedPodcastsProvider)
-      .any((podcast) => podcast.feedUrl == feedUrl),
+  (ref, feedUrl) => ref.watch(subscribedPodcastsProvider).any((podcast) => podcast.feedUrl == feedUrl),
 );
 
 /// The categories of the library with their podcasts, as the user ordered them.
@@ -223,7 +241,10 @@ final localFolderProvider = Provider.autoDispose<LocalFolderState>((ref) {
 
 /// The episode in the player, or null.
 final nowPlayingProvider = Provider.autoDispose<PodcastEpisode?>(
-  (ref) => _value(ref, ref.watch(playbackProvider).nowPlaying),
+  (ref) => _value(
+    ref,
+    ref.watch(playbackProvider).nowPlaying,
+  ),
 );
 
 final playbackStatusProvider = Provider.autoDispose<PlaybackStatus>(
@@ -231,8 +252,9 @@ final playbackStatusProvider = Provider.autoDispose<PlaybackStatus>(
 );
 
 /// The guids of the finished episodes of a podcast, live: see [PlayedEpisodes].
-final playedEpisodesProvider = NotifierProvider.autoDispose
-    .family<PlayedEpisodes, Set<EpisodeId>, Podcast>(PlayedEpisodes.new);
+final playedEpisodesProvider = NotifierProvider.autoDispose.family<PlayedEpisodes, Set<EpisodeId>, Podcast>(
+  PlayedEpisodes.new,
+);
 
 /// What the players show of the episode, on the phone or on the Cast speaker:
 /// updated several times a second.
@@ -243,12 +265,11 @@ final playStateProvider = Provider.autoDispose<PlayState>((ref) {
 });
 
 /// The user's Podcast Index key; null when not set.
-final podcastIndexCredentialsProvider =
-    Provider.autoDispose<PodcastIndexCredentials?>((ref) {
-      final store = ref.watch(podcastIndexKeyProvider);
-      follow(ref, store);
-      return store.credentials;
-    });
+final podcastIndexCredentialsProvider = Provider.autoDispose<PodcastIndexCredentials?>((ref) {
+  final store = ref.watch(podcastIndexKeyProvider);
+  follow(ref, store);
+  return store.credentials;
+});
 
 /// The running sleep timer, if any.
 final sleepTimerStateProvider = Provider.autoDispose<SleepTimerState?>(
@@ -335,11 +356,18 @@ class PlayedEpisodes extends Notifier<Set<EpisodeId>> {
   }
 
   @override
-  bool updateShouldNotify(Set<EpisodeId> previous, Set<EpisodeId> next) =>
-      !setEquals(previous, next);
+  bool updateShouldNotify(
+    Set<EpisodeId> previous,
+    Set<EpisodeId> next,
+  ) {
+    return !setEquals(previous, next);
+  }
 }
 
-T _value<T>(Ref ref, ValueListenable<T> source) {
+T _value<T>(
+  Ref ref,
+  ValueListenable<T> source,
+) {
   follow(ref, source);
   return source.value;
 }

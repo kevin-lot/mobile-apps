@@ -22,10 +22,14 @@ sealed class ApiKey {
   KeySource get source;
 
   @override
-  int get hashCode => Object.hash(runtimeType, value);
+  int get hashCode {
+    return Object.hash(runtimeType, value);
+  }
 
   /// What a request needs to show the key.
-  Map<String, String> get headers => {source.header: value};
+  Map<String, String> get headers {
+    return {source.header: value};
+  }
 
   /// The characters of [text] that a key can have. Null when nothing stays.
   static String? _cleaned(String text) {
@@ -35,13 +39,14 @@ sealed class ApiKey {
 
   /// Never the value: a log or an error can show this text.
   @override
-  String toString() => '$runtimeType(hidden)';
+  String toString() {
+    return '$runtimeType(hidden)';
+  }
 
   @override
-  bool operator ==(Object other) =>
-      other is ApiKey &&
-      other.runtimeType == runtimeType &&
-      other.value == value;
+  bool operator ==(Object other) {
+    return other is ApiKey && other.runtimeType == runtimeType && other.value == value;
+  }
 }
 
 /// The key of the API portal of Météo-France: the maps, and the temperature of
@@ -50,12 +55,16 @@ final class PortalKey extends ApiKey {
   const PortalKey._(super.value) : super._();
 
   @override
-  KeySource get source => .portal;
+  KeySource get source {
+    return .portal;
+  }
 
-  static PortalKey? tryParse(String text) => switch (ApiKey._cleaned(text)) {
-    final value? => PortalKey._(value),
-    null => null,
-  };
+  static PortalKey? tryParse(String text) {
+    return switch (ApiKey._cleaned(text)) {
+      final value? => PortalKey._(value),
+      null => null,
+    };
+  }
 }
 
 /// The key of Rainbow: the forecasts, and the map of now.
@@ -63,12 +72,16 @@ final class RainbowKey extends ApiKey {
   const RainbowKey._(super.value) : super._();
 
   @override
-  KeySource get source => .rainbow;
+  KeySource get source {
+    return .rainbow;
+  }
 
-  static RainbowKey? tryParse(String text) => switch (ApiKey._cleaned(text)) {
-    final value? => RainbowKey._(value),
-    null => null,
-  };
+  static RainbowKey? tryParse(String text) {
+    return switch (ApiKey._cleaned(text)) {
+      final value? => RainbowKey._(value),
+      null => null,
+    };
+  }
 }
 
 /// A key of the user, in the encrypted storage of the device. Never in the
@@ -88,20 +101,25 @@ class ApiKeyStore<K extends ApiKey> extends ChangeNotifier {
   final SecretStorage _storage;
 
   /// Null while none is entered.
-  K? get key => _key;
+  K? get key {
+    return _key;
+  }
 
-  static ApiKeyStore<PortalKey> portal(SecretStorage storage) => ApiKeyStore._(
-    parse: PortalKey.tryParse,
-    source: .portal,
-    storage: storage,
-  );
+  static ApiKeyStore<PortalKey> portal(SecretStorage storage) {
+    return ApiKeyStore._(
+      parse: PortalKey.tryParse,
+      source: .portal,
+      storage: storage,
+    );
+  }
 
-  static ApiKeyStore<RainbowKey> rainbow(SecretStorage storage) =>
-      ApiKeyStore._(
-        parse: RainbowKey.tryParse,
-        source: .rainbow,
-        storage: storage,
-      );
+  static ApiKeyStore<RainbowKey> rainbow(SecretStorage storage) {
+    return ApiKeyStore._(
+      parse: RainbowKey.tryParse,
+      source: .rainbow,
+      storage: storage,
+    );
+  }
 
   /// Reads the stored key. A key that the storage cannot read (its Keystore
   /// key is lost) is not there: the app starts, and the user enters it again.

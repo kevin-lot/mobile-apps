@@ -13,19 +13,28 @@ import 'texts.dart';
 /// What the user picks in the menu: a [place], null for the place of the
 /// phone, or a new place to [add].
 extension type const _Choice._(({bool add, Place? place}) _value) {
-  const _Choice({required bool add, required Place? place})
-    : this._((add: add, place: place));
+  const _Choice({
+    required bool add,
+    required Place? place,
+  }) : this._((add: add, place: place));
 
-  bool get add => _value.add;
+  bool get add {
+    return _value.add;
+  }
 
-  Place? get place => _value.place;
+  Place? get place {
+    return _value.place;
+  }
 }
 
 class _PlaceMenu extends ConsumerWidget {
   const _PlaceMenu();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final shown = ref.watch(shownPlaceProvider);
     final navigator = Navigator.of(context);
     return SafeArea(
@@ -43,12 +52,9 @@ class _PlaceMenu extends ConsumerWidget {
             for (final saved in ref.watch(savedPlacesProvider))
               _PlaceTile(
                 icon: Icons.place_outlined,
-                onTap: () =>
-                    navigator.pop(_Choice(add: false, place: saved.place)),
+                onTap: () => navigator.pop(_Choice(add: false, place: saved.place)),
                 selected: shown == saved,
-                subtitle: saved.name.value == saved.town.value
-                    ? null
-                    : saved.town.value,
+                subtitle: saved.name.value == saved.town.value ? null : saved.town.value,
                 title: saved.name.value,
               ),
             ListTile(
@@ -83,17 +89,19 @@ class _PlaceTile extends StatelessWidget {
   final String title;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    leading: Icon(icon),
-    onTap: onTap,
-    selected: selected,
-    subtitle: switch (subtitle) {
-      final subtitle? => Text(subtitle),
-      null => null,
-    },
-    title: Text(title),
-    trailing: selected ? const Icon(Icons.check) : null,
-  );
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Icon(icon),
+      onTap: onTap,
+      selected: selected,
+      subtitle: switch (subtitle) {
+        final subtitle? => Text(subtitle),
+        null => null,
+      },
+      title: Text(title),
+      trailing: selected ? const Icon(Icons.check) : null,
+    );
+  }
 }
 
 /// Shows the menu of the places: the place of the phone, the saved places,

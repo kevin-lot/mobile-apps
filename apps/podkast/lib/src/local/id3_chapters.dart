@@ -20,12 +20,18 @@ import 'opened_file.dart';
 extension type const _ListedChapter._(
   ({Chapter chapter, String element}) _value,
 ) {
-  const _ListedChapter({required Chapter chapter, required String element})
-    : this._((chapter: chapter, element: element));
+  const _ListedChapter({
+    required Chapter chapter,
+    required String element,
+  }) : this._((chapter: chapter, element: element));
 
-  Chapter get chapter => _value.chapter;
+  Chapter get chapter {
+    return _value.chapter;
+  }
 
-  String get element => _value.element;
+  String get element {
+    return _value.element;
+  }
 }
 
 /// A table of contents: a `CTOC` frame.
@@ -64,14 +70,15 @@ Future<Result<List<Chapter>, FolderFailure>> deviceChapters(
 
 /// The chapters of [file]. Empty when it has no ID3v2.3 or v2.4 tag, or
 /// no chapters, or cannot be read.
-Future<List<Chapter>> id3Chapters(File file) =>
-    // A tag with a cover has some MB: read and parse it off the UI isolate.
-    Isolate.run(
-      () => switch (readId3Tag(file)) {
-        final tag? => parseId3Chapters(tag),
-        null => const <Chapter>[],
-      },
-    );
+Future<List<Chapter>> id3Chapters(File file) {
+  // A tag with a cover has some MB: read and parse it off the UI isolate.
+  return Isolate.run(
+    () => switch (readId3Tag(file)) {
+      final tag? => parseId3Chapters(tag),
+      null => const <Chapter>[],
+    },
+  );
+}
 
 /// The chapters of an ID3v2 tag, header included. When a top-level `CTOC`
 /// exists, only the chapters it lists, also through nested `CTOC` frames.
@@ -103,13 +110,20 @@ List<Chapter> parseId3Chapters(Uint8List tag) {
 
 /// The `CHAP` frame: its element id, its start, and the title of its
 /// `TIT2` sub-frame.
-_ListedChapter? _chapter(Uint8List data, int version) {
+_ListedChapter? _chapter(
+  Uint8List data,
+  int version,
+) {
   final end = data.indexOf(0);
   if (end < 0 || end + 17 > data.length) return null;
   final element = latin1.decode(data.sublist(0, end));
   final startMs = ByteData.sublistView(data, end + 1).getUint32(0);
   final title = [
-    for (final sub in id3Frames(body: data, start: end + 17, version: version))
+    for (final sub in id3Frames(
+      body: data,
+      start: end + 17,
+      version: version,
+    ))
       if (sub.id == Id3FrameId.title) id3Text(sub.data),
   ].firstOrNull;
   if (title == null) return null;
@@ -124,7 +138,11 @@ _ListedChapter? _chapter(Uint8List data, int version) {
 
 /// The chapter elements that [toc] lists, in order, through nested tables.
 /// [seen] stops a loop of tables.
-List<String> _listed(_Toc toc, Map<String, _Toc> tocs, Set<String> seen) {
+List<String> _listed(
+  _Toc toc,
+  Map<String, _Toc> tocs,
+  Set<String> seen,
+) {
   if (!seen.add(toc.element)) return const [];
   return [
     for (final entry in toc.entries)

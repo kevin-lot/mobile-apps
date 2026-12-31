@@ -67,7 +67,11 @@ abstract interface class FeedFetcher {
 /// The feed changed (or no validators were sent): its content, and the
 /// validators to send next time.
 class FeedFetched extends FeedFetch {
-  const FeedFetched(this.feed, {this.etag, this.lastModified});
+  const FeedFetched(
+    this.feed, {
+    this.etag,
+    this.lastModified,
+  });
 
   final ETag? etag;
   final PodcastFeed feed;
@@ -96,12 +100,13 @@ class PodcastFeed {
 
 /// Downloads and parses podcast RSS feeds.
 class RssFeedClient implements FeedFetcher {
-  RssFeedClient({http.Client? httpClient})
-    : _http = httpClient ?? newHttpClient();
+  RssFeedClient({http.Client? httpClient}) : _http = httpClient ?? newHttpClient();
 
   final http.Client _http;
 
-  void close() => _http.close();
+  void close() {
+    _http.close();
+  }
 
   @override
   Future<Result<FeedFetch, SourceFailure>> fetchFeed(
@@ -126,9 +131,7 @@ class RssFeedClient implements FeedFetcher {
           (feed) => FeedFetched(
             feed,
             etag: ETag.tryParse(response.headers['etag']),
-            lastModified: LastModified.tryParse(
-              response.headers['last-modified'],
-            ),
+            lastModified: LastModified.tryParse(response.headers['last-modified']),
           ),
         );
     }
@@ -137,17 +140,19 @@ class RssFeedClient implements FeedFetcher {
   Future<Result<PodcastFeed, SourceFailure>> _read(
     http.StreamedResponse response,
     FeedUrl feedUrl,
-  ) async => switch (await answerOf(response.bytesUpTo(maxFeedBytes.value))) {
-    Err(:final failure) => Err(AnswerNotRead(failure)),
-    // Off the UI's isolate: a long-running show's feed is megabytes of XML.
-    // Feeds are almost always UTF-8, but servers often omit the charset.
-    Ok(value: final bytes) => await Isolate.run(
-      () => parseRssFeed(
-        utf8.decode(bytes, allowMalformed: true),
-        feedUrl: feedUrl,
+  ) async {
+    return switch (await answerOf(response.bytesUpTo(maxFeedBytes.value))) {
+      Err(:final failure) => Err(AnswerNotRead(failure)),
+      // Off the UI's isolate: a long-running show's feed is megabytes of XML.
+      // Feeds are almost always UTF-8, but servers often omit the charset.
+      Ok(value: final bytes) => await Isolate.run(
+        () => parseRssFeed(
+          utf8.decode(bytes, allowMalformed: true),
+          feedUrl: feedUrl,
+        ),
       ),
-    ),
-  };
+    };
+  }
 }
 
 /// Parses `<itunes:duration>`: `HH:MM:SS`, `MM:SS` or plain seconds. Null
@@ -228,7 +233,11 @@ Result<PodcastFeed, SourceFailure> parseRssFeed(
   try {
     document = XmlDocument.parse(xml);
   } on XmlException catch (e) {
-    return Err(UnreadableAnswer('Invalid XML: ${e.message}'));
+    return Err(
+      UnreadableAnswer(
+        'Invalid XML: ${e.message}',
+      ),
+    );
   }
 
   final channel = document.findAllElements('channel').firstOrNull;
@@ -249,8 +258,7 @@ Result<PodcastFeed, SourceFailure> parseRssFeed(
   final podcast = Podcast(
     artworkUrl: channelImage,
     author: _itunesText(channel, 'author'),
-    description:
-        _text(channel, 'description') ?? _itunesText(channel, 'summary'),
+    description: _text(channel, 'description') ?? _itunesText(channel, 'summary'),
     feedUrl: feedUrl,
     link: _uri(_text(channel, 'link')),
     title: _text(channel, 'title') ?? 'Untitled podcast',
@@ -258,11 +266,15 @@ Result<PodcastFeed, SourceFailure> parseRssFeed(
 
   // Identifiers made unique in feed order, before sorting.
   final episodes = uniqueEpisodes([
-    for (final item in channel.findElements('item'))
-      ?_parseEpisode(item, fallbackImage: channelImage),
+    for (final item in channel.findElements('item')) ?_parseEpisode(item, fallbackImage: channelImage),
   ])..sort(_newestFirst);
 
-  return Ok(PodcastFeed(episodes: episodes, podcast: podcast));
+  return Ok(
+    PodcastFeed(
+      episodes: episodes,
+      podcast: podcast,
+    ),
+  );
 }
 
 /// The Podcasting 2.0 chapters file of [item], when it is JSON.
@@ -271,18 +283,32 @@ ChaptersUrl? _chaptersUrl(XmlElement item) {
     if (!_podcastNs.contains(element.namespaceUri)) continue;
     final type = element.getAttribute('type') ?? '';
     if (!type.contains('json')) continue;
-    return _online(element.getAttribute('url'), ChaptersUrl.new);
+    return _online(
+      element.getAttribute('url'),
+      ChaptersUrl.new,
+    );
   }
   return null;
 }
 
-XmlElement? _itunes(XmlElement parent, String name) =>
-    parent.findElements(name, namespaceUri: _itunesNs).firstOrNull;
+XmlElement? _itunes(
+  XmlElement parent,
+  String name,
+) {
+  return parent.findElements(name, namespaceUri: _itunesNs).firstOrNull;
+}
 
-String? _itunesText(XmlElement parent, String name) =>
-    _text(parent, name, namespace: _itunesNs);
+String? _itunesText(
+  XmlElement parent,
+  String name,
+) {
+  return _text(parent, name, namespace: _itunesNs);
+}
 
-int _newestFirst(Episode a, Episode b) {
+int _newestFirst(
+  Episode a,
+  Episode b,
+) {
   final da = a.publishedAt, db = b.publishedAt;
   if (da == null && db == null) return 0;
   if (da == null) return 1;
@@ -292,14 +318,25 @@ int _newestFirst(Episode a, Episode b) {
 
 /// [value] as a [type] of address, when it is an `http` or `https` URL. A feed
 /// must not point the player at a local file or another protocol.
-T? _online<T>(String? value, T Function(Uri) type) => switch (_uri(value)) {
-  final url? => type(url),
-  null => null,
-};
+T? _online<T>(
+  String? value,
+  T Function(Uri) type,
+) {
+  return switch (_uri(value)) {
+    final url? => type(url),
+    null => null,
+  };
+}
 
-Episode? _parseEpisode(XmlElement item, {ArtworkUrl? fallbackImage}) {
+Episode? _parseEpisode(
+  XmlElement item, {
+  ArtworkUrl? fallbackImage,
+}) {
   final enclosure = item.getElement('enclosure');
-  final audioUrl = _online(enclosure?.getAttribute('url'), AudioUrl.new);
+  final audioUrl = _online(
+    enclosure?.getAttribute('url'),
+    AudioUrl.new,
+  );
   if (audioUrl == null) return null; // Not playable: skip it.
 
   final publishedAt = parseRfc822Date(_text(item, 'pubDate'));
@@ -308,9 +345,7 @@ Episode? _parseEpisode(XmlElement item, {ArtworkUrl? fallbackImage}) {
     chapters: _podloveChapters(item),
     chaptersUrl: _chaptersUrl(item),
     description:
-        _text(item, 'encoded', namespace: _contentNs) ??
-        _text(item, 'description') ??
-        _itunesText(item, 'summary'),
+        _text(item, 'encoded', namespace: _contentNs) ?? _text(item, 'description') ?? _itunesText(item, 'summary'),
     duration: parseItunesDuration(_itunesText(item, 'duration')),
     guid: episodeIdFor(
       audioUrl: audioUrl,
@@ -318,34 +353,37 @@ Episode? _parseEpisode(XmlElement item, {ArtworkUrl? fallbackImage}) {
       publishedAt: publishedAt,
     ),
     imageUrl:
-        _online(_itunes(item, 'image')?.getAttribute('href'), ArtworkUrl.new) ??
+        _online(
+          _itunes(item, 'image')?.getAttribute('href'),
+          ArtworkUrl.new,
+        ) ??
         fallbackImage,
     link: _uri(_text(item, 'link')),
     mimeType: enclosure?.getAttribute('type'),
     publishedAt: publishedAt,
-    sizeInBytes: ByteSize.tryParse(
-      int.tryParse(enclosure?.getAttribute('length') ?? ''),
-    ),
+    sizeInBytes: ByteSize.tryParse(int.tryParse(enclosure?.getAttribute('length') ?? '')),
     title: _text(item, 'title') ?? 'Untitled episode',
   );
 }
 
 List<Chapter> _podloveChapters(XmlElement item) {
-  final list = item
-      .findElements('chapters', namespaceUri: _podloveNs)
-      .firstOrNull;
+  final list = item.findElements('chapters', namespaceUri: _podloveNs).firstOrNull;
   if (list == null) return const [];
   return sortedChapters([
-    for (final chapter in list.findElements(
-      'chapter',
-      namespaceUri: _podloveNs,
-    ))
+    for (final chapter in list.findElements('chapter', namespaceUri: _podloveNs))
       if (parseNormalPlayTime(chapter.getAttribute('start')) case final start?)
-        Chapter(start: start, title: chapter.getAttribute('title') ?? ''),
+        Chapter(
+          start: start,
+          title: chapter.getAttribute('title') ?? '',
+        ),
   ]);
 }
 
-String? _text(XmlElement parent, String name, {String? namespace}) {
+String? _text(
+  XmlElement parent,
+  String name, {
+  String? namespace,
+}) {
   final element = namespace == null
       ? parent.getElement(name)
       : parent.findElements(name, namespaceUri: namespace).firstOrNull;

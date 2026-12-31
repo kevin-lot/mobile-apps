@@ -29,7 +29,9 @@ class LongWait extends ConsumerStatefulWidget {
   final bool waiting;
 
   @override
-  ConsumerState<LongWait> createState() => _LongWaitState();
+  ConsumerState<LongWait> createState() {
+    return _LongWaitState();
+  }
 }
 
 class _LongWaitState extends ConsumerState<LongWait> {
@@ -78,6 +80,9 @@ class _LongWaitState extends ConsumerState<LongWait> {
     _pending = false;
     if (!ref.read(slowLoadingProvider)) return;
     _timer?.cancel();
-    _timer = Timer(SlowLoading.shortest, () => setState(() => _timer = null));
+    _timer = Timer(
+      SlowLoading.shortest,
+      () => setState(() => _timer = null),
+    );
   }
 }

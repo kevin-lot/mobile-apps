@@ -14,7 +14,10 @@ class LanguagePlugin : FlutterPlugin {
         val manager = binding
             .applicationContext
             .getSystemService(LocaleManager::class.java)
-        channel = MethodChannel(binding.binaryMessenger, "shared_language").apply {
+        channel = MethodChannel(
+            binding.binaryMessenger,
+            "shared_language",
+        ).apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
                     "choose" -> {

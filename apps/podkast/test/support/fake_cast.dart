@@ -9,9 +9,7 @@ import 'package:shared_result/result.dart';
 
 /// A Cast SDK stand-in that records calls, with one speaker on the network.
 class FakeCaster extends Caster {
-  FakeCaster({
-    this.speakers = const [CastTarget(id: SpeakerId('k'), name: 'Kitchen')],
-  });
+  FakeCaster({this.speakers = const [CastTarget(id: SpeakerId('k'), name: 'Kitchen')]});
 
   /// Makes the next [cast] fail, like an unreachable speaker.
   bool failNextCast = false;
@@ -35,31 +33,50 @@ class FakeCaster extends Caster {
   PodcastEpisode? _item;
 
   @override
-  CastTarget? get castingTo => _castingTo;
+  CastTarget? get castingTo {
+    return _castingTo;
+  }
 
   @override
-  Duration? get duration => const Duration(minutes: 42);
+  Duration? get duration {
+    return const Duration(minutes: 42);
+  }
 
   @override
-  bool get isConnecting => _connecting;
+  bool get isConnecting {
+    return _connecting;
+  }
 
   @override
-  bool get isPlaying => _playing;
+  bool get isPlaying {
+    return _playing;
+  }
 
   @override
-  PodcastEpisode? get item => _castingTo == null ? null : _item;
+  PodcastEpisode? get item {
+    return _castingTo == null ? null : _item;
+  }
 
   @override
-  Duration get position => _position;
+  Duration get position {
+    return _position;
+  }
 
   @override
-  List<CastTarget> get targets => _discovering ? speakers : const [];
+  List<CastTarget> get targets {
+    return _discovering ? speakers : const [];
+  }
 
   @override
-  double? get volume => _volume;
+  double? get volume {
+    return _volume;
+  }
 
   /// The speaker moves on by itself, as while playing.
-  void advanceTo(Duration position, {bool? playing}) {
+  void advanceTo(
+    Duration position, {
+    bool? playing,
+  }) {
     _position = position;
     if (playing != null) _playing = playing;
     notifyListeners();

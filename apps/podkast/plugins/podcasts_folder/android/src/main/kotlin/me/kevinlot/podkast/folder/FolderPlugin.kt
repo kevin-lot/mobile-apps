@@ -23,9 +23,12 @@ class FolderPlugin : FlutterPlugin {
         val queue = binding
             .binaryMessenger
             .makeBackgroundTaskQueue(options)
-        channel = MethodChannel(binding.binaryMessenger, "podkast/folder", StandardMethodCodec.INSTANCE, queue).apply {
-            setMethodCallHandler { call, result -> answer(folder, call, result) }
-        }
+        channel = MethodChannel(
+            binding.binaryMessenger,
+            "podkast/folder",
+            StandardMethodCodec.INSTANCE,
+            queue,
+        ).apply { setMethodCallHandler { call, result -> answer(folder, call, result) } }
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -38,19 +41,33 @@ class FolderPlugin : FlutterPlugin {
         call: MethodCall,
         result: MethodChannel.Result,
     ) {
-        fun <T : Any> required(name: String): T = call.argument<T>(name) ?: error("AndroidFolderAccess gives $name to ${call.method}")
+        fun <T : Any> required(name: String): T {
+            return call.argument<T>(name) ?: error("AndroidFolderAccess gives $name to ${call.method}")
+        }
 
         fun text(name: String) = required<String>(name)
         when (call.method) {
             "delete" -> result.answer(folder.delete(Uri.parse(text("url"))))
-            "files" -> result.answer(folder.files(RootFolder(text("root")), FilePath(text("path")), required("recursive")))
+            "files" -> result.answer(folder.files(
+                RootFolder(text("root")),
+                FilePath(text("path")),
+                required("recursive"),
+            ))
             "granted" -> result.success(folder.granted()?.value)
             "hasAccess" -> result.success(folder.hasAccess(RootFolder(text("folder"))))
             "open" -> result.success(folder.open(required<List<String>>("urls").map(Uri::parse)))
-            "read" -> result.answer(folder.read(Uri.parse(text("url")), call.argument<String>("known")))
+            "read" -> result.answer(folder.read(
+                Uri.parse(text("url")),
+                call.argument<String>("known"),
+            ))
             "release" -> result.answer(folder.release().map { null })
             "save" -> {
-                val saved = folder.save(RootFolder(text("root")), File(text("source")), FilePath(text("path")), text("part"))
+                val saved = folder.save(
+                    RootFolder(text("root")),
+                    File(text("source")),
+                    FilePath(text("path")),
+                    text("part"),
+                )
                 result.answer(saved.map { null })
             }
             else -> result.notImplemented()

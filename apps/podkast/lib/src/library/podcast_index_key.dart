@@ -20,7 +20,9 @@ class PodcastIndexKeyStore extends ChangeNotifier {
   final SecretStorage _storage;
 
   /// The key and secret, null while none are entered.
-  PodcastIndexCredentials? get credentials => _credentials;
+  PodcastIndexCredentials? get credentials {
+    return _credentials;
+  }
 
   static PodcastIndexCredentials? _parsed({
     required String? apiKey,
@@ -59,7 +61,10 @@ class PodcastIndexKeyStore extends ChangeNotifier {
   }
 
   /// Keeps [apiKey] and [apiSecret]. When one is empty, forgets the old ones.
-  Future<void> save({required String apiKey, required String apiSecret}) async {
+  Future<void> save({
+    required String apiKey,
+    required String apiSecret,
+  }) async {
     final credentials = _parsed(apiKey: apiKey, apiSecret: apiSecret);
     if (credentials == null) return clear();
     await _storage.write(_keyName, credentials.apiKey.value);

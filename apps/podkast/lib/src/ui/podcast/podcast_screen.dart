@@ -46,7 +46,9 @@ class PodcastScreen extends ConsumerStatefulWidget {
   final bool readOnly;
 
   @override
-  ConsumerState<PodcastScreen> createState() => _PodcastScreenState();
+  ConsumerState<PodcastScreen> createState() {
+    return _PodcastScreenState();
+  }
 }
 
 class _OfflineBanner extends StatelessWidget {
@@ -66,13 +68,14 @@ class _OfflineBanner extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       child: Row(
         children: [
-          Icon(Icons.cloud_off, color: colors.onSecondaryContainer),
+          Icon(
+            Icons.cloud_off,
+            color: colors.onSecondaryContainer,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              context.texts.offlineBanner(
-                date: context.texts.formatDate(savedAt),
-              ),
+              context.texts.offlineBanner(date: context.texts.formatDate(savedAt)),
               style: TextStyle(color: colors.onSecondaryContainer),
             ),
           ),
@@ -98,16 +101,19 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
 
   var _selection = const RowSelection<Episode>();
 
-  FeedRefresh get _refresher =>
-      ref.read(feedRefreshProvider(widget.podcast).notifier);
+  FeedRefresh get _refresher {
+    return ref.read(feedRefreshProvider(widget.podcast).notifier);
+  }
 
   @override
   Widget build(BuildContext context) {
     final feedValue = ref.watch(podcastFeedProvider(widget.podcast));
-    final refreshFailed =
-        ref.watch(feedRefreshProvider(widget.podcast))?.hasError ?? false;
+    final refreshFailed = ref.watch(feedRefreshProvider(widget.podcast))?.hasError ?? false;
     final feed = feedValue.value;
-    final podcast = _merge(fromFeed: feed?.podcast, known: widget.podcast);
+    final podcast = _merge(
+      fromFeed: feed?.podcast,
+      known: widget.podcast,
+    );
     final failed = feedValue.hasError || refreshFailed;
 
     final all = feed?.episodes ?? const <Episode>[];
@@ -121,12 +127,19 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
           ]
         : all;
     final local = widget.podcast.feedUrl.isFolder;
-    final subscribed = ref.watch(isSubscribedProvider(widget.podcast.feedUrl));
+    final subscribed = ref.watch(
+      isSubscribedProvider(
+        widget.podcast.feedUrl,
+      ),
+    );
     final readOnly = widget.readOnly || !local && !subscribed;
     // It must not come back with a new subscription.
-    ref.listen(isSubscribedProvider(widget.podcast.feedUrl), (_, subscribed) {
-      if (!subscribed && !local) _endSelection();
-    });
+    ref.listen(
+      isSubscribedProvider(widget.podcast.feedUrl),
+      (_, subscribed) {
+        if (!subscribed && !local) _endSelection();
+      },
+    );
     final selection = _selection.among(readOnly ? const [] : items);
     if (!_opened && items.isNotEmpty) {
       _opened = true;
@@ -136,8 +149,7 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
     // The colours of the podcast's tile.
     final look = widget.podcast.artworkUrl == null ? podcast : widget.podcast;
     // A subscription is stored before its first read, a folder after it.
-    final neverRead =
-        feed == null || !local && feed.cachedAt == null && all.isEmpty;
+    final neverRead = feed == null || !local && feed.cachedAt == null && all.isEmpty;
     // The files of its folder that are no episode of the feed: renamed, or
     // gone from it. They keep the show of the folder.
     final folder = ref.watch(localFolderProvider);
@@ -145,18 +157,17 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
       final linked? when !local && !readOnly && feed != null => [
         for (final PodcastFeed(podcast: show) in folder.shows ?? const [])
           if (show.feedUrl == linked.feed)
-            for (final file
-                in ref
-                    .read(localLibraryProvider)
-                    .otherFiles(podcast.feedUrl, all))
+            for (final file in ref.read(localLibraryProvider).otherFiles(podcast.feedUrl, all))
               PodcastEpisode(show, file),
       ],
       _ => const <PodcastEpisode>[],
     };
 
     Widget episodes() {
-      Widget fill(ContentMessage message) =>
-          SliverFillRemaining(hasScrollBody: false, child: message);
+      Widget fill(ContentMessage message) {
+        return SliverFillRemaining(hasScrollBody: false, child: message);
+      }
+
       if (neverRead && failed) {
         return fill(
           ContentMessage.failed(
@@ -169,7 +180,10 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
       if (neverRead) return const SliverToBoxAdapter();
       if (all.isEmpty) {
         return fill(
-          ContentMessage(icon: Icons.podcasts, text: context.texts.noEpisodes),
+          ContentMessage(
+            icon: Icons.podcasts,
+            text: context.texts.noEpisodes,
+          ),
         );
       }
       if (items.isEmpty) {
@@ -251,9 +265,7 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
                     // controller.
                     physics: const AlwaysScrollableScrollPhysics(),
                     slivers: [
-                      SliverToBoxAdapter(
-                        child: PodcastHeader(podcast: podcast),
-                      ),
+                      SliverToBoxAdapter(child: PodcastHeader(podcast: podcast)),
                       // Online podcasts only: a local folder is on the phone.
                       if (feed != null && !local)
                         SliverToBoxAdapter(
@@ -269,27 +281,23 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
                             readOnly: readOnly,
                           ),
                         ),
-                      if (feed?.cachedAt case final savedAt?
-                          when refreshFailed && !local)
-                        SliverToBoxAdapter(
-                          child: _OfflineBanner(savedAt: savedAt),
-                        ),
+                      if (feed?.cachedAt case final savedAt? when refreshFailed && !local)
+                        SliverToBoxAdapter(child: _OfflineBanner(savedAt: savedAt)),
                       if (readOnly)
                         SliverToBoxAdapter(
                           child: _ReadOnlyHint(
-                            widget.readOnly
-                                ? context.texts.readOnlyHint
-                                : context.texts.readOnlyUnsubscribedHint,
+                            widget.readOnly ? context.texts.readOnlyHint : context.texts.readOnlyUnsubscribedHint,
                           ),
                         ),
                       episodes(),
                       if (others.isNotEmpty) ...[
                         SliverToBoxAdapter(
-                          child: SectionHeading(context.texts.otherFiles),
+                          child: SectionHeading(
+                            context.texts.otherFiles,
+                          ),
                         ),
                         SliverList.separated(
-                          itemBuilder: (_, i) =>
-                              EpisodeTile(item: others[i], readOnly: false),
+                          itemBuilder: (_, i) => EpisodeTile(item: others[i], readOnly: false),
                           itemCount: others.length,
                           separatorBuilder: (_, _) => const ListDivider(),
                         ),
@@ -332,11 +340,16 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
     });
   }
 
-  void _endSelection() => setState(() => _selection = const RowSelection());
+  void _endSelection() {
+    setState(() => _selection = const RowSelection());
+  }
 
-  void _extend(List<Episode> listed, Episode episode) => setState(
-    () => _selection = _selection.extendedTo(episode, listed: listed),
-  );
+  void _extend(
+    List<Episode> listed,
+    Episode episode,
+  ) {
+    setState(() => _selection = _selection.extendedTo(episode, listed: listed));
+  }
 
   /// After a failure with nothing to show: watch again, and refresh.
   void _retry() {
@@ -345,14 +358,22 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
   }
 
   /// After the frame: the list must be laid out.
-  void _scrollTo({required int count, required int index}) =>
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        unawaited(_scroll.show(context, count: count, index: index));
-      });
+  void _scrollTo({
+    required int count,
+    required int index,
+  }) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(_scroll.show(context, count: count, index: index));
+    });
+  }
 
-  void _toggle(List<Episode> listed, Episode episode) =>
-      setState(() => _selection = _selection.toggled(episode, listed: listed));
+  void _toggle(
+    List<Episode> listed,
+    Episode episode,
+  ) {
+    setState(() => _selection = _selection.toggled(episode, listed: listed));
+  }
 }
 
 /// In a read-only page: how to act on the episodes.
@@ -362,15 +383,23 @@ class _ReadOnlyHint extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(screenMargin, 0, screenMargin, 8),
-    child: Text(text, style: Theme.of(context).textTheme.bodyMedium),
-  );
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(screenMargin, 0, screenMargin, 8),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.bodyMedium,
+      ),
+    );
+  }
 }
 
 /// The feed's details, completed with what the directory knew (artwork,
 /// Podcast Index id) when the feed lacks them.
-Podcast _merge({required Podcast? fromFeed, required Podcast known}) {
+Podcast _merge({
+  required Podcast? fromFeed,
+  required Podcast known,
+}) {
   if (fromFeed == null) return known;
   return Podcast(
     artworkUrl: fromFeed.artworkUrl ?? known.artworkUrl,

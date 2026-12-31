@@ -17,12 +17,16 @@ class ChapterLine extends ConsumerWidget {
   const ChapterLine({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final hasChapters = ref.watch(
-      chaptersProvider.select((chapters) => chapters.isNotEmpty),
-    );
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
+    final hasChapters = ref.watch(chaptersProvider.select((chapters) => chapters.isNotEmpty));
     final current = ref.watch(currentChapterProvider);
-    final duration = motionDuration(context, const Duration(milliseconds: 300));
+    final duration = motionDuration(
+      context,
+      const Duration(milliseconds: 300),
+    );
     return AnimatedSize(
       curve: Curves.easeOutCubic,
       duration: duration,
@@ -64,7 +68,9 @@ class _ChapterList extends ConsumerStatefulWidget {
   const _ChapterList();
 
   @override
-  ConsumerState<_ChapterList> createState() => _ChapterListState();
+  ConsumerState<_ChapterList> createState() {
+    return _ChapterListState();
+  }
 }
 
 class _ChapterListState extends ConsumerState<_ChapterList> {
@@ -80,9 +86,7 @@ class _ChapterListState extends ConsumerState<_ChapterList> {
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     return ConstrainedBox(
       // Up to about two thirds of the screen: the player shows above it.
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * 0.66,
-      ),
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.66),
       child: ListView.builder(
         controller: _scroll,
         itemBuilder: (context, index) {
@@ -126,9 +130,7 @@ class _ChapterListState extends ConsumerState<_ChapterList> {
       null => 0,
     };
     // The chapter before the current one shows too: the list has a context.
-    _scroll = ScrollController(
-      initialScrollOffset: (index - 1).clamp(0, chapters.length) * _rowHeight,
-    );
+    _scroll = ScrollController(initialScrollOffset: (index - 1).clamp(0, chapters.length) * _rowHeight);
   }
 
   Future<void> _play(Chapter chapter) async {
@@ -139,10 +141,12 @@ class _ChapterListState extends ConsumerState<_ChapterList> {
 
 /// The chapters of the episode in the player, in a sheet: a tap plays from
 /// the start of one, on the phone or on the Cast speaker.
-Future<void> showChapters(BuildContext context) => showModalBottomSheet<void>(
-  builder: (_) => const _ChapterList(),
-  context: context,
-  isScrollControlled: true,
-  showDragHandle: true,
-  useSafeArea: true,
-);
+Future<void> showChapters(BuildContext context) {
+  return showModalBottomSheet<void>(
+    builder: (_) => const _ChapterList(),
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    useSafeArea: true,
+  );
+}

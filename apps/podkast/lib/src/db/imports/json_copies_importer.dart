@@ -37,8 +37,7 @@ class JsonCopiesImporter {
     for (final row in copies) {
       final copy = Podcast.decode(row.read<String>('podcast_json')).andThen(
         (podcast) =>
-            Episode.decode(row.read<String>('episode_json'))
-                .map((episode) => PodcastEpisode(podcast, episode)),
+            Episode.decode(row.read<String>('episode_json')).map((episode) => PodcastEpisode(podcast, episode)),
       );
       switch (copy) {
         case Err(:final failure):
@@ -50,7 +49,10 @@ class JsonCopiesImporter {
     }
   }
 
-  Future<void> _keep(Podcast podcast, Episode episode) async {
+  Future<void> _keep(
+    Podcast podcast,
+    Episode episode,
+  ) async {
     final url = podcast.feedUrl.toString();
     await _db
         .into(_schema.podcasts)
@@ -71,9 +73,7 @@ class JsonCopiesImporter {
         .into(_schema.episodes)
         .insert(
           RawValuesInsertable({
-            'episode_key': Variable(
-              EpisodeKey(podcast.feedUrl, episode.guid).value,
-            ),
+            'episode_key': Variable(EpisodeKey(podcast.feedUrl, episode.guid).value),
             'feed_url': Variable(url),
             'guid': Variable(episode.guid.value),
             'title': Variable(episode.title),

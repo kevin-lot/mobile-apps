@@ -15,12 +15,18 @@ import 'rain_colors.dart';
 extension type const _Placed._(
   ({LatLngBounds bounds, ImageInfo image}) _value,
 ) {
-  const _Placed({required LatLngBounds bounds, required ImageInfo image})
-    : this._((bounds: bounds, image: image));
+  const _Placed({
+    required LatLngBounds bounds,
+    required ImageInfo image,
+  }) : this._((bounds: bounds, image: image));
 
-  LatLngBounds get bounds => _value.bounds;
+  LatLngBounds get bounds {
+    return _value.bounds;
+  }
 
-  ImageInfo get image => _value.image;
+  ImageInfo get image {
+    return _value.image;
+  }
 }
 
 /// An image of AROME for an [OverlayImageLayer], in the colors of the app, each
@@ -44,12 +50,17 @@ class MercatorOverlayImage extends BaseOverlayImage {
   final ui.FragmentProgram program;
 
   @override
-  Widget build(BuildContext context) =>
-      layout(context, child: _PlacedImage(this));
+  Widget build(BuildContext context) {
+    return layout(context, child: _PlacedImage(this));
+  }
 
   @override
-  Widget layout(BuildContext context, {required Widget child}) =>
-      Positioned.fill(child: child);
+  Widget layout(
+    BuildContext context, {
+    required Widget child,
+  }) {
+    return Positioned.fill(child: child);
+  }
 }
 
 class _PlacedImage extends StatefulWidget {
@@ -58,7 +69,9 @@ class _PlacedImage extends StatefulWidget {
   final MercatorOverlayImage overlay;
 
   @override
-  State<_PlacedImage> createState() => _PlacedImageState();
+  State<_PlacedImage> createState() {
+    return _PlacedImageState();
+  }
 }
 
 class _PlacedImageState extends State<_PlacedImage> {
@@ -115,7 +128,10 @@ class _PlacedImageState extends State<_PlacedImage> {
     _tellLoads();
   }
 
-  void _fail(Object error, StackTrace? stackTrace) {
+  void _fail(
+    Object error,
+    StackTrace? stackTrace,
+  ) {
     final placed = _placed;
     if (placed?.bounds == widget.overlay.bounds) return;
     // The image of another place: the rest of the map would look dry.
@@ -126,24 +142,31 @@ class _PlacedImageState extends State<_PlacedImage> {
 
   void _load() {
     _stream?.removeListener(_listener);
-    _stream = widget.overlay.imageProvider.resolve(ImageConfiguration.empty)
-      ..addListener(_listener);
+    _stream = widget.overlay.imageProvider.resolve(ImageConfiguration.empty)..addListener(_listener);
   }
 
-  void _show(ImageInfo image, bool synchronousCall) {
+  void _show(
+    ImageInfo image,
+    bool synchronousCall,
+  ) {
     _placed?.image.dispose();
-    _placed = _Placed(bounds: widget.overlay.bounds, image: image);
+    _placed = _Placed(
+      bounds: widget.overlay.bounds,
+      image: image,
+    );
     // The image can be there already: then a build follows.
     if (!synchronousCall) setState(() {});
     _tell(.ready);
   }
 
-  void _tell(LayerState state) => scheduleMicrotask(() {
-    if (!mounted) return;
-    // Without the image that failed.
-    if (state == .failed) setState(() {});
-    widget.overlay.onState?.call(state);
-  });
+  void _tell(LayerState state) {
+    scheduleMicrotask(() {
+      if (!mounted) return;
+      // Without the image that failed.
+      if (state == .failed) setState(() {});
+      widget.overlay.onState?.call(state);
+    });
+  }
 
   /// Not when the image was there already.
   void _tellLoads() {

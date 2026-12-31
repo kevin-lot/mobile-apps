@@ -25,11 +25,14 @@ class SharedPreferencesFolderPreference implements FolderPreference {
   final SharedPreferencesAsync _preferences;
 
   @override
-  Future<RootFolder?> load() async =>
-      RootFolder.tryParse(await _preferences.getString(localFolderKey.value));
+  Future<RootFolder?> load() async {
+    return RootFolder.tryParse(await _preferences.getString(localFolderKey.value));
+  }
 
   @override
-  Future<void> save(RootFolder? folder) => folder == null
-      ? _preferences.remove(localFolderKey.value)
-      : _preferences.setString(localFolderKey.value, folder.value);
+  Future<void> save(RootFolder? folder) {
+    return folder == null
+        ? _preferences.remove(localFolderKey.value)
+        : _preferences.setString(localFolderKey.value, folder.value);
+  }
 }

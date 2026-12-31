@@ -7,4 +7,6 @@ import 'package:flutter/services.dart';
 const isDevApp = appFlavor == 'dev';
 
 /// The name that the user sees, for example `Podkast Dev` for the dev app.
-String appTitle(String name) => isDevApp ? '$name Dev' : name;
+String appTitle(String name) {
+  return isDevApp ? '$name Dev' : name;
+}

@@ -15,5 +15,7 @@ const sharedTextsDelegates = <LocalizationsDelegate<Object?>>[
 ];
 
 extension SharedTextsOfContext on BuildContext {
-  SharedTexts get sharedTexts => SharedTexts.of(this);
+  SharedTexts get sharedTexts {
+    return SharedTexts.of(this);
+  }
 }

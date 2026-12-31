@@ -51,11 +51,14 @@ mixin StoredSource implements EpisodeSource {
   }
 
   @override
-  Stream<PodcastFeed?> watch(Podcast podcast) => stored.watch(podcast.feedUrl);
+  Stream<PodcastFeed?> watch(Podcast podcast) {
+    return stored.watch(podcast.feedUrl);
+  }
 
   @override
-  Stream<PodcastStats> watchStats(Podcast podcast) =>
-      stored.watchStats(podcast.feedUrl);
+  Stream<PodcastStats> watchStats(Podcast podcast) {
+    return stored.watchStats(podcast.feedUrl);
+  }
 
   /// Checks the artworks of [feedUrls], without waiting: they show after the
   /// episodes. With [force], whatever the age of their copies.
@@ -72,6 +75,14 @@ mixin StoredSource implements EpisodeSource {
   }
 
   @protected
-  Future<bool> isFeedStale(FeedUrl feedUrl, Duration maxAge) async =>
-      isStale(await stored.fetchedAt(feedUrl), maxAge, now: now());
+  Future<bool> isFeedStale(
+    FeedUrl feedUrl,
+    Duration maxAge,
+  ) async {
+    return isStale(
+      await stored.fetchedAt(feedUrl),
+      maxAge,
+      now: now(),
+    );
+  }
 }

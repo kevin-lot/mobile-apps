@@ -14,25 +14,31 @@ import 'podcast_tile_marks.dart';
 
 /// The tile under the finger during a drag: its artwork, raised.
 class LiftedTile extends StatelessWidget {
-  const LiftedTile({super.key, required this.podcast, required this.size});
+  const LiftedTile({
+    super.key,
+    required this.podcast,
+    required this.size,
+  });
 
   final Podcast podcast;
   final double size;
 
   @override
-  Widget build(BuildContext context) => Transform.scale(
-    scale: 1.08,
-    child: Material(
-      borderRadius: BorderRadius.circular(Artwork.radiusOf(size)),
-      clipBehavior: .antiAlias,
-      elevation: 8,
-      child: Artwork(
-        fallbackTitle: podcast.title,
-        size: size,
-        url: podcast.artworkUrl,
+  Widget build(BuildContext context) {
+    return Transform.scale(
+      scale: 1.08,
+      child: Material(
+        borderRadius: BorderRadius.circular(Artwork.radiusOf(size)),
+        clipBehavior: .antiAlias,
+        elevation: 8,
+        child: Artwork(
+          fallbackTitle: podcast.title,
+          size: size,
+          url: podcast.artworkUrl,
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// The artwork of [podcast], with its marks and its counts; the title is in the
@@ -63,19 +69,16 @@ class PodcastTile extends ConsumerWidget {
   final GlobalKey<TooltipState>? tooltip;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final radius = BorderRadius.circular(Artwork.radiusOf(size));
     final current = ref.watch(
-      nowPlayingProvider.select(
-        (now) => now?.podcast.feedUrl == podcast.feedUrl,
-      ),
+      nowPlayingProvider.select((now) => now?.podcast.feedUrl == podcast.feedUrl),
     );
-    final playing =
-        current &&
-        ref.watch(playStateProvider.select((state) => state.isPlaying));
-    final counts = ref.watch(
-      listeningCountsProvider.select((all) => all.value?[podcast.feedUrl]),
-    );
+    final playing = current && ref.watch(playStateProvider.select((state) => state.isPlaying));
+    final counts = ref.watch(listeningCountsProvider.select((all) => all.value?[podcast.feedUrl]));
     final colors = podcastColors(context, ref, podcast);
     final local = onPhone || podcast.feedUrl.isFolder;
     final shown = Tooltip(

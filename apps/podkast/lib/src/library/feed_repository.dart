@@ -60,43 +60,65 @@ class FeedRepository with StoredSource {
   final FeedFetcher _fetcher;
 
   /// What the feed says about the episode, place in the feed aside.
-  static bool _sameContent(EpisodeRow before, EpisodesCompanion after) =>
-      before.title == after.title.value &&
-      before.audioUrl == after.audioUrl.value &&
-      before.chapters == after.chapters.value &&
-      before.chaptersUrl == after.chaptersUrl.value &&
-      before.mimeType == after.mimeType.value &&
-      before.sizeInBytes == after.sizeInBytes.value &&
-      before.description == after.description.value &&
-      _sameSecond(before.publishedAt, after.publishedAt.value) &&
-      before.durationMs == after.durationMs.value &&
-      before.imageUrl == after.imageUrl.value &&
-      before.link == after.link.value;
+  static bool _sameContent(
+    EpisodeRow before,
+    EpisodesCompanion after,
+  ) {
+    return before.title == after.title.value &&
+        before.audioUrl == after.audioUrl.value &&
+        before.chapters == after.chapters.value &&
+        before.chaptersUrl == after.chaptersUrl.value &&
+        before.mimeType == after.mimeType.value &&
+        before.sizeInBytes == after.sizeInBytes.value &&
+        before.description == after.description.value &&
+        _sameSecond(
+          before.publishedAt,
+          after.publishedAt.value,
+        ) &&
+        before.durationMs == after.durationMs.value &&
+        before.imageUrl == after.imageUrl.value &&
+        before.link == after.link.value;
+  }
 
   /// Dates are stored to the second.
-  static bool _sameSecond(DateTime? a, DateTime? b) =>
-      _seconds(a) == _seconds(b);
+  static bool _sameSecond(
+    DateTime? a,
+    DateTime? b,
+  ) {
+    return _seconds(a) == _seconds(b);
+  }
 
-  static int? _seconds(DateTime? date) =>
-      date == null ? null : date.millisecondsSinceEpoch ~/ 1000;
+  static int? _seconds(DateTime? date) {
+    return date == null ? null : date.millisecondsSinceEpoch ~/ 1000;
+  }
 
   /// Forgets a feed and its episodes (unsubscribed, or browsed only).
-  Future<void> forget(FeedUrl feedUrl) => forgetAll([feedUrl]);
+  Future<void> forget(FeedUrl feedUrl) {
+    return forgetAll([feedUrl]);
+  }
 
-  Future<void> forgetAll(Iterable<FeedUrl> feedUrls) =>
-      stored.forgetFeeds(feedUrls);
+  Future<void> forgetAll(Iterable<FeedUrl> feedUrls) {
+    return stored.forgetFeeds(feedUrls);
+  }
 
   /// Its page is open: the episodes stored so far are no longer new.
-  Future<void> markSeen(FeedUrl feedUrl) =>
-      (_db.update(_db.podcasts)
-            ..where((p) => p.feedUrl.equals(feedUrl.toString())))
-          .write(PodcastsCompanion(seenAt: Value(_clock())));
+  Future<void> markSeen(FeedUrl feedUrl) {
+    return (_db.update(_db.podcasts)..where((p) => p.feedUrl.equals(feedUrl.toString()))).write(
+      PodcastsCompanion(
+        seenAt: Value(_clock()),
+      ),
+    );
+  }
 
   @override
-  DateTime now() => _clock();
+  DateTime now() {
+    return _clock();
+  }
 
   /// The stored feed, or null when never read.
-  Future<PodcastFeed?> read(FeedUrl feedUrl) => stored.read(feedUrl);
+  Future<PodcastFeed?> read(FeedUrl feedUrl) {
+    return stored.read(feedUrl);
+  }
 
   @override
   Future<Result<void, RefreshFailure>> readSource(
@@ -112,35 +134,42 @@ class FeedRepository with StoredSource {
 
   /// Refreshes every one of [podcasts], whatever their age (a pull on the
   /// podcast list), [concurrency] at a time. Failures are logged.
-  Future<void> refreshAll(Iterable<Podcast> podcasts) =>
-      _refreshEach(podcasts.toList(), force: true);
+  Future<void> refreshAll(Iterable<Podcast> podcasts) {
+    return _refreshEach(podcasts.toList(), force: true);
+  }
 
   /// Refreshes those of [podcasts] older than [startMaxAge], [concurrency]
   /// at a time. Failures are logged: the others carry on.
-  Future<void> refreshStale(Iterable<Podcast> podcasts) async => _refreshEach([
-    for (final podcast in podcasts)
-      if (await isFeedStale(podcast.feedUrl, startMaxAge)) podcast,
-  ], force: false);
+  Future<void> refreshStale(Iterable<Podcast> podcasts) async => _refreshEach(
+    [
+      for (final podcast in podcasts)
+        if (await isFeedStale(podcast.feedUrl, startMaxAge)) podcast,
+    ],
+    force: false,
+  );
 
   /// Every stored feed URL.
-  Future<List<FeedUrl>> storedFeeds() async => [
-    for (final row in await _db.select(_db.podcasts).get())
-      ?FeedUrl.tryParse(row.feedUrl),
-  ];
+  Future<List<FeedUrl>> storedFeeds() async {
+    return [
+      for (final row in await _db.select(_db.podcasts).get()) ?FeedUrl.tryParse(row.feedUrl),
+    ];
+  }
 
   /// Started and unplayed episodes, by podcast: every stored podcast, the
   /// device folder's included (see [StoredFeeds.watchCounts]).
-  Stream<Map<FeedUrl, ListeningCounts>> watchCounts() => stored.watchCounts();
+  Stream<Map<FeedUrl, ListeningCounts>> watchCounts() {
+    return stored.watchCounts();
+  }
 
   /// The latest episodes of the subscriptions (see
   /// [StoredFeeds.watchLatest]).
-  Stream<List<PodcastEpisode>> watchLatest() => stored.watchLatest();
+  Stream<List<PodcastEpisode>> watchLatest() {
+    return stored.watchLatest();
+  }
 
   Future<Result<void, SourceFailure>> _fetchAndMerge(Podcast known) async {
     final url = known.feedUrl.toString();
-    final stored = await (_db.select(
-      _db.podcasts,
-    )..where((p) => p.feedUrl.equals(url))).getSingleOrNull();
+    final stored = await (_db.select(_db.podcasts)..where((p) => p.feedUrl.equals(url))).getSingleOrNull();
     final result = await _fetcher.fetchFeed(
       known.feedUrl,
       etag: ETag.tryParse(stored?.etag),
@@ -151,13 +180,23 @@ class FeedRepository with StoredSource {
       case Err(:final failure):
         return Err(failure);
       case Ok(value: FeedNotModified()) when stored != null:
-        await (_db.update(_db.podcasts)..where((p) => p.feedUrl.equals(url)))
-            .write(PodcastsCompanion(fetchedAt: Value(now)));
+        await (_db.update(
+          _db.podcasts,
+        )..where((p) => p.feedUrl.equals(url))).write(PodcastsCompanion(fetchedAt: Value(now)));
       case Ok(value: FeedNotModified()):
         // No validators were sent: a 304 makes no sense.
-        return const Err(UnreadableAnswer('Unexpected "not modified"'));
+        return const Err(
+          UnreadableAnswer(
+            'Unexpected "not modified"',
+          ),
+        );
       case Ok(value: final FeedFetched fetched):
-        await _merge(fetched: fetched, known: known, now: now, stored: stored);
+        await _merge(
+          fetched: fetched,
+          known: known,
+          now: now,
+          stored: stored,
+        );
     }
     return const Ok(null);
   }
@@ -194,9 +233,7 @@ class FeedRepository with StoredSource {
     final feed = fetched.feed;
     await _db.transaction(() async {
       final existing = {
-        for (final row in await (_db.select(
-          _db.episodes,
-        )..where((e) => e.feedUrl.equals(url))).get())
+        for (final row in await (_db.select(_db.episodes)..where((e) => e.feedUrl.equals(url))).get())
           EpisodeKey.stored(row.episodeKey): row,
       };
       var changed = stored == null;
@@ -215,17 +252,13 @@ class FeedRepository with StoredSource {
         if (before != null && before.chaptersUrl != row.chaptersUrl.value) {
           row = row.copyWith(fetchedChapters: const Value(null));
         }
-        if (before == null ||
-            before.removedAt != null ||
-            !_sameContent(before, row)) {
+        if (before == null || before.removedAt != null || !_sameContent(before, row)) {
           changed = true;
         }
         rows.add(row);
       }
       // One statement prepared once, not a round trip per episode.
-      await _db.batch(
-        (batch) => batch.insertAllOnConflictUpdate(_db.episodes, rows),
-      );
+      await _db.batch((batch) => batch.insertAllOnConflictUpdate(_db.episodes, rows));
 
       // Gone from the feed: kept while in use, deleted when not.
       if (existing.isNotEmpty) {
@@ -240,14 +273,12 @@ class FeedRepository with StoredSource {
             if (!inUse.contains(key)) key.value,
         ];
         if (keep.isNotEmpty) {
-          await (_db.update(_db.episodes)
-                ..where((e) => e.episodeKey.isIn(keep)))
-              .write(EpisodesCompanion(removedAt: Value(now)));
+          await (_db.update(
+            _db.episodes,
+          )..where((e) => e.episodeKey.isIn(keep))).write(EpisodesCompanion(removedAt: Value(now)));
         }
         if (drop.isNotEmpty) {
-          await (_db.delete(
-            _db.episodes,
-          )..where((e) => e.episodeKey.isIn(drop))).go();
+          await (_db.delete(_db.episodes)..where((e) => e.episodeKey.isIn(drop))).go();
         }
       }
 
@@ -257,9 +288,7 @@ class FeedRepository with StoredSource {
           .insertOnConflictUpdate(
             PodcastsCompanion.insert(
               // A feed without artwork keeps the directory's.
-              artworkUrl: Value(
-                podcast.artworkUrl?.toString() ?? stored?.artworkUrl,
-              ),
+              artworkUrl: Value(podcast.artworkUrl?.toString() ?? stored?.artworkUrl),
               author: Value(podcast.author),
               changedAt: Value(changed ? now : stored?.changedAt),
               description: Value(podcast.description),
@@ -278,8 +307,12 @@ class FeedRepository with StoredSource {
     });
   }
 
-  Future<Result<void, SourceFailure>> _refresh(Podcast podcast) =>
-      _inFlight.run(podcast.feedUrl, () => _fetchAndMerge(podcast));
+  Future<Result<void, SourceFailure>> _refresh(Podcast podcast) {
+    return _inFlight.run(
+      podcast.feedUrl,
+      () => _fetchAndMerge(podcast),
+    );
+  }
 
   Future<void> _refreshEach(
     List<Podcast> podcasts, {

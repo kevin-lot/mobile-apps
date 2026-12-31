@@ -18,7 +18,10 @@ const computedIdPrefix = 'h1:';
 /// some hosts change them on every fetch of the feed.
 const _trackingParameters = {'fbclid', 'gclid', 'mc_cid', 'mc_eid', 'ref'};
 
-EpisodeId computedId(AudioUrl audioUrl, DateTime? publishedAt) {
+EpisodeId computedId(
+  AudioUrl audioUrl,
+  DateTime? publishedAt,
+) {
   final source =
       '${normalizeAudioUrl(audioUrl)}|'
       '${publishedAt?.toUtc().toIso8601String() ?? ''}';
@@ -40,8 +43,7 @@ AudioUrl normalizeAudioUrl(AudioUrl audioUrl) {
   final url = audioUrl.value;
   final query = {
     for (final MapEntry(:key, :value) in url.queryParametersAll.entries)
-      if (!key.startsWith('utm_') && !_trackingParameters.contains(key))
-        key: value,
+      if (!key.startsWith('utm_') && !_trackingParameters.contains(key)) key: value,
   };
   // A new Uri, not `replace`: there, a null query means "keep it".
   return AudioUrl(

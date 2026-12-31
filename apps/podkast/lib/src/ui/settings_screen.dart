@@ -22,11 +22,15 @@ import 'texts.dart';
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
-  static Route<void> route() =>
-      MaterialPageRoute(builder: (_) => const SettingsScreen());
+  static Route<void> route() {
+    return MaterialPageRoute(builder: (_) => const SettingsScreen());
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final DownloadList(:all, :bytesOnDisk) = ref.watch(downloadListProvider);
     final doneCount = all.where((d) => d.isDone).length;
     final LocalFolderState(:access, :folder) = ref.watch(localFolderProvider);
@@ -90,8 +94,7 @@ class SettingsScreen extends ConsumerWidget {
         ChoiceTile(
           choices: CategoryLines.values,
           icon: Icons.table_rows_outlined,
-          label: (lines) =>
-              context.texts.categoryLinesCount(count: lines.count),
+          label: (lines) => context.texts.categoryLinesCount(count: lines.count),
           onChosen: ref.read(categoryLinesProvider.notifier).choose,
           title: context.texts.categoryLines,
           value: ref.watch(categoryLinesProvider),

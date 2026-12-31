@@ -6,10 +6,8 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_color_utilities/material_color_utilities.dart'
-    show QuantizerCelebi;
-import 'package:material_color_utilities/material_color_utilities.dart'
-    show Score;
+import 'package:material_color_utilities/material_color_utilities.dart' show QuantizerCelebi;
+import 'package:material_color_utilities/material_color_utilities.dart' show Score;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_app/providers.dart';
 import 'package:shared_result/result.dart';
@@ -26,23 +24,35 @@ import 'motion.dart';
 extension type const CoverRevision._(
   ({ArtworkUrl artworkUrl, int revision}) _value,
 ) {
-  const CoverRevision({required ArtworkUrl artworkUrl, required int revision})
-    : this._((artworkUrl: artworkUrl, revision: revision));
+  const CoverRevision({
+    required ArtworkUrl artworkUrl,
+    required int revision,
+  }) : this._((artworkUrl: artworkUrl, revision: revision));
 
-  ArtworkUrl get artworkUrl => _value.artworkUrl;
+  ArtworkUrl get artworkUrl {
+    return _value.artworkUrl;
+  }
 
-  int get revision => _value.revision;
+  int get revision {
+    return _value.revision;
+  }
 }
 
 extension type const SeedColors._(
   ({Brightness brightness, CoverSeed seed}) _value,
 ) {
-  const SeedColors({required Brightness brightness, required CoverSeed seed})
-    : this._((brightness: brightness, seed: seed));
+  const SeedColors({
+    required Brightness brightness,
+    required CoverSeed seed,
+  }) : this._((brightness: brightness, seed: seed));
 
-  Brightness get brightness => _value.brightness;
+  Brightness get brightness {
+    return _value.brightness;
+  }
 
-  CoverSeed get seed => _value.seed;
+  CoverSeed get seed {
+    return _value.seed;
+  }
 }
 
 /// The dominant colour of a cover at its revision, read at 48 px.
@@ -59,14 +69,13 @@ final coverSeedProvider = FutureProvider.family<CoverSeed, CoverRevision>((
   try {
     final bytes = await image.toByteData();
     if (bytes == null) throw StateError('No pixels in $artworkUrl');
-    final quantized = await QuantizerCelebi().quantize(
-      bytes.buffer.asUint32List(),
-      128,
+    final quantized = await QuantizerCelebi().quantize(bytes.buffer.asUint32List(), 128);
+    final best = Score.score(
+      {
+        for (final MapEntry(:key, :value) in quantized.colorToCount.entries) _argbFromAbgr(key): value,
+      },
+      desired: 1,
     );
-    final best = Score.score({
-      for (final MapEntry(:key, :value) in quantized.colorToCount.entries)
-        _argbFromAbgr(key): value,
-    }, desired: 1);
     final seed = CoverSeed(best.first);
     // The image changed during the read: the next revision stores its colour.
     if (artworks.revisionOf(artworkUrl) == revision) {
@@ -95,30 +104,46 @@ final class CoverNotDecoded implements Failure {
   final String cause;
 
   @override
-  String get message => 'Cover not decoded: $cause';
+  String get message {
+    return 'Cover not decoded: $cause';
+  }
 
   @override
-  String toString() => message;
+  String toString() {
+    return message;
+  }
 }
 
 /// Gives [child] the colours of the podcast in the player. The same widgets
 /// without one, so [child] keeps its state when the player empties.
 class NowPlayingColors extends ConsumerWidget {
-  const NowPlayingColors({super.key, required this.child});
+  const NowPlayingColors({
+    super.key,
+    required this.child,
+  });
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => PodcastColors(
-    podcast: ref.watch(nowPlayingProvider.select((now) => now?.podcast)),
-    child: child,
-  );
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
+    return PodcastColors(
+      podcast: ref.watch(nowPlayingProvider.select((now) => now?.podcast)),
+      child: child,
+    );
+  }
 }
 
 /// Gives [child] [podcast]'s colours, with a fade over [fade] at a change.
 /// Without a podcast: the colours above it.
 class PodcastColors extends ConsumerWidget {
-  const PodcastColors({super.key, required this.child, required this.podcast});
+  const PodcastColors({
+    super.key,
+    required this.child,
+    required this.podcast,
+  });
 
   static const fade = Duration(milliseconds: 400);
 
@@ -126,13 +151,22 @@ class PodcastColors extends ConsumerWidget {
   final Podcast? podcast;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final theme = Theme.of(context);
     final podcast = this.podcast;
     return AnimatedTheme(
       data: podcast == null
           ? theme
-          : theme.copyWith(colorScheme: podcastColors(context, ref, podcast)),
+          : theme.copyWith(
+              colorScheme: podcastColors(
+                context,
+                ref,
+                podcast,
+              ),
+            ),
       duration: motionDuration(context, fade),
       child: child,
     );
@@ -143,11 +177,15 @@ class PodcastColors extends ConsumerWidget {
 /// episode list.
 extension ListeningColors on ColorScheme {
   /// Episodes started, not finished.
-  Color get started => primary;
+  Color get started {
+    return primary;
+  }
 
   /// Episodes not finished at all: the same hue, softer (towards the
   /// scheme's grey).
-  Color get unplayed => Color.lerp(primary, onSurfaceVariant, 0.35) ?? primary;
+  Color get unplayed {
+    return Color.lerp(primary, onSurfaceVariant, 0.35) ?? primary;
+  }
 }
 
 /// [podcast]'s colours, from its cover's dominant colour. Without a readable
@@ -165,8 +203,9 @@ ColorScheme podcastColors(
 }
 
 /// The pixels come as AABBGGRR: AARRGGBB.
-int _argbFromAbgr(int abgr) =>
-    (abgr & 0xFF00FF00) | ((abgr & 0xFF) << 16) | ((abgr >> 16) & 0xFF);
+int _argbFromAbgr(int abgr) {
+  return (abgr & 0xFF00FF00) | ((abgr & 0xFF) << 16) | ((abgr >> 16) & 0xFF);
+}
 
 /// The image of [provider], decoded; at most 5 s.
 Future<Result<ui.Image, CoverNotDecoded>> _decode(ImageProvider provider) {
@@ -195,7 +234,10 @@ Future<Result<ui.Image, CoverNotDecoded>> _decode(ImageProvider provider) {
 }
 
 /// [podcast]'s seed colour; null while its cover is read.
-CoverSeed? _seedOf(WidgetRef ref, Podcast podcast) {
+CoverSeed? _seedOf(
+  WidgetRef ref,
+  Podcast podcast,
+) {
   final fromTitle = CoverSeed(TitleArtwork.colorOf(podcast.title).toARGB32());
   final url = podcast.artworkUrl;
   if (url == null) return fromTitle;

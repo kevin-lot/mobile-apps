@@ -14,11 +14,17 @@ extension type const ListeningCounts._(
     required int unplayed,
   }) : this._((fresh: fresh, started: started, unplayed: unplayed));
 
-  int get fresh => _value.fresh;
+  int get fresh {
+    return _value.fresh;
+  }
 
-  int get started => _value.started;
+  int get started {
+    return _value.started;
+  }
 
-  int get unplayed => _value.unplayed;
+  int get unplayed {
+    return _value.unplayed;
+  }
 }
 
 /// Counts over a podcast's episodes and its history. The database computes
@@ -54,32 +60,38 @@ class PodcastStats {
   final int total;
 
   @override
-  int get hashCode => Object.hash(
-    total,
-    played,
-    started,
-    left,
-    leftIsPartial,
-    cadence,
-    firstPublished,
-  );
+  int get hashCode {
+    return Object.hash(
+      total,
+      played,
+      started,
+      left,
+      leftIsPartial,
+      cadence,
+      firstPublished,
+    );
+  }
 
-  int get unplayed => total - played;
-
-  @override
-  String toString() =>
-      'PodcastStats($played/$total played, $started started, $left left'
-      '${leftIsPartial ? '+' : ''}, every $cadence, '
-      'since $firstPublished)';
+  int get unplayed {
+    return total - played;
+  }
 
   @override
-  bool operator ==(Object other) =>
-      other is PodcastStats &&
-      other.total == total &&
-      other.played == played &&
-      other.started == started &&
-      other.left == left &&
-      other.leftIsPartial == leftIsPartial &&
-      other.cadence == cadence &&
-      other.firstPublished == firstPublished;
+  String toString() {
+    return 'PodcastStats($played/$total played, $started started, $left left'
+        '${leftIsPartial ? '+' : ''}, every $cadence, '
+        'since $firstPublished)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is PodcastStats &&
+        other.total == total &&
+        other.played == played &&
+        other.started == started &&
+        other.left == left &&
+        other.leftIsPartial == leftIsPartial &&
+        other.cadence == cadence &&
+        other.firstPublished == firstPublished;
+  }
 }

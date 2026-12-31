@@ -15,10 +15,14 @@ final class PickedFileNotRead implements Failure {
   final String cause;
 
   @override
-  String get message => 'Not read: $cause';
+  String get message {
+    return 'Not read: $cause';
+  }
 
   @override
-  String toString() => message;
+  String toString() {
+    return message;
+  }
 }
 
 /// The text of the file that the user picks; null when cancelled.

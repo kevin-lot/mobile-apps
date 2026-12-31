@@ -22,7 +22,9 @@ abstract interface class LoudnessBoost {
 class AndroidLoudnessBoost implements LoudnessBoost {
   final _enhancer = AndroidLoudnessEnhancer();
 
-  AudioPipeline get pipeline => AudioPipeline(androidAudioEffects: [_enhancer]);
+  AudioPipeline get pipeline {
+    return AudioPipeline(androidAudioEffects: [_enhancer]);
+  }
 
   @override
   Future<void> setGain(BoostLevel boost) async {
@@ -45,10 +47,12 @@ AudioPlayer createAudioPlayer({
   bool handleAudioSessionActivation = true,
   bool handleInterruptions = true,
   AudioPipeline? pipeline,
-}) => AudioPlayer(
-  audioPipeline: pipeline,
-  handleAudioSessionActivation: handleAudioSessionActivation,
-  handleInterruptions: handleInterruptions,
-  useProxyForRequestHeaders: false,
-  userAgent: PodcastIndexClient.userAgent,
-);
+}) {
+  return AudioPlayer(
+    audioPipeline: pipeline,
+    handleAudioSessionActivation: handleAudioSessionActivation,
+    handleInterruptions: handleInterruptions,
+    useProxyForRequestHeaders: false,
+    userAgent: PodcastIndexClient.userAgent,
+  );
+}

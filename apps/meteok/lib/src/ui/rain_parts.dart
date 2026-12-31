@@ -36,8 +36,7 @@ class GraphFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = TextTheme.of(context).labelMedium
-        ?.copyWith(color: ColorScheme.of(context).onSurfaceVariant);
+    final style = TextTheme.of(context).labelMedium?.copyWith(color: ColorScheme.of(context).onSurfaceVariant);
     return Semantics(
       container: true,
       label: words,
@@ -114,7 +113,11 @@ class Headline extends StatelessWidget {
 /// The name of the place, when it is known, and the time of its forecast. A tap
 /// on the name opens the menu of the places.
 class PlaceLine extends StatelessWidget {
-  const PlaceLine({super.key, required this.place, required this.updated});
+  const PlaceLine({
+    super.key,
+    required this.place,
+    required this.updated,
+  });
 
   /// Above and below the name: a finger finds it.
   static const _padding = 4.0;
@@ -144,12 +147,24 @@ class PlaceLine extends StatelessWidget {
                     child: Row(
                       mainAxisSize: .min,
                       children: [
-                        Icon(Icons.place_outlined, color: color, size: 18),
+                        Icon(
+                          Icons.place_outlined,
+                          color: color,
+                          size: 18,
+                        ),
                         const SizedBox(width: 4),
                         Flexible(
-                          child: Text(place, overflow: .ellipsis, style: style),
+                          child: Text(
+                            place,
+                            overflow: .ellipsis,
+                            style: style,
+                          ),
                         ),
-                        Icon(Icons.arrow_drop_down, color: color, size: 18),
+                        Icon(
+                          Icons.arrow_drop_down,
+                          color: color,
+                          size: 18,
+                        ),
                       ],
                     ),
                   ),
@@ -163,10 +178,13 @@ class PlaceLine extends StatelessWidget {
             },
           ),
         ),
-        Text(switch (updated) {
-          final updated? => context.texts.updated(time: clock(updated)),
-          null => '',
-        }, style: style),
+        Text(
+          switch (updated) {
+            final updated? => context.texts.updated(time: clock(updated)),
+            null => '',
+          },
+          style: style,
+        ),
       ],
     );
   }
@@ -175,7 +193,11 @@ class PlaceLine extends StatelessWidget {
 /// One step: a slot that the rain fills from the bottom. The stronger the
 /// rain, the higher it is, in the color of the map. A dry slot is empty.
 class RainBar extends StatelessWidget {
-  const RainBar({super.key, required this.level, required this.past});
+  const RainBar({
+    super.key,
+    required this.level,
+    required this.past,
+  });
 
   static const _corners = BorderRadius.all(.circular(4));
 
@@ -183,17 +205,22 @@ class RainBar extends StatelessWidget {
 
   final bool past;
 
-  double get _part => switch (level) {
-    RainLevel.dry => 0,
-    RainLevel.heavy => 1,
-    RainLevel.light => 0.35,
-    RainLevel.moderate => 0.65,
-  };
+  double get _part {
+    return switch (level) {
+      RainLevel.dry => 0,
+      RainLevel.heavy => 1,
+      RainLevel.light => 0.35,
+      RainLevel.moderate => 0.65,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = ColorScheme.of(context);
-    Color paler(Color color) => past ? color.withValues(alpha: 0.35) : color;
+    Color paler(Color color) {
+      return past ? color.withValues(alpha: 0.35) : color;
+    }
+
     return Padding(
       padding: const .symmetric(horizontal: 1),
       child: DecoratedBox(
@@ -237,11 +264,16 @@ class RainGraph extends StatelessWidget {
   final List<RainStep> steps;
 
   @override
-  Widget build(BuildContext context) => GraphFrame(
-    graph: Row(crossAxisAlignment: .stretch, children: _bars()),
-    hours: hours,
-    words: steps.isEmpty ? null : context.texts.timelineWords(steps),
-  );
+  Widget build(BuildContext context) {
+    return GraphFrame(
+      graph: Row(
+        crossAxisAlignment: .stretch,
+        children: _bars(),
+      ),
+      hours: hours,
+      words: steps.isEmpty ? null : context.texts.timelineWords(steps),
+    );
+  }
 
   List<Widget> _bars() {
     final bars = <Widget>[];
@@ -256,7 +288,10 @@ class RainGraph extends StatelessWidget {
       bars.add(
         Expanded(
           flex: math.max(1, step.length.inMinutes),
-          child: RainBar(level: step.level, past: !step.end.isAfter(now)),
+          child: RainBar(
+            level: step.level,
+            past: !step.end.isAfter(now),
+          ),
         ),
       );
       known = step.end;
@@ -290,16 +325,18 @@ class ViewTop extends StatelessWidget {
   final DateTime? updated;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: .start,
-    children: [
-      PlaceLine(place: place, updated: updated),
-      const SizedBox(height: gap),
-      headline,
-      const SizedBox(height: gap),
-      graph,
-    ],
-  );
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: .start,
+      children: [
+        PlaceLine(place: place, updated: updated),
+        const SizedBox(height: gap),
+        headline,
+        const SizedBox(height: gap),
+        graph,
+      ],
+    );
+  }
 }
 
 /// The times of [hours], each one at its place under the graph. The first and
@@ -310,35 +347,41 @@ class _Times extends StatelessWidget {
   final GraphHours hours;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      final width = box.maxWidth;
-      final places = [
-        for (final time in hours.times) width * hours.placeOf(time),
-      ];
-      return Stack(
-        children: [
-          for (final (i, time) in hours.times.indexed)
-            Positioned.fromRect(
-              rect: _slot(i, places, Size(width, box.maxHeight)),
-              child: Align(
-                alignment: switch (i) {
-                  0 => .topLeft,
-                  _ when i == places.length - 1 => .topRight,
-                  _ => .topCenter,
-                },
-                // A large text must not go over its neighbours.
-                child: FittedBox(fit: .scaleDown, child: Text(clock(time))),
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) {
+        final width = box.maxWidth;
+        final places = [
+          for (final time in hours.times) width * hours.placeOf(time),
+        ];
+        return Stack(
+          children: [
+            for (final (i, time) in hours.times.indexed)
+              Positioned.fromRect(
+                rect: _slot(i, places, Size(width, box.maxHeight)),
+                child: Align(
+                  alignment: switch (i) {
+                    0 => .topLeft,
+                    _ when i == places.length - 1 => .topRight,
+                    _ => .topCenter,
+                  },
+                  // A large text must not go over its neighbours.
+                  child: FittedBox(fit: .scaleDown, child: Text(clock(time))),
+                ),
               ),
-            ),
-        ],
-      );
-    },
-  );
+          ],
+        );
+      },
+    );
+  }
 
   /// The space of the time [i] of [places]: to the middle of the nearest time
   /// on each side.
-  Rect _slot(int i, List<double> places, Size size) {
+  Rect _slot(
+    int i,
+    List<double> places,
+    Size size,
+  ) {
     final place = places[i];
     final before = i == 0 ? null : (place - places[i - 1]) / 2;
     final after = i == places.length - 1 ? null : (places[i + 1] - place) / 2;

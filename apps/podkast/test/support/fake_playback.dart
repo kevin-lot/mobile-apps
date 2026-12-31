@@ -12,8 +12,7 @@ import 'package:shared_storage/settings.dart';
 
 /// In-memory [Playback] that records calls and updates state instantly.
 class FakePlayback implements Playback {
-  FakePlayback({ListeningHistory? history})
-    : history = history ?? ListeningHistory(InMemoryProgressStore());
+  FakePlayback({ListeningHistory? history}) : history = history ?? ListeningHistory(InMemoryProgressStore());
 
   final calls = <String>[];
 
@@ -21,9 +20,7 @@ class FakePlayback implements Playback {
   final ValueNotifier<PodcastEpisode?> nowPlaying = ValueNotifier(null);
 
   @override
-  final ValueNotifier<PlaybackStatus> status = ValueNotifier(
-    const PlaybackStatus(),
-  );
+  final ValueNotifier<PlaybackStatus> status = ValueNotifier(const PlaybackStatus());
 
   @override
   final ValueNotifier<Duration> position = ValueNotifier(Duration.zero);
@@ -77,7 +74,10 @@ class FakePlayback implements Playback {
   }
 
   @override
-  Future<void> moveInQueue({required int from, required int to}) async {
+  Future<void> moveInQueue({
+    required int from,
+    required int to,
+  }) async {
     calls.add('moveInQueue $from $to');
     final items = [...upNext.value];
     items.insert(to, items.removeAt(from));
@@ -102,8 +102,7 @@ class FakePlayback implements Playback {
     final current = nowPlaying.value;
     // Like the real player: an unfinished current episode goes first in the
     // queue, and the started one leaves it.
-    final finished =
-        current != null && (history.progressOf(current)?.isFinished ?? false);
+    final finished = current != null && (history.progressOf(current)?.isFinished ?? false);
     upNext.value = [
       if (current != null && current != next && !finished) current,
       ...upNext.value.where((i) => i != next && i != current),
@@ -141,7 +140,9 @@ class FakePlayback implements Playback {
   }
 
   @override
-  void routeTo(RemotePlayer? remote) => remotePlayer = remote;
+  void routeTo(RemotePlayer? remote) {
+    remotePlayer = remote;
+  }
 
   @override
   Future<void> seek(Duration to) async {

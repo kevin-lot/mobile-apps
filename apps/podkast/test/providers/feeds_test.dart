@@ -18,13 +18,17 @@ class _SlowSource implements EpisodeSource {
   final calls = <Completer<Result<void, RefreshFailure>>>[];
 
   @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) {
+    return super.noSuchMethod(invocation);
+  }
 
   @override
   Future<Result<void, RefreshFailure>> refresh(
     Podcast podcast, {
     bool force = false,
-  }) => (calls..add(Completer())).last.future;
+  }) {
+    return (calls..add(Completer())).last.future;
+  }
 }
 
 /// Each refresh waits for its own completer in [calls].
@@ -32,11 +36,14 @@ class _SlowTrending implements TrendingStore {
   final calls = <Completer<Result<TrendingAnswer, SourceFailure>>>[];
 
   @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) {
+    return super.noSuchMethod(invocation);
+  }
 
   @override
-  Future<Result<TrendingAnswer, SourceFailure>> refresh({bool force = false}) =>
-      (calls..add(Completer())).last.future;
+  Future<Result<TrendingAnswer, SourceFailure>> refresh({bool force = false}) {
+    return (calls..add(Completer())).last.future;
+  }
 }
 
 void main() {
@@ -57,8 +64,9 @@ void main() {
   });
   tearDown(() => container.dispose());
 
-  FeedRefresh feedRefresh() =>
-      container.read(feedRefreshProvider(dartPodcast).notifier);
+  FeedRefresh feedRefresh() {
+    return container.read(feedRefreshProvider(dartPodcast).notifier);
+  }
 
   // The page closes while the refresh runs: the provider is disposed.
   test(
@@ -81,9 +89,7 @@ void main() {
     'a Trending refresh that ends after its page closes does not throw',
     () async {
       final page = container.listen(trendingRefreshProvider, (_, _) {});
-      final refreshing = container
-          .read(trendingRefreshProvider.notifier)
-          .refresh();
+      final refreshing = container.read(trendingRefreshProvider.notifier).refresh();
       page.close();
       await container.pump();
 
@@ -92,49 +98,64 @@ void main() {
     },
   );
 
-  test('a refresh that ends while its page is open gives its result', () async {
-    final seen = <AsyncValue<void>?>[];
-    container.listen(
-      feedRefreshProvider(dartPodcast),
-      (_, next) => seen.add(next),
-    );
-    final refreshing = feedRefresh().refresh();
-    source.calls.single.complete(const Ok(null));
-    await refreshing;
-    expect(seen, [isA<AsyncLoading<void>>(), isA<AsyncData<void>>()]);
-  });
+  test(
+    'a refresh that ends while its page is open gives its result',
+    () async {
+      final seen = <AsyncValue<void>?>[];
+      container.listen(
+        feedRefreshProvider(dartPodcast),
+        (_, next) => seen.add(next),
+      );
+      final refreshing = feedRefresh().refresh();
+      source.calls.single.complete(const Ok(null));
+      await refreshing;
+      expect(
+        seen,
+        [isA<AsyncLoading<void>>(), isA<AsyncData<void>>()],
+      );
+    },
+  );
 
   // For example, the refresh at open, then a pull to refresh.
-  test('of two refreshes, the newer one gives the result', () async {
-    container.listen(feedRefreshProvider(dartPodcast), (_, _) {});
-    final older = feedRefresh().refresh(force: false);
-    final newer = feedRefresh().refresh();
-    final [olderCall, newerCall] = source.calls;
+  test(
+    'of two refreshes, the newer one gives the result',
+    () async {
+      container.listen(
+        feedRefreshProvider(dartPodcast),
+        (_, _) {},
+      );
+      final older = feedRefresh().refresh(force: false);
+      final newer = feedRefresh().refresh();
+      final [olderCall, newerCall] = source.calls;
 
-    newerCall.complete(const Ok(null));
-    await newer;
-    olderCall.complete(const Err(FeedNotRead(offlineFailure)));
-    await older;
-    expect(
-      container.read(feedRefreshProvider(dartPodcast)),
-      isA<AsyncData<void>>(),
-    );
-  });
+      newerCall.complete(const Ok(null));
+      await newer;
+      olderCall.complete(const Err(FeedNotRead(offlineFailure)));
+      await older;
+      expect(
+        container.read(feedRefreshProvider(dartPodcast)),
+        isA<AsyncData<void>>(),
+      );
+    },
+  );
 
-  test('of two Trending refreshes, the newer one gives the result', () async {
-    container.listen(trendingRefreshProvider, (_, _) {});
-    final notifier = container.read(trendingRefreshProvider.notifier);
-    final older = notifier.refresh(force: false);
-    final newer = notifier.refresh();
-    final [olderCall, newerCall] = trending.calls;
+  test(
+    'of two Trending refreshes, the newer one gives the result',
+    () async {
+      container.listen(trendingRefreshProvider, (_, _) {});
+      final notifier = container.read(trendingRefreshProvider.notifier);
+      final older = notifier.refresh(force: false);
+      final newer = notifier.refresh();
+      final [olderCall, newerCall] = trending.calls;
 
-    newerCall.complete(const Err(offlineFailure));
-    await newer;
-    olderCall.complete(const Ok(.listed));
-    await older;
-    expect(
-      container.read(trendingRefreshProvider),
-      isA<AsyncError<TrendingAnswer>>(),
-    );
-  });
+      newerCall.complete(const Err(offlineFailure));
+      await newer;
+      olderCall.complete(const Ok(.listed));
+      await older;
+      expect(
+        container.read(trendingRefreshProvider),
+        isA<AsyncError<TrendingAnswer>>(),
+      );
+    },
+  );
 }

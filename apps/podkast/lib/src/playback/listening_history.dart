@@ -9,12 +9,18 @@ import '../models/podcast_episode.dart';
 
 /// The progress that the user sets by hand.
 extension type const _Mark._(({bool completed, Duration position}) _value) {
-  const _Mark({required bool completed, required Duration position})
-    : this._((completed: completed, position: position));
+  const _Mark({
+    required bool completed,
+    required Duration position,
+  }) : this._((completed: completed, position: position));
 
-  bool get completed => _value.completed;
+  bool get completed {
+    return _value.completed;
+  }
 
-  Duration get position => _value.position;
+  Duration get position {
+    return _value.position;
+  }
 }
 
 /// Within this much of the end, an episode counts as finished.
@@ -31,7 +37,10 @@ abstract interface class ProgressStore {
   Future<Map<EpisodeKey, EpisodeProgress>> loadAll();
   Future<void> removeAll(Set<EpisodeKey> keys);
 
-  Future<void> save(EpisodeKey key, EpisodeProgress progress);
+  Future<void> save(
+    EpisodeKey key,
+    EpisodeProgress progress,
+  );
 
   /// Saves many entries at once.
   Future<void> saveAll(Map<EpisodeKey, EpisodeProgress> entries);
@@ -46,13 +55,15 @@ class DatabaseProgressStore implements ProgressStore {
   static EpisodeProgressEntriesCompanion _row(
     EpisodeKey key,
     EpisodeProgress p,
-  ) => EpisodeProgressEntriesCompanion.insert(
-    durationMs: Value(p.duration?.inMilliseconds),
-    episodeKey: key.value,
-    finished: Value(p.completed),
-    positionMs: p.position.inMilliseconds,
-    updatedAtMs: p.updatedAt.millisecondsSinceEpoch,
-  );
+  ) {
+    return EpisodeProgressEntriesCompanion.insert(
+      durationMs: Value(p.duration?.inMilliseconds),
+      episodeKey: key.value,
+      finished: Value(p.completed),
+      positionMs: p.position.inMilliseconds,
+      updatedAtMs: p.updatedAt.millisecondsSinceEpoch,
+    );
+  }
 
   @override
   Future<Map<EpisodeKey, EpisodeProgress>> loadAll() async {
@@ -66,10 +77,7 @@ class DatabaseProgressStore implements ProgressStore {
             null => null,
           },
           position: Duration(milliseconds: row.positionMs),
-          updatedAt: DateTime.fromMillisecondsSinceEpoch(
-            row.updatedAtMs,
-            isUtc: true,
-          ),
+          updatedAt: DateTime.fromMillisecondsSinceEpoch(row.updatedAtMs, isUtc: true),
         ),
     };
   }
@@ -78,25 +86,32 @@ class DatabaseProgressStore implements ProgressStore {
   Future<void> removeAll(Set<EpisodeKey> keys) async {
     if (keys.isEmpty) return;
     await (_db.delete(
-          _db.episodeProgressEntries,
-        )..where((e) => e.episodeKey.isIn({for (final key in keys) key.value})))
-        .go();
+      _db.episodeProgressEntries,
+    )..where((e) => e.episodeKey.isIn({for (final key in keys) key.value}))).go();
   }
 
   @override
-  Future<void> save(EpisodeKey key, EpisodeProgress progress) => _db
-      .into(_db.episodeProgressEntries)
-      .insertOnConflictUpdate(_row(key, progress));
+  Future<void> save(
+    EpisodeKey key,
+    EpisodeProgress progress,
+  ) {
+    return _db.into(_db.episodeProgressEntries).insertOnConflictUpdate(_row(key, progress));
+  }
 
   /// Saves many entries in one transaction.
   @override
-  Future<void> saveAll(Map<EpisodeKey, EpisodeProgress> entries) => _db.batch((
-    batch,
-  ) {
-    batch.insertAllOnConflictUpdate(_db.episodeProgressEntries, [
-      for (final MapEntry(:key, :value) in entries.entries) _row(key, value),
-    ]);
-  });
+  Future<void> saveAll(Map<EpisodeKey, EpisodeProgress> entries) {
+    return _db.batch((
+      batch,
+    ) {
+      batch.insertAllOnConflictUpdate(
+        _db.episodeProgressEntries,
+        [
+          for (final MapEntry(:key, :value) in entries.entries) _row(key, value),
+        ],
+      );
+    });
+  }
 }
 
 /// How far a listener got in one episode.
@@ -126,53 +141,59 @@ class EpisodeProgress {
   }
 
   @override
-  int get hashCode => Object.hash(position, duration, completed, updatedAt);
+  int get hashCode {
+    return Object.hash(position, duration, completed, updatedAt);
+  }
 
-  bool get isFinished => completed;
+  bool get isFinished {
+    return completed;
+  }
 
   /// Where to start playing again, or `null` to start from the beginning.
-  Duration? get resumePosition =>
-      isFinished || position < minResumePosition ? null : position;
+  Duration? get resumePosition {
+    return isFinished || position < minResumePosition ? null : position;
+  }
 
   /// Whether [position] is at the end of an episode lasting [duration].
   static bool reachedEnd({
     required Duration? duration,
     required Duration position,
-  }) =>
-      duration != null &&
-      duration > Duration.zero &&
-      position >= duration - finishedThreshold;
+  }) {
+    return duration != null && duration > Duration.zero && position >= duration - finishedThreshold;
+  }
 
   @override
-  bool operator ==(Object other) =>
-      other is EpisodeProgress &&
-      other.position == position &&
-      other.duration == duration &&
-      other.completed == completed &&
-      other.updatedAt == updatedAt;
+  bool operator ==(Object other) {
+    return other is EpisodeProgress &&
+        other.position == position &&
+        other.duration == duration &&
+        other.completed == completed &&
+        other.updatedAt == updatedAt;
+  }
 }
 
 /// [ProgressStore] that keeps everything in memory (tests, previews).
 class InMemoryProgressStore implements ProgressStore {
-  InMemoryProgressStore([Map<EpisodeKey, EpisodeProgress>? initial])
-    : entries = {...?initial};
+  InMemoryProgressStore([Map<EpisodeKey, EpisodeProgress>? initial]) : entries = {...?initial};
 
   final Map<EpisodeKey, EpisodeProgress> entries;
 
   @override
-  Future<Map<EpisodeKey, EpisodeProgress>> loadAll() async => {...entries};
+  Future<Map<EpisodeKey, EpisodeProgress>> loadAll() async {
+    return {...entries};
+  }
 
   @override
-  Future<void> removeAll(Set<EpisodeKey> keys) async =>
-      entries.removeWhere((key, _) => keys.contains(key));
+  Future<void> removeAll(Set<EpisodeKey> keys) async => entries.removeWhere((key, _) => keys.contains(key));
 
   @override
-  Future<void> save(EpisodeKey key, EpisodeProgress progress) async =>
-      entries[key] = progress;
+  Future<void> save(
+    EpisodeKey key,
+    EpisodeProgress progress,
+  ) async => entries[key] = progress;
 
   @override
-  Future<void> saveAll(Map<EpisodeKey, EpisodeProgress> entries) async =>
-      this.entries.addAll(entries);
+  Future<void> saveAll(Map<EpisodeKey, EpisodeProgress> entries) async => this.entries.addAll(entries);
 }
 
 /// Listening progress of each episode, in memory for synchronous reads. At
@@ -191,13 +212,17 @@ class ListeningHistory extends ChangeNotifier {
   final DateTime Function() _clock;
   final ProgressStore _store;
 
-  int get length => _entries.length;
+  int get length {
+    return _entries.length;
+  }
 
   /// The episodes of [podcast] listened to the end, by guid.
-  Set<EpisodeId> finishedGuidsOf(Podcast podcast) => {
-    for (final MapEntry(:key, :value) in _entries.entries)
-      if (value.isFinished) ?key.idIn(podcast.feedUrl),
-  };
+  Set<EpisodeId> finishedGuidsOf(Podcast podcast) {
+    return {
+      for (final MapEntry(:key, :value) in _entries.entries)
+        if (value.isFinished) ?key.idIn(podcast.feedUrl),
+    };
+  }
 
   /// Forgets every episode whose key matches [test], e.g. local files that were
   /// deleted. Returns how many were forgotten.
@@ -227,31 +252,50 @@ class ListeningHistory extends ChangeNotifier {
 
   /// Marks [episodes] played in one write and one notification. The episode
   /// in the player goes through `Playback.markPlayed`.
-  Future<void> markAllPlayed(Podcast podcast, Iterable<Episode> episodes) =>
-      _recordAll(
-        podcast,
-        episodes,
-        (item) => _Mark(completed: true, position: _endOf(item)),
-      );
+  Future<void> markAllPlayed(
+    Podcast podcast,
+    Iterable<Episode> episodes,
+  ) {
+    return _recordAll(
+      podcast,
+      episodes,
+      (item) => _Mark(completed: true, position: _endOf(item)),
+    );
+  }
 
   /// [episodes] of [podcast] back to unplayed, at once (see
   /// [markAllPlayed]).
-  Future<void> markAllUnplayed(Podcast podcast, Iterable<Episode> episodes) =>
-      _recordAll(
-        podcast,
-        episodes,
-        (_) => _Mark(completed: false, position: Duration.zero),
-      );
+  Future<void> markAllUnplayed(
+    Podcast podcast,
+    Iterable<Episode> episodes,
+  ) {
+    return _recordAll(
+      podcast,
+      episodes,
+      (_) => _Mark(
+        completed: false,
+        position: Duration.zero,
+      ),
+    );
+  }
 
   /// Marks [item] as listened to the end ("Played"), by hand.
-  Future<void> markPlayed(PodcastEpisode item) =>
-      record(item, completed: true, position: _endOf(item));
+  Future<void> markPlayed(PodcastEpisode item) {
+    return record(
+      item,
+      completed: true,
+      position: _endOf(item),
+    );
+  }
 
   /// Clears "Played": the episode starts over from the beginning.
-  Future<void> markUnplayed(PodcastEpisode item) =>
-      record(item, position: Duration.zero);
+  Future<void> markUnplayed(PodcastEpisode item) {
+    return record(item, position: Duration.zero);
+  }
 
-  EpisodeProgress? progressOf(PodcastEpisode item) => _entries[item.key];
+  EpisodeProgress? progressOf(PodcastEpisode item) {
+    return _entries[item.key];
+  }
 
   /// Records how far playback got. The end, or the last [finishedThreshold],
   /// marks it finished; an earlier position clears that.
@@ -276,20 +320,19 @@ class ListeningHistory extends ChangeNotifier {
 
   /// The end of [item], where "played" puts it. Zero when its length is not
   /// known.
-  Duration _endOf(PodcastEpisode item) =>
-      progressOf(item)?.duration ?? item.episode.duration ?? Duration.zero;
+  Duration _endOf(PodcastEpisode item) {
+    return progressOf(item)?.duration ?? item.episode.duration ?? Duration.zero;
+  }
 
   /// Forgets the oldest entries past [maxEntries]. Frees 1% more, so the sort
   /// does not run at each save (every 5 s while playing).
   Future<void> _evictOldest() async {
     if (_entries.length <= maxEntries) return;
     final excess = _entries.length - maxEntries + maxEntries ~/ 100;
-    final oldest =
-        (_entries.entries.toList()
-              ..sort((a, b) => a.value.updatedAt.compareTo(b.value.updatedAt)))
-            .take(excess)
-            .map((e) => e.key)
-            .toSet();
+    final oldest = (_entries.entries.toList()..sort((a, b) => a.value.updatedAt.compareTo(b.value.updatedAt)))
+        .take(excess)
+        .map((e) => e.key)
+        .toSet();
     _entries.removeWhere((key, _) => oldest.contains(key));
     notifyListeners();
     await _store.removeAll(oldest);
@@ -305,9 +348,7 @@ class ListeningHistory extends ChangeNotifier {
     final previous = _entries[item.key];
     final total = duration ?? previous?.duration ?? item.episode.duration;
     final progress = EpisodeProgress(
-      completed:
-          completed ||
-          EpisodeProgress.reachedEnd(duration: total, position: position),
+      completed: completed || EpisodeProgress.reachedEnd(duration: total, position: position),
       duration: total,
       position: position,
       updatedAt: _clock(),

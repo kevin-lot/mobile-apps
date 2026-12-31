@@ -41,7 +41,9 @@ sealed class BackupFailure implements Failure {
   const BackupFailure();
 
   @override
-  String toString() => message;
+  String toString() {
+    return message;
+  }
 }
 
 /// The backup is damaged.
@@ -49,7 +51,9 @@ final class BackupDamaged extends BackupFailure {
   const BackupDamaged();
 
   @override
-  String get message => 'Damaged';
+  String get message {
+    return 'Damaged';
+  }
 }
 
 /// The backup is not in the folder of the export.
@@ -59,7 +63,9 @@ final class BackupNotWritten extends BackupFailure {
   final String cause;
 
   @override
-  String get message => cause;
+  String get message {
+    return cause;
+  }
 }
 
 /// The backup comes from a newer Podkast.
@@ -67,7 +73,9 @@ final class BackupTooNew extends BackupFailure {
   const BackupTooNew();
 
   @override
-  String get message => 'From a newer version';
+  String get message {
+    return 'From a newer version';
+  }
 }
 
 /// The data of the backup is not in place of the one of the app.
@@ -77,7 +85,9 @@ final class DataNotRestored extends BackupFailure {
   final String cause;
 
   @override
-  String get message => cause;
+  String get message {
+    return cause;
+  }
 }
 
 /// The file is no backup of Podkast.
@@ -85,7 +95,9 @@ final class NotBackup extends BackupFailure {
   const NotBackup();
 
   @override
-  String get message => 'Not a backup';
+  String get message {
+    return 'Not a backup';
+  }
 }
 
 /// Writes backups, and gets a backup ready for the next start.
@@ -107,7 +119,9 @@ class Backups {
   final Directory _supportFolder;
 
   /// Whether an export runs or waits.
-  bool get exporting => _running > 0;
+  bool get exporting {
+    return _running > 0;
+  }
 
   /// Whether this version can restore the backup [file]. In an isolate: the
   /// check reads the whole file.
@@ -193,7 +207,10 @@ Future<bool> applyPendingRestore(
       try {
         final current = await settings.getAll();
         await settings.replaceAll(
-          _withLocalFolder(current: current, restored: preferences),
+          _withLocalFolder(
+            current: current,
+            restored: preferences,
+          ),
         );
       } on PlatformException catch (e) {
         // The data is back: only some small choices are lost.
@@ -203,13 +220,14 @@ Future<bool> applyPendingRestore(
   }
 }
 
-void _addMeta(File file, Map<SettingKey, Object?> preferences) {
+void _addMeta(
+  File file,
+  Map<SettingKey, Object?> preferences,
+) {
   // A missing file must fail, not become an empty backup.
   final copy = sqlite3.open(file.path, mode: OpenMode.readWrite);
   try {
-    copy.execute(
-      'CREATE TABLE $_metaTable (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
-    );
+    copy.execute('CREATE TABLE $_metaTable (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
     copy.prepare('INSERT INTO $_metaTable (key, value) VALUES (?, ?)')
       ..execute(['format', '$backupFormat'])
       ..execute(['preferences', jsonEncode(preferences)])
@@ -219,7 +237,10 @@ void _addMeta(File file, Map<SettingKey, Object?> preferences) {
   }
 }
 
-Result<void, BackupFailure> _check(File file, int schemaVersion) {
+Result<void, BackupFailure> _check(
+  File file,
+  int schemaVersion,
+) {
   final Database copy;
   try {
     copy = sqlite3.open(file.path, mode: OpenMode.readOnly);
@@ -238,9 +259,7 @@ Result<void, BackupFailure> _check(File file, int schemaVersion) {
       return const Err(BackupDamaged());
     }
     // Podkast has none: they would run inside the app after the restore.
-    final foreign = copy.select(
-      "SELECT 1 FROM sqlite_master WHERE type IN ('trigger', 'view')",
-    );
+    final foreign = copy.select("SELECT 1 FROM sqlite_master WHERE type IN ('trigger', 'view')");
     if (foreign.isNotEmpty) return const Err(NotBackup());
     return _readPreferences(copy);
   } on FormatException {
@@ -260,13 +279,15 @@ Future<Result<File, BackupFailure>> _copyToFreeName(
   Directory folder,
   DateTime at,
 ) async {
-  final name = exportName(at: at, extension: 'sqlite', kind: 'backup');
+  final name = exportName(
+    at: at,
+    extension: 'sqlite',
+    kind: 'backup',
+  );
   FileSystemException? last;
   for (var n = 1; n <= 20; n++) {
     final suffix = n == 1 ? '' : '-$n';
-    final target = File(
-      '${folder.path}/${name.replaceFirst('.sqlite', '$suffix.sqlite')}',
-    );
+    final target = File('${folder.path}/${name.replaceFirst('.sqlite', '$suffix.sqlite')}');
     if (await target.exists()) continue;
     try {
       return Ok(await part.copy(target.path));
@@ -279,7 +300,11 @@ Future<Result<File, BackupFailure>> _copyToFreeName(
       last = e;
     }
   }
-  return Err(BackupNotWritten('${last ?? 'No free name in ${folder.path}'}'));
+  return Err(
+    BackupNotWritten(
+      '${last ?? 'No free name in ${folder.path}'}',
+    ),
+  );
 }
 
 /// The file may belong to another install: then the delete fails, and that
@@ -292,11 +317,13 @@ Future<void> _deleteQuietly(File file) async {
   }
 }
 
-bool _isPreference(Object? value) => switch (value) {
-  bool() || num() || String() => true,
-  List<Object?>() => value.every((item) => item is String),
-  _ => false,
-};
+bool _isPreference(Object? value) {
+  return switch (value) {
+    bool() || num() || String() => true,
+    List<Object?>() => value.every((item) => item is String),
+    _ => false,
+  };
+}
 
 /// Puts the database of the backup [pending] in place of the one of the app.
 /// Gives the choices of the backup.
@@ -334,11 +361,17 @@ Future<Result<Map<SettingKey, Object?>, BackupFailure>> _putBack(
 
 /// The value of [key] in the table of a backup. Null when the file is not
 /// a backup.
-String? _readMeta(Database copy, String key) {
+String? _readMeta(
+  Database copy,
+  String key,
+) {
   try {
-    final rows = copy.select('SELECT value FROM $_metaTable WHERE key = ?', [
-      key,
-    ]);
+    final rows = copy.select(
+      'SELECT value FROM $_metaTable WHERE key = ?',
+      [
+        key,
+      ],
+    );
     if (rows.isEmpty) return null;
     final value = rows.first['value'];
     return value is String ? value : null;
@@ -348,9 +381,7 @@ String? _readMeta(Database copy, String key) {
 }
 
 /// The choices, when they have the types that `shared_preferences` keeps.
-Result<Map<SettingKey, Object?>, BackupFailure> _readPreferences(
-  Database copy,
-) {
+Result<Map<SettingKey, Object?>, BackupFailure> _readPreferences(Database copy) {
   final text = _readMeta(copy, 'preferences');
   if (text == null) return const Ok({});
   final Object? decoded;
@@ -360,12 +391,9 @@ Result<Map<SettingKey, Object?>, BackupFailure> _readPreferences(
     return const Err(BackupDamaged());
   }
   return switch (decoded) {
-    final Map<String, Object?> choices
-        when choices.values.every(_isPreference) =>
-      Ok({
-        for (final MapEntry(:key, :value) in choices.entries)
-          SettingKey(key): value,
-      }),
+    final Map<String, Object?> choices when choices.values.every(_isPreference) => Ok({
+      for (final MapEntry(:key, :value) in choices.entries) SettingKey(key): value,
+    }),
     _ => const Err(BackupDamaged()),
   };
 }

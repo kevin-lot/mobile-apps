@@ -11,24 +11,36 @@ extension type const Celsius(double value) {}
 
 /// A temperature at its time.
 extension type const Temperature._(({DateTime time, Celsius value}) _value) {
-  const Temperature({required DateTime time, required Celsius value})
-    : this._((time: time, value: value));
+  const Temperature({
+    required DateTime time,
+    required Celsius value,
+  }) : this._((time: time, value: value));
 
-  DateTime get time => _value.time;
+  DateTime get time {
+    return _value.time;
+  }
 
-  Celsius get value => _value.value;
+  Celsius get value {
+    return _value.value;
+  }
 }
 
 /// The lowest and the highest temperature of a period.
 extension type const TemperatureRange._(
   ({Celsius highest, Celsius lowest}) _value,
 ) {
-  const TemperatureRange({required Celsius highest, required Celsius lowest})
-    : this._((highest: highest, lowest: lowest));
+  const TemperatureRange({
+    required Celsius highest,
+    required Celsius lowest,
+  }) : this._((highest: highest, lowest: lowest));
 
-  Celsius get highest => _value.highest;
+  Celsius get highest {
+    return _value.highest;
+  }
 
-  Celsius get lowest => _value.lowest;
+  Celsius get lowest {
+    return _value.lowest;
+  }
 }
 
 /// The two periods of 24 hours of the app. The first one starts at the hour
@@ -50,16 +62,13 @@ enum RainPeriod {
   }
 
   /// 12 hours after [start]: the time of the map.
-  DateTime middle(DateTime now) => start(now).add(length ~/ 2);
+  DateTime middle(DateTime now) {
+    return start(now).add(length ~/ 2);
+  }
 
   DateTime start(DateTime now) {
     final utc = now.toUtc();
-    return DateTime.utc(
-      utc.year,
-      utc.month,
-      utc.day,
-      utc.hour,
-    ).add(length * index);
+    return DateTime.utc(utc.year, utc.month, utc.day, utc.hour).add(length * index);
   }
 }
 
@@ -92,8 +101,12 @@ class DayForecast {
   }
 
   /// The strongest level of the period.
-  RainLevel get level =>
-      steps.fold(RainLevel.dry, (level, step) => level.stronger(step.level));
+  RainLevel get level {
+    return steps.fold(
+      RainLevel.dry,
+      (level, step) => level.stronger(step.level),
+    );
+  }
 
   /// Null with no temperature.
   TemperatureRange? get range {
@@ -124,7 +137,10 @@ class HourlyForecast {
   final DateTime updated;
 
   /// The forecast of [period] at [now].
-  DayForecast day(RainPeriod period, DateTime now) {
+  DayForecast day(
+    RainPeriod period,
+    DateTime now,
+  ) {
     final hours = period.hours(now);
     final GraphHours(:end, :start) = hours;
     return DayForecast(
@@ -142,27 +158,32 @@ class HourlyForecast {
 
   /// This forecast with the rain of [minutes] in their hours. The source makes
   /// the two apart: if not, an hour can be dry here and wet in the next hour.
-  HourlyForecast withMinutes(List<RainStep> minutes) => HourlyForecast(
-    steps: [for (final step in steps) _withMinutes(step, minutes)],
-    temperatures: temperatures,
-    updated: updated,
-  );
+  HourlyForecast withMinutes(List<RainStep> minutes) {
+    return HourlyForecast(
+      steps: [for (final step in steps) _withMinutes(step, minutes)],
+      temperatures: temperatures,
+      updated: updated,
+    );
+  }
 
-  RainStep _withMinutes(RainStep hour, List<RainStep> minutes) {
+  RainStep _withMinutes(
+    RainStep hour,
+    List<RainStep> minutes,
+  ) {
     final inside = [
       for (final minute in minutes)
-        if (minute.end.isAfter(hour.start) && minute.start.isBefore(hour.end))
-          minute,
+        if (minute.end.isAfter(hour.start) && minute.start.isBefore(hour.end)) minute,
     ];
     if (inside.isEmpty) return hour;
     // The minutes stop in the hour: its end is only in this forecast.
-    final known = inside.last.end.isBefore(hour.end)
-        ? hour.level
-        : RainLevel.dry;
+    final known = inside.last.end.isBefore(hour.end) ? hour.level : RainLevel.dry;
     return RainStep(
       end: hour.end,
       // The strongest one, as in the graph of the next hour.
-      level: inside.fold(known, (level, step) => level.stronger(step.level)),
+      level: inside.fold(
+        known,
+        (level, step) => level.stronger(step.level),
+      ),
       start: hour.start,
     );
   }
@@ -170,9 +191,11 @@ class HourlyForecast {
 
 /// The level of [rain]: the limits of the American
 /// Meteorological Society. Less than 0.1 mm does not wet the ground.
-RainLevel rainLevelOf(RainRate rain) => switch (rain.value) {
-  < 0.1 => RainLevel.dry,
-  <= 2.5 => RainLevel.light,
-  <= 7.6 => RainLevel.moderate,
-  _ => RainLevel.heavy,
-};
+RainLevel rainLevelOf(RainRate rain) {
+  return switch (rain.value) {
+    < 0.1 => RainLevel.dry,
+    <= 2.5 => RainLevel.light,
+    <= 7.6 => RainLevel.moderate,
+    _ => RainLevel.heavy,
+  };
+}

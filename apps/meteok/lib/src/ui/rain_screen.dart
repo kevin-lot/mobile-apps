@@ -45,12 +45,18 @@ import 'view_skeleton.dart';
 extension type const _LocationAction._(
   ({String label, VoidCallback onAction}) _value,
 ) {
-  const _LocationAction({required String label, required VoidCallback onAction})
-    : this._((label: label, onAction: onAction));
+  const _LocationAction({
+    required String label,
+    required VoidCallback onAction,
+  }) : this._((label: label, onAction: onAction));
 
-  String get label => _value.label;
+  String get label {
+    return _value.label;
+  }
 
-  VoidCallback get onAction => _value.onAction;
+  VoidCallback get onAction {
+    return _value.onAction;
+  }
 }
 
 /// How often the forecast is read again while the screen is open: Rainbow has
@@ -63,10 +69,12 @@ enum ViewKind {
   temperature;
 
   /// On its button.
-  String label(MeteokTexts texts) => switch (this) {
-    rain => texts.rain,
-    temperature => texts.temperature,
-  };
+  String label(MeteokTexts texts) {
+    return switch (this) {
+      rain => texts.rain,
+      temperature => texts.temperature,
+    };
+  }
 }
 
 /// The six views, in one row: a slide of the finger, the buttons at the top or
@@ -78,25 +86,36 @@ class RainScreen extends ConsumerStatefulWidget {
   static const viewsKey = ValueKey('views');
 
   @override
-  ConsumerState<RainScreen> createState() => _RainScreenState();
+  ConsumerState<RainScreen> createState() {
+    return _RainScreenState();
+  }
 }
 
 /// A view in the bar at the bottom. [NavigationDestination] puts its tooltip
 /// at its own place: this one is at the place of the theme.
 class _Destination extends StatelessWidget {
-  const _Destination({required this.icon, required this.label});
+  const _Destination({
+    required this.icon,
+    required this.label,
+  });
 
   final IconData icon;
 
   final String label;
 
   @override
-  Widget build(BuildContext context) => Tooltip(
-    // The label already says it.
-    excludeFromSemantics: true,
-    message: label,
-    child: NavigationDestination(icon: Icon(icon), label: label, tooltip: ''),
-  );
+  Widget build(BuildContext context) {
+    return Tooltip(
+      // The label already says it.
+      excludeFromSemantics: true,
+      message: label,
+      child: NavigationDestination(
+        icon: Icon(icon),
+        label: label,
+        tooltip: '',
+      ),
+    );
+  }
 }
 
 /// A page with no scroll: the [notices], the [top], then the [map] in the
@@ -120,7 +139,9 @@ class _Fitted extends StatefulWidget {
   final Widget? top;
 
   @override
-  State<_Fitted> createState() => _FittedState();
+  State<_Fitted> createState() {
+    return _FittedState();
+  }
 }
 
 class _FittedState extends State<_Fitted> {
@@ -135,66 +156,68 @@ class _FittedState extends State<_Fitted> {
   final _mapKey = GlobalKey();
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const .fromLTRB(screenMargin, 16, screenMargin, 16),
-    child: LayoutBuilder(
-      builder: (context, box) {
-        final message = widget.message;
-        final wide = box.maxWidth > box.maxHeight * 1.2;
-        final top = widget.top;
-        if (top != null) _started = true;
-        final map = _started ? widget.map : null;
-        // Hidden, not removed: the map keeps its tiles.
-        final fit = map == null
-            ? null
-            : LayoutBuilder(
-                builder: (context, space) => Offstage(
-                  offstage: top == null || space.maxHeight < _smallestMap,
-                  child: map,
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const .fromLTRB(screenMargin, 16, screenMargin, 16),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final message = widget.message;
+          final wide = box.maxWidth > box.maxHeight * 1.2;
+          final top = widget.top;
+          if (top != null) _started = true;
+          final map = _started ? widget.map : null;
+          // Hidden, not removed: the map keeps its tiles.
+          final fit = map == null
+              ? null
+              : LayoutBuilder(
+                  builder: (context, space) => Offstage(
+                    offstage: top == null || space.maxHeight < _smallestMap,
+                    child: map,
+                  ),
+                  key: _mapKey,
+                );
+          final text = Column(
+            crossAxisAlignment: .start,
+            mainAxisSize: .min,
+            children: [widget.notices, ?top],
+          );
+          final rest = message == null
+              ? fit ?? const SizedBox.shrink()
+              : Stack(fit: .expand, children: [?fit, message]);
+          if (wide) {
+            final half = (box.maxWidth - 24) / 2;
+            return Row(
+              crossAxisAlignment: .stretch,
+              children: [
+                ConstrainedBox(
+                  // With no card, a message is in the middle of the page.
+                  constraints: BoxConstraints(
+                    maxWidth: half,
+                    minWidth: message == null ? half : 0,
+                  ),
+                  child: SingleChildScrollView(
+                    // Never moves: a long text is cut, not scrolled.
+                    physics: const NeverScrollableScrollPhysics(),
+                    child: text,
+                  ),
                 ),
-                key: _mapKey,
-              );
-        final text = Column(
-          crossAxisAlignment: .start,
-          mainAxisSize: .min,
-          children: [widget.notices, ?top],
-        );
-        final rest = message == null
-            ? fit ?? const SizedBox.shrink()
-            : Stack(fit: .expand, children: [?fit, message]);
-        if (wide) {
-          final half = (box.maxWidth - 24) / 2;
-          return Row(
+                if (message == null) const SizedBox(width: 24),
+                Expanded(child: rest),
+              ],
+            );
+          }
+          return Column(
             crossAxisAlignment: .stretch,
             children: [
-              ConstrainedBox(
-                // With no card, a message is in the middle of the page.
-                constraints: BoxConstraints(
-                  maxWidth: half,
-                  minWidth: message == null ? half : 0,
-                ),
-                child: SingleChildScrollView(
-                  // Never moves: a long text is cut, not scrolled.
-                  physics: const NeverScrollableScrollPhysics(),
-                  child: text,
-                ),
-              ),
-              if (message == null) const SizedBox(width: 24),
+              text,
+              const SizedBox(height: 24),
               Expanded(child: rest),
             ],
           );
-        }
-        return Column(
-          crossAxisAlignment: .stretch,
-          children: [
-            text,
-            const SizedBox(height: 24),
-            Expanded(child: rest),
-          ],
-        );
-      },
-    ),
-  );
+        },
+      ),
+    );
+  }
 }
 
 class _Forecast extends StatelessWidget {
@@ -219,7 +242,11 @@ class _Forecast extends StatelessWidget {
     final summary = forecast.summary(now);
     final time = headlineTime(summary);
     return ViewTop(
-      graph: RainGraph(hours: forecast.hours, now: now, steps: forecast.bars),
+      graph: RainGraph(
+        hours: forecast.hours,
+        now: now,
+        steps: forecast.bars,
+      ),
       headline: Headline(
         chip: time == null
             ? null
@@ -242,20 +269,24 @@ class _Forecast extends StatelessWidget {
 
 /// The key of [source] is missing or refused: opens the page of the keys.
 class _KeyCard extends StatelessWidget {
-  const _KeyCard({required this.source, required this.text});
+  const _KeyCard({
+    required this.source,
+    required this.text,
+  });
 
   final KeySource source;
 
   final String text;
 
   @override
-  Widget build(BuildContext context) => SetupCard(
-    action: context.texts.enterKey,
-    icon: Icons.key,
-    onAction: () =>
-        Navigator.of(context).push(KeysScreen.route(target: source)),
-    text: text,
-  );
+  Widget build(BuildContext context) {
+    return SetupCard(
+      action: context.texts.enterKey,
+      icon: Icons.key,
+      onAction: () => Navigator.of(context).push(KeysScreen.route(target: source)),
+      text: text,
+    );
+  }
 }
 
 /// What the user must set, all together, then the problem of [error] above
@@ -287,7 +318,10 @@ class _Notices extends ConsumerWidget {
   final RainView view;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final error = this.error;
     final place = ref.watch(placeProvider).error;
     final hasKey = ref.watch(rainbowKeyProvider) != null;
@@ -341,7 +375,10 @@ class _Notices extends ConsumerWidget {
           text: context.texts.weatherOfSavedPlace,
         ),
       if (keyProblem != null)
-        _KeyCard(source: .rainbow, text: context.texts.problem(keyProblem)),
+        _KeyCard(
+          source: .rainbow,
+          text: context.texts.problem(keyProblem),
+        ),
       // The maps of AROME, and the temperature of the next hour, need the key
       // of the API portal.
       if (noPortalKey || noAromePi || refused)
@@ -354,8 +391,7 @@ class _Notices extends ConsumerWidget {
             _ => context.texts.enterKeyForRainMap,
           },
         ),
-      if (hasContent && error != null && !needsUser(error))
-        _Problem(error: error, onRetry: onReload),
+      if (hasContent && error != null && !needsUser(error)) _Problem(error: error, onRetry: onReload),
     ];
     return Column(
       crossAxisAlignment: .start,
@@ -379,24 +415,29 @@ class _Notices extends ConsumerWidget {
 /// A problem that the user cannot set, above what still shows: only a new try
 /// can help.
 class _Problem extends StatelessWidget {
-  const _Problem({required this.error, required this.onRetry});
+  const _Problem({
+    required this.error,
+    required this.onRetry,
+  });
 
   final Object error;
 
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: .start,
-    children: [
-      Text(
-        context.texts.problem(error),
-        style: TextTheme.of(context).titleMedium,
-      ),
-      const SizedBox(height: 16),
-      TryAgainButton(onPressed: onRetry),
-    ],
-  );
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: .start,
+      children: [
+        Text(
+          context.texts.problem(error),
+          style: TextTheme.of(context).titleMedium,
+        ),
+        const SizedBox(height: 16),
+        TryAgainButton(onPressed: onRetry),
+      ],
+    );
+  }
 }
 
 class _RainScreenState extends ConsumerState<RainScreen> {
@@ -414,52 +455,64 @@ class _RainScreenState extends ConsumerState<RainScreen> {
 
   Timer? _tick;
 
-  ViewKind get _kind => ViewKind.values[_page ~/ RainView.values.length];
+  ViewKind get _kind {
+    return ViewKind.values[_page ~/ RainView.values.length];
+  }
 
-  RainView get _view => RainView.values[_page % RainView.values.length];
+  RainView get _view {
+    return RainView.values[_page % RainView.values.length];
+  }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: homeBar(
-      context,
-      logo: (size) => AppLogo(size: size),
-      onSettings: _openSettings,
-      title: SegmentedButton<ViewKind>(
-        onSelectionChanged: (kinds) => _open(kinds.single, _view),
-        segments: [
-          for (final kind in ViewKind.values)
-            ButtonSegment(label: Text(kind.label(context.texts)), value: kind),
-        ],
-        selected: {_kind},
-        showSelectedIcon: false,
-        style: const ButtonStyle(visualDensity: VisualDensity.compact),
-      ),
-    ),
-    body: SafeArea(
-      child: PageView.builder(
-        controller: _pages,
-        itemBuilder: (context, index) => _ViewPage(
-          index: index,
-          kind: ViewKind.values[index ~/ RainView.values.length],
-          onReload: _reload,
-          pages: _pages,
-          passes: _going != null && _going != index,
-          view: RainView.values[index % RainView.values.length],
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: homeBar(
+        context,
+        logo: (size) => AppLogo(size: size),
+        onSettings: _openSettings,
+        title: SegmentedButton<ViewKind>(
+          onSelectionChanged: (kinds) => _open(kinds.single, _view),
+          segments: [
+            for (final kind in ViewKind.values)
+              ButtonSegment(
+                label: Text(kind.label(context.texts)),
+                value: kind,
+              ),
+          ],
+          selected: {_kind},
+          showSelectedIcon: false,
+          style: const ButtonStyle(visualDensity: VisualDensity.compact),
         ),
-        itemCount: ViewKind.values.length * RainView.values.length,
-        key: RainScreen.viewsKey,
-        onPageChanged: _onPage,
       ),
-    ),
-    bottomNavigationBar: NavigationBar(
-      destinations: [
-        for (final view in RainView.values)
-          _Destination(icon: view.icon, label: view.label(context.texts)),
-      ],
-      onDestinationSelected: (index) => _open(_kind, RainView.values[index]),
-      selectedIndex: _view.index,
-    ),
-  );
+      body: SafeArea(
+        child: PageView.builder(
+          controller: _pages,
+          itemBuilder: (context, index) => _ViewPage(
+            index: index,
+            kind: ViewKind.values[index ~/ RainView.values.length],
+            onReload: _reload,
+            pages: _pages,
+            passes: _going != null && _going != index,
+            view: RainView.values[index % RainView.values.length],
+          ),
+          itemCount: ViewKind.values.length * RainView.values.length,
+          key: RainScreen.viewsKey,
+          onPageChanged: _onPage,
+        ),
+      ),
+      bottomNavigationBar: NavigationBar(
+        destinations: [
+          for (final view in RainView.values)
+            _Destination(
+              icon: view.icon,
+              label: view.label(context.texts),
+            ),
+        ],
+        onDestinationSelected: (index) => _open(_kind, RainView.values[index]),
+        selectedIndex: _view.index,
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -483,7 +536,10 @@ class _RainScreenState extends ConsumerState<RainScreen> {
     setState(() => _page = index);
   }
 
-  Future<void> _open(ViewKind kind, RainView view) async {
+  Future<void> _open(
+    ViewKind kind,
+    RainView view,
+  ) async {
     final page = kind.index * RainView.values.length + view.index;
     if (page == _page) return;
     setState(() => _page = _going = page);
@@ -504,8 +560,9 @@ class _RainScreenState extends ConsumerState<RainScreen> {
     setState(() => _page = end);
   }
 
-  Future<void> _openSettings() =>
-      Navigator.of(context).push(SettingsScreen.route());
+  Future<void> _openSettings() {
+    return Navigator.of(context).push(SettingsScreen.route());
+  }
 
   // The phone can move: a new forecast also needs a new place.
   void _reload() {
@@ -538,7 +595,10 @@ class _RainScreenState extends ConsumerState<RainScreen> {
     _stopTimers();
     _refresh = Timer.periodic(refreshPeriod, (_) => _reload());
     // The minutes of the headline change while the forecast stays.
-    _tick = Timer.periodic(const Duration(seconds: 30), (_) => setState(() {}));
+    _tick = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => setState(() {}),
+    );
   }
 
   void _stopTimers() {
@@ -576,11 +636,12 @@ class _ViewPage extends ConsumerStatefulWidget {
   final RainView view;
 
   @override
-  ConsumerState<_ViewPage> createState() => _ViewPageState();
+  ConsumerState<_ViewPage> createState() {
+    return _ViewPageState();
+  }
 }
 
-class _ViewPageState extends ConsumerState<_ViewPage>
-    with AutomaticKeepAliveClientMixin {
+class _ViewPageState extends ConsumerState<_ViewPage> with AutomaticKeepAliveClientMixin {
   /// The last data: a page out of the screen reads none.
   AsyncValue<PlaceData<Object>> _last = const AsyncLoading();
 
@@ -594,14 +655,17 @@ class _ViewPageState extends ConsumerState<_ViewPage>
   var _shown = true;
 
   @override
-  bool get wantKeepAlive => true;
+  bool get wantKeepAlive {
+    return true;
+  }
 
-  FutureProvider<PlaceData<Object>> get _data =>
-      switch ((widget.kind, widget.view)) {
-        (ViewKind.rain, RainView.now) => rainProvider,
-        (ViewKind.temperature, RainView.now) => nextHourTemperaturesProvider,
-        _ => hourlyProvider,
-      };
+  FutureProvider<PlaceData<Object>> get _data {
+    return switch ((widget.kind, widget.view)) {
+      (ViewKind.rain, RainView.now) => rainProvider,
+      (ViewKind.temperature, RainView.now) => nextHourTemperaturesProvider,
+      _ => hourlyProvider,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -639,21 +703,18 @@ class _ViewPageState extends ConsumerState<_ViewPage>
                 child: LongWait(
                   builder: (context, {required held}) {
                     // After an error, nothing holds the page.
-                    final moves =
-                        waits || held && top != null && !_last.hasError;
+                    final moves = waits || held && top != null && !_last.hasError;
                     return _Fitted(
                       map: map,
                       message: switch (_last.error) {
-                        final error?
-                            when top == null && !moves && !needsUser(error) =>
-                          ContentMessage.failed(
-                            icon: switch (error) {
-                              LocationFailure() => Icons.location_off_outlined,
-                              _ => Icons.cloud_off,
-                            },
-                            onRetry: _refreshByHand,
-                            text: context.texts.problem(error),
-                          ),
+                        final error? when top == null && !moves && !needsUser(error) => ContentMessage.failed(
+                          icon: switch (error) {
+                            LocationFailure() => Icons.location_off_outlined,
+                            _ => Icons.cloud_off,
+                          },
+                          onRetry: _refreshByHand,
+                          text: context.texts.problem(error),
+                        ),
                         _ => null,
                       },
                       notices: _Notices(
@@ -699,16 +760,19 @@ class _ViewPageState extends ConsumerState<_ViewPage>
     widget.pages.addListener(_follow);
     // A new place on this page: the page waits as after a pull. Not the
     // chosen place: its listeners come before the place of the forecasts.
-    ref.listenManual(shownPlaceProvider.select((saved) => saved?.place), (
-      _,
-      _,
-    ) {
-      if (!_shown || widget.passes) return;
-      // After the providers: they cannot start again in their own update.
-      scheduleMicrotask(() {
-        if (mounted) unawaited(_refreshByHand());
-      });
-    });
+    ref.listenManual(
+      shownPlaceProvider.select((saved) => saved?.place),
+      (
+        _,
+        _,
+      ) {
+        if (!_shown || widget.passes) return;
+        // After the providers: they cannot start again in their own update.
+        scheduleMicrotask(() {
+          if (mounted) unawaited(_refreshByHand());
+        });
+      },
+    );
   }
 
   /// The last data, for the place that shows. If the forecast of a new place
@@ -733,7 +797,11 @@ class _ViewPageState extends ConsumerState<_ViewPage>
   Widget? _map(Place place) {
     final view = widget.view;
     if (widget.kind == ViewKind.rain) {
-      return RainMap(place: place, refresh: _refresh, view: view);
+      return RainMap(
+        place: place,
+        refresh: _refresh,
+        view: view,
+      );
     }
     if (ref.watch(temperatureProvider) == null) return null;
     final now = ref.watch(clockProvider)();
@@ -775,12 +843,15 @@ class _ViewPageState extends ConsumerState<_ViewPage>
     required String? place,
   }) {
     switch ((data, widget.view.period)) {
-      case (final TemperatureReading reading, null)
-          when reading.steps.isNotEmpty:
+      case (final TemperatureReading reading, null) when reading.steps.isNotEmpty:
         final times = [for (final step in reading.steps) step.time];
         return TemperatureView(
           headline: degreesText(reading.steps.first.value),
-          hours: GraphHours(end: times.last, start: times.first, times: times),
+          hours: GraphHours(
+            end: times.last,
+            start: times.first,
+            times: times,
+          ),
           place: place,
           steps: reading.steps,
           updated: reading.updated,
@@ -805,7 +876,10 @@ class _ViewPageState extends ConsumerState<_ViewPage>
   }
 
   /// The place, the headline and the graph of [data]. Null with no data.
-  Widget? _top(Place? place, Object? data) {
+  Widget? _top(
+    Place? place,
+    Object? data,
+  ) {
     final now = ref.watch(clockProvider)();
     final saved = ref.watch(shownPlaceProvider);
     final name = saved?.name.value ?? _town(place);

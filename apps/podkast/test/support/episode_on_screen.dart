@@ -12,24 +12,35 @@ import 'package:podkast/src/ui/progress_play_button.dart';
 import 'app_harness.dart';
 
 class EpisodeOnScreen {
-  const EpisodeOnScreen(this._tester, this._title);
+  const EpisodeOnScreen(
+    this._tester,
+    this._title,
+  );
 
   final WidgetTester _tester;
 
   final String _title;
 
   /// Selected, or in the player when nothing is selected.
-  bool get isHighlighted =>
-      _tester.widget<ListTile>(inRow(find.byType(ListTile))).selected;
+  bool get isHighlighted {
+    return _tester.widget<ListTile>(inRow(find.byType(ListTile))).selected;
+  }
 
   /// The icon of the play button, with the listened share.
-  ProgressPlayIcon get progressIcon =>
-      _tester.widget(inRow(find.byType(ProgressPlayIcon)));
+  ProgressPlayIcon get progressIcon {
+    return _tester.widget(inRow(find.byType(ProgressPlayIcon)));
+  }
 
-  Finder get row =>
-      find.ancestor(matching: find.byType(EpisodeTile), of: find.text(_title));
+  Finder get row {
+    return find.ancestor(
+      matching: find.byType(EpisodeTile),
+      of: find.text(_title),
+    );
+  }
 
-  Finder inRow(Finder matching) => find.descendant(matching: matching, of: row);
+  Finder inRow(Finder matching) {
+    return find.descendant(matching: matching, of: row);
+  }
 
   Future<void> longPress() async {
     await _tester.longPress(inRow(find.text(_title)));
@@ -44,10 +55,16 @@ class EpisodeOnScreen {
   /// From the mini player: the episode must be in it.
   Future<void> openPlayer() async {
     await _tester.tap(
-      find.descendant(matching: find.text(_title), of: find.byType(MiniPlayer)),
+      find.descendant(
+        matching: find.text(_title),
+        of: find.byType(MiniPlayer),
+      ),
     );
     await settle(_tester);
-    expect(find.byType(PlayerScreen), findsOneWidget);
+    expect(
+      find.byType(PlayerScreen),
+      findsOneWidget,
+    );
   }
 
   Future<void> pickFromMenu(String item) async {
@@ -64,5 +81,7 @@ class EpisodeOnScreen {
 }
 
 extension EpisodesOnScreen on WidgetTester {
-  EpisodeOnScreen episode(String title) => EpisodeOnScreen(this, title);
+  EpisodeOnScreen episode(String title) {
+    return EpisodeOnScreen(this, title);
+  }
 }

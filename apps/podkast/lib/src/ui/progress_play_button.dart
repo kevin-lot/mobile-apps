@@ -25,15 +25,17 @@ class ProgressPlayIcon extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => ProgressRing(
-    fraction: fraction,
-    size: size,
-    child: SwapIcon(
-      icon,
-      color: color ?? Theme.of(context).colorScheme.primary,
-      size: size * 0.55,
-    ),
-  );
+  Widget build(BuildContext context) {
+    return ProgressRing(
+      fraction: fraction,
+      size: size,
+      child: SwapIcon(
+        icon,
+        color: color ?? Theme.of(context).colorScheme.primary,
+        size: size * 0.55,
+      ),
+    );
+  }
 }
 
 /// A faint ring around [child], with a primary-coloured arc growing
@@ -100,16 +102,21 @@ class RingPainter extends CustomPainter {
   final Color track;
 
   @override
-  void paint(Canvas canvas, Size size) {
+  void paint(
+    Canvas canvas,
+    Size size,
+  ) {
     final rect = Rect.fromCircle(
       center: size.center(Offset.zero),
       radius: size.shortestSide / 2 - stroke / 2,
     );
-    Paint ring(Color color) => Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.round;
+    Paint ring(Color color) {
+      return Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..strokeCap = StrokeCap.round;
+    }
 
     canvas.drawArc(rect, 0, 2 * math.pi, false, ring(track));
     if (fraction > 0) {
@@ -124,9 +131,7 @@ class RingPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(RingPainter old) =>
-      old.fraction != fraction ||
-      old.stroke != stroke ||
-      old.track != track ||
-      old.progress != progress;
+  bool shouldRepaint(RingPainter old) {
+    return old.fraction != fraction || old.stroke != stroke || old.track != track || old.progress != progress;
+  }
 }

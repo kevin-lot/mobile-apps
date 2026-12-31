@@ -62,14 +62,16 @@ class PodkastApp extends StatelessWidget {
   const PodkastApp({super.key});
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    darkTheme: _theme(.dark),
-    home: const RootScreen(),
-    localizationsDelegates: podkastTextsDelegates,
-    supportedLocales: AppLanguage.locales,
-    theme: _theme(.light),
-    title: appTitle('Podkast'),
-  );
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      darkTheme: _theme(.dark),
+      home: const RootScreen(),
+      localizationsDelegates: podkastTextsDelegates,
+      supportedLocales: AppLanguage.locales,
+      theme: _theme(.light),
+      title: appTitle('Podkast'),
+    );
+  }
 }
 
 Future<void> main() async {
@@ -136,9 +138,10 @@ Future<void> main() async {
   await library.loadFolder();
   // Downloaded episodes play from their file in the folder, so they work
   // offline.
-  AudioUrl audioUriFor(PodcastEpisode item) => library.playableUrl(
-    downloads.localFileFor(item) ?? item.episode.audioUrl,
-  );
+  AudioUrl audioUriFor(PodcastEpisode item) {
+    return library.playableUrl(downloads.localFileFor(item) ?? item.episode.audioUrl);
+  }
+
   final sleepTimer = SleepTimer();
   playback = await initPlayback(
     artworkFile: artworks.fileOf,
@@ -146,7 +149,11 @@ Future<void> main() async {
     channelName: textsBeforeScreens().channelPlayback,
     history: history,
     // The next queued episode, fetched before its turn.
-    preloader: NextPreloader(directory: Directory('${cache.path}/next')),
+    preloader: NextPreloader(
+      directory: Directory(
+        '${cache.path}/next',
+      ),
+    ),
     queueStore: DatabaseQueueStore(db),
     sleepTimer: sleepTimer,
     sounds: sounds,
@@ -158,9 +165,17 @@ Future<void> main() async {
   final caster = GoogleCaster();
   unawaited(caster.init());
   // Progress saved, and the queue carrying on, while a speaker plays.
-  CastSync(caster: caster, playback: playback, sleepTimer: sleepTimer).start();
+  CastSync(
+    caster: caster,
+    playback: playback,
+    sleepTimer: sleepTimer,
+  ).start();
   sleepTimer.follow(
-    EpisodePlayer(caster: caster, playback: playback, sleepTimer: sleepTimer),
+    EpisodePlayer(
+      caster: caster,
+      playback: playback,
+      sleepTimer: sleepTimer,
+    ),
   );
   final chapters = PlayerChapters(
     audioUriFor: audioUriFor,
@@ -174,19 +189,23 @@ Future<void> main() async {
     db: db,
     fetcher: RssFeedClient(),
   );
-  final refresher = FeedRefresher(feeds: feeds, subscriptions: subscriptions);
+  final refresher = FeedRefresher(
+    feeds: feeds,
+    subscriptions: subscriptions,
+  );
   unawaited(refresher.refreshNow());
   followAppLifecycle(
     refreshFeeds: refresher.refreshNow,
     rescanFolder: library.rescanOnReturn,
     saveProgress: playback.saveProgress,
   );
-  final podcastIndex = PodcastIndexClient(
-    credentials: () => podcastIndexKey.credentials,
-  );
+  final podcastIndex = PodcastIndexClient(credentials: () => podcastIndexKey.credentials);
   // Apple ranks by popularity, Podcast Index knows more shows: both.
   final cachedDirectory = CachedPodcastDirectory(
-    MergedDirectory(apple: ItunesSearchClient(), index: podcastIndex),
+    MergedDirectory(
+      apple: ItunesSearchClient(),
+      index: podcastIndex,
+    ),
   );
   final directory = TypeaheadDirectory(cachedDirectory);
   runApp(
@@ -200,7 +219,11 @@ Future<void> main() async {
         subscriptionsProvider.overrideWithValue(subscriptions),
         downloadsProvider.overrideWithValue(downloads),
         backupsProvider.overrideWithValue(
-          Backups(db: db, settings: settings, supportFolder: support),
+          Backups(
+            db: db,
+            settings: settings,
+            supportFolder: support,
+          ),
         ),
         feedLookupProvider.overrideWithValue(podcastIndex),
         feedsProvider.overrideWithValue(feeds),
@@ -217,7 +240,10 @@ Future<void> main() async {
           ),
         ),
         trendingProvider.overrideWithValue(
-          TrendingStore(db: db, directory: directory),
+          TrendingStore(
+            db: db,
+            directory: directory,
+          ),
         ),
       ],
       retry: noRetry,
@@ -226,11 +252,18 @@ Future<void> main() async {
   );
 }
 
-ThemeData _theme(Brightness brightness) =>
-    appTheme(brightness: brightness, seed: Colors.deepPurple);
+ThemeData _theme(Brightness brightness) {
+  return appTheme(
+    brightness: brightness,
+    seed: Colors.deepPurple,
+  );
+}
 
 /// Takes the files deleted from the podcasts folder out of the queue.
-Future<void> _unqueue(Playback playback, Set<AudioUrl> audioUrls) async {
+Future<void> _unqueue(
+  Playback playback,
+  Set<AudioUrl> audioUrls,
+) async {
   final queued = playback.upNext.value;
   for (var i = queued.length - 1; i >= 0; i--) {
     if (audioUrls.contains(queued[i].episode.audioUrl)) {

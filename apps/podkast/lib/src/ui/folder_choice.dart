@@ -22,9 +22,7 @@ Future<RootFolder?> pickPodcastsFolder(
 ) async {
   final messenger = ScaffoldMessenger.of(context);
   final texts = context.texts;
-  final picked = await ref.read(folderPickerProvider)(
-    initialDirectory: ref.read(localLibraryProvider).folder,
-  );
+  final picked = await ref.read(folderPickerProvider)(initialDirectory: ref.read(localLibraryProvider).folder);
   switch (picked) {
     case Err(failure: FolderNotPicked(:final reason)):
       messenger.say(texts.folderRefused(cause: '$reason'));

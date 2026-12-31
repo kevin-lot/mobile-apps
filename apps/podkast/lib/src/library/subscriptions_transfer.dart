@@ -16,12 +16,18 @@ import 'subscriptions.dart';
 
 /// The feeds of an OPML file: the new ones, and those of the library.
 extension type const ImportCount._(({int added, int already}) _value) {
-  const ImportCount({required int added, required int already})
-    : this._((added: added, already: already));
+  const ImportCount({
+    required int added,
+    required int already,
+  }) : this._((added: added, already: already));
 
-  int get added => _value.added;
+  int get added {
+    return _value.added;
+  }
 
-  int get already => _value.already;
+  int get already {
+    return _value.already;
+  }
 }
 
 /// The file of the export is not in its folder. [cause] comes from the system.
@@ -31,10 +37,14 @@ final class ExportNotWritten implements Failure {
   final String cause;
 
   @override
-  String get message => 'Not written: $cause';
+  String get message {
+    return 'Not written: $cause';
+  }
 
   @override
-  String toString() => message;
+  String toString() {
+    return message;
+  }
 }
 
 /// Subscribes to the new ones of [podcasts], in their order, then reads their
@@ -66,14 +76,16 @@ Future<Result<File, ExportNotWritten>> exportSubscriptions(
   DateTime? now,
 }) async {
   final at = now ?? DateTime.now();
-  final file = File(
-    '${folder.path}/${exportName(at: at, extension: 'opml', kind: 'subscriptions')}',
-  );
+  final file = File('${folder.path}/${exportName(at: at, extension: 'opml', kind: 'subscriptions')}');
   try {
     await file.parent.create(recursive: true);
     return Ok(await file.writeAsString(writeOpml(podcasts, now: at)));
   } on FileSystemException catch (e) {
-    return Err(ExportNotWritten(e.osError?.message ?? e.message));
+    return Err(
+      ExportNotWritten(
+        e.osError?.message ?? e.message,
+      ),
+    );
   }
 }
 
@@ -82,16 +94,18 @@ Future<Result<ImportCount, NotOpml>> importSubscriptions({
   required FeedRepository feeds,
   required String opml,
   required SubscriptionStore subscriptions,
-}) async => switch (readOpml(opml)) {
-  Err(:final failure) => Err(failure),
-  Ok(:final value) => Ok(
-    await addPodcasts(
-      feeds: feeds,
-      podcasts: value,
-      subscriptions: subscriptions,
+}) async {
+  return switch (readOpml(opml)) {
+    Err(:final failure) => Err(failure),
+    Ok(:final value) => Ok(
+      await addPodcasts(
+        feeds: feeds,
+        podcasts: value,
+        subscriptions: subscriptions,
+      ),
     ),
-  ),
-};
+  };
+}
 
 /// An OPML file or a link names only a feed and a title. Reading the feed fills the
 /// podcast's row, which the subscription shows.

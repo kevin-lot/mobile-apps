@@ -24,9 +24,13 @@ class InfoChip extends StatelessWidget {
   final String words;
 
   /// Its height, with the text size of the phone.
-  static double heightOf(BuildContext context) =>
-      lineHeight(context, TextTheme.of(context).titleMedium) +
-      _padding.vertical;
+  static double heightOf(BuildContext context) {
+    return lineHeight(
+          context,
+          TextTheme.of(context).titleMedium,
+        ) +
+        _padding.vertical;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,12 +48,15 @@ class InfoChip extends StatelessWidget {
             child: Row(
               mainAxisSize: .min,
               children: [
-                Icon(icon, color: colors.onSecondaryContainer, size: 18),
+                Icon(
+                  icon,
+                  color: colors.onSecondaryContainer,
+                  size: 18,
+                ),
                 const SizedBox(width: 4),
                 Text(
                   text,
-                  style: TextTheme.of(context).titleMedium
-                      ?.copyWith(color: colors.onSecondaryContainer),
+                  style: TextTheme.of(context).titleMedium?.copyWith(color: colors.onSecondaryContainer),
                 ),
               ],
             ),
@@ -61,26 +68,37 @@ class InfoChip extends StatelessWidget {
 }
 
 /// The color of [level]: stronger rain is darker.
-Color levelColor(RainLevel level, ColorScheme colors) =>
-    switch ((level, colors.brightness)) {
-      (RainLevel.dry, _) => colors.outlineVariant,
-      (RainLevel.heavy, Brightness.dark) => const Color(0xFF2070C8),
-      (RainLevel.heavy, Brightness.light) => const Color(0xFF0C447C),
-      (RainLevel.light, Brightness.dark) => const Color(0xFFB5D4F4),
-      (RainLevel.light, Brightness.light) => const Color(0xFF85B7EB),
-      (RainLevel.moderate, Brightness.dark) => const Color(0xFF5B9FE3),
-      (RainLevel.moderate, Brightness.light) => const Color(0xFF378ADD),
-    };
+Color levelColor(
+  RainLevel level,
+  ColorScheme colors,
+) {
+  return switch ((level, colors.brightness)) {
+    (RainLevel.dry, _) => colors.outlineVariant,
+    (RainLevel.heavy, Brightness.dark) => const Color(0xFF2070C8),
+    (RainLevel.heavy, Brightness.light) => const Color(0xFF0C447C),
+    (RainLevel.light, Brightness.dark) => const Color(0xFFB5D4F4),
+    (RainLevel.light, Brightness.light) => const Color(0xFF85B7EB),
+    (RainLevel.moderate, Brightness.dark) => const Color(0xFF5B9FE3),
+    (RainLevel.moderate, Brightness.light) => const Color(0xFF378ADD),
+  };
+}
 
 /// The height of one line of [style], with the text size of the phone.
-double lineHeight(BuildContext context, TextStyle? style) => switch (style) {
-  TextStyle(:final fontSize?, :final height?) =>
-    (MediaQuery.textScalerOf(context).scale(fontSize) * height).ceilToDouble(),
-  _ => throw StateError('A style of the text theme has a size and a height'),
-};
+double lineHeight(
+  BuildContext context,
+  TextStyle? style,
+) {
+  return switch (style) {
+    TextStyle(:final fontSize?, :final height?) =>
+      (MediaQuery.textScalerOf(context).scale(fontSize) * height).ceilToDouble(),
+    _ => throw StateError('A style of the text theme has a size and a height'),
+  };
+}
 
 /// The level of [summary]: the rain to come or the rain now.
-RainLevel summaryLevel(RainSummary summary) => switch (summary) {
-  ForecastEnded() || NoRain() => RainLevel.dry,
-  RainNow(:final level) || RainSoon(:final level) => level,
-};
+RainLevel summaryLevel(RainSummary summary) {
+  return switch (summary) {
+    ForecastEnded() || NoRain() => RainLevel.dry,
+    RainNow(:final level) || RainSoon(:final level) => level,
+  };
+}

@@ -33,10 +33,14 @@ final class BaseMapFailure implements Failure {
   final String cause;
 
   @override
-  String get message => 'No base map: $cause';
+  String get message {
+    return 'No base map: $cause';
+  }
 
   @override
-  String toString() => message;
+  String toString() {
+    return message;
+  }
 }
 
 /// The base map, under the layers of a map. Nothing while its style loads.
@@ -44,19 +48,23 @@ class BaseMapLayer extends ConsumerWidget {
   const BaseMapLayer({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      switch (ref.watch(baseMapStyleProvider).value) {
-        final style? => vt.VectorTileLayer(
-          glyphs: style.glyphs,
-          rasterSources: style.rasterSources,
-          sprites: style.sprites,
-          theme: style.theme,
-          // The map is fixed: the tiles show at once.
-          tileFadeDuration: Duration.zero,
-          tileProviders: style.providers,
-        ),
-        null => const SizedBox.shrink(),
-      };
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
+    return switch (ref.watch(baseMapStyleProvider).value) {
+      final style? => vt.VectorTileLayer(
+        glyphs: style.glyphs,
+        rasterSources: style.rasterSources,
+        sprites: style.sprites,
+        theme: style.theme,
+        // The map is fixed: the tiles show at once.
+        tileFadeDuration: Duration.zero,
+        tileProviders: style.providers,
+      ),
+      null => const SizedBox.shrink(),
+    };
+  }
 }
 
 Future<Result<vt.Style, BaseMapFailure>> _planIgn(http.Client client) async {

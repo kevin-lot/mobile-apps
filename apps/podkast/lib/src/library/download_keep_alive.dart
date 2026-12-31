@@ -36,11 +36,16 @@ class AndroidDownloadKeepAlive implements DownloadKeepAlive {
   }
 
   @override
-  Future<void> release() => _call('release');
+  Future<void> release() {
+    return _call('release');
+  }
 
   /// A refused service (Android can refuse it from the background) leaves
   /// the downloads as they were: they run while the app is in front.
-  Future<void> _call(String method, [Map<String, Object?>? arguments]) async {
+  Future<void> _call(
+    String method, [
+    Map<String, Object?>? arguments,
+  ]) async {
     try {
       await _channel.invokeMethod<void>(method, arguments);
     } on PlatformException catch (e) {

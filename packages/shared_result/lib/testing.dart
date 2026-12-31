@@ -3,12 +3,16 @@ library;
 
 import 'result.dart';
 
-F failureOf<F extends Failure>(Result<Object?, F> result) => switch (result) {
-  Err(:final failure) => failure,
-  Ok(:final value) => throw StateError('No failure, but $value'),
-};
+F failureOf<F extends Failure>(Result<Object?, F> result) {
+  return switch (result) {
+    Err(:final failure) => failure,
+    Ok(:final value) => throw StateError('No failure, but $value'),
+  };
+}
 
-T valueOf<T>(Result<T, Failure> result) => switch (result) {
-  Err(:final failure) => throw StateError('No value: ${failure.message}'),
-  Ok(:final value) => value,
-};
+T valueOf<T>(Result<T, Failure> result) {
+  return switch (result) {
+    Err(:final failure) => throw StateError('No value: ${failure.message}'),
+    Ok(:final value) => value,
+  };
+}

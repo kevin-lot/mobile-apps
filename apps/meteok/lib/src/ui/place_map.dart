@@ -20,12 +20,18 @@ import 'view_skeleton.dart';
 /// The refreshes that the user asked for: their number, and if the last one
 /// still runs.
 extension type const HandRefresh._(({int count, bool runs}) _value) {
-  const HandRefresh({required int count, required bool runs})
-    : this._((count: count, runs: runs));
+  const HandRefresh({
+    required int count,
+    required bool runs,
+  }) : this._((count: count, runs: runs));
 
-  int get count => _value.count;
+  int get count {
+    return _value.count;
+  }
 
-  bool get runs => _value.runs;
+  bool get runs {
+    return _value.runs;
+  }
 }
 
 /// No refresh by hand yet.
@@ -69,13 +75,17 @@ class PlaceMap extends ConsumerStatefulWidget {
   final double zoom;
 
   /// To about 1 km: the noise of the position does not move the map.
-  LatLng get center => LatLng(
-    (place.latitude.value * 100).round() / 100,
-    (place.longitude.value * 100).round() / 100,
-  );
+  LatLng get center {
+    return LatLng(
+      (place.latitude.value * 100).round() / 100,
+      (place.longitude.value * 100).round() / 100,
+    );
+  }
 
   @override
-  ConsumerState<PlaceMap> createState() => _PlaceMapState();
+  ConsumerState<PlaceMap> createState() {
+    return _PlaceMapState();
+  }
 }
 
 class _PlaceMapState extends ConsumerState<PlaceMap> {
@@ -94,11 +104,7 @@ class _PlaceMapState extends ConsumerState<PlaceMap> {
     final under = widget.under;
     // With no style, the layers show with no base.
     final base = ref.watch(baseMapStyleProvider);
-    final ready =
-        widget.state != .loads &&
-        _moves == 0 &&
-        !widget.refresh.runs &&
-        (base.hasValue || base.hasError);
+    final ready = widget.state != .loads && _moves == 0 && !widget.refresh.runs && (base.hasValue || base.hasError);
     return Column(
       crossAxisAlignment: .stretch,
       children: [
@@ -118,9 +124,7 @@ class _PlaceMapState extends ConsumerState<PlaceMap> {
                         backgroundGridOptions: null,
                         initialCenter: widget.center,
                         initialZoom: widget.zoom,
-                        interactionOptions: const InteractionOptions(
-                          flags: InteractiveFlag.none,
-                        ),
+                        interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
                       ),
                       children: [const BaseMapLayer(), ...widget.layers],
                     ),
@@ -137,9 +141,7 @@ class _PlaceMapState extends ConsumerState<PlaceMap> {
                               context,
                               const Duration(milliseconds: 200),
                             ),
-                            child: _shown
-                                ? const SizedBox.shrink()
-                                : const MapSkeleton(),
+                            child: _shown ? const SizedBox.shrink() : const MapSkeleton(),
                           );
                         },
                         run: widget.refresh.count,

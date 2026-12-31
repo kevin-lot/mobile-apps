@@ -38,7 +38,10 @@ class DownloadService : Service() {
             if (running) {
                 context
                     .getSystemService(NotificationManager::class.java)
-                    .notify(NOTIFICATION_ID, notification(context, count))
+                    .notify(
+                        NOTIFICATION_ID,
+                        notification(context, count),
+                    )
                 return
             }
             val intent = Intent(context, DownloadService::class.java).putExtra(EXTRA_COUNT, count)
@@ -52,13 +55,20 @@ class DownloadService : Service() {
             released = true
             // Android kills an app that stops a service before its startForeground: onStartCommand stops it.
             if (pendingStarts > 0) return
-            context.stopService(Intent(context, DownloadService::class.java))
+            context.stopService(Intent(
+                context,
+                DownloadService::class.java,
+            ))
         }
 
         // DEFAULT, with no sound and no vibration: design/podkast/notifications.md tells why.
         private fun createChannel(context: Context) {
             val name = context.getString(R.string.download_service_channel)
-            val channel = NotificationChannel(CHANNEL_ID, name, NotificationManager.IMPORTANCE_DEFAULT)
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                name,
+                NotificationManager.IMPORTANCE_DEFAULT,
+            )
             channel.enableVibration(false)
             channel.setSound(null, null)
             context
@@ -74,12 +84,21 @@ class DownloadService : Service() {
             val screen = context
                 .packageManager
                 .getLaunchIntentForPackage(context.packageName)
-            val open = PendingIntent.getActivity(context, 0, screen, PendingIntent.FLAG_IMMUTABLE)
+            val open = PendingIntent.getActivity(
+                context,
+                0,
+                screen,
+                PendingIntent.FLAG_IMMUTABLE,
+            )
             createChannel(context)
             return Notification
                 .Builder(context, CHANNEL_ID)
                 .setContentIntent(open)
-                .setContentTitle(context.resources.getQuantityString(R.plurals.download_service_title, count, count))
+                .setContentTitle(context.resources.getQuantityString(
+                    R.plurals.download_service_title,
+                    count,
+                    count,
+                ))
                 // Shown at once: without it, Android waits 10 s, and short downloads show no notification.
                 .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
                 .setOngoing(true)
@@ -90,7 +109,9 @@ class DownloadService : Service() {
         }
     }
 
-    override fun onBind(intent: Intent?): IBinder? = null
+    override fun onBind(intent: Intent?): IBinder? {
+        return null
+    }
 
     override fun onDestroy() {
         running = false
@@ -105,7 +126,11 @@ class DownloadService : Service() {
         val count = intent?.getIntExtra(EXTRA_COUNT, 1) ?: 1
         val notification = notification(this, count)
         running = true
-        startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        startForeground(
+            NOTIFICATION_ID,
+            notification,
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+        )
         pendingStarts--
         if (released && pendingStarts == 0) {
             running = false

@@ -40,9 +40,7 @@ class ArtworkSource extends FileService {
     Map<String, String>? headers,
   }) async {
     final artwork = ArtworkUrl(Uri.parse(url));
-    final known = ImageVersion.tryParse(
-      headers?[HttpHeaders.ifNoneMatchHeader],
-    );
+    final known = ImageVersion.tryParse(headers?[HttpHeaders.ifNoneMatchHeader]);
     if (artwork.isInFolder) {
       final image = await _folder.readImage(artwork, known: known);
       return _ofDevice(valueOrThrow(image));
@@ -50,8 +48,7 @@ class ArtworkSource extends FileService {
     if (artwork.isOnDevice) {
       return _ofDevice(await _readFile(File.fromUri(artwork.value), known));
     }
-    final request = http.Request('GET', artwork.value)
-      ..headers.addAll(headers ?? {});
+    final request = http.Request('GET', artwork.value)..headers.addAll(headers ?? {});
     return _OnlineImage(
       await _http.send(request),
       artwork,
@@ -61,17 +58,20 @@ class ArtworkSource extends FileService {
 
   /// The image is read before the answer: one that does not open leaves no
   /// broken copy.
-  FileServiceResponse _ofDevice(FolderImageRead image) => _DeviceImage(
-    bytes: image.bytes,
-    eTag: image.version.value,
-    validTill: _clock().add(MaxAge.device),
-  );
-
-  Future<FolderImageRead> _readFile(File file, ImageVersion? known) async {
-    final stat = await file.stat();
-    final version = ImageVersion(
-      '${stat.size}-${stat.modified.millisecondsSinceEpoch}',
+  FileServiceResponse _ofDevice(FolderImageRead image) {
+    return _DeviceImage(
+      bytes: image.bytes,
+      eTag: image.version.value,
+      validTill: _clock().add(MaxAge.device),
     );
+  }
+
+  Future<FolderImageRead> _readFile(
+    File file,
+    ImageVersion? known,
+  ) async {
+    final stat = await file.stat();
+    final version = ImageVersion('${stat.size}-${stat.modified.millisecondsSinceEpoch}');
     return FolderImageRead(
       bytes: known == version ? null : await file.readAsBytes(),
       version: version,
@@ -96,22 +96,33 @@ class _DeviceImage implements FileServiceResponse {
   final Uint8List? _bytes;
 
   @override
-  Stream<List<int>> get content => Stream.value(_bytes ?? const []);
+  Stream<List<int>> get content {
+    return Stream.value(_bytes ?? const []);
+  }
 
   @override
-  int? get contentLength => _bytes?.length;
+  int? get contentLength {
+    return _bytes?.length;
+  }
 
   @override
-  String get fileExtension => _extension;
+  String get fileExtension {
+    return _extension;
+  }
 
   @override
-  int get statusCode => _bytes == null ? HttpStatus.notModified : HttpStatus.ok;
+  int get statusCode {
+    return _bytes == null ? HttpStatus.notModified : HttpStatus.ok;
+  }
 }
 
 /// Checked after [MaxAge.onlineArtwork], whatever the server says.
 class _OnlineImage extends HttpGetResponse {
-  _OnlineImage(this._response, ArtworkUrl url, {required this.validTill})
-    : super(_response, url.value);
+  _OnlineImage(
+    this._response,
+    ArtworkUrl url, {
+    required this.validTill,
+  }) : super(_response, url.value);
 
   @override
   final DateTime validTill;
@@ -119,7 +130,9 @@ class _OnlineImage extends HttpGetResponse {
   final http.StreamedResponse _response;
 
   @override
-  String get fileExtension => _extension;
+  String get fileExtension {
+    return _extension;
+  }
 
   /// A page is not an image: the copy stays.
   /// Other types can be wrong: some servers send an image as `text/plain`.
@@ -131,11 +144,13 @@ class _OnlineImage extends HttpGetResponse {
 }
 
 /// The copies on the disk: the covers show at once, and offline.
-BaseCacheManager artworkCopies() => CacheManager(
-  Config(
-    'podkastArtwork',
-    fileService: ArtworkSource(),
-    maxNrOfCacheObjects: 300,
-    stalePeriod: const Duration(days: 30),
-  ),
-);
+BaseCacheManager artworkCopies() {
+  return CacheManager(
+    Config(
+      'podkastArtwork',
+      fileService: ArtworkSource(),
+      maxNrOfCacheObjects: 300,
+      stalePeriod: const Duration(days: 30),
+    ),
+  );
+}

@@ -7,8 +7,7 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 
 extension ImageBytes on Image {
-  Future<ByteData> readBytes({
-    ImageByteFormat format = ImageByteFormat.rawRgba,
-  }) async =>
-      await toByteData(format: format) ?? fail('The engine gave no bytes');
+  Future<ByteData> readBytes({ImageByteFormat format = ImageByteFormat.rawRgba}) async {
+    return await toByteData(format: format) ?? fail('The engine gave no bytes');
+  }
 }

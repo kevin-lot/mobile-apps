@@ -16,13 +16,17 @@ const podkastTextsDelegates = <LocalizationsDelegate<Object?>>[
 ];
 
 extension PodkastTextsOfContext on BuildContext {
-  PodkastTexts get texts => PodkastTexts.of(this);
+  PodkastTexts get texts {
+    return PodkastTexts.of(this);
+  }
 }
 
 /// The texts before the first screen, in the language that it will have.
-PodkastTexts textsBeforeScreens() => lookupPodkastTexts(
-  basicLocaleListResolution(
-    WidgetsBinding.instance.platformDispatcher.locales,
-    AppLanguage.locales,
-  ),
-);
+PodkastTexts textsBeforeScreens() {
+  return lookupPodkastTexts(
+    basicLocaleListResolution(
+      WidgetsBinding.instance.platformDispatcher.locales,
+      AppLanguage.locales,
+    ),
+  );
+}

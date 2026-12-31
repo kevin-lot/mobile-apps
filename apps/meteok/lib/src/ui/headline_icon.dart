@@ -30,7 +30,11 @@ enum HeadlineSign {
 
 /// The icon of [sign]. With the animations off, it does not move.
 class HeadlineIcon extends StatefulWidget {
-  const HeadlineIcon({super.key, required this.level, required this.sign});
+  const HeadlineIcon({
+    super.key,
+    required this.level,
+    required this.sign,
+  });
 
   static const size = 36.0;
 
@@ -41,11 +45,12 @@ class HeadlineIcon extends StatefulWidget {
   final HeadlineSign sign;
 
   @override
-  State<HeadlineIcon> createState() => _HeadlineIconState();
+  State<HeadlineIcon> createState() {
+    return _HeadlineIconState();
+  }
 }
 
-class _HeadlineIconState extends State<HeadlineIcon>
-    with SingleTickerProviderStateMixin {
+class _HeadlineIconState extends State<HeadlineIcon> with SingleTickerProviderStateMixin {
   late final _loop = AnimationController(vsync: this);
 
   @override
@@ -63,7 +68,10 @@ class _HeadlineIconState extends State<HeadlineIcon>
         ),
       ),
       HeadlineSign.dryNight => _paint(
-        _MoonPainter(_loop, color: colors.primary),
+        _MoonPainter(
+          _loop,
+          color: colors.primary,
+        ),
       ),
       HeadlineSign.rainLater => _paint(_UmbrellaPainter(_loop, color: rain)),
       HeadlineSign.rainNow => _paint(
@@ -115,18 +123,23 @@ class _HeadlineIconState extends State<HeadlineIcon>
   }
 
   // Only the icon paints again at each frame, not the screen.
-  Widget _paint(CustomPainter painter) => RepaintBoundary(
-    child: CustomPaint(
-      painter: painter,
-      size: const Size.square(HeadlineIcon.size),
-    ),
-  );
+  Widget _paint(CustomPainter painter) {
+    return RepaintBoundary(
+      child: CustomPaint(
+        painter: painter,
+        size: const Size.square(HeadlineIcon.size),
+      ),
+    );
+  }
 }
 
 /// A small moon, and three stars behind it. Each one comes and goes at its own
 /// speed.
 class _MoonPainter extends CustomPainter {
-  _MoonPainter(this.loop, {required this.color}) : super(repaint: loop);
+  _MoonPainter(
+    this.loop, {
+    required this.color,
+  }) : super(repaint: loop);
 
   /// The middle of each star, its size, and how often it goes in a loop. A
   /// whole number: they all show at the start.
@@ -141,7 +154,10 @@ class _MoonPainter extends CustomPainter {
   final Animation<double> loop;
 
   @override
-  void paint(Canvas canvas, Size size) {
+  void paint(
+    Canvas canvas,
+    Size size,
+  ) {
     canvas.scale(size.width);
     for (final (middle, radius, times) in _stars) {
       final shown = (1 + math.cos(2 * math.pi * times * loop.value)) / 2;
@@ -154,10 +170,16 @@ class _MoonPainter extends CustomPainter {
       Path.combine(
         PathOperation.difference,
         Path()..addOval(
-          Rect.fromCircle(center: const Offset(0.36, 0.52), radius: 0.31),
+          Rect.fromCircle(
+            center: const Offset(0.36, 0.52),
+            radius: 0.31,
+          ),
         ),
         Path()..addOval(
-          Rect.fromCircle(center: const Offset(0.51, 0.42), radius: 0.27),
+          Rect.fromCircle(
+            center: const Offset(0.51, 0.42),
+            radius: 0.27,
+          ),
         ),
       ),
       Paint()..color = color,
@@ -165,10 +187,15 @@ class _MoonPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MoonPainter old) => old.color != color;
+  bool shouldRepaint(_MoonPainter old) {
+    return old.color != color;
+  }
 
   /// A star of four points.
-  Path _star(Offset middle, double radius) {
+  Path _star(
+    Offset middle,
+    double radius,
+  ) {
     final path = Path()..moveTo(middle.dx, middle.dy - radius);
     for (var i = 1; i <= 4; i++) {
       final angle = math.pi / 2 * (i - 1);
@@ -201,7 +228,10 @@ class _RainPainter extends CustomPainter {
   final Color rain;
 
   @override
-  void paint(Canvas canvas, Size size) {
+  void paint(
+    Canvas canvas,
+    Size size,
+  ) {
     canvas.scale(size.width);
     for (var i = 0; i < drops; i++) {
       final x = 0.5 + 0.64 * ((i + 0.5) / drops - 0.5);
@@ -225,19 +255,29 @@ class _RainPainter extends CustomPainter {
       ..drawCircle(const Offset(0.47, 0.28), 0.22, shape)
       ..drawCircle(const Offset(0.72, 0.38), 0.17, shape)
       ..drawRRect(
-        RRect.fromLTRBR(0.06, 0.29, 0.94, 0.56, const Radius.circular(0.135)),
+        RRect.fromLTRBR(
+          0.06,
+          0.29,
+          0.94,
+          0.56,
+          const Radius.circular(0.135),
+        ),
         shape,
       );
   }
 
   @override
-  bool shouldRepaint(_RainPainter old) =>
-      old.cloud != cloud || old.drops != drops || old.rain != rain;
+  bool shouldRepaint(_RainPainter old) {
+    return old.cloud != cloud || old.drops != drops || old.rain != rain;
+  }
 }
 
 /// A sun: its rays come out of it, then go away.
 class _SunPainter extends CustomPainter {
-  _SunPainter(this.loop, {required this.color}) : super(repaint: loop);
+  _SunPainter(
+    this.loop, {
+    required this.color,
+  }) : super(repaint: loop);
 
   static const _rays = 8;
 
@@ -245,17 +285,11 @@ class _SunPainter extends CustomPainter {
   static final _shown = TweenSequence<double>([
     TweenSequenceItem(tween: ConstantTween(1), weight: 35),
     TweenSequenceItem(
-      tween: Tween<double>(
-        begin: 1,
-        end: 0,
-      ).chain(CurveTween(curve: Curves.easeInOut)),
+      tween: Tween<double>(begin: 1, end: 0).chain(CurveTween(curve: Curves.easeInOut)),
       weight: 30,
     ),
     TweenSequenceItem(
-      tween: Tween<double>(
-        begin: 0,
-        end: 1,
-      ).chain(CurveTween(curve: Curves.easeInOut)),
+      tween: Tween<double>(begin: 0, end: 1).chain(CurveTween(curve: Curves.easeInOut)),
       weight: 35,
     ),
   ]);
@@ -265,7 +299,10 @@ class _SunPainter extends CustomPainter {
   final Animation<double> loop;
 
   @override
-  void paint(Canvas canvas, Size size) {
+  void paint(
+    Canvas canvas,
+    Size size,
+  ) {
     canvas.scale(size.width);
     const middle = Offset(0.5, 0.5);
     final shown = _shown.transform(loop.value);
@@ -285,29 +322,28 @@ class _SunPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_SunPainter old) => old.color != color;
+  bool shouldRepaint(_SunPainter old) {
+    return old.color != color;
+  }
 }
 
 /// An umbrella, its point up. It starts open, closes, then opens again.
 class _UmbrellaPainter extends CustomPainter {
-  _UmbrellaPainter(this.loop, {required this.color}) : super(repaint: loop);
+  _UmbrellaPainter(
+    this.loop, {
+    required this.color,
+  }) : super(repaint: loop);
 
   /// How far it is open, from 0 to 1, in the parts of the loop.
   static final _open = TweenSequence<double>([
     TweenSequenceItem(tween: ConstantTween(1), weight: 40),
     TweenSequenceItem(
-      tween: Tween<double>(
-        begin: 1,
-        end: 0,
-      ).chain(CurveTween(curve: Curves.easeInOut)),
+      tween: Tween<double>(begin: 1, end: 0).chain(CurveTween(curve: Curves.easeInOut)),
       weight: 20,
     ),
     TweenSequenceItem(tween: ConstantTween(0), weight: 15),
     TweenSequenceItem(
-      tween: Tween<double>(
-        begin: 0,
-        end: 1,
-      ).chain(CurveTween(curve: Curves.easeOutBack)),
+      tween: Tween<double>(begin: 0, end: 1).chain(CurveTween(curve: Curves.easeOutBack)),
       weight: 25,
     ),
   ]);
@@ -317,11 +353,18 @@ class _UmbrellaPainter extends CustomPainter {
   final Animation<double> loop;
 
   @override
-  void paint(Canvas canvas, Size size) {
+  void paint(
+    Canvas canvas,
+    Size size,
+  ) {
     canvas.scale(size.width);
     final open = _open.transform(loop.value);
-    double part({required double closed, required double opened}) =>
-        closed + (opened - closed) * open;
+    double part({
+      required double closed,
+      required double opened,
+    }) {
+      return closed + (opened - closed) * open;
+    }
 
     const middle = 0.5;
     const top = 0.1;
@@ -377,11 +420,16 @@ class _UmbrellaPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_UmbrellaPainter old) => old.color != color;
+  bool shouldRepaint(_UmbrellaPainter old) {
+    return old.color != color;
+  }
 }
 
 /// The sign of a period of 24 hours: a forecast, so never the rain of now.
-HeadlineSign daySign(DayForecast day, {required bool sunIsUp}) {
+HeadlineSign daySign(
+  DayForecast day, {
+  required bool sunIsUp,
+}) {
   if (day.level.isWet) return HeadlineSign.rainLater;
   // An hour that is not known is not a dry hour.
   if (!day.complete) return HeadlineSign.unknown;
@@ -389,34 +437,46 @@ HeadlineSign daySign(DayForecast day, {required bool sunIsUp}) {
 }
 
 /// The number of drops under the cloud: more for a stronger rain.
-int dropsOf(RainLevel level) => switch (level) {
-  RainLevel.dry || RainLevel.light => 2,
-  RainLevel.heavy => 5,
-  RainLevel.moderate => 3,
-};
+int dropsOf(RainLevel level) {
+  return switch (level) {
+    RainLevel.dry || RainLevel.light => 2,
+    RainLevel.heavy => 5,
+    RainLevel.moderate => 3,
+  };
+}
 
 /// The time of one loop of [sign]: shorter for a stronger rain, so its drops
 /// fall faster. Null when the sign does not move.
-Duration? loopOf(HeadlineSign sign, RainLevel level) => switch (sign) {
-  HeadlineSign.dryDay => const Duration(seconds: 4),
-  HeadlineSign.dryNight => const Duration(seconds: 6),
-  HeadlineSign.rainLater => const Duration(milliseconds: 3600),
-  HeadlineSign.rainNow => switch (level) {
-    RainLevel.dry || RainLevel.light => const Duration(milliseconds: 1800),
-    RainLevel.heavy => const Duration(milliseconds: 700),
-    RainLevel.moderate => const Duration(milliseconds: 1200),
-  },
-  HeadlineSign.unknown => null,
-};
+Duration? loopOf(
+  HeadlineSign sign,
+  RainLevel level,
+) {
+  return switch (sign) {
+    HeadlineSign.dryDay => const Duration(seconds: 4),
+    HeadlineSign.dryNight => const Duration(seconds: 6),
+    HeadlineSign.rainLater => const Duration(milliseconds: 3600),
+    HeadlineSign.rainNow => switch (level) {
+      RainLevel.dry || RainLevel.light => const Duration(milliseconds: 1800),
+      RainLevel.heavy => const Duration(milliseconds: 700),
+      RainLevel.moderate => const Duration(milliseconds: 1200),
+    },
+    HeadlineSign.unknown => null,
+  };
+}
 
 /// The sign of the next hour.
-HeadlineSign summarySign(RainSummary summary, {required bool sunIsUp}) =>
-    switch (summary) {
-      ForecastEnded() => HeadlineSign.unknown,
-      NoRain() => _drySign(sunIsUp: sunIsUp),
-      RainNow() => HeadlineSign.rainNow,
-      RainSoon() => HeadlineSign.rainLater,
-    };
+HeadlineSign summarySign(
+  RainSummary summary, {
+  required bool sunIsUp,
+}) {
+  return switch (summary) {
+    ForecastEnded() => HeadlineSign.unknown,
+    NoRain() => _drySign(sunIsUp: sunIsUp),
+    RainNow() => HeadlineSign.rainNow,
+    RainSoon() => HeadlineSign.rainLater,
+  };
+}
 
-HeadlineSign _drySign({required bool sunIsUp}) =>
-    sunIsUp ? HeadlineSign.dryDay : HeadlineSign.dryNight;
+HeadlineSign _drySign({required bool sunIsUp}) {
+  return sunIsUp ? HeadlineSign.dryDay : HeadlineSign.dryNight;
+}

@@ -29,42 +29,53 @@ class EqualizerBars extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => Looping(
-    builder: (context, time) => RepaintBoundary(
-      child: CustomPaint(
-        key: const ValueKey('equalizer'),
-        painter: _BarsPainter(color: color, playing: playing, time: time),
-        size: Size.square(size),
+  Widget build(BuildContext context) {
+    return Looping(
+      builder: (context, time) => RepaintBoundary(
+        child: CustomPaint(
+          key: const ValueKey('equalizer'),
+          painter: _BarsPainter(
+            color: color,
+            playing: playing,
+            time: time,
+          ),
+          size: Size.square(size),
+        ),
       ),
-    ),
-    // In pause, from the start: bars of different heights.
-    from: 0.2,
-    period: period,
-    running: playing,
-  );
+      // In pause, from the start: bars of different heights.
+      from: 0.2,
+      period: period,
+      running: playing,
+    );
+  }
 }
 
 /// On the corner of a tile: the episodes of the podcast are on this phone.
 class LocalMark extends StatelessWidget {
-  const LocalMark({super.key, required this.colors});
+  const LocalMark({
+    super.key,
+    required this.colors,
+  });
 
   final ColorScheme colors;
 
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      color: colors.secondaryContainer,
-      shape: BoxShape.circle,
-    ),
-    key: const ValueKey('local-mark'),
-    padding: const EdgeInsets.all(3),
-    child: Icon(
-      Icons.folder,
-      color: colors.onSecondaryContainer,
-      semanticLabel: context.texts.tileOnPhone,
-      size: 14,
-    ),
-  );
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.secondaryContainer,
+        shape: BoxShape.circle,
+      ),
+      key: const ValueKey('local-mark'),
+      padding: const EdgeInsets.all(3),
+      child: Icon(
+        Icons.folder,
+        color: colors.onSecondaryContainer,
+        semanticLabel: context.texts.tileOnPhone,
+        size: 14,
+      ),
+    );
+  }
 }
 
 /// How many episodes are new (arrived since the page of their podcast was last
@@ -84,22 +95,26 @@ class NewBadge extends StatelessWidget {
   final bool exact;
 
   @override
-  Widget build(BuildContext context) => Container(
-    constraints: const BoxConstraints(minWidth: 22),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(11),
-      color: colors.primary,
-    ),
-    key: const ValueKey('new-badge'),
-    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-    child: Text(
-      _shown(count, exact: exact),
-      semanticsLabel: context.texts.freshCount(count: count),
-      style: Theme.of(context).textTheme.labelSmall
-          ?.copyWith(color: colors.onPrimary, fontWeight: FontWeight.bold),
-      textAlign: TextAlign.center,
-    ),
-  );
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(minWidth: 22),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(11),
+        color: colors.primary,
+      ),
+      key: const ValueKey('new-badge'),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      child: Text(
+        _shown(count, exact: exact),
+        semanticsLabel: context.texts.freshCount(count: count),
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: colors.onPrimary,
+          fontWeight: FontWeight.bold,
+        ),
+        textAlign: TextAlign.center,
+      ),
+    );
+  }
 }
 
 /// A ring and a badge on the tile of the podcast in the player. The badge
@@ -122,7 +137,10 @@ class NowPlayingMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final duration = motionDuration(context, const Duration(milliseconds: 250));
+    final duration = motionDuration(
+      context,
+      const Duration(milliseconds: 250),
+    );
     final badge = (size / 4).clamp(20.0, 32.0);
     return AnimatedOpacity(
       duration: duration,
@@ -187,18 +205,24 @@ class StartedCount extends StatelessWidget {
   final bool exact;
 
   @override
-  Widget build(BuildContext context) => _Count(
-    color: colors.started,
-    icon: Icons.timelapse,
-    label: context.texts.inProgressCount(count: count),
-    text: _shown(count, exact: exact),
-  );
+  Widget build(BuildContext context) {
+    return _Count(
+      color: colors.started,
+      icon: Icons.timelapse,
+      label: context.texts.inProgressCount(count: count),
+      text: _shown(count, exact: exact),
+    );
+  }
 }
 
 /// Under a tile: episodes started and episodes not finished, with counts.
 /// Empty until the episodes are known, so all tiles keep one height.
 class TileCounts extends StatelessWidget {
-  const TileCounts({super.key, required this.colors, required this.counts});
+  const TileCounts({
+    super.key,
+    required this.colors,
+    required this.counts,
+  });
 
   static const height = 22.0;
 
@@ -247,8 +271,11 @@ class TileCounts extends StatelessWidget {
 }
 
 class _BarsPainter extends CustomPainter {
-  _BarsPainter({required this.color, required this.playing, required this.time})
-    : super(repaint: time);
+  _BarsPainter({
+    required this.color,
+    required this.playing,
+    required this.time,
+  }) : super(repaint: time);
 
   /// For each bar: how many ups and downs in a loop, and where it starts.
   /// Whole numbers of ups and downs: the loop has no jump.
@@ -259,7 +286,10 @@ class _BarsPainter extends CustomPainter {
   final Animation<double> time;
 
   @override
-  void paint(Canvas canvas, Size size) {
+  void paint(
+    Canvas canvas,
+    Size size,
+  ) {
     final width = size.width / 5;
     final paint = Paint()
       ..color = color
@@ -278,8 +308,9 @@ class _BarsPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BarsPainter oldDelegate) =>
-      oldDelegate.color != color || oldDelegate.playing != playing;
+  bool shouldRepaint(_BarsPainter oldDelegate) {
+    return oldDelegate.color != color || oldDelegate.playing != playing;
+  }
 }
 
 class _Count extends StatelessWidget {
@@ -299,20 +330,28 @@ class _Count extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: .min,
-    children: [
-      Icon(icon, color: color, size: 14),
-      const SizedBox(width: 2),
-      Text(
-        text,
-        semanticsLabel: label,
-        style: Theme.of(context).textTheme.labelSmall
-            ?.copyWith(color: color, fontWeight: FontWeight.bold),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: .min,
+      children: [
+        Icon(icon, color: color, size: 14),
+        const SizedBox(width: 2),
+        Text(
+          text,
+          semanticsLabel: label,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: color,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ],
+    );
+  }
 }
 
-String _shown(int count, {required bool exact}) =>
-    count > 9 && !exact ? '9+' : '$count';
+String _shown(
+  int count, {
+  required bool exact,
+}) {
+  return count > 9 && !exact ? '9+' : '$count';
+}

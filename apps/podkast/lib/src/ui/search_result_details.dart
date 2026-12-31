@@ -8,16 +8,17 @@ import 'texts.dart';
 /// The directories that found a result, one per line, small, at the end of
 /// its row.
 class FoundBy extends StatelessWidget {
-  const FoundBy(this.sources, {super.key});
+  const FoundBy(
+    this.sources, {
+    super.key,
+  });
 
   final Set<DirectorySource> sources;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final style = theme.textTheme.labelSmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
+    final style = theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     return Column(
       crossAxisAlignment: .end,
       mainAxisAlignment: .center,
@@ -30,12 +31,19 @@ class FoundBy extends StatelessWidget {
 }
 
 /// The feed's host; null for a folder of the phone.
-HostName? feedHost(FeedUrl feedUrl) => HostName.tryParse(feedUrl.value.host);
+HostName? feedHost(FeedUrl feedUrl) {
+  return HostName.tryParse(feedUrl.value.host);
+}
 
 /// What tells apart a show listed under many feeds. For example:
 /// "91 episodes · 25 Nov 2026 · host" (count, last episode, feed host).
-String resultDetails(PodkastTexts texts, Podcast podcast) => [
-  if (podcast.episodeCount case final count?) texts.episodeCount(count: count),
-  if (podcast.lastEpisodeAt case final date?) texts.formatDate(date),
-  ?feedHost(podcast.feedUrl)?.value,
-].join(' · ');
+String resultDetails(
+  PodkastTexts texts,
+  Podcast podcast,
+) {
+  return [
+    if (podcast.episodeCount case final count?) texts.episodeCount(count: count),
+    if (podcast.lastEpisodeAt case final date?) texts.formatDate(date),
+    ?feedHost(podcast.feedUrl)?.value,
+  ].join(' · ');
+}

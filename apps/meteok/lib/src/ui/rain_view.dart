@@ -16,12 +16,24 @@ enum RainView {
   now(icon: Icons.schedule, zoom: 9),
 
   /// The next 24 hours. The map: their middle, about 650 km wide.
-  plus24(icon: Icons.today, period: .plus24, zoom: 6),
+  plus24(
+    icon: Icons.today,
+    period: .plus24,
+    zoom: 6,
+  ),
 
   /// The 24 hours after them. The map: their middle, about 1300 km wide.
-  plus48(icon: Icons.event, period: .plus48, zoom: 5);
+  plus48(
+    icon: Icons.event,
+    period: .plus48,
+    zoom: 5,
+  );
 
-  const RainView({required this.icon, required this.zoom, this.period});
+  const RainView({
+    required this.icon,
+    required this.zoom,
+    this.period,
+  });
 
   /// On its button and beside the time of the map: a clock for now, a
   /// calendar for the hours that can be on another day.
@@ -33,33 +45,45 @@ enum RainView {
   final double zoom;
 
   /// On its button.
-  String label(MeteokTexts texts) => switch (this) {
-    now => texts.viewNow,
-    plus24 => texts.viewPlus24,
-    plus48 => texts.viewPlus48,
-  };
+  String label(MeteokTexts texts) {
+    return switch (this) {
+      now => texts.viewNow,
+      plus24 => texts.viewPlus24,
+      plus48 => texts.viewPlus48,
+    };
+  }
 
   /// What a screen reader says of the map.
-  String mapLabel(MeteokTexts texts) => switch (this) {
-    now => texts.rainMapNow,
-    plus24 => texts.rainMapIn12Hours,
-    plus48 => texts.rainMapIn36Hours,
-  };
+  String mapLabel(MeteokTexts texts) {
+    return switch (this) {
+      now => texts.rainMapNow,
+      plus24 => texts.rainMapIn12Hours,
+      plus48 => texts.rainMapIn36Hours,
+    };
+  }
 
   /// The times of the images of the map, at [now].
-  List<DateTime> steps(DateTime now) => switch (period) {
-    null => rainbowSteps(now),
-    final period => [period.middle(now)],
-  };
+  List<DateTime> steps(DateTime now) {
+    return switch (period) {
+      null => rainbowSteps(now),
+      final period => [period.middle(now)],
+    };
+  }
 
   /// What a screen reader says of the map of the temperature.
-  String temperatureMapLabel(MeteokTexts texts) => switch (this) {
-    now => texts.temperatureMapNow,
-    plus24 => texts.temperatureMapIn12Hours,
-    plus48 => texts.temperatureMapIn36Hours,
-  };
+  String temperatureMapLabel(MeteokTexts texts) {
+    return switch (this) {
+      now => texts.temperatureMapNow,
+      plus24 => texts.temperatureMapIn12Hours,
+      plus48 => texts.temperatureMapIn36Hours,
+    };
+  }
 
   /// The [step] on the map, with its day when it can be another one.
-  String timeText(MeteokTexts texts, DateTime step) =>
-      period == null ? clock(step) : texts.dayClock(step);
+  String timeText(
+    MeteokTexts texts,
+    DateTime step,
+  ) {
+    return period == null ? clock(step) : texts.dayClock(step);
+  }
 }

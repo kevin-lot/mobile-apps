@@ -28,11 +28,17 @@ extension type const _ShowKey._(
          title: title,
        ));
 
-  int get episodeCount => _value.episodeCount;
+  int get episodeCount {
+    return _value.episodeCount;
+  }
 
-  DateTime get lastEpisodeAt => _value.lastEpisodeAt;
+  DateTime get lastEpisodeAt {
+    return _value.lastEpisodeAt;
+  }
 
-  String get title => _value.title;
+  String get title {
+    return _value.title;
+  }
 }
 
 /// The results asked to each directory for a search. Podcast Index gives 60 at
@@ -51,7 +57,10 @@ abstract interface class ItunesIdLookup {
 
 /// Searches and browses a podcast directory.
 abstract interface class PodcastDirectory {
-  Future<Result<List<Podcast>, SourceFailure>> search(String term, {int max});
+  Future<Result<List<Podcast>, SourceFailure>> search(
+    String term, {
+    int max,
+  });
   Future<Result<List<Podcast>, SourceFailure>> trending({int max});
 }
 
@@ -63,8 +72,7 @@ class PartialResults extends UnmodifiableListView<Podcast> {
 
 /// Minimal client for the Podcast Index API (v1.0).
 /// Docs: https://podcastindex-org.github.io/docs-api/
-class PodcastIndexClient
-    implements PodcastDirectory, FeedLookup, ItunesIdLookup {
+class PodcastIndexClient implements PodcastDirectory, FeedLookup, ItunesIdLookup {
   /// [credentials] gives the key and secret of the moment: the user can
   /// enter or change them while the app runs.
   PodcastIndexClient({
@@ -118,9 +126,7 @@ class PodcastIndexClient
   Map<String, String> authHeaders(PodcastIndexCredentials credentials) {
     final epoch = (_clock().millisecondsSinceEpoch ~/ 1000).toString();
     final hash = sha1.convert(
-      utf8.encode(
-        '${credentials.apiKey.value}${credentials.apiSecret.value}$epoch',
-      ),
+      utf8.encode('${credentials.apiKey.value}${credentials.apiSecret.value}$epoch'),
     );
     return {
       'User-Agent': userAgent,
@@ -130,15 +136,23 @@ class PodcastIndexClient
     };
   }
 
-  void close() => _http.close();
+  void close() {
+    _http.close();
+  }
 
   /// The Apple id that Podcast Index has for [podcast]. The podcasts saved
   /// before the app kept the ids need it.
   @override
   Future<Result<ItunesId?, SourceFailure>> itunesIdFor(Podcast podcast) async {
     final body = await switch (podcast.id) {
-      final id? => _get('podcasts/byfeedid', {'id': '${id.value}'}),
-      null => _get('podcasts/byfeedurl', {'url': podcast.feedUrl.toString()}),
+      final id? => _get(
+        'podcasts/byfeedid',
+        {'id': '${id.value}'},
+      ),
+      null => _get(
+        'podcasts/byfeedurl',
+        {'url': podcast.feedUrl.toString()},
+      ),
     };
     return body.map(
       (body) => switch (body['feed']) {
@@ -168,7 +182,10 @@ class PodcastIndexClient
   }) async {
     final query = term.trim();
     if (query.isEmpty) return const Ok([]);
-    final body = await _get('search/byterm', {'q': query, 'max': '$max'});
+    final body = await _get(
+      'search/byterm',
+      {'q': query, 'max': '$max'},
+    );
     return body.map(_feeds);
   }
 
@@ -179,11 +196,13 @@ class PodcastIndexClient
     return body.map(_feeds);
   }
 
-  List<Podcast> _feeds(Map<String, dynamic> body) => withoutCopies([
-    if (body['feeds'] case final List<Object?> feeds)
-      for (final feed in feeds)
-        if (feed is Map<String, dynamic>) ?Podcast.fromPodcastIndex(feed),
-  ]);
+  List<Podcast> _feeds(Map<String, dynamic> body) {
+    return withoutCopies([
+      if (body['feeds'] case final List<Object?> feeds)
+        for (final feed in feeds)
+          if (feed is Map<String, dynamic>) ?Podcast.fromPodcastIndex(feed),
+    ]);
+  }
 
   Future<Result<Map<String, dynamic>, SourceFailure>> _get(
     String path,
@@ -192,18 +211,13 @@ class PodcastIndexClient
     final credentials = _credentials();
     if (credentials == null) return const Err(NoPodcastIndexKey());
 
-    final uri = _baseUrl
-        .resolve(path)
-        .replace(queryParameters: queryParameters);
-    final body = await bodyOf(
-      _http.get(uri, headers: authHeaders(credentials)),
-    );
+    final uri = _baseUrl.resolve(path).replace(queryParameters: queryParameters);
+    final body = await bodyOf(_http.get(uri, headers: authHeaders(credentials)));
     return body
         .andThen(jsonOf)
         .andThen(
           (json) => switch (json) {
-            {'status': false || 'false', 'description': final String reason} =>
-              Err(RequestRejected(reason)),
+            {'status': false || 'false', 'description': final String reason} => Err(RequestRejected(reason)),
             {'status': false || 'false'} => const Err(RequestRejected(null)),
             final Map<String, dynamic> answer => Ok(answer),
             _ => const Err(UnreadableAnswer('Not an object')),

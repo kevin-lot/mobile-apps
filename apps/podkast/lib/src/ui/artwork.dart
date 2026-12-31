@@ -29,41 +29,56 @@ class Artwork extends ConsumerStatefulWidget {
   final ArtworkUrl? url;
 
   /// The corner radius of an artwork of [size].
-  static double radiusOf(double size) => size / 8;
+  static double radiusOf(double size) {
+    return size / 8;
+  }
 
   @override
-  ConsumerState<Artwork> createState() => _ArtworkState();
+  ConsumerState<Artwork> createState() {
+    return _ArtworkState();
+  }
 }
 
 /// The image at [url], from the app's copy. When the image changes, the
 /// revision makes it another image, so it loads again.
 @immutable
 class ArtworkImage extends ImageProvider<ArtworkImage> {
-  ArtworkImage(this._artworks, this.url)
-    : _revision = _artworks.revisionOf(url);
+  ArtworkImage(
+    this._artworks,
+    this.url,
+  ) : _revision = _artworks.revisionOf(url);
 
   final ArtworkUrl url;
   final Artworks _artworks;
   final int _revision;
 
   @override
-  int get hashCode => Object.hash(url, _revision);
+  int get hashCode {
+    return Object.hash(url, _revision);
+  }
 
   @override
   ImageStreamCompleter loadImage(
     ArtworkImage key,
     ImageDecoderCallback decode,
-  ) => MultiFrameImageStreamCompleter(codec: _load(key, decode), scale: 1);
+  ) {
+    return MultiFrameImageStreamCompleter(codec: _load(key, decode), scale: 1);
+  }
 
   @override
-  Future<ArtworkImage> obtainKey(ImageConfiguration configuration) =>
-      SynchronousFuture(this);
+  Future<ArtworkImage> obtainKey(ImageConfiguration configuration) {
+    return SynchronousFuture(this);
+  }
 
   @override
-  bool operator ==(Object other) =>
-      other is ArtworkImage && other.url == url && other._revision == _revision;
+  bool operator ==(Object other) {
+    return other is ArtworkImage && other.url == url && other._revision == _revision;
+  }
 
-  Future<ui.Codec> _load(ArtworkImage key, ImageDecoderCallback decode) async {
+  Future<ui.Codec> _load(
+    ArtworkImage key,
+    ImageDecoderCallback decode,
+  ) async {
     final bytes = valueOrThrow(await _artworks.load(url));
     return decode(await ui.ImmutableBuffer.fromUint8List(bytes));
   }
@@ -72,14 +87,19 @@ class ArtworkImage extends ImageProvider<ArtworkImage> {
 /// A podcast's title on a coloured square, for podcasts without artwork. The
 /// title sets the colour, so it is always the same.
 class TitleArtwork extends StatelessWidget {
-  const TitleArtwork({super.key, required this.size, required this.title});
+  const TitleArtwork({
+    super.key,
+    required this.size,
+    required this.title,
+  });
 
   final double size;
   final String title;
 
   /// The square's colour for [title].
-  static Color colorOf(String title) =>
-      HSLColor.fromAHSL(1, hueOf(title), 0.45, 0.40).toColor();
+  static Color colorOf(String title) {
+    return HSLColor.fromAHSL(1, hueOf(title), 0.45, 0.40).toColor();
+  }
 
   /// Stable across runs (unlike `String.hashCode`, which isn't guaranteed).
   static double hueOf(String text) {
@@ -129,7 +149,10 @@ class _ArtworkState extends ConsumerState<Artwork> {
       final title? => TitleArtwork(size: size, title: title),
       null => ColoredBox(
         color: colors.surfaceContainerHighest,
-        child: Icon(Icons.podcasts, color: colors.onSurfaceVariant),
+        child: Icon(
+          Icons.podcasts,
+          color: colors.onSurfaceVariant,
+        ),
       ),
     };
 
@@ -168,7 +191,10 @@ class _ArtworkState extends ConsumerState<Artwork> {
                 // return, keep the old frame while it reloads: no flash.
                 gaplessPlayback: true,
                 // Decoded at display size.
-                image: ResizeImage(artworkImage(ref, url), width: cacheWidth),
+                image: ResizeImage(
+                  artworkImage(ref, url),
+                  width: cacheWidth,
+                ),
               ),
       ),
     );
@@ -182,7 +208,10 @@ class _ArtworkState extends ConsumerState<Artwork> {
 }
 
 /// The image at [url]. The widget builds again when the image changes.
-ImageProvider artworkImage(WidgetRef ref, ArtworkUrl url) {
+ImageProvider artworkImage(
+  WidgetRef ref,
+  ArtworkUrl url,
+) {
   ref.watch(artworkRevisionProvider(url));
   return ArtworkImage(ref.watch(artworksProvider), url);
 }

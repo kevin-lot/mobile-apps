@@ -22,8 +22,13 @@ import 'fake_folder.dart';
 
 /// Returns canned shows instead of reading the disk.
 class FakeScanner extends LocalScanner {
-  FakeScanner({this.missing = const {}, this.shows = const []})
-    : super(artworkCache: Directory('/unused'), folder: FakeFolderAccess());
+  FakeScanner({
+    this.missing = const {},
+    this.shows = const [],
+  }) : super(
+         artworkCache: Directory('/unused'),
+         folder: FakeFolderAccess(),
+       );
 
   final scanned = <RootFolder>[];
 
@@ -77,15 +82,16 @@ class FakeScanner extends LocalScanner {
   }) async {
     knownSeen.add(known);
     if (missing.contains(show.value)) return Err(FolderMissing(show.value));
-    final feed = shows.firstWhere(
-      (feed) => feed.podcast.feedUrl == FolderUrl.ofShow(show).feed,
-    );
+    final feed = shows.firstWhere((feed) => feed.podcast.feedUrl == FolderUrl.ofShow(show).feed);
     final found = _scanned(feed, known);
     await slow;
     return Ok(found);
   }
 
-  ScannedShow _scanned(PodcastFeed show, KnownFiles known) {
+  ScannedShow _scanned(
+    PodcastFeed show,
+    KnownFiles known,
+  ) {
     var read = 0;
     final files = [
       for (final episode in show.episodes)
@@ -98,16 +104,18 @@ class FakeScanner extends LocalScanner {
     final result = [
       for (final file in files)
         switch (known[file.path]) {
-          final before?
-              when before.isCurrent(file.sizeInBytes, file.modified) =>
-            before,
+          final before? when before.isCurrent(file.sizeInBytes, file.modified) => before,
           _ => () {
             read++;
             return file;
           }(),
         },
     ];
-    return ScannedShow(files: result, filesRead: read, podcast: show.podcast);
+    return ScannedShow(
+      files: result,
+      filesRead: read,
+      podcast: show.podcast,
+    );
   }
 }
 
@@ -117,7 +125,9 @@ class MemoryFolderPreference implements FolderPreference {
   RootFolder? folder;
 
   @override
-  Future<RootFolder?> load() async => folder;
+  Future<RootFolder?> load() async {
+    return folder;
+  }
 
   @override
   Future<void> save(RootFolder? folder) async => this.folder = folder;
@@ -132,14 +142,15 @@ LocalLibrary fakeLibrary({
   ListeningHistory? history,
   Future<void> Function(Set<AudioUrl> audioUrls)? onFilesGone,
   LocalScanner? scanner,
-}) => LocalLibrary(
-  artworks: artworks,
-  clock: clock,
-  db: db,
-  folderAccess: folderAccess ?? FakeFolderAccess(),
-  folderPreference:
-      folder ?? MemoryFolderPreference(RootFolder('/music/Podcasts')),
-  history: history,
-  onFilesGone: onFilesGone,
-  scanner: scanner ?? FakeScanner(),
-);
+}) {
+  return LocalLibrary(
+    artworks: artworks,
+    clock: clock,
+    db: db,
+    folderAccess: folderAccess ?? FakeFolderAccess(),
+    folderPreference: folder ?? MemoryFolderPreference(RootFolder('/music/Podcasts')),
+    history: history,
+    onFilesGone: onFilesGone,
+    scanner: scanner ?? FakeScanner(),
+  );
+}

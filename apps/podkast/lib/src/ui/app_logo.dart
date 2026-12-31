@@ -4,7 +4,10 @@ import 'package:shared_ui/spinning_refresh.dart';
 
 /// The Podkast icon, as on the launcher (sources in `assets/icon/`).
 class AppLogo extends StatelessWidget {
-  const AppLogo({super.key, this.size = 32});
+  const AppLogo({
+    super.key,
+    this.size = 32,
+  });
 
   /// The middle of the gradient of `background.svg`: under the icon, its edge
   /// blends in. A test checks it against the SVG.
@@ -13,8 +16,9 @@ class AppLogo extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) =>
-      LogoLayers(label: 'Podkast', size: size);
+  Widget build(BuildContext context) {
+    return LogoLayers(label: 'Podkast', size: size);
+  }
 }
 
 /// The loader of the app: its icon in the disc of [SpinningRefresh].
@@ -35,12 +39,14 @@ class LogoRefresh extends StatelessWidget {
   final bool refreshing;
 
   @override
-  Widget build(BuildContext context) => SpinningRefresh(
-    // The icon fills the disc: its gradient reaches the edge.
-    color: AppLogo.color,
-    mark: const AppLogo(size: SpinningRefresh.size),
-    onRefresh: onRefresh,
-    refreshing: refreshing,
-    child: child,
-  );
+  Widget build(BuildContext context) {
+    return SpinningRefresh(
+      // The icon fills the disc: its gradient reaches the edge.
+      color: AppLogo.color,
+      mark: const AppLogo(size: SpinningRefresh.size),
+      onRefresh: onRefresh,
+      refreshing: refreshing,
+      child: child,
+    );
+  }
 }

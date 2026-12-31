@@ -10,18 +10,22 @@ import '../models/podcast.dart';
 
 /// The files that a previous scan read.
 extension type const KnownFiles._(Map<FilePath, ScannedFile> _byPath) {
-  KnownFiles(Iterable<ScannedFile> files)
-    : this._({for (final file in files) file.path: file});
+  KnownFiles(Iterable<ScannedFile> files) : this._({for (final file in files) file.path: file});
 
   const KnownFiles.none() : this._(const {});
 
-  Iterable<ScannedFile> get files => _byPath.values;
+  Iterable<ScannedFile> get files {
+    return _byPath.values;
+  }
 
   /// The same files, that the next scan reads again.
-  KnownFiles get outdated =>
-      KnownFiles([for (final file in files) file.outdated]);
+  KnownFiles get outdated {
+    return KnownFiles([for (final file in files) file.outdated]);
+  }
 
-  ScannedFile? operator [](FilePath path) => _byPath[path];
+  ScannedFile? operator [](FilePath path) {
+    return _byPath[path];
+  }
 }
 
 /// An audio file as scanned: its identity (path, size, modification time)
@@ -44,19 +48,26 @@ class ScannedFile {
   final ByteSize sizeInBytes;
 
   /// The same file, that the next scan reads again.
-  ScannedFile get outdated => ScannedFile(
-    artist: artist,
-    episode: episode,
-    modified: DateTime.fromMillisecondsSinceEpoch(0),
-    sizeInBytes: sizeInBytes,
-  );
+  ScannedFile get outdated {
+    return ScannedFile(
+      artist: artist,
+      episode: episode,
+      modified: DateTime.fromMillisecondsSinceEpoch(0),
+      sizeInBytes: sizeInBytes,
+    );
+  }
 
-  FilePath get path => FilePath(episode.guid.value);
+  FilePath get path {
+    return FilePath(episode.guid.value);
+  }
 
   /// The file on disk is still the one that was read.
-  bool isCurrent(ByteSize size, DateTime modified) =>
-      size == sizeInBytes &&
-      modified.millisecondsSinceEpoch == this.modified.millisecondsSinceEpoch;
+  bool isCurrent(
+    ByteSize size,
+    DateTime modified,
+  ) {
+    return size == sizeInBytes && modified.millisecondsSinceEpoch == this.modified.millisecondsSinceEpoch;
+  }
 }
 
 /// A folder of the podcasts folder, as one show.
@@ -77,5 +88,7 @@ class ScannedShow {
 
   final Podcast podcast;
 
-  List<Episode> get episodes => [for (final file in files) file.episode];
+  List<Episode> get episodes {
+    return [for (final file in files) file.episode];
+  }
 }

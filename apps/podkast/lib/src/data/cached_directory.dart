@@ -8,17 +8,20 @@ import 'source_failure.dart';
 
 /// The [podcasts] that the directory gives, and when the app asked.
 extension type const _Answer._(
-  ({DateTime askedAt, Future<Result<List<Podcast>, SourceFailure>> podcasts})
-  _value,
+  ({DateTime askedAt, Future<Result<List<Podcast>, SourceFailure>> podcasts}) _value,
 ) {
   const _Answer({
     required DateTime askedAt,
     required Future<Result<List<Podcast>, SourceFailure>> podcasts,
   }) : this._((askedAt: askedAt, podcasts: podcasts));
 
-  DateTime get askedAt => _value.askedAt;
+  DateTime get askedAt {
+    return _value.askedAt;
+  }
 
-  Future<Result<List<Podcast>, SourceFailure>> get podcasts => _value.podcasts;
+  Future<Result<List<Podcast>, SourceFailure>> get podcasts {
+    return _value.podcasts;
+  }
 }
 
 /// Keeps the answers of a search a while, so going back or typing again does
@@ -40,16 +43,19 @@ class CachedPodcastDirectory implements PodcastDirectory {
   Future<Result<List<Podcast>, SourceFailure>> search(
     String term, {
     int max = searchSize,
-  }) => _cached(
-    '${term.trim().toLowerCase()}:$max',
-    () => _inner.search(term, max: max),
-  );
+  }) {
+    return _cached(
+      '${term.trim().toLowerCase()}:$max',
+      () => _inner.search(term, max: max),
+    );
+  }
 
   /// Not kept here: `TrendingStore` keeps the list with its date, and a pull
   /// asks for a new one.
   @override
-  Future<Result<List<Podcast>, SourceFailure>> trending({int max = 30}) =>
-      _inner.trending(max: max);
+  Future<Result<List<Podcast>, SourceFailure>> trending({int max = 30}) {
+    return _inner.trending(max: max);
+  }
 
   Future<Result<List<Podcast>, SourceFailure>> _cached(
     String key,

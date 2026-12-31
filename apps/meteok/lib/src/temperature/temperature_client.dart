@@ -27,29 +27,45 @@ extension type const GridZone._(
     required Longitude west,
   }) : this._((east: east, north: north, south: south, west: west));
 
-  Longitude get east => _value.east;
+  Longitude get east {
+    return _value.east;
+  }
 
-  Latitude get north => _value.north;
+  Latitude get north {
+    return _value.north;
+  }
 
-  Latitude get south => _value.south;
+  Latitude get south {
+    return _value.south;
+  }
 
-  Longitude get west => _value.west;
+  Longitude get west {
+    return _value.west;
+  }
 }
 
 /// A run of a model: a set of data that starts at [time].
 extension type const ModelRun(DateTime time) {
   /// The run [length] before this one.
-  ModelRun before(Duration length) => ModelRun(time.subtract(length));
+  ModelRun before(Duration length) {
+    return ModelRun(time.subtract(length));
+  }
 }
 
 /// The last [run] that answered, and when.
 extension type const _KeptRun._(({DateTime found, ModelRun run}) _value) {
-  const _KeptRun({required DateTime found, required ModelRun run})
-    : this._((found: found, run: run));
+  const _KeptRun({
+    required DateTime found,
+    required ModelRun run,
+  }) : this._((found: found, run: run));
 
-  DateTime get found => _value.found;
+  DateTime get found {
+    return _value.found;
+  }
 
-  ModelRun get run => _value.run;
+  ModelRun get run {
+    return _value.run;
+  }
 }
 
 /// The name of the data: the air, 2 m above the ground.
@@ -101,12 +117,19 @@ enum TemperatureModel {
   final Duration step;
 
   /// The run of the model at or before [time].
-  ModelRun runOf(DateTime time) => ModelRun(_floor(time, runEach));
+  ModelRun runOf(DateTime time) {
+    return ModelRun(_floor(time, runEach));
+  }
 
   /// The step of the model at or before [time].
-  DateTime stepOf(DateTime time) => _floor(time, step);
+  DateTime stepOf(DateTime time) {
+    return _floor(time, step);
+  }
 
-  DateTime _floor(DateTime time, Duration length) {
+  DateTime _floor(
+    DateTime time,
+    Duration length,
+  ) {
     final ms = time.toUtc().millisecondsSinceEpoch;
     return DateTime.fromMillisecondsSinceEpoch(
       ms - ms % length.inMilliseconds,
@@ -165,7 +188,12 @@ class TemperatureClient {
           return Err(failure);
         case Ok(:final value):
           if (value.at(place) case final celsius?) {
-            temperatures.add(Temperature(time: times[index], value: celsius));
+            temperatures.add(
+              Temperature(
+                time: times[index],
+                value: celsius,
+              ),
+            );
           }
       }
     }
@@ -193,10 +221,12 @@ class TemperatureClient {
     }
   }
 
-  _KeptRun? _freshRun(TemperatureModel model) => switch (_runs[model]) {
-    final kept? when _clock().difference(kept.found) < _runKept => kept,
-    _ => null,
-  };
+  _KeptRun? _freshRun(TemperatureModel model) {
+    return switch (_runs[model]) {
+      final kept? when _clock().difference(kept.found) < _runKept => kept,
+      _ => null,
+    };
+  }
 
   Future<Result<TemperatureGrid, SourceFailure>> _grid(
     TemperatureModel model,
@@ -223,9 +253,7 @@ class TemperatureClient {
           // A use of the kept run does not make it newer.
           _runs[model] = _KeptRun(found: kept?.found ?? now, run: run);
           // A large grid takes time to read: not in the isolate of the screen.
-          return bytes.length < _readHere
-              ? parseGrib(bytes)
-              : compute(parseGrib, bytes);
+          return bytes.length < _readHere ? parseGrib(bytes) : compute(parseGrib, bytes);
       }
     }
     return const Err(BadStatus(StatusCode.notFound));
@@ -234,13 +262,23 @@ class TemperatureClient {
 
 /// The steps of the map of now at [now]: each 30 minutes, from now to 3 hours
 /// after. AROME-PI has them: its run is under 2 hours old, and goes to 6 hours.
-List<DateTime> nextHoursSteps(DateTime now) =>
-    _stepsFrom(now, count: 7, each: const Duration(minutes: 30));
+List<DateTime> nextHoursSteps(DateTime now) {
+  return _stepsFrom(
+    now,
+    count: 7,
+    each: const Duration(minutes: 30),
+  );
+}
 
 /// The steps of the graph of the next hour at [now]: the step of now, then
 /// each 15 minutes to one hour after it.
-List<DateTime> nextHourSteps(DateTime now) =>
-    _stepsFrom(now, count: 5, each: const Duration(minutes: 15));
+List<DateTime> nextHourSteps(DateTime now) {
+  return _stepsFrom(
+    now,
+    count: 5,
+    each: const Duration(minutes: 15),
+  );
+}
 
 /// The address of the temperatures of [model] in [zone] at [time], from [run].
 Uri temperatureCoverage(
@@ -248,25 +286,29 @@ Uri temperatureCoverage(
   required ModelRun run,
   required DateTime time,
   required GridZone zone,
-}) => Uri.https(
-  'public-api.meteofrance.fr',
-  '/public/${model.service}/GetCoverage',
-  {
-    'coverageid': '${_coverage}___${_runName(run)}',
-    'format': 'application/wmo-grib',
-    'service': 'WCS',
-    'subset': [
-      'time(${portalTime(time)})',
-      'lat(${zone.south.value},${zone.north.value})',
-      'long(${zone.west.value},${zone.east.value})',
-      'height(2)',
-    ],
-    'version': '2.0.1',
-  },
-);
+}) {
+  return Uri.https(
+    'public-api.meteofrance.fr',
+    '/public/${model.service}/GetCoverage',
+    {
+      'coverageid': '${_coverage}___${_runName(run)}',
+      'format': 'application/wmo-grib',
+      'service': 'WCS',
+      'subset': [
+        'time(${portalTime(time)})',
+        'lat(${zone.south.value},${zone.north.value})',
+        'long(${zone.west.value},${zone.east.value})',
+        'height(2)',
+      ],
+      'version': '2.0.1',
+    },
+  );
+}
 
 /// "2026-12-16T23.00.00Z": the run in the name of the data.
-String _runName(ModelRun run) => portalTime(run.time).replaceAll(':', '.');
+String _runName(ModelRun run) {
+  return portalTime(run.time).replaceAll(':', '.');
+}
 
 List<DateTime> _stepsFrom(
   DateTime now, {

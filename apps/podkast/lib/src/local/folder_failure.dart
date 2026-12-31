@@ -7,18 +7,25 @@ sealed class FolderFailure implements Failure {
   const FolderFailure();
 
   @override
-  String toString() => message;
+  String toString() {
+    return message;
+  }
 }
 
 /// Android does not do [operation], for another reason than [FolderMissing].
 final class FolderCallFailed extends FolderFailure {
-  const FolderCallFailed({required this.cause, required this.operation});
+  const FolderCallFailed({
+    required this.cause,
+    required this.operation,
+  });
 
   final String? cause;
   final String operation;
 
   @override
-  String get message => '$operation failed: $cause';
+  String get message {
+    return '$operation failed: $cause';
+  }
 }
 
 /// Nothing at [place] (an unmounted card, say), or the user took the access
@@ -30,7 +37,9 @@ final class FolderMissing extends FolderFailure {
   final String place;
 
   @override
-  String get message => 'Missing: $place';
+  String get message {
+    return 'Missing: $place';
+  }
 }
 
 /// Android gives no access to the folder that the user picked, for example on
@@ -41,7 +50,9 @@ final class FolderNotPicked extends FolderFailure {
   final String? reason;
 
   @override
-  String get message => 'Not picked: $reason';
+  String get message {
+    return 'Not picked: $reason';
+  }
 }
 
 /// The `.podkast.json` of a new folder is not in the cache of the app.
@@ -51,7 +62,9 @@ final class LinkNotWritten extends FolderFailure {
   final String cause;
 
   @override
-  String get message => 'Link not written: $cause';
+  String get message {
+    return 'Link not written: $cause';
+  }
 }
 
 /// Too many folders have the [name] of a podcast.
@@ -61,5 +74,7 @@ final class NoFreeFolder extends FolderFailure {
   final String name;
 
   @override
-  String get message => 'No free folder for $name';
+  String get message {
+    return 'No free folder for $name';
+  }
 }

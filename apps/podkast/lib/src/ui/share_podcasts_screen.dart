@@ -13,11 +13,15 @@ import 'texts.dart';
 class SharePodcastsScreen extends ConsumerWidget {
   const SharePodcastsScreen({super.key});
 
-  static Route<void> route() =>
-      MaterialPageRoute(builder: (_) => const SharePodcastsScreen());
+  static Route<void> route() {
+    return MaterialPageRoute(builder: (_) => const SharePodcastsScreen());
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final shareable = ref.watch(shareablePodcastsProvider);
     return PodcastChoicePage(
       icon: Icons.copy,
@@ -36,11 +40,16 @@ class SharePodcastsScreen extends ConsumerWidget {
 }
 
 /// With the steps for a messaging app that shows the link as a text.
-Future<void> _copy(BuildContext context, List<Podcast> podcasts) async {
+Future<void> _copy(
+  BuildContext context,
+  List<Podcast> podcasts,
+) async {
   final messenger = ScaffoldMessenger.of(context);
   final texts = context.texts;
   await Clipboard.setData(
-    ClipboardData(text: texts.shareMessage(link: writeShareLink(podcasts))),
+    ClipboardData(
+      text: texts.shareMessage(link: writeShareLink(podcasts)),
+    ),
   );
   messenger.sayNow(texts.linkCopied(count: podcasts.length));
 }

@@ -18,7 +18,11 @@ import 'texts.dart';
 /// A field of a [KeySection].
 @immutable
 class KeyField {
-  const KeyField({required this.label, this.allowed, this.hidden = true});
+  const KeyField({
+    required this.label,
+    this.allowed,
+    this.hidden = true,
+  });
 
   /// The characters that the key can have. Null: all.
   final RegExp? allowed;
@@ -47,13 +51,18 @@ class KeyPage extends StatelessWidget {
   final String title;
 
   @override
-  Widget build(BuildContext context) => SectionPage(
-    title: title,
-    children: [
-      for (final section in sections)
-        _Section(section, isTarget: section.service == target),
-    ],
-  );
+  Widget build(BuildContext context) {
+    return SectionPage(
+      title: title,
+      children: [
+        for (final section in sections)
+          _Section(
+            section,
+            isTarget: section.service == target,
+          ),
+      ],
+    );
+  }
 }
 
 /// The key of a service: what it gives, how to get it, and its fields. The app
@@ -100,7 +109,9 @@ class _Form extends StatefulWidget {
   final KeySection section;
 
   @override
-  State<_Form> createState() => _FormState();
+  State<_Form> createState() {
+    return _FormState();
+  }
 }
 
 class _FormState extends State<_Form> {
@@ -109,26 +120,26 @@ class _FormState extends State<_Form> {
   ];
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: .stretch,
-    spacing: 8,
-    children: [
-      for (final (index, field) in widget.section.fields.indexed)
-        _KeyTextField(controller: _texts[index], field: field),
-      const _Privacy(),
-      ListenableBuilder(
-        builder: (context, child) => SectionButton(
-          icon: Icons.check,
-          label: context.sharedTexts.save,
-          main: true,
-          onPressed: _texts.every((text) => text.text.trim().isNotEmpty)
-              ? () => unawaited(_save())
-              : null,
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: .stretch,
+      spacing: 8,
+      children: [
+        for (final (index, field) in widget.section.fields.indexed)
+          _KeyTextField(controller: _texts[index], field: field),
+        const _Privacy(),
+        ListenableBuilder(
+          builder: (context, child) => SectionButton(
+            icon: Icons.check,
+            label: context.sharedTexts.save,
+            main: true,
+            onPressed: _texts.every((text) => text.text.trim().isNotEmpty) ? () => unawaited(_save()) : null,
+          ),
+          listenable: Listenable.merge(_texts),
         ),
-        listenable: Listenable.merge(_texts),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 
   @override
   void dispose() {
@@ -155,12 +166,13 @@ class _How extends StatefulWidget {
   final KeySection section;
 
   @override
-  State<_How> createState() => _HowState();
+  State<_How> createState() {
+    return _HowState();
+  }
 }
 
 class _HowState extends State<_How> {
-  late final _tap = TapGestureRecognizer()
-    ..onTap = () => unawaited(_open(context, widget.section.website));
+  late final _tap = TapGestureRecognizer()..onTap = () => unawaited(_open(context, widget.section.website));
 
   @override
   Widget build(BuildContext context) {
@@ -185,8 +197,7 @@ class _HowState extends State<_How> {
           TextSpan(text: text.substring(start + link.length)),
         ],
       ),
-      style: TextTheme.of(context).bodyMedium
-          ?.copyWith(color: colors.onSurfaceVariant),
+      style: TextTheme.of(context).bodyMedium?.copyWith(color: colors.onSurfaceVariant),
     );
   }
 
@@ -199,7 +210,10 @@ class _HowState extends State<_How> {
 
 /// If the app has the key, at the right of the name of the service.
 class _KeyState extends StatelessWidget {
-  const _KeyState(this.text, {required this.isDone});
+  const _KeyState(
+    this.text, {
+    required this.isDone,
+  });
 
   /// The user has nothing to do: a check.
   final bool isDone;
@@ -207,36 +221,42 @@ class _KeyState extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    // As the text of a link: at the margin.
-    padding: const .only(right: TextLink.inset),
-    child: Row(
-      spacing: 4,
-      children: [
-        if (isDone)
-          Icon(
-            Icons.check_circle,
-            color: AppColors.of(context).brand,
-            size: 16,
+  Widget build(BuildContext context) {
+    return Padding(
+      // As the text of a link: at the margin.
+      padding: const .only(right: TextLink.inset),
+      child: Row(
+        spacing: 4,
+        children: [
+          if (isDone)
+            Icon(
+              Icons.check_circle,
+              color: AppColors.of(context).brand,
+              size: 16,
+            ),
+          Text(
+            text,
+            style: TextTheme.of(context).bodySmall?.copyWith(color: ColorScheme.of(context).onSurfaceVariant),
           ),
-        Text(
-          text,
-          style: TextTheme.of(context).bodySmall
-              ?.copyWith(color: ColorScheme.of(context).onSurfaceVariant),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 class _KeyTextField extends StatefulWidget {
-  const _KeyTextField({required this.controller, required this.field});
+  const _KeyTextField({
+    required this.controller,
+    required this.field,
+  });
 
   final TextEditingController controller;
   final KeyField field;
 
   @override
-  State<_KeyTextField> createState() => _KeyTextFieldState();
+  State<_KeyTextField> createState() {
+    return _KeyTextFieldState();
+  }
 }
 
 class _KeyTextFieldState extends State<_KeyTextField> {
@@ -254,9 +274,7 @@ class _KeyTextFieldState extends State<_KeyTextField> {
             ? IconButton(
                 icon: Icon(_shown ? Icons.visibility_off : Icons.visibility),
                 onPressed: () => setState(() => _shown = !_shown),
-                tooltip: _shown
-                    ? context.sharedTexts.hide
-                    : context.sharedTexts.show,
+                tooltip: _shown ? context.sharedTexts.hide : context.sharedTexts.show,
               )
             : null,
       ),
@@ -282,7 +300,11 @@ class _Privacy extends StatelessWidget {
       child: Row(
         spacing: 8,
         children: [
-          Icon(Icons.lock_outline, color: grey, size: 16),
+          Icon(
+            Icons.lock_outline,
+            color: grey,
+            size: 16,
+          ),
           Expanded(
             child: Text(
               context.sharedTexts.keyPrivacy,
@@ -297,17 +319,22 @@ class _Privacy extends StatelessWidget {
 
 /// Removes the key, after a question.
 class _RemoveButton extends StatelessWidget {
-  const _RemoveButton(this.section, {required this.onRemove});
+  const _RemoveButton(
+    this.section, {
+    required this.onRemove,
+  });
 
   final Future<void> Function() onRemove;
   final KeySection section;
 
   @override
-  Widget build(BuildContext context) => SectionButton(
-    icon: Icons.delete_outline,
-    label: context.sharedTexts.remove,
-    onPressed: () => unawaited(_remove(context)),
-  );
+  Widget build(BuildContext context) {
+    return SectionButton(
+      icon: Icons.delete_outline,
+      label: context.sharedTexts.remove,
+      onPressed: () => unawaited(_remove(context)),
+    );
+  }
 
   Future<void> _remove(BuildContext context) async {
     final KeySection(:loss, :service) = section;
@@ -328,7 +355,10 @@ class _RemoveButton extends StatelessWidget {
 /// The section of a service: what its key gives, then how to get one and its
 /// fields, or the button that removes the key.
 class _Section extends StatelessWidget {
-  const _Section(this.section, {required this.isTarget});
+  const _Section(
+    this.section, {
+    required this.isTarget,
+  });
 
   final bool isTarget;
   final KeySection section;
@@ -360,7 +390,10 @@ class _Section extends StatelessWidget {
 
 /// Opens [website] in the browser of the phone. With no browser, the message
 /// has the address.
-Future<void> _open(BuildContext context, Uri website) async {
+Future<void> _open(
+  BuildContext context,
+  Uri website,
+) async {
   final messenger = ScaffoldMessenger.of(context);
   final texts = context.sharedTexts;
   if (await _opened(website)) return;

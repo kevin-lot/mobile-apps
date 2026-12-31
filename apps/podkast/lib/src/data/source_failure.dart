@@ -14,7 +14,9 @@ sealed class SourceFailure implements Failure {
   const SourceFailure();
 
   @override
-  String toString() => message;
+  String toString() {
+    return message;
+  }
 }
 
 /// The server sent no whole answer.
@@ -24,7 +26,9 @@ final class AnswerNotRead extends SourceFailure {
   final RequestFailure cause;
 
   @override
-  String get message => cause.message;
+  String get message {
+    return cause.message;
+  }
 }
 
 /// The server answers with a status that is not its data.
@@ -34,7 +38,9 @@ final class BadStatus extends SourceFailure {
   final StatusCode statusCode;
 
   @override
-  String get message => 'HTTP $statusCode';
+  String get message {
+    return 'HTTP $statusCode';
+  }
 }
 
 /// The user has not entered the key of Podcast Index: no request is sent.
@@ -42,7 +48,9 @@ final class NoPodcastIndexKey extends SourceFailure {
   const NoPodcastIndexKey();
 
   @override
-  String get message => 'No key of Podcast Index';
+  String get message {
+    return 'No key of Podcast Index';
+  }
 }
 
 /// Podcast Index refuses the request, with its [reason] when it gives one.
@@ -52,7 +60,9 @@ final class RequestRejected extends SourceFailure {
   final String? reason;
 
   @override
-  String get message => 'Request rejected: $reason';
+  String get message {
+    return 'Request rejected: $reason';
+  }
 }
 
 /// The answer has another format than the one that the app reads.
@@ -66,34 +76,35 @@ final class UnreadableAnswer extends SourceFailure {
 /// What the headers of a server tell of its answer.
 extension AnswerType on http.BaseResponse {
   /// A page, as a network with a login gives in place of a file.
-  bool get isWebPage =>
-      (headers['content-type'] ?? '').toLowerCase().startsWith('text/html');
+  bool get isWebPage {
+    return (headers['content-type'] ?? '').toLowerCase().startsWith('text/html');
+  }
 }
 
 /// The body of the [answer] of a server.
-Future<Result<Uint8List, SourceFailure>> bodyOf(
-  Future<http.Response> answer,
-) async => switch (await answerOf(answer)) {
-  Err(:final failure) => Err(AnswerNotRead(failure)),
-  Ok(value: http.Response(statusCode: 200, :final bodyBytes)) => Ok(bodyBytes),
-  Ok(value: http.Response(:final statusCode)) => Err(
-    BadStatus(StatusCode(statusCode)),
-  ),
-};
+Future<Result<Uint8List, SourceFailure>> bodyOf(Future<http.Response> answer) async {
+  return switch (await answerOf(answer)) {
+    Err(:final failure) => Err(AnswerNotRead(failure)),
+    Ok(value: http.Response(statusCode: 200, :final bodyBytes)) => Ok(bodyBytes),
+    Ok(value: http.Response(:final statusCode)) => Err(BadStatus(StatusCode(statusCode))),
+  };
+}
 
 Result<Object?, SourceFailure> jsonOf(Uint8List body) {
   try {
     return Ok(jsonDecode(utf8.decode(body)));
   } on FormatException catch (error) {
-    return Err(UnreadableAnswer('Not JSON: ${error.message}'));
+    return Err(
+      UnreadableAnswer(
+        'Not JSON: ${error.message}',
+      ),
+    );
   }
 }
 
 /// The [response] of an open request with the status 200. The body of another
 /// one is not read: its connection closes.
-Future<Result<http.StreamedResponse, SourceFailure>> openedOf(
-  Future<http.StreamedResponse> response,
-) async {
+Future<Result<http.StreamedResponse, SourceFailure>> openedOf(Future<http.StreamedResponse> response) async {
   switch (await answerOf(response)) {
     case Err(:final failure):
       return Err(AnswerNotRead(failure));

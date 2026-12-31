@@ -40,9 +40,7 @@ class TextLink extends StatelessWidget {
         onTap: onPressed,
         // The touch target of Android: 48 dp high, the text in the middle.
         child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: kMinInteractiveDimension,
-          ),
+          constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
           child: Align(
             heightFactor: 1,
             widthFactor: 1,

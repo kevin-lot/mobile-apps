@@ -56,15 +56,21 @@ class PodcastFolders {
   final LocalLibrary _library;
   final Directory _tempDirectory;
 
-  static String _hash(String text) =>
-      sha1.convert(utf8.encode(text)).toString();
+  static String _hash(String text) {
+    return sha1.convert(utf8.encode(text)).toString();
+  }
 
   /// The folder of [podcast] in [root]: the one linked to its feed, or a new
   /// one, `<title>`, then `<title> (2)` when another folder has this name.
   Future<Result<ShowFolder, FolderFailure>> folderFor(
     RootFolder root,
     Podcast podcast,
-  ) => _finding.run(podcast.feedUrl, () => _find(root, podcast));
+  ) {
+    return _finding.run(
+      podcast.feedUrl,
+      () => _find(root, podcast),
+    );
+  }
 
   /// Copies the downloaded [source] of [item] into the folder [root], in place
   /// of a file of the same name. Returns the path of the file.
@@ -72,19 +78,24 @@ class PodcastFolders {
     RootFolder root,
     PodcastEpisode item,
     File source,
-  ) async => switch (await folderFor(root, item.podcast)) {
-    Err(:final failure) => Err(failure),
-    Ok(value: final folder) => await _saveIn(
-      folder: folder,
-      item: item,
-      root: root,
-      source: source,
-    ),
-  };
+  ) async {
+    return switch (await folderFor(root, item.podcast)) {
+      Err(:final failure) => Err(failure),
+      Ok(value: final folder) => await _saveIn(
+        folder: folder,
+        item: item,
+        root: root,
+        source: source,
+      ),
+    };
+  }
 
   /// Deletes the hidden copies among [files] that a killed download left. A
   /// file that it cannot delete stays.
-  Future<void> _deleteParts(RootFolder root, List<FolderFile> files) async {
+  Future<void> _deleteParts(
+    RootFolder root,
+    List<FolderFile> files,
+  ) async {
     final staleBefore = DateTime.now().subtract(_partStaleAfter);
     for (final file in files) {
       if (!isPartName(file.path.name)) continue;
@@ -96,17 +107,18 @@ class PodcastFolders {
   }
 
   /// The image of [artwork], from its server.
-  Future<Result<Uint8List, SourceFailure>> _fetchCover(
-    ArtworkUrl artwork,
-  ) async {
-    final request = http.Request('GET', artwork.value)
-      ..headers['User-Agent'] = PodcastIndexClient.userAgent;
+  Future<Result<Uint8List, SourceFailure>> _fetchCover(ArtworkUrl artwork) async {
+    final request = http.Request('GET', artwork.value)..headers['User-Agent'] = PodcastIndexClient.userAgent;
     switch (await openedOf(_httpClient.send(request))) {
       case Err(:final failure):
         return Err(failure);
       case Ok(value: final response) when response.isWebPage:
         await response.stream.listen(null).cancel();
-        return const Err(UnreadableAnswer('A web page, not an image'));
+        return const Err(
+          UnreadableAnswer(
+            'A web page, not an image',
+          ),
+        );
       case Ok(value: final response):
         final image = await answerOf(response.bytesUpTo(maxCoverBytes.value));
         return image.mapFailure(AnswerNotRead.new);
@@ -141,11 +153,15 @@ class PodcastFolders {
   }
 
   /// The feed that `.podkast.json` names in the folder of [show], if any.
-  Future<FeedUrl?> _linkOf(RootFolder root, ShowFolder show) async =>
-      switch (await _folder.read(root, show.file(linkFileName))) {
-        Err() => null,
-        Ok(value: final link) => linkedFeed(link),
-      };
+  Future<FeedUrl?> _linkOf(
+    RootFolder root,
+    ShowFolder show,
+  ) async {
+    return switch (await _folder.read(root, show.file(linkFileName))) {
+      Err() => null,
+      Ok(value: final link) => linkedFeed(link),
+    };
+  }
 
   /// `cover.jpg` (or `.png`, `.webp`), unless the folder has one; in the app
   /// when the folder refuses it. A failure is fine: file covers show.
@@ -157,9 +173,7 @@ class PodcastFolders {
   }) async {
     final artwork = podcast.artworkUrl;
     if (artwork == null) return;
-    final hasCover = files.any(
-      (f) => f.path.name.key.value.startsWith('cover.'),
-    );
+    final hasCover = files.any((f) => f.path.name.key.value.startsWith('cover.'));
     final inApp = savedCoverFile(_coversDirectory, folder);
     if (hasCover || inApp.existsSync() || !_covers.add(folder)) return;
     final extension = switch (extensionOf(artwork.value.path)) {
@@ -167,9 +181,7 @@ class PodcastFolders {
       '.webp' => '.webp',
       _ => '.jpg',
     };
-    final temp = File(
-      '${_tempDirectory.path}/cover-${_hash(folder.value)}.tmp',
-    );
+    final temp = File('${_tempDirectory.path}/cover-${_hash(folder.value)}.tmp');
     switch (await _fetchCover(artwork)) {
       case Err(:final failure):
         debugPrint('Cover of ${podcast.title} not read: $failure');

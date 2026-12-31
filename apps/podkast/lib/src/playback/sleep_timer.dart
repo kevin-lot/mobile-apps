@@ -25,11 +25,14 @@ final class SleepCountdown extends SleepTimerState {
   final Duration left;
 
   @override
-  int get hashCode => left.hashCode;
+  int get hashCode {
+    return left.hashCode;
+  }
 
   @override
-  bool operator ==(Object other) =>
-      other is SleepCountdown && other.left == left;
+  bool operator ==(Object other) {
+    return other is SleepCountdown && other.left == left;
+  }
 }
 
 /// Stops the playback after a time, or at the end of an episode. Then no
@@ -44,7 +47,9 @@ class SleepTimer extends ValueNotifier<SleepTimerState?> {
   Timer? _timer;
 
   /// It stopped the playback, and the user did not play since.
-  bool get isStopped => _isStopped;
+  bool get isStopped {
+    return _isStopped;
+  }
 
   void cancel() {
     _timer?.cancel();
@@ -58,23 +63,30 @@ class SleepTimer extends ValueNotifier<SleepTimerState?> {
   }
 
   /// Pauses [player], wherever it plays.
-  void follow(EpisodePlayer player) => _player = player;
+  void follow(EpisodePlayer player) {
+    _player = player;
+  }
 
   /// The user starts the playback.
-  void release() => _isStopped = false;
+  void release() {
+    _isStopped = false;
+  }
 
   void start(Duration duration) {
     cancel();
     value = SleepCountdown(duration);
-    _timer = Timer.periodic(_second, (timer) {
-      // `tick` also counts the seconds that came late.
-      final left = duration - _second * timer.tick;
-      if (left <= Duration.zero) {
-        unawaited(_stop());
-        return;
-      }
-      value = SleepCountdown(left);
-    });
+    _timer = Timer.periodic(
+      _second,
+      (timer) {
+        // `tick` also counts the seconds that came late.
+        final left = duration - _second * timer.tick;
+        if (left <= Duration.zero) {
+          unawaited(_stop());
+          return;
+        }
+        value = SleepCountdown(left);
+      },
+    );
   }
 
   void startEndOfEpisode() {

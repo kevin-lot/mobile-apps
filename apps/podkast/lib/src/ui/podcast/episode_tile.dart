@@ -29,11 +29,17 @@ extension type const EpisodeSelection._(
     required bool selected,
   }) : this._((onRange: onRange, onToggle: onToggle, selected: selected));
 
-  VoidCallback get onRange => _value.onRange;
+  VoidCallback get onRange {
+    return _value.onRange;
+  }
 
-  VoidCallback get onToggle => _value.onToggle;
+  VoidCallback get onToggle {
+    return _value.onToggle;
+  }
 
-  bool get selected => _value.selected;
+  bool get selected {
+    return _value.selected;
+  }
 }
 
 /// How faded the rows of played episodes are.
@@ -42,12 +48,17 @@ const playedOpacity = 0.45;
 /// The state of an episode's download. When it ends, the ring closes, then
 /// gives way to the check, which pops in with a bounce.
 class DownloadBadge extends StatefulWidget {
-  const DownloadBadge({super.key, required this.download});
+  const DownloadBadge({
+    super.key,
+    required this.download,
+  });
 
   final DownloadInfo download;
 
   @override
-  State<DownloadBadge> createState() => _DownloadBadgeState();
+  State<DownloadBadge> createState() {
+    return _DownloadBadgeState();
+  }
 }
 
 class EpisodeTile extends ConsumerWidget {
@@ -73,31 +84,31 @@ class EpisodeTile extends ConsumerWidget {
   /// In lists across podcasts: its podcast's artwork and title too.
   final bool showPodcast;
 
-  static InlineSpan _badge(Widget badge) => WidgetSpan(
-    alignment: PlaceholderAlignment.middle,
-    child: Padding(padding: const EdgeInsets.only(right: 6), child: badge),
-  );
+  static InlineSpan _badge(Widget badge) {
+    return WidgetSpan(
+      alignment: PlaceholderAlignment.middle,
+      child: Padding(
+        padding: const EdgeInsets.only(right: 6),
+        child: badge,
+      ),
+    );
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final playback = ref.watch(playbackProvider);
     final PodcastEpisode(:episode, :podcast) = item;
     final canDownload = !episode.audioUrl.isFile;
     // Only what this row shows: it rebuilds when one of these changes.
-    final queuedAt = ref.watch(
-      upNextProvider.select((queue) => queue.indexOf(item) + 1),
-    );
+    final queuedAt = ref.watch(upNextProvider.select((queue) => queue.indexOf(item) + 1));
     final download = ref.watch(downloadInfoProvider(item));
-    final isCurrent = ref.watch(
-      nowPlayingProvider.select((current) => current == item),
-    );
-    final playing =
-        isCurrent &&
-        ref.watch(playStateProvider.select((state) => state.isPlaying));
+    final isCurrent = ref.watch(nowPlayingProvider.select((current) => current == item));
+    final playing = isCurrent && ref.watch(playStateProvider.select((state) => state.isPlaying));
     // The row and its button do the same, each with its own ripple.
-    final playOrPause = playing
-        ? ref.watch(episodePlayerProvider).pause
-        : () => playback.playEpisode(item);
+    final playOrPause = playing ? ref.watch(episodePlayerProvider).pause : () => playback.playEpisode(item);
     final progress = ref.watch(episodeProgressProvider(item));
     final finished = progress?.isFinished ?? false;
     final inProgress = !finished && progress?.resumePosition != null;
@@ -107,18 +118,14 @@ class EpisodeTile extends ConsumerWidget {
     final duration = progress?.duration ?? episode.duration;
     final length = switch ((finished, left, duration)) {
       (true, _, _) => context.texts.played,
-      (_, final left?, _) => context.texts.timeLeft(
-        time: context.texts.formatDuration(left),
-      ),
+      (_, final left?, _) => context.texts.timeLeft(time: context.texts.formatDuration(left)),
       (_, _, final duration?) => context.texts.formatDuration(duration),
       _ => null,
     };
     final meta = [
       if (showPodcast) podcast.title,
       if (episode.publishedAt case final date?)
-        podcast.feedUrl.isFolder
-            ? context.texts.formatFileDate(date)
-            : context.texts.formatDate(date),
+        podcast.feedUrl.isFolder ? context.texts.formatFileDate(date) : context.texts.formatDate(date),
       ?length,
     ].join(' · ');
 
@@ -130,9 +137,7 @@ class EpisodeTile extends ConsumerWidget {
         // bounce at each tap.
         final selection? => PopIn(
           child: SwapIcon(
-            selection.selected
-                ? Icons.check_circle
-                : Icons.radio_button_unchecked,
+            selection.selected ? Icons.check_circle : Icons.radio_button_unchecked,
             color: selection.selected ? colors.primary : null,
           ),
         ),
@@ -150,22 +155,23 @@ class EpisodeTile extends ConsumerWidget {
         null => null,
       },
       selected: selection?.selected ?? isCurrent,
-      selectedTileColor: selection == null
-          ? null
-          : colors.secondaryContainer.withValues(alpha: 0.6),
+      selectedTileColor: selection == null ? null : colors.secondaryContainer.withValues(alpha: 0.6),
       // Badges inline with the date and duration: on a narrow row the
       // line wraps, it never drops the duration.
       subtitle: Text.rich(
         TextSpan(
           children: [
             if (queuedAt > 0) _badge(_QueuedBadge(position: queuedAt)),
-            if (canDownload && download != null)
-              _badge(DownloadBadge(download: download)),
+            if (canDownload && download != null) _badge(DownloadBadge(download: download)),
             TextSpan(text: meta),
           ],
         ),
       ),
-      title: Text(episode.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+      title: Text(
+        episode.title,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
       trailing: readOnly || selection != null
           ? null
           : Row(
@@ -206,12 +212,13 @@ class EpisodeTile extends ConsumerWidget {
     );
     // The row's own surface. If not, the ListTile paints on the page's
     // Material, which does not stretch with the row past an end.
-    final row = Material(type: MaterialType.transparency, child: tile);
+    final row = Material(
+      type: MaterialType.transparency,
+      child: tile,
+    );
     // Played: the whole row fades, text and buttons, so it stands out
     // (buttons still work). Not while it's the episode in the player.
-    return finished && !isCurrent && selection == null
-        ? Opacity(opacity: playedOpacity, child: row)
-        : row;
+    return finished && !isCurrent && selection == null ? Opacity(opacity: playedOpacity, child: row) : row;
   }
 
   Duration? _remaining(EpisodeProgress progress) {
@@ -222,14 +229,11 @@ class EpisodeTile extends ConsumerWidget {
   }
 }
 
-class _DownloadBadgeState extends State<DownloadBadge>
-    with SingleTickerProviderStateMixin {
+class _DownloadBadgeState extends State<DownloadBadge> with SingleTickerProviderStateMixin {
   static const _burst = Duration(milliseconds: 500);
 
   /// The part of [_end] where the ring closes, before the burst.
-  static final _closes =
-      ProgressRing.glide.inMilliseconds /
-      (ProgressRing.glide + _burst).inMilliseconds;
+  static final _closes = ProgressRing.glide.inMilliseconds / (ProgressRing.glide + _burst).inMilliseconds;
 
   /// The end of a download: the ring closes, then bursts out while the
   /// check pops in. Not a fade: on a badge this small, a fade does not show.
@@ -239,50 +243,47 @@ class _DownloadBadgeState extends State<DownloadBadge>
   );
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _end,
-    builder: (context, _) {
-      final status = widget.download.status;
-      final ending = _end.isAnimating;
-      final burst = ending
-          ? ((_end.value - _closes) / (1 - _closes)).clamp(0.0, 1.0)
-          : 0.0;
-      final ring = status == DownloadStatus.downloading || ending;
-      final icon = ending
-          ? (burst > 0 ? _done(context) : null)
-          : _icon(context);
-      // Keys: the ring keeps its state (where it glides from) as the check
-      // comes in.
-      return Stack(
-        alignment: Alignment.center,
-        clipBehavior: Clip.none,
-        children: [
-          if (ring)
-            Opacity(
-              key: const ValueKey('ring'),
-              opacity: 1 - burst,
-              child: Transform.scale(
-                scale: 1 + 0.8 * Curves.easeOut.transform(burst),
-                child: _ring(context, closed: ending),
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _end,
+      builder: (context, _) {
+        final status = widget.download.status;
+        final ending = _end.isAnimating;
+        final burst = ending ? ((_end.value - _closes) / (1 - _closes)).clamp(0.0, 1.0) : 0.0;
+        final ring = status == DownloadStatus.downloading || ending;
+        final icon = ending ? (burst > 0 ? _done(context) : null) : _icon(context);
+        // Keys: the ring keeps its state (where it glides from) as the check
+        // comes in.
+        return Stack(
+          alignment: Alignment.center,
+          clipBehavior: Clip.none,
+          children: [
+            if (ring)
+              Opacity(
+                key: const ValueKey('ring'),
+                opacity: 1 - burst,
+                child: Transform.scale(
+                  scale: 1 + 0.8 * Curves.easeOut.transform(burst),
+                  child: _ring(context, closed: ending),
+                ),
               ),
-            ),
-          if (icon != null)
-            Transform.scale(
-              key: const ValueKey('icon'),
-              scale: ending ? Curves.elasticOut.transform(burst) : 1,
-              child: icon,
-            ),
-        ],
-      );
-    },
-  );
+            if (icon != null)
+              Transform.scale(
+                key: const ValueKey('icon'),
+                scale: ending ? Curves.elasticOut.transform(burst) : 1,
+                child: icon,
+              ),
+          ],
+        );
+      },
+    );
+  }
 
   @override
   void didUpdateWidget(DownloadBadge oldWidget) {
     super.didUpdateWidget(oldWidget);
     final ended =
-        oldWidget.download.status == DownloadStatus.downloading &&
-        widget.download.status == DownloadStatus.done;
+        oldWidget.download.status == DownloadStatus.downloading && widget.download.status == DownloadStatus.done;
     if (!ended || animationsOff(context)) return;
     _end.forward(from: 0);
   }
@@ -293,34 +294,39 @@ class _DownloadBadgeState extends State<DownloadBadge>
     super.dispose();
   }
 
-  Widget _done(BuildContext context) => Icon(
-    Icons.download_done,
-    color: Theme.of(context).colorScheme.primary,
-    semanticLabel: context.texts.downloaded,
-    size: 16,
-  );
+  Widget _done(BuildContext context) {
+    return Icon(
+      Icons.download_done,
+      color: Theme.of(context).colorScheme.primary,
+      semanticLabel: context.texts.downloaded,
+      size: 16,
+    );
+  }
 
   /// The icon beside the ring, or in its place: none while downloading.
-  Widget? _icon(BuildContext context) => switch (widget.download.status) {
-    DownloadStatus.done => _done(context),
-    DownloadStatus.downloading => null,
-    DownloadStatus.failed => Icon(
-      Icons.error_outline,
-      color: Theme.of(context).colorScheme.error,
-      semanticLabel: context.texts.downloadFailed,
-      size: 16,
-    ),
-  };
+  Widget? _icon(BuildContext context) {
+    return switch (widget.download.status) {
+      DownloadStatus.done => _done(context),
+      DownloadStatus.downloading => null,
+      DownloadStatus.failed => Icon(
+        Icons.error_outline,
+        color: Theme.of(context).colorScheme.error,
+        semanticLabel: context.texts.downloadFailed,
+        size: 16,
+      ),
+    };
+  }
 
   /// The play button's ring, small: fills as the file arrives (the stock
   /// "downloading" icon has a dashed circle of its own).
-  Widget _ring(BuildContext context, {required bool closed}) {
+  Widget _ring(
+    BuildContext context, {
+    required bool closed,
+  }) {
     final download = widget.download;
     return Tooltip(
       message: switch (download.progress) {
-        final p? => context.texts.downloadingPercent(
-          percent: (p * 100).round(),
-        ),
+        final p? => context.texts.downloadingPercent(percent: (p * 100).round()),
         null => context.texts.downloading,
       },
       child: ProgressRing(
@@ -352,12 +358,15 @@ class _QueuedBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: .min,
         children: [
-          Icon(Icons.queue_music, color: color, size: 16),
+          Icon(
+            Icons.queue_music,
+            color: color,
+            size: 16,
+          ),
           const SizedBox(width: 2),
           Text(
             '$position',
-            style: Theme.of(context).textTheme.labelMedium
-                ?.copyWith(color: color),
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(color: color),
           ),
         ],
       ),

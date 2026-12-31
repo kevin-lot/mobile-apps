@@ -2,25 +2,36 @@ import 'dart:convert';
 
 /// A part of an episode: from [start] to the start of the next chapter.
 class Chapter {
-  const Chapter({required this.start, required this.title});
+  const Chapter({
+    required this.start,
+    required this.title,
+  });
 
   final Duration start;
   final String title;
 
   @override
-  int get hashCode => Object.hash(start, title);
+  int get hashCode {
+    return Object.hash(start, title);
+  }
 
   @override
-  String toString() => 'Chapter($start, $title)';
+  String toString() {
+    return 'Chapter($start, $title)';
+  }
 
   @override
-  bool operator ==(Object other) =>
-      other is Chapter && other.start == start && other.title == title;
+  bool operator ==(Object other) {
+    return other is Chapter && other.start == start && other.title == title;
+  }
 }
 
 /// The chapter that plays at [position]: the last one to start at or before
 /// it. Null before the first chapter, or without chapters.
-Chapter? chapterAt(List<Chapter> chapters, Duration position) {
+Chapter? chapterAt(
+  List<Chapter> chapters,
+  Duration position,
+) {
   Chapter? found;
   for (final chapter in chapters) {
     if (chapter.start > position) break;
@@ -50,10 +61,11 @@ List<Chapter> decodeChapters(String? json) {
 }
 
 /// [chapters] as the database stores them: see [decodeChapters].
-String encodeChapters(List<Chapter> chapters) => jsonEncode([
-  for (final chapter in chapters)
-    {'start': chapter.start.inMilliseconds, 'title': chapter.title},
-]);
+String encodeChapters(List<Chapter> chapters) {
+  return jsonEncode([
+    for (final chapter in chapters) {'start': chapter.start.inMilliseconds, 'title': chapter.title},
+  ]);
+}
 
 /// Chapters in the order of their start. Drops the untitled ones and those
 /// before 0. One start keeps its first chapter only.
@@ -62,7 +74,10 @@ List<Chapter> sortedChapters(Iterable<Chapter> raw) {
   for (final Chapter(:start, :title) in raw) {
     final trimmed = title.trim();
     if (trimmed.isEmpty || start.isNegative) continue;
-    byStart.putIfAbsent(start, () => Chapter(start: start, title: trimmed));
+    byStart.putIfAbsent(
+      start,
+      () => Chapter(start: start, title: trimmed),
+    );
   }
   return byStart.values.toList()..sort((a, b) => a.start.compareTo(b.start));
 }

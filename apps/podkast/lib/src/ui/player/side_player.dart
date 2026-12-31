@@ -18,7 +18,10 @@ class SidePlayer extends ConsumerWidget {
   const SidePlayer({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final nowPlaying = ref.watch(nowPlayingProvider);
     final idle = nowPlaying == null;
     return SizedBox(
@@ -39,9 +42,7 @@ class SidePlayer extends ConsumerWidget {
             ),
             // The full height of the screen, out of the safe area: under
             // the status bar and the gesture bar too.
-            idle
-                ? const SizedBox(width: 2)
-                : const PlaybackProgressBar(axis: Axis.vertical),
+            idle ? const SizedBox(width: 2) : const PlaybackProgressBar(axis: Axis.vertical),
           ],
         ),
       ),
@@ -60,9 +61,7 @@ class _Column extends StatelessWidget {
     final nowPlaying = this.nowPlaying;
     final idle = nowPlaying == null;
     return InkWell(
-      onTap: idle
-          ? null
-          : () => Navigator.of(context).push(PlayerScreen.route(context)),
+      onTap: idle ? null : () => Navigator.of(context).push(PlayerScreen.route(context)),
       child: Padding(
         // As much room below the controls as above the art,
         // so the controls stay clear of the gesture bar.
@@ -73,13 +72,13 @@ class _Column extends StatelessWidget {
           children: [
             Flexible(
               child: FlightTarget(
-                child: FittedArtwork(url: nowPlaying?.artworkUrl),
+                child: FittedArtwork(
+                  url: nowPlaying?.artworkUrl,
+                ),
               ),
             ),
             const SizedBox(height: 12),
-            idle
-                ? const IdleTitles()
-                : NowPlayingTitles(nowPlaying: nowPlaying),
+            idle ? const IdleTitles() : NowPlayingTitles(nowPlaying: nowPlaying),
             const SizedBox(height: 10),
             const TransportButtons(),
           ],

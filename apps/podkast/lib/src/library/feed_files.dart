@@ -16,8 +16,10 @@ import 'stored_feeds.dart';
 /// Knows the downloads of the subscribed feeds. Every other file can be the
 /// user's own: design/podkast/feature/downloads-in-folder.md.
 class FeedFiles {
-  FeedFiles({required this._db, required this._library})
-    : _stored = StoredFeeds(_db);
+  FeedFiles({
+    required this._db,
+    required this._library,
+  }) : _stored = StoredFeeds(_db);
 
   /// The files that the app downloaded: [DownloadedFiles].
   Set<FilePath> _downloaded = const {};
@@ -71,8 +73,7 @@ class FeedFiles {
     if (show == null || show.file(path.name) != path) return false;
     final feed = _library.feedOf(FolderUrl.ofShow(show));
     if (feed == null || !_subscribed.contains(feed)) return false;
-    return _downloaded.contains(path) ||
-        (_names[feed]?.contains(path.name.key) ?? false);
+    return _downloaded.contains(path) || (_names[feed]?.contains(path.name.key) ?? false);
   }
 
   /// Reads the database now: a change can be on its way to [follow].

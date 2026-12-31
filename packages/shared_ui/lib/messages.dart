@@ -7,7 +7,9 @@ import 'package:material_ui/material_ui.dart';
 /// `await`, after which the screen can be gone.
 extension Messages on ScaffoldMessengerState {
   /// Shows [text] after the messages that wait.
-  void say(String text) => showSnackBar(SnackBar(content: Text(text)));
+  void say(String text) {
+    showSnackBar(SnackBar(content: Text(text)));
+  }
 
   /// Shows [text] in place of the current message.
   void sayNow(String text) {
@@ -17,12 +19,18 @@ extension Messages on ScaffoldMessengerState {
 
   /// Shows [text] in place of the current message, with a button. Ends with the
   /// message: true for a tap on [undo].
-  Future<bool> sayWithUndo(String text, {required String undo}) async {
+  Future<bool> sayWithUndo(
+    String text, {
+    required String undo,
+  }) async {
     var undone = false;
     hideCurrentSnackBar();
     final message = showSnackBar(
       SnackBar(
-        action: SnackBarAction(label: undo, onPressed: () => undone = true),
+        action: SnackBarAction(
+          label: undo,
+          onPressed: () => undone = true,
+        ),
         content: Text(text),
         // With an action, the default is to stay until a tap.
         persist: false,

@@ -38,7 +38,9 @@ class RainMap extends ConsumerStatefulWidget {
   final RainView view;
 
   @override
-  ConsumerState<RainMap> createState() => _RainMapState();
+  ConsumerState<RainMap> createState() {
+    return _RainMapState();
+  }
 }
 
 /// The colors of the rain on the maps and their mm/h, under each map.
@@ -89,22 +91,22 @@ class _RainMapState extends ConsumerState<RainMap> {
     // Rainbow has no frame while the first data load.
     final snapshot = isNow ? ref.watch(snapshotProvider) : null;
     final loading =
-        snapshot != null &&
-        ref.watch(rainbowKeyProvider) != null &&
-        !snapshot.hasValue &&
-        !snapshot.hasError;
+        snapshot != null && ref.watch(rainbowKeyProvider) != null && !snapshot.hasValue && !snapshot.hasError;
     final state = switch (frames.isEmpty) {
       false => LayerState.ofSteps(frames.map((frame) => frame.state)),
       true => loading ? LayerState.loads : LayerState.ready,
     };
-    final style = TextTheme.of(context).bodyMedium
-        ?.copyWith(color: ColorScheme.of(context).onSurfaceVariant);
+    final style = TextTheme.of(context).bodyMedium?.copyWith(color: ColorScheme.of(context).onSurfaceVariant);
     return PlaceMap(
       label: view.mapLabel(context.texts),
       layers: [
         if (frames.isNotEmpty)
           // Now is in the middle, also of one step.
-          MapFrames(frames: frames, now: frames.length ~/ 2, view: view),
+          MapFrames(
+            frames: frames,
+            now: frames.length ~/ 2,
+            view: view,
+          ),
       ],
       place: widget.place,
       refresh: widget.refresh,
@@ -112,14 +114,20 @@ class _RainMapState extends ConsumerState<RainMap> {
       // Without a word, a map with no rain looks like dry weather. The card
       // of the key is at the top of the screen.
       under: state == .failed || !isNow && (arome == null || refused)
-          ? Text(context.texts.rainMapUnavailable, style: style)
+          ? Text(
+              context.texts.rainMapUnavailable,
+              style: style,
+            )
           : const RainScale(),
       zoom: view.zoom,
     );
   }
 
   /// The images of AROME, a layer for each of [steps].
-  List<MapFrame> _arome(AromeClient client, List<DateTime> steps) {
+  List<MapFrame> _arome(
+    AromeClient client,
+    List<DateTime> steps,
+  ) {
     // The key is read again with the forecast.
     listenPortalKey(ref, () => setState(() => _readings++));
     _images.removeWhere((time, _) => !steps.contains(time));
@@ -145,9 +153,12 @@ class _RainMapState extends ConsumerState<RainMap> {
 
   /// The tiles of Rainbow, a layer for each of [steps].
   List<MapFrame> _rainbow(List<DateTime> next) {
-    ref.listen(snapshotProvider, (_, next) {
-      if (next.hasValue && !next.isLoading) setState(() => _readings++);
-    });
+    ref.listen(
+      snapshotProvider,
+      (_, next) {
+        if (next.hasValue && !next.isLoading) setState(() => _readings++);
+      },
+    );
     final key = ref.watch(rainbowKeyProvider);
     final reading = ref.watch(snapshotProvider);
     final snapshot = reading.value;
@@ -155,13 +166,16 @@ class _RainMapState extends ConsumerState<RainMap> {
     final steps = reading.isLoading ? _tiles.keys.toList() : next;
     if (steps.isEmpty || key == null || snapshot == null) return const [];
     _tiles.removeWhere((time, _) => !steps.contains(time));
-    _RainTiles tilesOf(DateTime time) => _tiles[time] ??= _RainTiles(
-      cachingProvider: ref.watch(tileCacheProvider),
-      httpClient: ref.watch(rainTileClientProvider),
-      onChange: () {
-        if (mounted) setState(() {});
-      },
-    );
+    _RainTiles tilesOf(DateTime time) {
+      return _tiles[time] ??= _RainTiles(
+        cachingProvider: ref.watch(tileCacheProvider),
+        httpClient: ref.watch(rainTileClientProvider),
+        onChange: () {
+          if (mounted) setState(() {});
+        },
+      );
+    }
+
     for (final time in steps) {
       tilesOf(time).headers.addAll(key.headers);
     }
@@ -188,18 +202,23 @@ class _RainMapState extends ConsumerState<RainMap> {
   }
 
   /// A tile of Rainbow in the colors of the app, with no rain while it loads.
-  Widget _rainTile(BuildContext context, Widget _, TileImage tile) =>
-      switch (tile.imageInfo?.image) {
-        null => const SizedBox.shrink(),
-        final image => CustomPaint(
-          painter: RainPainter(
-            format: const RainbowFormat(),
-            image: image,
-            opacity: _opacity,
-            program: ref.read(rainProgramProvider),
-          ),
+  Widget _rainTile(
+    BuildContext context,
+    Widget _,
+    TileImage tile,
+  ) {
+    return switch (tile.imageInfo?.image) {
+      null => const SizedBox.shrink(),
+      final image => CustomPaint(
+        painter: RainPainter(
+          format: const RainbowFormat(),
+          image: image,
+          opacity: _opacity,
+          program: ref.read(rainProgramProvider),
         ),
-      };
+      ),
+    };
+  }
 }
 
 /// The tiles of the rain at one time. flutter_map does not tell when a layer has
@@ -209,7 +228,10 @@ class _RainTiles extends NetworkTileProvider {
     required super.cachingProvider,
     required super.httpClient,
     required this.onChange,
-  }) : super(attemptDecodeOfHttpErrorResponses: false, headers: {});
+  }) : super(
+         attemptDecodeOfHttpErrorResponses: false,
+         headers: {},
+       );
 
   /// The tiles on the map, with the last image that the layer asked for.
   final _asked = <TileCoordinates, ImageProvider>{};
@@ -234,11 +256,7 @@ class _RainTiles extends NetworkTileProvider {
     TileLayer options,
     Future<void> cancelLoading,
   ) {
-    final image = super.getImageWithCancelLoadingSupport(
-      coordinates,
-      options,
-      cancelLoading,
-    );
+    final image = super.getImageWithCancelLoadingSupport(coordinates, options, cancelLoading);
     _asked[coordinates] = image;
     _failed.remove(coordinates);
     unawaited(cancelLoading.then((_) => _forget(coordinates, image)));
@@ -253,17 +271,23 @@ class _RainTiles extends NetworkTileProvider {
       onChange();
     }
 
-    listener = ImageStreamListener((image, _) {
-      image.dispose();
-      // The image can be there already, in the build of the layer.
-      scheduleMicrotask(() => end(_loaded));
-    }, onError: (_, _) => scheduleMicrotask(() => end(_failed)));
+    listener = ImageStreamListener(
+      (image, _) {
+        image.dispose();
+        // The image can be there already, in the build of the layer.
+        scheduleMicrotask(() => end(_loaded));
+      },
+      onError: (_, _) => scheduleMicrotask(() => end(_failed)),
+    );
     stream.addListener(listener);
     return image;
   }
 
   /// The tile left the map: the step does not wait for it.
-  void _forget(TileCoordinates coordinates, ImageProvider image) {
+  void _forget(
+    TileCoordinates coordinates,
+    ImageProvider image,
+  ) {
     if (!identical(_asked[coordinates], image)) return;
     _asked.remove(coordinates);
     _failed.remove(coordinates);

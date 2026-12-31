@@ -28,7 +28,10 @@ class LibraryScreen extends ConsumerWidget {
   const LibraryScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final folder = ref.watch(localFolderProvider);
     final subscribed = ref.watch(subscribedPodcastsProvider);
     final sections = librarySections(
@@ -59,23 +62,24 @@ class LibraryScreen extends ConsumerWidget {
       children: [
         if (_folderCard(context, folder) case final card?)
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-              screenMargin,
-              8,
-              screenMargin,
-              0,
-            ),
+            padding: const EdgeInsets.fromLTRB(screenMargin, 8, screenMargin, 0),
             child: card,
           ),
         Expanded(
-          child: LogoRefresh(onRefresh: () => _refresh(ref), child: content),
+          child: LogoRefresh(
+            onRefresh: () => _refresh(ref),
+            child: content,
+          ),
         ),
       ],
     );
   }
 
   /// What the folder needs, if anything. Nothing before the user picks one.
-  Widget? _folderCard(BuildContext context, LocalFolderState state) {
+  Widget? _folderCard(
+    BuildContext context,
+    LocalFolderState state,
+  ) {
     final folder = state.folder;
     final isLost = state.access == LocalAccess.lost;
     if (folder == null || !isLost && !state.folderMissing) return null;
@@ -89,17 +93,23 @@ class LibraryScreen extends ConsumerWidget {
     );
   }
 
-  void _open(BuildContext context, Podcast podcast) => Navigator.of(context)
-      .push(
-        MaterialPageRoute<void>(
-          builder: (_) => PodcastScreen(podcast: podcast),
-        ),
-      );
+  void _open(
+    BuildContext context,
+    Podcast podcast,
+  ) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PodcastScreen(podcast: podcast),
+      ),
+    );
+  }
 
-  Future<void> _refresh(WidgetRef ref) => Future.wait([
-    ref.read(feedsProvider).refreshAll(ref.read(subscribedPodcastsProvider)),
-    ref.read(localLibraryProvider).rescan(),
-  ]);
+  Future<void> _refresh(WidgetRef ref) {
+    return Future.wait([
+      ref.read(feedsProvider).refreshAll(ref.read(subscribedPodcastsProvider)),
+      ref.read(localLibraryProvider).rescan(),
+    ]);
+  }
 }
 
 /// No podcast at all: where they come from.
@@ -110,20 +120,24 @@ class _Empty extends StatelessWidget {
   final RootFolder? folder;
 
   @override
-  Widget build(BuildContext context) => ContentMessage(
-    icon: Icons.podcasts,
-    text: switch (folder) {
-      final folder? => context.texts.libraryEmptyFolder(folder: folder.value),
-      null => context.texts.libraryEmpty,
-    },
-  );
+  Widget build(BuildContext context) {
+    return ContentMessage(
+      icon: Icons.podcasts,
+      text: switch (folder) {
+        final folder? => context.texts.libraryEmptyFolder(folder: folder.value),
+        null => context.texts.libraryEmpty,
+      },
+    );
+  }
 }
 
 /// How many podcasts [librarySections] lists, live: the count in the bar.
-int libraryCount(WidgetRef ref) => _inLibrary(
-  ref.watch(subscribedPodcastsProvider),
-  ref.watch(localFolderProvider),
-).length;
+int libraryCount(WidgetRef ref) {
+  return _inLibrary(
+    ref.watch(subscribedPodcastsProvider),
+    ref.watch(localFolderProvider),
+  ).length;
+}
 
 /// The subscriptions and the folder's shows, in the categories of the user. A
 /// category with no podcast to show (its folder is gone) stays out.
@@ -133,8 +147,7 @@ List<PodcastSection> librarySections(
   List<LibrarySection> order,
 ) {
   final podcasts = {
-    for (final podcast in _inLibrary(subscribed, folder))
-      podcast.feedUrl: podcast,
+    for (final podcast in _inLibrary(subscribed, folder)) podcast.feedUrl: podcast,
   };
   final placed = {for (final section in order) ...section.podcasts};
   final others = [
@@ -149,36 +162,41 @@ List<PodcastSection> librarySections(
       ...order.where((section) => section.category != null),
       LibrarySection(category: null, podcasts: others),
     ])
-      if ([for (final url in section.podcasts) ?podcasts[url]] case final shown
-          when shown.isNotEmpty)
-        PodcastSection(category: section.category, podcasts: shown),
+      if ([for (final url in section.podcasts) ?podcasts[url]] case final shown when shown.isNotEmpty)
+        PodcastSection(
+          category: section.category,
+          podcasts: shown,
+        ),
   ];
 }
 
 /// The subscriptions with files in the folder: their linked folder has a show.
-Set<FeedUrl> onPhone(List<Podcast> subscribed, LocalFolderState folder) {
+Set<FeedUrl> onPhone(
+  List<Podcast> subscribed,
+  LocalFolderState folder,
+) {
   final shows = {
     if (_canRead(folder))
-      for (final PodcastFeed(:podcast) in folder.shows ?? const [])
-        podcast.feedUrl,
+      for (final PodcastFeed(:podcast) in folder.shows ?? const []) podcast.feedUrl,
   };
   return {
     for (final podcast in subscribed)
-      if (folder.linkedFolders[podcast.feedUrl] case final linked?
-          when shows.contains(linked.feed))
-        podcast.feedUrl,
+      if (folder.linkedFolders[podcast.feedUrl] case final linked? when shows.contains(linked.feed)) podcast.feedUrl,
   };
 }
 
-bool _canRead(LocalFolderState folder) =>
-    folder.access == LocalAccess.granted && !folder.folderMissing;
+bool _canRead(LocalFolderState folder) {
+  return folder.access == LocalAccess.granted && !folder.folderMissing;
+}
 
 /// The subscriptions, and the folder's shows but those linked to one of
 /// them: a podcast and its folder are one tile.
-List<Podcast> _inLibrary(List<Podcast> subscribed, LocalFolderState folder) {
+List<Podcast> _inLibrary(
+  List<Podcast> subscribed,
+  LocalFolderState folder,
+) {
   final linked = {
-    for (final podcast in subscribed)
-      ?folder.linkedFolders[podcast.feedUrl]?.feed,
+    for (final podcast in subscribed) ?folder.linkedFolders[podcast.feedUrl]?.feed,
   };
   final local = _canRead(folder)
       ? [

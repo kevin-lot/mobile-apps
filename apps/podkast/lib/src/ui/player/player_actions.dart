@@ -25,12 +25,18 @@ final _speeds = [
 /// The gain boost of the podcast playing, for quiet ones: a menu of
 /// [BoostLevel]. Kept for that podcast.
 class BoostButton extends ConsumerWidget {
-  const BoostButton({super.key, required this.playback});
+  const BoostButton({
+    super.key,
+    required this.playback,
+  });
 
   final Playback playback;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final boost = ref.watch(currentSoundProvider)?.boost ?? BoostLevel.off;
     return PopupMenuButton<BoostLevel>(
       borderRadius: LabelledIcon.inkRadius,
@@ -38,7 +44,10 @@ class BoostButton extends ConsumerWidget {
       itemBuilder: (_) => [
         for (final level in BoostLevel.values)
           if (level != BoostLevel.off)
-            PopupMenuItem(value: level, child: Text('+${level.db} dB')),
+            PopupMenuItem(
+              value: level,
+              child: Text('+${level.db} dB'),
+            ),
         if (boost != BoostLevel.off)
           PopupMenuItem(
             value: BoostLevel.off,
@@ -50,9 +59,7 @@ class BoostButton extends ConsumerWidget {
       child: LabelledIcon(
         active: boost != BoostLevel.off,
         icon: BoostIcon(level: boost),
-        label: boost == BoostLevel.off
-            ? context.texts.boost
-            : '+${boost.db} dB',
+        label: boost == BoostLevel.off ? context.texts.boost : '+${boost.db} dB',
       ),
     );
   }
@@ -95,8 +102,7 @@ class LabelledIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = active ? Theme.of(context).colorScheme.primary : null;
-    final style = Theme.of(context).textTheme.labelMedium
-        ?.copyWith(color: color);
+    final style = Theme.of(context).textTheme.labelMedium?.copyWith(color: color);
     // At each frame of the icon's animation, only this action paints again.
     final content = RepaintBoundary(
       child: Padding(
@@ -108,9 +114,7 @@ class LabelledIcon extends StatelessWidget {
             children: [
               // A wide label already gives the animations their room.
               Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: actionIconMargin - _side,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: actionIconMargin - _side),
                 child: icon,
               ),
               const SizedBox(height: 4),
@@ -123,21 +127,25 @@ class LabelledIcon extends StatelessWidget {
     // Also cuts the bounce of the squish.
     return ClipRRect(
       borderRadius: inkRadius,
-      child: enabled
-          ? Squish(child: content)
-          : Opacity(opacity: 0.38, child: content),
+      child: enabled ? Squish(child: content) : Opacity(opacity: 0.38, child: content),
     );
   }
 }
 
 /// Opens the "up next" queue, showing how many episodes wait in it.
 class QueueButton extends ConsumerWidget {
-  const QueueButton({super.key, required this.playback});
+  const QueueButton({
+    super.key,
+    required this.playback,
+  });
 
   final Playback playback;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final queue = ref.watch(upNextProvider);
     return InkWell(
       borderRadius: LabelledIcon.inkRadius,
@@ -147,9 +155,7 @@ class QueueButton extends ConsumerWidget {
         child: LabelledIcon(
           active: queue.isNotEmpty,
           icon: QueueIcon(running: queue.isNotEmpty),
-          label: queue.isEmpty
-              ? context.texts.upNext
-              : context.texts.upNextCount(count: queue.length),
+          label: queue.isEmpty ? context.texts.upNext : context.texts.upNextCount(count: queue.length),
         ),
       ),
     );
@@ -163,7 +169,10 @@ class SleepTimerButton extends ConsumerWidget {
   static const _presets = [5, 10, 15];
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final sleepTimer = ref.watch(sleepTimerProvider);
     final timer = ref.watch(sleepTimerStateProvider);
     final label = switch (timer) {
@@ -179,9 +188,15 @@ class SleepTimerButton extends ConsumerWidget {
             value: minutes,
             child: Text(context.texts.minutesLong(minutes: minutes)),
           ),
-        PopupMenuItem(value: 0, child: Text(context.texts.endOfEpisode)),
+        PopupMenuItem(
+          value: 0,
+          child: Text(context.texts.endOfEpisode),
+        ),
         if (timer != null)
-          PopupMenuItem(value: -1, child: Text(context.texts.turnOff)),
+          PopupMenuItem(
+            value: -1,
+            child: Text(context.texts.turnOff),
+          ),
       ],
       // Minutes; 0 = end of episode, -1 = off.
       onSelected: (value) => switch (value) {
@@ -205,23 +220,29 @@ class SleepTimerButton extends ConsumerWidget {
 /// The playback speed, and a menu to change it; kept for the podcast
 /// playing.
 class SpeedButton extends ConsumerWidget {
-  const SpeedButton({super.key, required this.playback});
+  const SpeedButton({
+    super.key,
+    required this.playback,
+  });
 
   final Playback playback;
 
   /// `1×`, `1.25×`, `0.8×`.
-  static String _label(PlaybackSpeed speed) =>
-      '${speed.value.toString().replaceFirst(RegExp(r'\.0$'), '')}×';
+  static String _label(PlaybackSpeed speed) {
+    return '${speed.value.toString().replaceFirst(RegExp(r'\.0$'), '')}×';
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final status = ref.watch(playbackStatusProvider);
     return PopupMenuButton<PlaybackSpeed>(
       borderRadius: LabelledIcon.inkRadius,
       initialValue: status.speed,
       itemBuilder: (_) => [
-        for (final speed in _speeds)
-          PopupMenuItem(value: speed, child: Text(_label(speed))),
+        for (final speed in _speeds) PopupMenuItem(value: speed, child: Text(_label(speed))),
         if (status.speed != PlaybackSpeed.normal)
           PopupMenuItem(
             value: PlaybackSpeed.normal,
@@ -234,9 +255,7 @@ class SpeedButton extends ConsumerWidget {
       child: LabelledIcon(
         active: status.speed != PlaybackSpeed.normal,
         icon: SpeedIcon(speed: status.speed),
-        label: status.speed == PlaybackSpeed.normal
-            ? context.texts.speed
-            : _label(status.speed),
+        label: status.speed == PlaybackSpeed.normal ? context.texts.speed : _label(status.speed),
       ),
     );
   }

@@ -14,23 +14,24 @@ Future<bool> confirm(
   required String title,
   String? cancel,
   IconData? icon,
-}) async =>
-    await showDialog<bool>(
-      builder: (context) => AlertDialog(
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(cancel ?? context.sharedTexts.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(action),
-          ),
-        ],
-        content: Text(text),
-        icon: icon == null ? null : Icon(icon),
-        title: Text(title),
-      ),
-      context: context,
-    ) ??
-    false;
+}) async {
+  return await showDialog<bool>(
+        builder: (context) => AlertDialog(
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(cancel ?? context.sharedTexts.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(action),
+            ),
+          ],
+          content: Text(text),
+          icon: icon == null ? null : Icon(icon),
+          title: Text(title),
+        ),
+        context: context,
+      ) ??
+      false;
+}

@@ -16,7 +16,11 @@ abstract final class MaxAge {
 
 /// Whether something read at [readAt] must be read again: never read, or
 /// [maxAge] old. A date in the future is old too: the clock was changed.
-bool isStale(DateTime? readAt, Duration maxAge, {required DateTime now}) {
+bool isStale(
+  DateTime? readAt,
+  Duration maxAge, {
+  required DateTime now,
+}) {
   if (readAt == null) return true;
   final age = now.difference(readAt);
   return age.isNegative || age >= maxAge;

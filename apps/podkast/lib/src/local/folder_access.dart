@@ -23,11 +23,17 @@ extension type const FolderFile._(
     required ByteSize sizeInBytes,
   }) : this._((modified: modified, path: path, sizeInBytes: sizeInBytes));
 
-  DateTime get modified => _value.modified;
+  DateTime get modified {
+    return _value.modified;
+  }
 
-  FilePath get path => _value.path;
+  FilePath get path {
+    return _value.path;
+  }
 
-  ByteSize get sizeInBytes => _value.sizeInBytes;
+  ByteSize get sizeInBytes {
+    return _value.sizeInBytes;
+  }
 }
 
 extension type const FolderImageRead._(
@@ -39,19 +45,29 @@ extension type const FolderImageRead._(
   }) : this._((bytes: bytes, version: version));
 
   /// Null when the image still has the version known.
-  Uint8List? get bytes => _value.bytes;
+  Uint8List? get bytes {
+    return _value.bytes;
+  }
 
-  ImageVersion get version => _value.version;
+  ImageVersion get version {
+    return _value.version;
+  }
 }
 
 /// The podcasts folder, with the access that the user gives when they pick it.
 /// The app has no other access. A path is the one of the phone.
 abstract interface class FolderAccess {
   /// The address of the audio file at [path], for a player.
-  AudioUrl audioUrlOf(RootFolder root, FilePath path);
+  AudioUrl audioUrlOf(
+    RootFolder root,
+    FilePath path,
+  );
 
   /// Deletes the file at [path] in the folder [root].
-  Future<Result<void, FolderFailure>> delete(RootFolder root, FilePath path);
+  Future<Result<void, FolderFailure>> delete(
+    RootFolder root,
+    FilePath path,
+  );
 
   /// The files directly in [folder] and, when [recursive], in all its folders.
   Future<Result<List<FolderFile>, FolderFailure>> files(
@@ -67,7 +83,10 @@ abstract interface class FolderAccess {
   Future<Result<bool, FolderFailure>> hasAccess(RootFolder folder);
 
   /// The address of the image file at [path].
-  ArtworkUrl imageUrlOf(RootFolder root, FilePath path);
+  ArtworkUrl imageUrlOf(
+    RootFolder root,
+    FilePath path,
+  );
 
   /// Opens the files at these addresses of [audioUrlOf], for an isolate too: see
   /// [closeOpened]. Null for a file that does not open.
@@ -75,12 +94,13 @@ abstract interface class FolderAccess {
 
   /// The path of the folder that the user picks, with its access in place of
   /// the one before; null when cancelled.
-  Future<Result<RootFolder?, FolderFailure>> pick({
-    RootFolder? initialDirectory,
-  });
+  Future<Result<RootFolder?, FolderFailure>> pick({RootFolder? initialDirectory});
 
   /// The bytes of the small file at [path], such as `.podkast.json`.
-  Future<Result<Uint8List, FolderFailure>> read(RootFolder root, FilePath path);
+  Future<Result<Uint8List, FolderFailure>> read(
+    RootFolder root,
+    FilePath path,
+  );
 
   Future<Result<FolderImageRead, FolderFailure>> readImage(
     ArtworkUrl image, {
@@ -146,26 +166,43 @@ class AndroidFolderAccess implements FolderAccess {
     throw StateError('PodcastsFolder.kt gives a date, a path and a size');
   }
 
-  static String _idOf(String path) =>
-      Uri.encodeComponent('primary:${path.replaceFirst(_storage, '')}');
+  static String _idOf(String path) {
+    return Uri.encodeComponent('primary:${path.replaceFirst(_storage, '')}');
+  }
 
   /// As `DocumentsContract.buildDocumentUriUsingTree` makes it.
-  static Uri _urlOf(RootFolder root, FilePath path) => Uri.parse(
-    'content://com.android.externalstorage.documents/'
-    'tree/${_idOf(root.value)}/document/${_idOf(path.value)}',
-  );
+  static Uri _urlOf(
+    RootFolder root,
+    FilePath path,
+  ) {
+    return Uri.parse(
+      'content://com.android.externalstorage.documents/'
+      'tree/${_idOf(root.value)}/document/${_idOf(path.value)}',
+    );
+  }
 
   @override
-  AudioUrl audioUrlOf(RootFolder root, FilePath path) =>
-      AudioUrl(_urlOf(root, path));
+  AudioUrl audioUrlOf(
+    RootFolder root,
+    FilePath path,
+  ) {
+    return AudioUrl(_urlOf(root, path));
+  }
 
   @override
-  Future<Result<void, FolderFailure>> delete(RootFolder root, FilePath path) =>
-      _asked(
+  Future<Result<void, FolderFailure>> delete(
+    RootFolder root,
+    FilePath path,
+  ) {
+    return _asked(
+      'delete',
+      _files.invokeMethod<void>(
         'delete',
-        _files.invokeMethod<void>('delete', {'url': '${_urlOf(root, path)}'}),
-        path: path.value,
-      );
+        {'url': '${_urlOf(root, path)}'},
+      ),
+      path: path.value,
+    );
+  }
 
   @override
   Future<Result<List<FolderFile>, FolderFailure>> files(
@@ -175,17 +212,19 @@ class AndroidFolderAccess implements FolderAccess {
   }) async {
     final found = await _asked(
       'files',
-      _files.invokeListMethod<Map<Object?, Object?>>('files', {
-        'path': folder.value,
-        'recursive': recursive,
-        'root': root.value,
-      }),
+      _files.invokeListMethod<Map<Object?, Object?>>(
+        'files',
+        {
+          'path': folder.value,
+          'recursive': recursive,
+          'root': root.value,
+        },
+      ),
       path: folder.value,
     );
     return found.map(
       (files) => [
-        for (final file in files ?? const <Map<Object?, Object?>>[])
-          ?_fileOf(file),
+        for (final file in files ?? const <Map<Object?, Object?>>[]) ?_fileOf(file),
       ],
     );
   }
@@ -211,16 +250,23 @@ class AndroidFolderAccess implements FolderAccess {
   }
 
   @override
-  ArtworkUrl imageUrlOf(RootFolder root, FilePath path) =>
-      ArtworkUrl(_urlOf(root, path));
+  ArtworkUrl imageUrlOf(
+    RootFolder root,
+    FilePath path,
+  ) {
+    return ArtworkUrl(_urlOf(root, path));
+  }
 
   @override
   Future<Result<List<File?>, FolderFailure>> open(List<AudioUrl> urls) async {
     final opened = await _asked(
       'open',
-      _files.invokeListMethod<int>('open', {
-        'urls': [for (final url in urls) '$url'],
-      }),
+      _files.invokeListMethod<int>(
+        'open',
+        {
+          'urls': [for (final url in urls) '$url'],
+        },
+      ),
       path: '',
     );
     return opened.map(
@@ -228,10 +274,7 @@ class AndroidFolderAccess implements FolderAccess {
         final opened? => [
           for (final (i, descriptor) in opened.indexed)
             switch (FileDescriptor.tryParse(descriptor)) {
-              final descriptor? => OpenedFile(
-                '${urls[i]}',
-                descriptor: descriptor,
-              ),
+              final descriptor? => OpenedFile('${urls[i]}', descriptor: descriptor),
               null => null,
             },
         ],
@@ -241,14 +284,15 @@ class AndroidFolderAccess implements FolderAccess {
   }
 
   @override
-  Future<Result<RootFolder?, FolderFailure>> pick({
-    RootFolder? initialDirectory,
-  }) async {
+  Future<Result<RootFolder?, FolderFailure>> pick({RootFolder? initialDirectory}) async {
     try {
-      final path = await _picker.invokeMethod<String>('pick', {
-        // A standard folder that exists on every phone.
-        'current': initialDirectory?.value ?? '/storage/emulated/0/Podcasts',
-      });
+      final path = await _picker.invokeMethod<String>(
+        'pick',
+        {
+          // A standard folder that exists on every phone.
+          'current': initialDirectory?.value ?? '/storage/emulated/0/Podcasts',
+        },
+      );
       final folder = RootFolder.tryParse(path);
       if (path != null && folder == null) {
         return Err(FolderNotPicked('Not a folder: $path'));
@@ -266,10 +310,13 @@ class AndroidFolderAccess implements FolderAccess {
   ) async {
     final read = await _asked(
       'read',
-      _files.invokeMapMethod<String, Object?>('read', {
-        'known': null,
-        'url': '${_urlOf(root, path)}',
-      }),
+      _files.invokeMapMethod<String, Object?>(
+        'read',
+        {
+          'known': null,
+          'url': '${_urlOf(root, path)}',
+        },
+      ),
       path: path.value,
     );
     return read.map(
@@ -287,16 +334,21 @@ class AndroidFolderAccess implements FolderAccess {
   }) async {
     final read = await _asked(
       'read',
-      _files.invokeMapMethod<String, Object?>('read', {
-        'known': known?.value,
-        'url': '$image',
-      }),
+      _files.invokeMapMethod<String, Object?>(
+        'read',
+        {
+          'known': known?.value,
+          'url': '$image',
+        },
+      ),
       path: '$image',
     );
     return read.map(
       (read) => switch (read) {
-        {'bytes': final Uint8List bytes, 'version': final String version} =>
-          FolderImageRead(bytes: bytes, version: ImageVersion(version)),
+        {'bytes': final Uint8List bytes, 'version': final String version} => FolderImageRead(
+          bytes: bytes,
+          version: ImageVersion(version),
+        ),
         // The known version: Android does not read the bytes.
         {'version': final String version} => FolderImageRead(
           bytes: null,
@@ -308,8 +360,13 @@ class AndroidFolderAccess implements FolderAccess {
   }
 
   @override
-  Future<Result<void, FolderFailure>> release() =>
-      _asked('release', _files.invokeMethod<void>('release'), path: '');
+  Future<Result<void, FolderFailure>> release() {
+    return _asked(
+      'release',
+      _files.invokeMethod<void>('release'),
+      path: '',
+    );
+  }
 
   @override
   Future<Result<void, FolderFailure>> save(
@@ -317,14 +374,19 @@ class AndroidFolderAccess implements FolderAccess {
     FilePath path, {
     required FileName part,
     required RootFolder root,
-  }) => _asked(
-    'save',
-    _files.invokeMethod<void>('save', {
-      'part': part.value,
-      'path': path.value,
-      'root': root.value,
-      'source': source.path,
-    }),
-    path: path.value,
-  );
+  }) {
+    return _asked(
+      'save',
+      _files.invokeMethod<void>(
+        'save',
+        {
+          'part': part.value,
+          'path': path.value,
+          'root': root.value,
+          'source': source.path,
+        },
+      ),
+      path: path.value,
+    );
+  }
 }

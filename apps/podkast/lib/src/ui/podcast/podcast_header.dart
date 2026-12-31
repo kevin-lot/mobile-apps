@@ -17,12 +17,18 @@ import '../subscribe_button.dart';
 import '../texts.dart';
 
 class PodcastHeader extends ConsumerWidget {
-  const PodcastHeader({super.key, required this.podcast});
+  const PodcastHeader({
+    super.key,
+    required this.podcast,
+  });
 
   final Podcast podcast;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final text = Theme.of(context).textTheme;
     final author = podcast.author;
     final description = podcast.description;
@@ -57,8 +63,7 @@ class PodcastHeader extends ConsumerWidget {
                       Text(author, style: text.bodyMedium),
                     ],
                     // Online podcasts only: local folders aren't feeds.
-                    if (!podcast.feedUrl.isFolder)
-                      _AppleRatingLine(podcast: podcast),
+                    if (!podcast.feedUrl.isFolder) _AppleRatingLine(podcast: podcast),
                     if (toSubscribe != null) ...[
                       const SizedBox(height: 12),
                       SubscribeButton(podcast: toSubscribe),
@@ -103,16 +108,20 @@ class _AppleRatingLine extends ConsumerWidget {
   final Podcast podcast;
 
   /// 534, 1.2K, 106K.
-  static String _compact(PodkastTexts texts, int n) {
+  static String _compact(
+    PodkastTexts texts,
+    int n,
+  ) {
     if (n < 1000) return '$n';
     final k = n / 1000;
-    return texts.thousands(
-      count: k < 10 ? texts.decimal(value: k) : '${k.round()}',
-    );
+    return texts.thousands(count: k < 10 ? texts.decimal(value: k) : '${k.round()}');
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final rating = ref.watch(appleRatingProvider(podcast)).value;
     if (rating == null) return const SizedBox.shrink();
     final theme = Theme.of(context);
@@ -124,7 +133,11 @@ class _AppleRatingLine extends ConsumerWidget {
         child: Row(
           mainAxisSize: .min,
           children: [
-            Icon(Icons.star, color: Colors.amber.shade700, size: 16),
+            Icon(
+              Icons.star,
+              color: Colors.amber.shade700,
+              size: 16,
+            ),
             const SizedBox(width: 4),
             Text(
               '$average (${_compact(context.texts, rating.count)})',

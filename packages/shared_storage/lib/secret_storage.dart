@@ -12,7 +12,10 @@ extension type const SecretName(String value) {}
 abstract interface class SecretStorage {
   Future<void> delete(SecretName name);
   Future<String?> read(SecretName name);
-  Future<void> write(SecretName name, String value);
+  Future<void> write(
+    SecretName name,
+    String value,
+  );
 }
 
 /// Encrypted on the device with the Android Keystore. Not in the phone's
@@ -23,14 +26,22 @@ class DeviceSecretStorage implements SecretStorage {
   static const _storage = FlutterSecureStorage();
 
   @override
-  Future<void> delete(SecretName name) => _storage.delete(key: name.value);
+  Future<void> delete(SecretName name) {
+    return _storage.delete(key: name.value);
+  }
 
   @override
-  Future<String?> read(SecretName name) => _storage.read(key: name.value);
+  Future<String?> read(SecretName name) {
+    return _storage.read(key: name.value);
+  }
 
   @override
-  Future<void> write(SecretName name, String value) =>
-      _storage.write(key: name.value, value: value);
+  Future<void> write(
+    SecretName name,
+    String value,
+  ) {
+    return _storage.write(key: name.value, value: value);
+  }
 }
 
 /// In memory only: tests.
@@ -41,9 +52,13 @@ class MemorySecretStorage implements SecretStorage {
   Future<void> delete(SecretName name) async => values.remove(name);
 
   @override
-  Future<String?> read(SecretName name) async => values[name];
+  Future<String?> read(SecretName name) async {
+    return values[name];
+  }
 
   @override
-  Future<void> write(SecretName name, String value) async =>
-      values[name] = value;
+  Future<void> write(
+    SecretName name,
+    String value,
+  ) async => values[name] = value;
 }

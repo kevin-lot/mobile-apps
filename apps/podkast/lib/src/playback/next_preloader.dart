@@ -18,8 +18,10 @@ import '../models/podcast_episode.dart';
 /// Fetches the next queued episode before its turn, so the queue goes on
 /// without network. Keeps two files: the current and the next.
 class NextPreloader {
-  NextPreloader({required this.directory, http.Client? httpClient})
-    : _http = httpClient ?? newHttpClient();
+  NextPreloader({
+    required this.directory,
+    http.Client? httpClient,
+  }) : _http = httpClient ?? newHttpClient();
 
   /// Episodes whose fetch failed: streamed, not fetched again.
   final _failed = <PodcastEpisode>{};
@@ -34,11 +36,15 @@ class NextPreloader {
   Future<void>? _pending;
 
   /// The episode being fetched, if any.
-  PodcastEpisode? get fetching => _fetch?.item;
+  PodcastEpisode? get fetching {
+    return _fetch?.item;
+  }
 
   /// The fetch in progress, if any: tests wait for it.
   @visibleForTesting
-  Future<void>? get pending => _pending;
+  Future<void>? get pending {
+    return _pending;
+  }
 
   /// Stops the fetch in progress (the queue changed): its file is not
   /// kept, and it can be fetched again later.
@@ -55,11 +61,18 @@ class NextPreloader {
 
   /// Fetches [next], unless done, on its way, or failed. Deletes the files of
   /// other episodes than [next] and [keep].
-  void prepare(PodcastEpisode next, {PodcastEpisode? keep}) {
+  void prepare(
+    PodcastEpisode next, {
+    PodcastEpisode? keep,
+  }) {
     if (next == fetching || _failed.contains(next)) return;
     if (fileFor(next) != null) return;
     cancel();
-    final fetch = AudioFetch(next, client: _http, directory: directory);
+    final fetch = AudioFetch(
+      next,
+      client: _http,
+      directory: directory,
+    );
     _fetch = fetch;
     _pending = _fetchFile(fetch, keep: keep);
   }
@@ -91,7 +104,10 @@ class NextPreloader {
     return named.mapFailure(AnswerNotRead.new).map((_) {});
   }
 
-  Future<void> _fetchFile(AudioFetch fetch, {PodcastEpisode? keep}) async {
+  Future<void> _fetchFile(
+    AudioFetch fetch, {
+    PodcastEpisode? keep,
+  }) async {
     final next = fetch.item;
     final file = _fileOf(next);
     try {
@@ -112,9 +128,12 @@ class NextPreloader {
     }
   }
 
-  File _fileOf(PodcastEpisode item) =>
-      File('${directory.path}/${AudioFetch.nameOf(item)}');
+  File _fileOf(PodcastEpisode item) {
+    return File('${directory.path}/${AudioFetch.nameOf(item)}');
+  }
 
   /// Not by its episode: a cancelled fetch can have the one of the next fetch.
-  bool _isNeeded(AudioFetch fetch) => identical(_fetch, fetch);
+  bool _isNeeded(AudioFetch fetch) {
+    return identical(_fetch, fetch);
+  }
 }

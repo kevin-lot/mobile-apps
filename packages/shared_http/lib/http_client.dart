@@ -19,7 +19,9 @@ sealed class RequestFailure implements Failure {
   const RequestFailure();
 
   @override
-  String toString() => message;
+  String toString() {
+    return message;
+  }
 }
 
 /// The body has more than [maxBytes], or more than the server said.
@@ -29,7 +31,9 @@ final class AnswerTooLarge extends RequestFailure {
   final int maxBytes;
 
   @override
-  String get message => 'More than $maxBytes bytes';
+  String get message {
+    return 'More than $maxBytes bytes';
+  }
 }
 
 /// No network, a closed connection, a silent server, or a damaged body.
@@ -39,30 +43,42 @@ final class NoAnswer extends RequestFailure {
   final String cause;
 
   @override
-  String get message => 'No answer: $cause';
+  String get message {
+    return 'No answer: $cause';
+  }
 }
 
 /// A body larger than its limit: see [LimitedBody].
 class BodyTooLarge implements Exception {
-  const BodyTooLarge(this.maxBytes, this.url);
+  const BodyTooLarge(
+    this.maxBytes,
+    this.url,
+  );
 
   final int maxBytes;
   final Uri? url;
 
   @override
-  String toString() => 'BodyTooLarge: more than $maxBytes bytes from $url';
+  String toString() {
+    return 'BodyTooLarge: more than $maxBytes bytes from $url';
+  }
 }
 
 /// Stops a request when the server is silent for [timeout]: it
 /// would block a refresh or a download for ever.
 class TimeoutClient extends http.BaseClient {
-  TimeoutClient(this._inner, {this.timeout = httpTimeout});
+  TimeoutClient(
+    this._inner, {
+    this.timeout = httpTimeout,
+  });
 
   final Duration timeout;
   final http.Client _inner;
 
   @override
-  void close() => _inner.close();
+  void close() {
+    _inner.close();
+  }
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
@@ -75,7 +91,12 @@ class TimeoutClient extends http.BaseClient {
       onTimeout: (sink) {
         // The stream of a body has no other way to tell a failure.
         // ignore: hardening/throw_only_error
-        sink.addError(TimeoutException('No data for $timeout', timeout));
+        sink.addError(
+          TimeoutException(
+            'No data for $timeout',
+            timeout,
+          ),
+        );
         sink.close();
       },
     );
@@ -95,17 +116,23 @@ class TimeoutClient extends http.BaseClient {
 /// Stops a request whose whole answer is not there after [timeout]. For a
 /// small answer, not for a download: the body stays in memory.
 class WholeAnswerClient extends http.BaseClient {
-  WholeAnswerClient(this._inner, {required this.timeout});
+  WholeAnswerClient(
+    this._inner, {
+    required this.timeout,
+  });
 
   final Duration timeout;
   final http.Client _inner;
 
   @override
-  void close() => _inner.close();
+  void close() {
+    _inner.close();
+  }
 
   @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) =>
-      _answer(request).timeout(timeout);
+  Future<http.StreamedResponse> send(http.BaseRequest request) {
+    return _answer(request).timeout(timeout);
+  }
 
   Future<http.StreamedResponse> _answer(http.BaseRequest request) async {
     final response = await _inner.send(request);
@@ -178,15 +205,18 @@ Future<Result<T, RequestFailure>> answerOf<T>(Future<T> answer) async {
 
 /// A new client. A server that is silent for [timeout], also in the middle of
 /// a body, stops the request with a [TimeoutException].
-http.Client newHttpClient({Duration timeout = httpTimeout}) => TimeoutClient(
-  IOClient(HttpClient()..connectionTimeout = timeout),
-  timeout: timeout,
-);
+http.Client newHttpClient({Duration timeout = httpTimeout}) {
+  return TimeoutClient(
+    IOClient(HttpClient()..connectionTimeout = timeout),
+    timeout: timeout,
+  );
+}
 
 /// Tries a request again when its connection closes, or when the server is
 /// too busy (503). Not a request that the app stopped.
-http.Client retryingClient(http.Client client) => RetryClient(
-  client,
-  whenError: (error, _) =>
-      error is http.ClientException && error is! http.RequestAbortedException,
-);
+http.Client retryingClient(http.Client client) {
+  return RetryClient(
+    client,
+    whenError: (error, _) => error is http.ClientException && error is! http.RequestAbortedException,
+  );
+}

@@ -6,12 +6,18 @@ import '../models/episode.dart';
 
 /// How many [episodes] a [host] serves.
 extension type const HostCount._(({int episodes, HostName host}) _value) {
-  const HostCount({required int episodes, required HostName host})
-    : this._((episodes: episodes, host: host));
+  const HostCount({
+    required int episodes,
+    required HostName host,
+  }) : this._((episodes: episodes, host: host));
 
-  int get episodes => _value.episodes;
+  int get episodes {
+    return _value.episodes;
+  }
 
-  HostName get host => _value.host;
+  HostName get host {
+    return _value.host;
+  }
 }
 
 final _audioExtension = RegExp(
@@ -19,7 +25,10 @@ final _audioExtension = RegExp(
   caseSensitive: false,
 );
 
-final _hostName = RegExp(r'^([a-z0-9-]+\.)+[a-z]{2,}$', caseSensitive: false);
+final _hostName = RegExp(
+  r'^([a-z0-9-]+\.)+[a-z]{2,}$',
+  caseSensitive: false,
+);
 
 /// The host of [audioUrl]; null for a file. Measurement redirects (podtrac,
 /// chtbl) carry the real host in their path: it is read there.
@@ -29,10 +38,7 @@ HostName? audioHost(AudioUrl audioUrl) {
     final segments = url.pathSegments;
     if (segments.isEmpty) break;
     // The last segment is the file name ("a.mp3"), never a host.
-    final at = segments
-        .take(segments.length - 1)
-        .toList()
-        .indexWhere(_isHostName);
+    final at = segments.take(segments.length - 1).toList().indexWhere(_isHostName);
     if (at < 0) break;
     url = Uri(
       host: segments[at],
@@ -52,11 +58,11 @@ List<HostCount> audioHosts(Iterable<Episode> episodes) {
     if (host == null) continue;
     counts[host] = (counts[host] ?? 0) + 1;
   }
-  final sorted = counts.entries.toList()
-    ..sort((a, b) => b.value.compareTo(a.value));
+  final sorted = counts.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
   return [for (final e in sorted) HostCount(episodes: e.value, host: e.key)];
 }
 
 /// `media.example.com`, not `redirect.mp3` nor `track`.
-bool _isHostName(String segment) =>
-    _hostName.hasMatch(segment) && !_audioExtension.hasMatch(segment);
+bool _isHostName(String segment) {
+  return _hostName.hasMatch(segment) && !_audioExtension.hasMatch(segment);
+}
