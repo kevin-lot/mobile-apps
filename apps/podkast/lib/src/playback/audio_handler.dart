@@ -68,10 +68,7 @@ class PodkastAudioHandler extends BaseAudioHandler
       // Errors while playing (a connection lost mid-episode): since
       // just_audio 0.10 they come here, not as playbackEventStream errors.
       _player.errorStream.listen(onPlaybackError),
-      _player.playingStream.listen((playing) {
-        _broadcast();
-        _stopLater(playing: playing);
-      }),
+      _player.playingStream.listen(_onPlaying),
       // Each podcast's speed, set as its episode loads: shown at once.
       _player.speedStream.listen((_) => _broadcast()),
       _player.durationStream.listen(_onDuration),
@@ -491,6 +488,13 @@ class PodkastAudioHandler extends BaseAudioHandler
     if (item != null && item.duration != duration) {
       mediaItem.add(item.copyWith(duration: duration));
     }
+  }
+
+  void _onPlaying(bool playing) {
+    // Not the user: just_audio plays again after a phone call.
+    if (playing && sleepTimer.isStopped) unawaited(pause());
+    _broadcast();
+    _stopLater(playing: playing);
   }
 
   void _onPosition(Duration position) {

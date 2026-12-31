@@ -46,7 +46,8 @@ the screen off or locked. `PodkastAudioHandler` does this.
   speed, the queue and an empty player change nothing. A second that comes late
   counts.
 - Stopped means: a pause, on the phone or on a Cast speaker. Then no episode
-  follows another one until the user plays.
+  follows another one until the user plays. The end of a phone call does not
+  start the episode again.
 - At the end of an episode, the phone (`PodkastAudioHandler`) and the speaker
   (`CastSync`) ask it `stopsAtEnd`. When it stopped, the next episode takes its
   place in the player, in pause.

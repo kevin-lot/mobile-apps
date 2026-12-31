@@ -136,7 +136,9 @@ class CastButton extends ConsumerWidget {
           .say(context.texts.castFailed(speaker: target.name));
       return;
     }
-    // The timer can stop the playback during the connection.
-    if (!sleepTimer.isStopped) await caster.play();
+    // During the connection, the timer can stop the playback, and the user can
+    // start another episode.
+    if (sleepTimer.isStopped || playback.nowPlaying.value != nowPlaying) return;
+    await caster.play();
   }
 }

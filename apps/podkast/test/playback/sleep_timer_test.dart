@@ -120,6 +120,16 @@ void main() {
       expect(f.handler.status.value.playing, isTrue);
     });
 
+    test('the time is out during a call: no play after the call', () async {
+      // just_audio pauses, then plays, without the handler.
+      await f.player.pause();
+      await f.runOut();
+      unawaited(f.player.play());
+      await pumpEventQueue();
+      expect(f.handler.nowPlaying.value, first);
+      expect(f.handler.status.value.playing, isFalse);
+    });
+
     test('the pause crosses the end: the next one waits', () async {
       await f.runOut();
       await end();

@@ -57,6 +57,10 @@ class HandlerFixture {
   late PodkastAudioHandler handler;
   late ListeningHistory history;
   late FakeJustAudioPlatform platform;
+
+  /// The player of [handler].
+  late AudioPlayer player;
+
   late SleepTimer sleepTimer;
   late PodcastSoundStore sounds;
   late HeldProgressStore store;
@@ -100,10 +104,11 @@ class HandlerFixture {
     sounds = PodcastSoundStore(MemorySettings());
     boost = FakeLoudnessBoost();
     sleepTimer = SleepTimer();
+    player = newPlayer();
     handler = PodkastAudioHandler(
       boost: boost,
       history: history,
-      player: newPlayer(),
+      player: player,
       sleepTimer: sleepTimer,
       sounds: sounds,
     );

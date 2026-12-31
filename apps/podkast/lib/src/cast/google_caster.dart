@@ -102,15 +102,18 @@ class GoogleCaster extends Caster {
       final PodcastEpisode(:episode, :podcast) = item;
       final contentId = episode.audioUrl.toString();
       final before = media.mediaStatus?.mediaInformation?.contentId;
-      // The load itself reports nothing: the speaker's first status with the
-      // new media confirms it took the episode.
+      // The load itself reports nothing: a status with the new media does.
+      // Not the first one of the stream: it is from before the load.
       final loaded = media.mediaStatusStream
+          .skip(1)
           .firstWhere(
-            (s) => hasLoaded(
-              s?.mediaInformation?.contentId,
-              asked: contentId,
-              before: before,
-            ),
+            (s) =>
+                s?.playerState != CastMediaPlayerState.idle &&
+                hasLoaded(
+                  s?.mediaInformation?.contentId,
+                  asked: contentId,
+                  before: before,
+                ),
           )
           .timeout(_connectTimeout);
       await media.loadMedia(

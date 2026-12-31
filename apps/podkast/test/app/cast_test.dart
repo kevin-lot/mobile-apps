@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/podcast_tile_marks.dart';
 import 'package:podkast/src/ui/progress_outline.dart';
@@ -237,6 +238,33 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+
+    testWidgets('another episode starts while it connects: it alone plays', (
+      tester,
+    ) async {
+      final connection = Completer<void>();
+      final caster = FakeCaster()..loading = connection;
+      final app = await pumpApp(tester, caster: caster);
+      await openDartWeekly(tester);
+      await tester.episode('Null safety deep dive').tap();
+      await tester.episode('Null safety deep dive').openPlayer();
+      await tester.tap(find.byTooltip('Cast'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kitchen'));
+      await settle(tester); // Not pumpAndSettle: the spinner turns.
+
+      final other = PodcastEpisode(dartPodcast, olderEpisode);
+      await app.playback.playEpisode(other);
+      connection.complete();
+      final load = caster.loading = Completer<void>();
+      await settle(tester);
+      expect(caster.calls, isNot(contains('play')));
+
+      load.complete();
+      await settle(tester);
+      expect(caster.item, other);
+      expect(caster.calls.where((call) => call == 'play'), hasLength(1));
     });
 
     testWidgets('a failed cast says so and keeps playing on the phone', (
