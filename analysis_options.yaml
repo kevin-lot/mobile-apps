@@ -18,6 +18,11 @@ analyzer:
     - apps/*/android/**
     - apps/*/build/**
 
+formatter:
+  page_width: 120
+  # A comma after the last argument gives one argument on each line.
+  trailing_commas: preserve
+
 linter:
   # On top of flutter_lints. Sorted.
   rules:
