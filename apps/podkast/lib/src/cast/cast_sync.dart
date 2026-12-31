@@ -9,7 +9,6 @@ import 'package:shared_result/result.dart';
 
 import '../models/podcast_episode.dart';
 import '../playback/playback.dart';
-import '../playback/sleep_timer.dart';
 import 'caster.dart';
 
 /// While casting, the speaker plays: this saves progress, and routes there the
@@ -18,7 +17,6 @@ class CastSync implements RemotePlayer {
   CastSync({
     required this._caster,
     required this._playback,
-    required this._sleepTimer,
     this.saveEvery = const Duration(seconds: 5),
   });
 
@@ -40,7 +38,6 @@ class CastSync implements RemotePlayer {
 
   final Playback _playback;
   Duration? _saved;
-  final SleepTimer _sleepTimer;
 
   /// The episode that the speaker loads, until it has it.
   PodcastEpisode? _starting;
@@ -116,11 +113,8 @@ class CastSync implements RemotePlayer {
   }
 
   /// [ended] leaves the player of the phone too: the next one takes its place
-  /// there, then on the speaker. The sleep timer ends the cast before.
-  Future<void> _end(PodcastEpisode ended) async {
-    if (_sleepTimer.stopsAtEnd()) await _caster.stopCasting();
-    await _playback.markPlayed(ended);
-  }
+  /// there, then on the speaker.
+  Future<void> _end(PodcastEpisode ended) => _playback.markPlayed(ended);
 
   /// The cast ended, from the app, the speaker or another phone: the phone
   /// has the position of the speaker, paused.

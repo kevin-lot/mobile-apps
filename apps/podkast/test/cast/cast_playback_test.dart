@@ -22,16 +22,18 @@ void main() {
   final first = PodcastEpisode(podcast, anEpisode('a'));
   final other = PodcastEpisode(podcast, anEpisode('b'));
   late FakeCaster caster;
+  late EpisodePlayer player;
 
   /// The speaker plays [first] at 30:00, handed over at 5:00.
   setUp(() async {
     caster = FakeCaster();
-    final sync = CastSync(
+    final sync = CastSync(caster: caster, playback: f.handler)..start();
+    player = EpisodePlayer(
       caster: caster,
       playback: f.handler,
       sleepTimer: f.sleepTimer,
-    )..start();
-    f.sleepTimer.follow(EpisodePlayer(caster: caster, playback: f.handler));
+    );
+    f.sleepTimer.follow(player);
     addTearDown(sync.dispose);
     await f.handler.playEpisode(first);
     await f.handler.seek(const Duration(minutes: 5));
@@ -220,24 +222,32 @@ void main() {
   });
 
   group('sleep timer', () {
-    test('pauses the speaker after the set listening time', () async {
+    test('pauses the speaker at its time, not counted in pause', () async {
       f.sleepTimer.start(const Duration(minutes: 5));
-      await f.sleepTimer.tick(const Duration(minutes: 3));
-      expect(f.sleepTimer.value?.remaining, const Duration(minutes: 2));
-
-      // A pause on the speaker does not count.
+      f.now = f.now.add(const Duration(minutes: 3));
       await caster.pause();
-      await f.sleepTimer.tick(const Duration(minutes: 10));
-      expect(f.sleepTimer.value?.remaining, const Duration(minutes: 2));
+      f.now = f.now.add(const Duration(hours: 1));
+      expect(f.sleepTimer.timeLeft, const Duration(minutes: 2));
 
+      f.sleepTimer.start(Duration.zero);
+      expect(caster.isPlaying, isFalse);
       await caster.play();
-      await f.sleepTimer.tick(const Duration(minutes: 2));
+      await pumpEventQueue();
       expect(f.sleepTimer.value, isNull);
       expect(caster.calls.last, 'pause');
-      expect(caster.isPlaying, isFalse);
     });
 
-    test('the time since the last tick counts at the end', () async {
+    test('end of episode: a seek of the speaker moves it', () async {
+      // The speaker is at 30:02 of 42:00.
+      f.sleepTimer.startEndOfEpisode();
+      expect(f.sleepTimer.timeLeft, const Duration(minutes: 11, seconds: 58));
+      await player.seek(const Duration(minutes: 40));
+      expect(f.sleepTimer.timeLeft, const Duration(minutes: 2));
+      await player.seekBy(const Duration(seconds: -10));
+      expect(f.sleepTimer.timeLeft, const Duration(minutes: 2, seconds: 10));
+    });
+
+    test('the time is out: the next one is on the speaker, in pause', () async {
       await f.handler.addToQueue(other);
       f.sleepTimer.start(const Duration(minutes: 5));
       f.now = f.now.add(const Duration(minutes: 5));
@@ -246,31 +256,10 @@ void main() {
       await pumpEventQueue();
 
       expect(f.sleepTimer.value, isNull);
-      expect(caster.isCasting, isFalse);
-      expect(f.handler.nowPlaying.value, other);
-      expect(f.handler.status.value.playing, isFalse);
-    });
-
-    test('end of episode: the cast ends, the next one waits', () async {
-      await f.handler.addToQueue(other);
-      f.sleepTimer.startEndOfEpisode();
-      // The speaker is at 30:02 of 42:00.
-      expect(
-        f.sleepTimer.value?.remaining,
-        const Duration(minutes: 11, seconds: 58),
-      );
-      final loads = f.platform.player.loads.length;
-
-      caster.finish();
-      await pumpEventQueue();
-
-      expect(f.sleepTimer.value, isNull);
       expect(f.history.progressOf(first)?.isFinished, isTrue);
-      expect(caster.isCasting, isFalse);
-      expect(caster.calls.last, 'stopCasting');
       expect(f.handler.nowPlaying.value, other);
-      expect(f.handler.status.value.playing, isFalse);
-      expect(f.platform.player.loads, hasLength(loads));
+      expect(caster.item, other);
+      expect(caster.isPlaying, isFalse);
     });
   });
 

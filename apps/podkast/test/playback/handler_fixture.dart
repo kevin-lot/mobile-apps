@@ -72,6 +72,16 @@ class HandlerFixture {
     handleInterruptions: false,
   );
 
+  /// The episode ends, and a pause comes during its record: the next one waits.
+  Future<void> stopAtEnd() async {
+    final record = store.saveGate = Completer<void>();
+    platform.player.complete();
+    await pumpEventQueue();
+    await handler.pause();
+    record.complete();
+    await pumpEventQueue();
+  }
+
   void _create() {
     platform = FakeJustAudioPlatform();
     JustAudioPlatform.instance = platform;
@@ -87,7 +97,13 @@ class HandlerFixture {
       sleepTimer: sleepTimer,
       sounds: sounds,
     );
-    sleepTimer.follow(EpisodePlayer(caster: NoCaster(), playback: handler));
+    sleepTimer.follow(
+      EpisodePlayer(
+        caster: NoCaster(),
+        playback: handler,
+        sleepTimer: sleepTimer,
+      ),
+    );
   }
 }
 

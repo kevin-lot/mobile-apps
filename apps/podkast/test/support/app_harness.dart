@@ -194,14 +194,12 @@ Future<TestApp> pumpApp(
   );
   await downloads.load();
   final speaker = caster ?? NoCaster();
-  final sleepTimer = SleepTimer()
-    ..follow(EpisodePlayer(caster: speaker, playback: playback));
+  final sleepTimer = SleepTimer(clock: tester.binding.clock.now);
+  sleepTimer.follow(
+    EpisodePlayer(caster: speaker, playback: playback, sleepTimer: sleepTimer),
+  );
   addTearDown(sleepTimer.dispose);
-  final castSync = CastSync(
-    caster: speaker,
-    playback: playback,
-    sleepTimer: sleepTimer,
-  )..start();
+  final castSync = CastSync(caster: speaker, playback: playback)..start();
   addTearDown(castSync.dispose);
   final chapters = PlayerChapters(
     audioUriFor: (item) => localLibrary.playableUrl(

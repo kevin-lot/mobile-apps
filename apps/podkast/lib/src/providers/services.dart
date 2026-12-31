@@ -87,6 +87,7 @@ final episodePlayerProvider = Provider<EpisodePlayer>(
   (ref) => EpisodePlayer(
     caster: ref.watch(casterProvider),
     playback: ref.watch(playbackProvider),
+    sleepTimer: ref.watch(sleepTimerProvider),
   ),
 );
 

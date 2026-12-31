@@ -158,8 +158,10 @@ Future<void> main() async {
   final caster = GoogleCaster();
   unawaited(caster.init());
   // Progress saved, and the queue carrying on, while a speaker plays.
-  CastSync(caster: caster, playback: playback, sleepTimer: sleepTimer).start();
-  sleepTimer.follow(EpisodePlayer(caster: caster, playback: playback));
+  CastSync(caster: caster, playback: playback).start();
+  sleepTimer.follow(
+    EpisodePlayer(caster: caster, playback: playback, sleepTimer: sleepTimer),
+  );
   final chapters = PlayerChapters(
     audioUriFor: audioUriFor,
     db: db,

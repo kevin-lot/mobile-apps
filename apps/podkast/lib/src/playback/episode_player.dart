@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../cast/caster.dart';
 import 'playback.dart';
+import 'sleep_timer.dart';
 
 /// What the players show of the episode, wherever it plays.
 extension type const PlayState._(
@@ -55,10 +56,15 @@ extension type const PlayState._(
 /// Shows and controls the episode wherever it plays. Only this chooses between
 /// the phone and the Cast speaker. `CastSync` has the queue and the volume.
 class EpisodePlayer {
-  const EpisodePlayer({required this._caster, required this._playback});
+  const EpisodePlayer({
+    required this._caster,
+    required this._playback,
+    required this._sleepTimer,
+  });
 
   final Caster _caster;
   final Playback _playback;
+  final SleepTimer _sleepTimer;
 
   /// Notifies when [state] can be different.
   Listenable get changes =>
@@ -72,7 +78,7 @@ class EpisodePlayer {
     final left = duration - position;
     if (left <= Duration.zero) return Duration.zero;
     if (_caster.isCasting) return left;
-    return left * (1 / _playback.status.value.speed.value);
+    return _playback.status.value.speed.listeningTime(left);
   }
 
   PlayState get state {
@@ -94,12 +100,18 @@ class EpisodePlayer {
   Future<void> pause() =>
       _caster.isCasting ? _caster.pause() : _playback.pause();
 
-  Future<void> seek(Duration position) =>
-      _caster.isCasting ? _caster.seekTo(position) : _playback.seek(position);
+  Future<void> seek(Duration position) {
+    if (!_caster.isCasting) return _playback.seek(position);
+    _moveSleepTimer(position);
+    return _caster.seekTo(position);
+  }
 
   /// Seeks relative to the current position, clamped to the episode.
-  Future<void> seekBy(Duration offset) =>
-      _caster.isCasting ? _caster.seekBy(offset) : _playback.seekBy(offset);
+  Future<void> seekBy(Duration offset) {
+    if (!_caster.isCasting) return _playback.seekBy(offset);
+    _moveSleepTimer(_caster.position + offset);
+    return _caster.seekBy(offset);
+  }
 
   /// Plays or pauses. Nothing while the phone or the speaker loads the episode.
   Future<void> toggle() async {
@@ -108,5 +120,12 @@ class EpisodePlayer {
     if (_onSpeaker) return isPlaying ? _caster.pause() : _caster.play();
     if (isPlaying) return _playback.pause();
     await _playback.play();
+  }
+
+  /// Before a seek of the speaker to [position]. The player of the phone does
+  /// it for its own seeks: they also come from the notification.
+  void _moveSleepTimer(Duration position) {
+    final duration = _caster.duration;
+    if (duration != null) _sleepTimer.episodeEndsIn(duration - position);
   }
 }

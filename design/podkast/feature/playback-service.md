@@ -33,22 +33,22 @@ the screen off or locked. `PodkastAudioHandler` does this.
 - The episode is marked played.
 - With nothing queued, the player empties. The episode starts from the
   beginning when it plays again.
-- With the sleep timer at the end of the episode, the player stops.
-- If not, the next queued episode plays.
+- The next queued episode plays.
 - The player still says "playing" when an episode ends, and while the next
   one loads. On Android, the service then stays in the foreground with its
   wake lock.
 
 ### Sleep timer
-- `SleepTimer` is outside the player. It reads and pauses the episode with
-  `EpisodePlayer`, on the phone and on a Cast speaker.
-- It counts the listening time only: not a pause, not a load.
-- At the end of an episode, the phone (`PodkastAudioHandler`) and the speaker
-  (`CastSync`) ask it `stopsAtEnd` before the next episode. It first counts the
-  time since its last tick: when the time is out, the next episode waits.
+- `SleepTimer` has one time, `endsAt`. At this time, it pauses the episode with
+  `EpisodePlayer`, on the phone or on a Cast speaker. There is no margin.
+- A pause or a load freezes the time left. The play gives a new `endsAt`.
+- "End of episode" is the same timer, with the time left in the episode at its
+  speed. Before a seek or a change of speed, the player gives it the new time.
+  A seek past the end moves nothing.
+- It knows nothing of the queue. When an episode ends just before `endsAt`, the
+  next one plays until then.
 - A pause while the end of an episode is saved stays: the next one waits.
-- At the end of the episode, only the end itself stops the playback. The time
-  left is only for the user.
+- Once it paused, it is off: a play has no limit.
 
 ## Examples
 - Good: the screen is locked, and an episode ends. The next queued episode

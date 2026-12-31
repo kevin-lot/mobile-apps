@@ -5,6 +5,7 @@ import 'package:podkast/src/cast/caster.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/episode_player.dart';
 import 'package:podkast/src/playback/playback.dart';
+import 'package:podkast/src/playback/sleep_timer.dart';
 import 'package:shared_result/testing.dart';
 
 import '../support/fakes.dart';
@@ -33,7 +34,11 @@ void main() {
         phase: PlayerPhase.ready,
         playing: true,
       );
-    player = EpisodePlayer(caster: caster, playback: playback);
+    player = EpisodePlayer(
+      caster: caster,
+      playback: playback,
+      sleepTimer: SleepTimer(),
+    );
   });
 
   test('on the phone: its state, and its commands', () async {

@@ -137,10 +137,7 @@ void main() {
   test('a skip back from the end is not a loading', () async {
     await f.handler.playEpisode(PodcastEpisode(podcast, anEpisode('a')));
     await f.handler.addToQueue(PodcastEpisode(podcast, anEpisode('b')));
-    // The sleep timer keeps the episode in the player, at its end.
-    f.sleepTimer.startEndOfEpisode();
-    f.platform.player.complete();
-    await pumpEventQueue();
+    await f.stopAtEnd();
     expect(f.handler.status.value.phase, PlayerPhase.completed);
     final loadings = <bool>[];
     f.handler.status.addListener(
@@ -282,14 +279,11 @@ void main() {
   test(
     'play on an ended episode starts it over (notification, headset)',
     () async {
-      // Stopped at its end by the sleep timer, with an episode queued: it
-      // stays in the player.
+      // Stopped at its end, with an episode queued: it stays in the player.
       final episode = anEpisode('a');
       await f.handler.playEpisode(PodcastEpisode(podcast, episode));
       await f.handler.addToQueue(PodcastEpisode(podcast, anEpisode('b')));
-      f.sleepTimer.startEndOfEpisode();
-      f.platform.player.complete();
-      await pumpEventQueue();
+      await f.stopAtEnd();
       expect(f.handler.status.value.phase, PlayerPhase.completed);
 
       // What the notification's and the headset's Play button call.

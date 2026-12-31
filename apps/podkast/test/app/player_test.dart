@@ -905,6 +905,14 @@ void main() {
       findsNothing,
     );
 
+    // It goes down with the episode.
+    await playback.play();
+    await tester.pump(const Duration(seconds: 10));
+    playback.position.value = const Duration(seconds: 10);
+    await tester.pump();
+    expect(find.text('14:50'), findsOneWidget);
+    await playback.pause();
+
     await tester.tap(timer);
     await settle(tester);
     await tester.tap(find.text('End of episode').last);

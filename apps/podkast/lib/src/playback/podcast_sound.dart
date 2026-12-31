@@ -21,6 +21,9 @@ extension type const PlaybackSpeed._(double value) implements Object {
       value == null || !value.isFinite || value <= 0
       ? null
       : PlaybackSpeed._(value);
+
+  /// How long it takes to listen to [audio].
+  Duration listeningTime(Duration audio) => audio * (1 / value);
 }
 
 /// The gain added to a quiet podcast. The more, the more a loud passage may

@@ -19,9 +19,8 @@ the commands of the episode, on the phone or on the speaker.
   Play and pause do nothing.
 - An episode that ends on the speaker is marked as played.
 - The next queued episode plays on the same speaker.
-- The sleep timer counts while the speaker plays, and pauses it. When it is set
-  to the end of the episode, the cast ends there. The next episode waits in the
-  player of the phone, in pause.
+- The sleep timer pauses the speaker at its time, as on the phone. The cast
+  goes on.
 - An episode that the user marks as played leaves the speaker. The next one takes
   its place, in pause if the speaker was in pause.
 - An episode that the user starts (a list, the queue, the notification) plays

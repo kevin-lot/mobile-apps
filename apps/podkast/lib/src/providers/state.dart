@@ -250,6 +250,16 @@ final podcastIndexCredentialsProvider =
       return store.credentials;
     });
 
+/// The time left of the sleep timer, in whole seconds: it goes on with the
+/// position of the episode.
+final sleepTimeLeftProvider = Provider.autoDispose<Duration?>((ref) {
+  final timer = ref.watch(sleepTimerProvider);
+  follow(ref, timer);
+  follow(ref, ref.watch(episodePlayerProvider).changes);
+  final left = timer.timeLeft;
+  return left == null ? null : Duration(seconds: left.inSeconds);
+});
+
 /// The running sleep timer, if any.
 final sleepTimerStateProvider = Provider.autoDispose<SleepTimerState?>(
   (ref) => _value(ref, ref.watch(sleepTimerProvider)),
