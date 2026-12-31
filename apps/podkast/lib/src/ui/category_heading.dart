@@ -4,6 +4,7 @@ library;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/app_theme.dart';
+import 'package:shared_ui/layout.dart';
 
 import '../library/podcast_stats.dart';
 import '../models/category.dart';
@@ -78,6 +79,32 @@ class CategoryTitle extends StatelessWidget {
       maxLines: 1,
       overflow: .ellipsis,
       style: TextTheme.of(context).titleSmall?.copyWith(color: AppColors.of(context).brand),
+    );
+  }
+}
+
+/// The name of a category under the finger during a drag, raised: its middle is
+/// under the finger.
+class LiftedCategoryTitle extends StatelessWidget {
+  const LiftedCategoryTitle(
+    this.name, {
+    super.key,
+  });
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    return FractionalTranslation(
+      translation: const Offset(-0.5, -0.5),
+      child: Material(
+        borderRadius: cardRadius,
+        elevation: 8,
+        child: Padding(
+          padding: const .all(CategoryHeading.padding),
+          child: CategoryTitle(name),
+        ),
+      ),
     );
   }
 }

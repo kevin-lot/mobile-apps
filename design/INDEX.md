@@ -65,6 +65,7 @@
 - [podkast/feature/search.md](podkast/feature/search.md)
 - [podkast/feature/storage.md](podkast/feature/storage.md)
 - [podkast/feature/subscriptions-transfer.md](podkast/feature/subscriptions-transfer.md)
+- [podkast/feature/tips.md](podkast/feature/tips.md)
 - [podkast/notifications.md](podkast/notifications.md)
 - [podkast/roadmap.md](podkast/roadmap.md)
 - [releases.md](releases.md)

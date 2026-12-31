@@ -20,6 +20,7 @@ import '../providers/feeds.dart';
 import '../providers/services.dart';
 import '../providers/state.dart';
 import 'category_heading.dart';
+import 'drop_zone.dart';
 import 'edge_fade.dart';
 import 'motion.dart';
 import 'podcast_tile.dart';
@@ -100,47 +101,20 @@ final class _LiftedPodcast extends _Lifted {
 
 /// Where a lifted podcast or category makes a category, or removes it: over
 /// the player at the bottom, under the thumb.
-class _DropZone extends StatelessWidget {
-  const _DropZone({
-    required this.icon,
-    required this.label,
+class _DropTarget extends StatelessWidget {
+  const _DropTarget({
     required this.onDrop,
-    this.iconColor,
+    required this.zone,
   });
 
-  final IconData icon;
-  final Color? iconColor;
-  final String label;
   final VoidCallback onDrop;
+
+  final DropZone Function({required bool lit}) zone;
 
   @override
   Widget build(BuildContext context) {
-    final colors = ColorScheme.of(context);
     return DragTarget<_Lifted>(
-      builder: (context, candidates, _) => Material(
-        color: colors.surfaceContainer,
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const .all(8),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                border: .all(color: colors.outline, width: 1.5),
-                borderRadius: cardRadius,
-                color: candidates.isEmpty ? null : colors.secondaryContainer,
-              ),
-              child: Row(
-                mainAxisAlignment: .center,
-                spacing: 8,
-                children: [
-                  Icon(icon, color: iconColor),
-                  Flexible(child: Text(label)),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
+      builder: (_, candidates, _) => zone(lit: candidates.isNotEmpty),
       onAcceptWithDetails: (_) => onDrop(),
     );
   }
@@ -405,22 +379,19 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
     return Positioned.fromRect(
       rect: _zoneAt,
       child: switch (_lifted) {
-        _LiftedCategory(:final category) => _DropZone(
-          icon: Icons.delete_outline,
-          iconColor: ColorScheme.of(context).error,
-          label: context.texts.dropToDeleteCategory,
+        _LiftedCategory(:final category) => _DropTarget(
           onDrop: () {
             _end();
             unawaited(_delete(category));
           },
+          zone: DropZone.deleteCategory,
         ),
-        _LiftedPodcast(:final podcast) => _DropZone(
-          icon: Icons.add,
-          label: context.texts.dropToAddCategory,
+        _LiftedPodcast(:final podcast) => _DropTarget(
           onDrop: () {
             _end();
             unawaited(_add(podcast));
           },
+          zone: DropZone.newCategory,
         ),
         null => const SizedBox.shrink(),
       },
@@ -540,17 +511,7 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
       child: LongPressDraggable<_Lifted>(
         data: _LiftedCategory(category),
         dragAnchorStrategy: pointerDragAnchorStrategy,
-        feedback: FractionalTranslation(
-          translation: const Offset(-0.5, -0.5),
-          child: Material(
-            borderRadius: cardRadius,
-            elevation: 8,
-            child: Padding(
-              padding: const .all(12),
-              child: CategoryTitle(category.name.value),
-            ),
-          ),
-        ),
+        feedback: LiftedCategoryTitle(category.name.value),
         onDraggableCanceled: (_, _) => _end(),
         onDragStarted: () => _start(_LiftedCategory(category)),
         child: CategoryHeading(
@@ -713,7 +674,7 @@ class _PodcastRowsState extends ConsumerState<PodcastRows> {
       },
       child: LongPressDraggable<_Lifted>(
         data: _LiftedPodcast(podcast),
-        feedback: LiftedTile(podcast: podcast, size: _measures.tile),
+        feedback: LiftedArtwork(size: _measures.tile, title: podcast.title, url: podcast.artworkUrl),
         onDraggableCanceled: (_, _) => _end(),
         onDragStarted: () {
           tooltip.currentState?.ensureTooltipVisible();

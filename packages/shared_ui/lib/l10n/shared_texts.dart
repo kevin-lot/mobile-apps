@@ -198,6 +198,12 @@ abstract class SharedTexts {
   /// **'Sources'**
   String get sources;
 
+  /// No description provided for @tips.
+  ///
+  /// In en, this message translates to:
+  /// **'Tips'**
+  String get tips;
+
   /// No description provided for @tryAgain.
   ///
   /// In en, this message translates to:

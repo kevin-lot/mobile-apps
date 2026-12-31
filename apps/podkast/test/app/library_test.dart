@@ -153,6 +153,8 @@ void main() {
         tester.getTopLeft(find.text('Lines for each category')).dy,
         greaterThan(tester.getTopLeft(find.text('On this phone')).dy),
       );
+      await tester.ensureVisible(find.text('Lines for each category'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Lines for each category'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('2 lines'));
