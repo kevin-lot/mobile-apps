@@ -159,7 +159,9 @@ sealed class Shape {}
 class Doc {
   Doc(this.text, {required this.id, this.title});
 
-  factory Doc.empty() => Doc('', id: '');
+  factory Doc.empty() {
+    return Doc('', id: '');
+  }
 
   static const zero = 0;
 
@@ -171,33 +173,51 @@ class Doc {
 
   final String? title;
 
-  int get size => text.length;
+  int get size {
+    return text.length;
+  }
 
-  static Doc join(Doc a, Doc b) => Doc(a.text + b.text, id: a.id);
+  static Doc join(Doc a, Doc b) {
+    return Doc(a.text + b.text, id: a.id);
+  }
 
-  String render() => text;
+  String render() {
+    return text;
+  }
 
   @override
-  String toString() => text;
+  String toString() {
+    return text;
+  }
 
   bool operator <(Doc other) => size < other.size;
 
-  String _trim() => text.trim();
+  String _trim() {
+    return text.trim();
+  }
 }
 
 extension DocLines on Doc {
-  List<String> get lines => text.split('\n');
+  List<String> get lines {
+    return text.split('\n');
+  }
 }
 
 class _Cache {}
 
 extension Slug on String {
-  String slug() => toLowerCase();
+  String slug() {
+    return toLowerCase();
+  }
 }
 
-Doc parse(String text) => Doc(text, id: text);
+Doc parse(String text) {
+  return Doc(text, id: text);
+}
 
-String _clean(String text) => text.trim();
+String _clean(String text) {
+  return text.trim();
+}
 ```
 
 ## Reason
