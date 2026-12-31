@@ -130,7 +130,9 @@ class MemoryFolderPreference implements FolderPreference {
   }
 
   @override
-  Future<void> save(RootFolder? folder) async => this.folder = folder;
+  Future<void> save(RootFolder? folder) async {
+    this.folder = folder;
+  }
 }
 
 LocalLibrary fakeLibrary({

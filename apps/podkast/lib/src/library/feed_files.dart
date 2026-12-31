@@ -46,7 +46,9 @@ class FeedFiles {
         );
   }
 
-  Future<void> dispose() async => _following?.cancel();
+  Future<void> dispose() async {
+    await _following?.cancel();
+  }
 
   /// Reads again at each change, and tells [onChange].
   Future<void> follow(VoidCallback onChange) async {

@@ -58,13 +58,17 @@ class MemorySettings implements Settings {
   Future<void> setBool(
     SettingKey key,
     bool value,
-  ) async => values[key] = value;
+  ) async {
+    values[key] = value;
+  }
 
   @override
   Future<void> setString(
     SettingKey key,
     String value,
-  ) async => values[key] = value;
+  ) async {
+    values[key] = value;
+  }
 }
 
 class SharedPreferencesSettings implements Settings {

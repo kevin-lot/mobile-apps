@@ -184,16 +184,22 @@ class InMemoryProgressStore implements ProgressStore {
   }
 
   @override
-  Future<void> removeAll(Set<EpisodeKey> keys) async => entries.removeWhere((key, _) => keys.contains(key));
+  Future<void> removeAll(Set<EpisodeKey> keys) async {
+    entries.removeWhere((key, _) => keys.contains(key));
+  }
 
   @override
   Future<void> save(
     EpisodeKey key,
     EpisodeProgress progress,
-  ) async => entries[key] = progress;
+  ) async {
+    entries[key] = progress;
+  }
 
   @override
-  Future<void> saveAll(Map<EpisodeKey, EpisodeProgress> entries) async => this.entries.addAll(entries);
+  Future<void> saveAll(Map<EpisodeKey, EpisodeProgress> entries) async {
+    this.entries.addAll(entries);
+  }
 }
 
 /// Listening progress of each episode, in memory for synchronous reads. At

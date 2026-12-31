@@ -54,7 +54,9 @@ class FakeArtworks extends ChangeNotifier implements Artworks {
   Future<void> refresh(
     ArtworkUrl url, {
     bool force = false,
-  }) async => checks.add(ArtworkCheck(force: force, url: url));
+  }) async {
+    checks.add(ArtworkCheck(force: force, url: url));
+  }
 
   @override
   int revisionOf(ArtworkUrl url) {

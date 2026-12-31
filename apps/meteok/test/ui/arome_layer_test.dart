@@ -31,10 +31,12 @@ class _Cache implements MapCachingProvider {
     required CachedMapTileMetadata metadata,
     required String url,
     Uint8List? bytes,
-  }) async => images[url] = (
-    bytes: bytes ?? fail('The layer gives the bytes'),
-    metadata: metadata,
-  );
+  }) async {
+    images[url] = (
+      bytes: bytes ?? fail('The layer gives the bytes'),
+      metadata: metadata,
+    );
+  }
 
   CachedMapTile tileOf(Uri address) {
     return images['$address'] ?? fail('$address is not on the disk');

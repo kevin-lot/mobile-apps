@@ -29,10 +29,14 @@ class RecordingKeepAlive implements DownloadKeepAlive {
   final calls = <String>[];
 
   @override
-  Future<void> hold(int count) async => calls.add('hold $count');
+  Future<void> hold(int count) async {
+    calls.add('hold $count');
+  }
 
   @override
-  Future<void> release() async => calls.add('release');
+  Future<void> release() async {
+    calls.add('release');
+  }
 }
 
 /// An in-memory database, as the app's.

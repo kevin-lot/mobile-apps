@@ -37,7 +37,9 @@ class FakeLoudnessBoost implements LoudnessBoost {
   final gains = <BoostLevel>[];
 
   @override
-  Future<void> setGain(BoostLevel boost) async => gains.add(boost);
+  Future<void> setGain(BoostLevel boost) async {
+    gains.add(boost);
+  }
 }
 
 /// A player, its fake native backend and its listening history: new for

@@ -140,13 +140,15 @@ class FeedRepository with StoredSource {
 
   /// Refreshes those of [podcasts] older than [startMaxAge], [concurrency]
   /// at a time. Failures are logged: the others carry on.
-  Future<void> refreshStale(Iterable<Podcast> podcasts) async => _refreshEach(
-    [
-      for (final podcast in podcasts)
-        if (await isFeedStale(podcast.feedUrl, startMaxAge)) podcast,
-    ],
-    force: false,
-  );
+  Future<void> refreshStale(Iterable<Podcast> podcasts) async {
+    await _refreshEach(
+      [
+        for (final podcast in podcasts)
+          if (await isFeedStale(podcast.feedUrl, startMaxAge)) podcast,
+      ],
+      force: false,
+    );
+  }
 
   /// Every stored feed URL.
   Future<List<FeedUrl>> storedFeeds() async {

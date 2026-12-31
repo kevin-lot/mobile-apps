@@ -110,8 +110,12 @@ class InMemoryQueueStore implements QueueStore {
   }
 
   @override
-  Future<void> save(List<PodcastEpisode> queue) async => saved = List.of(queue);
+  Future<void> save(List<PodcastEpisode> queue) async {
+    saved = List.of(queue);
+  }
 
   @override
-  Future<void> saveCurrent(PodcastEpisode? current) async => this.current = current;
+  Future<void> saveCurrent(PodcastEpisode? current) async {
+    this.current = current;
+  }
 }

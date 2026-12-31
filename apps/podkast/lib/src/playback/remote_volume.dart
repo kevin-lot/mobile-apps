@@ -40,7 +40,9 @@ mixin RemoteVolumeRouting on BaseAudioHandler {
 
   /// The system volume panel's slider.
   @override
-  Future<void> androidSetRemoteVolume(int volumeIndex) async => _remote?.setVolume(volumeIndex / _remoteSteps);
+  Future<void> androidSetRemoteVolume(int volumeIndex) async {
+    await _remote?.setVolume(volumeIndex / _remoteSteps);
+  }
 
   /// See `Playback.routeTo`.
   void routeTo(RemotePlayer? remote) {

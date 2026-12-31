@@ -49,7 +49,9 @@ class MemorySecretStorage implements SecretStorage {
   final values = <SecretName, String>{};
 
   @override
-  Future<void> delete(SecretName name) async => values.remove(name);
+  Future<void> delete(SecretName name) async {
+    values.remove(name);
+  }
 
   @override
   Future<String?> read(SecretName name) async {
@@ -60,5 +62,7 @@ class MemorySecretStorage implements SecretStorage {
   Future<void> write(
     SecretName name,
     String value,
-  ) async => values[name] = value;
+  ) async {
+    values[name] = value;
+  }
 }

@@ -157,7 +157,9 @@ void main() {
         clock: () => now,
         key: _key,
       );
-      Future<void> read() async => valueOf(await client.at(TemperatureModel.aromePi, _place, [now]));
+      Future<void> read() async {
+        valueOf(await client.at(TemperatureModel.aromePi, _place, [now]));
+      }
 
       await read();
       now = _now.add(const Duration(minutes: 10));

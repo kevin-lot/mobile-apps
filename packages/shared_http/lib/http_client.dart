@@ -90,8 +90,8 @@ class TimeoutClient extends http.BaseClient {
       timeout,
       onTimeout: (sink) {
         // The stream of a body has no other way to tell a failure.
-        // ignore: hardening/throw_only_error
         sink.addError(
+          // ignore: hardening/throw_only_error
           TimeoutException(
             'No data for $timeout',
             timeout,
