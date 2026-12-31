@@ -84,6 +84,24 @@ void main() {
     }
   });
 
+  testWidgets('on a small screen with large letters: the end of each text can be read', (tester) async {
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await openTips(tester);
+    tester.view.physicalSize = const Size(960, 1440);
+    tester.view.devicePixelRatio = 3;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    await tester.pump();
+    final bottom = tester.getBottomLeft(find.byType(PageView)).dy;
+    for (final title in _titles) {
+      final words = find.ancestor(matching: find.byType(Column), of: find.text(title)).first;
+      await tester.drag(find.text(title), const Offset(0, -900));
+      await wait(tester, time: const Duration(seconds: 1));
+      expect(tester.getBottomLeft(words).dy, lessThanOrEqualTo(bottom));
+      if (title != _titles.last) await next(tester);
+    }
+  });
+
   testWidgets('without animations: one picture, and nothing moves', (tester) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
       disableAnimations: true,

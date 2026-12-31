@@ -296,6 +296,9 @@ class _TipsPageState extends State<TipsPage> {
 class _TipView extends StatelessWidget {
   const _TipView(this.tip);
 
+  /// The part of the height for the animation. Words with no room scroll.
+  static const _picturePart = 0.6;
+
   final Tip tip;
 
   @override
@@ -332,12 +335,19 @@ class _TipView extends StatelessWidget {
                 ),
               ],
             )
-          : Column(
-              spacing: 24,
-              children: [
-                Flexible(child: animation),
-                words,
-              ],
+          : LayoutBuilder(
+              builder: (_, page) => SingleChildScrollView(
+                child: Column(
+                  spacing: 24,
+                  children: [
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxHeight: page.maxHeight * _picturePart),
+                      child: animation,
+                    ),
+                    words,
+                  ],
+                ),
+              ),
             ),
     );
   }
