@@ -61,8 +61,14 @@ class HandlerFixture {
   late PodcastSoundStore sounds;
   late HeldProgressStore store;
 
-  /// The clock of [sleepTimer]: it moves only when a test says so.
-  DateTime now = DateTime(2026);
+  /// The episode ends, and stays in the player until the test completes the
+  /// answer: its record waits.
+  Future<Completer<void>> holdAtEnd() async {
+    final record = store.saveGate = Completer<void>();
+    platform.player.complete();
+    await pumpEventQueue();
+    return record;
+  }
 
   EpisodeKey key(Episode episode) => PodcastEpisode(podcast, episode).key;
 
@@ -72,13 +78,17 @@ class HandlerFixture {
     handleInterruptions: false,
   );
 
-  /// The episode ends, and a pause comes during its record: the next one waits.
-  Future<void> stopAtEnd() async {
-    final record = store.saveGate = Completer<void>();
-    platform.player.complete();
-    await pumpEventQueue();
-    await handler.pause();
-    record.complete();
+  /// The time of [sleepTimer] is out: it stops the playback.
+  Future<void> runOut() async {
+    final stopped = Completer<void>();
+    void onChange() {
+      if (sleepTimer.value == null) stopped.complete();
+    }
+
+    sleepTimer.start(const Duration(seconds: 1));
+    sleepTimer.addListener(onChange);
+    await stopped.future;
+    sleepTimer.removeListener(onChange);
     await pumpEventQueue();
   }
 
@@ -89,7 +99,7 @@ class HandlerFixture {
     history = ListeningHistory(store);
     sounds = PodcastSoundStore(MemorySettings());
     boost = FakeLoudnessBoost();
-    sleepTimer = SleepTimer(clock: () => now);
+    sleepTimer = SleepTimer();
     handler = PodkastAudioHandler(
       boost: boost,
       history: history,

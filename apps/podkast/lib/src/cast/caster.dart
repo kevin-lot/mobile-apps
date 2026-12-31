@@ -41,8 +41,8 @@ abstract class Caster extends ChangeNotifier implements RemoteVolume {
 
   bool get isCasting => castingTo != null;
 
-  /// Plays [item] on [target] from [from]. A stop of the cast, or another
-  /// episode, during the load ends it with [EpisodeNotCast.cancelled].
+  /// Loads [item] at [from], in pause. A stop of the cast, or another episode,
+  /// during the load ends it with [EpisodeNotCast.cancelled].
   Future<Result<void, EpisodeNotCast>> cast(
     CastTarget target,
     PodcastEpisode item,

@@ -100,7 +100,7 @@ class PodkastAudioHandler extends BaseAudioHandler
   @override
   final QueueStore queueStore;
 
-  /// Told before each seek and each change of speed. Off in an empty player.
+  /// Asked at the end of an episode, before the next one.
   final SleepTimer sleepTimer;
 
   @override
@@ -153,7 +153,6 @@ class PodkastAudioHandler extends BaseAudioHandler
     if (_nowPlaying.value case final current?) {
       await sounds.setSpeed(current.podcast.feedUrl, speed);
     }
-    _moveSleepTimer(position: _position.value, speed: speed);
     await _player.setSpeed(speed.value);
   }
 
@@ -232,6 +231,7 @@ class PodkastAudioHandler extends BaseAudioHandler
   /// played to its end starts again, from any control.
   @override
   Future<void> play() async {
+    sleepTimer.release();
     _playsOnceLoaded = true;
     final current = _nowPlaying.value;
     if (current != null && (_needsLoad || playsRemotely)) {
@@ -259,7 +259,6 @@ class PodkastAudioHandler extends BaseAudioHandler
 
   @override
   Future<void> seek(Duration position) async {
-    _moveSleepTimer(position: position, speed: _status.value.speed);
     if (_needsLoad) return _seekBeforeLoad(position);
     await _seekLoaded(position);
     await saveProgress();
@@ -306,6 +305,7 @@ class PodkastAudioHandler extends BaseAudioHandler
   /// order: its own chaining, "next" and the resume at the start need it.
   @override
   Future<void> switchTo(PodcastEpisode next) async {
+    sleepTimer.release();
     final speaker = remotePlayer;
     if (_nowPlaying.value == next &&
         _status.value.error == null &&
@@ -407,7 +407,6 @@ class PodkastAudioHandler extends BaseAudioHandler
     _needsLoad = false;
     _seekedBeforeLoad = null;
     _nowPlaying.value = null;
-    sleepTimer.cancel();
     await queueStore.saveCurrent(null);
     _position.value = Duration.zero;
     _seek = null;
@@ -473,27 +472,16 @@ class PodkastAudioHandler extends BaseAudioHandler
     }
   }
 
-  /// Before a seek to [position], or a change to [speed]. Not during a cast: the
-  /// player of the phone is at an old position.
-  void _moveSleepTimer({
-    required Duration position,
-    required PlaybackSpeed speed,
-  }) {
-    final duration = _status.value.duration;
-    if (duration == null || playsRemotely) return;
-    sleepTimer.episodeEndsIn(speed.listeningTime(duration - position));
-  }
-
-  /// At the end of an episode, marks it played, then chains the next one. Why
-  /// it stays "playing": design/podkast/feature/playback-service.md.
+  /// Marks the episode played, then chains the next one. Why it stays
+  /// "playing": design/podkast/feature/playback-service.md.
   Future<void> _onCompleted() async {
     if (completionRecorded) return;
-    final wasPlaying = _player.playing;
     await recordCompletion();
+    final stops = sleepTimer.stopsAtEnd();
     if (upNext.value.isEmpty) return _empty();
-    // A pause during the record stays, from the sleep timer or the user.
-    if (wasPlaying && !_player.playing) return;
-    await skipToNext();
+    if (!stops) return skipToNext();
+    await _player.pause();
+    await _leavePlayer();
   }
 
   void _onDuration(Duration? duration) {

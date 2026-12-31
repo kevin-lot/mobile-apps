@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/playback_failure.dart';
+import 'package:podkast/src/playback/sleep_timer.dart';
 import 'package:podkast/src/ui/artwork.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:podkast/src/ui/player/player_actions.dart';
@@ -885,8 +886,6 @@ void main() {
     await tester.episode('Null safety deep dive').tap();
     await tester.episode('Null safety deep dive').openPlayer();
 
-    // In pause, the time of the timer stays.
-    await playback.pause();
     final timer = find.byTooltip('Sleep timer');
     await tester.ensureVisible(timer);
     await tester.tap(timer);
@@ -895,7 +894,8 @@ void main() {
     expect(find.text('10 minutes'), findsOneWidget);
     await tester.tap(find.text('15 minutes'));
     await settle(tester);
-    expect(find.text('15:00'), findsOneWidget);
+    // [settle] takes 2 seconds.
+    expect(find.text('14:58'), findsOneWidget);
     // The moon alone, at its full size: no ring around it.
     final moon = find.descendant(matching: find.byType(Icon), of: timer);
     expect(tester.widget<Icon>(moon).icon, Icons.bedtime);
@@ -905,19 +905,17 @@ void main() {
       findsNothing,
     );
 
-    // It goes down with the episode.
-    await playback.play();
-    await tester.pump(const Duration(seconds: 10));
-    playback.position.value = const Duration(seconds: 10);
-    await tester.pump();
-    expect(find.text('14:50'), findsOneWidget);
+    // It goes down, in pause too.
     await playback.pause();
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pump();
+    expect(find.text('14:48'), findsOneWidget);
 
     await tester.tap(timer);
     await settle(tester);
     await tester.tap(find.text('End of episode').last);
     await settle(tester);
-    expect(app.sleepTimer.value?.endOfEpisode, isTrue);
+    expect(app.sleepTimer.value, isA<SleepAtEndOfEpisode>());
 
     await tester.tap(timer);
     await settle(tester);

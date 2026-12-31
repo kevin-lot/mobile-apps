@@ -88,7 +88,7 @@ class FakeCaster extends Caster {
     if (load != _loads) return const Err(EpisodeNotCast.cancelled());
     _castingTo = target;
     _item = item;
-    _playing = true;
+    _playing = false;
     _position = from;
     notifyListeners();
     return const Ok(null);

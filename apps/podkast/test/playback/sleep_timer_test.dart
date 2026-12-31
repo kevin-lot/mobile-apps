@@ -1,5 +1,5 @@
-/// The sleep timer: its time with fake players, then its moves with the real
-/// player of the phone. On a speaker: `cast_playback_test.dart`.
+/// The sleep timer: its hourglass with a fake player, then its stop with the
+/// real player of the phone. On a speaker: `cast_playback_test.dart`.
 library;
 
 import 'dart:async';
@@ -8,87 +8,46 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/cast/caster.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/episode_player.dart';
-import 'package:podkast/src/playback/playback.dart';
-import 'package:podkast/src/playback/podcast_sound.dart';
 import 'package:podkast/src/playback/sleep_timer.dart';
 
 import '../support/fake_playback.dart';
 import 'handler_fixture.dart';
 
 void main() {
-  /// Plays an episode of 30 minutes from its start.
-  FakePlayback playing() => FakePlayback()
-    ..status.value = const PlaybackStatus(
-      duration: Duration(minutes: 30),
-      phase: PlayerPhase.ready,
-      playing: true,
-    );
+  group('its hourglass', () {
+    late FakePlayback playback;
+    late SleepTimer timer;
 
-  /// On the clock of [tester]: `pump` moves the time.
-  SleepTimer timerOf(WidgetTester tester, Playback playback) {
-    final timer = SleepTimer(clock: tester.binding.clock.now);
-    timer.follow(
-      EpisodePlayer(caster: NoCaster(), playback: playback, sleepTimer: timer),
-    );
-    addTearDown(timer.dispose);
-    return timer;
-  }
+    setUp(() {
+      playback = FakePlayback();
+      timer = SleepTimer();
+      timer.follow(
+        EpisodePlayer(
+          caster: NoCaster(),
+          playback: playback,
+          sleepTimer: timer,
+        ),
+      );
+      addTearDown(timer.dispose);
+    });
 
-  group('its time', () {
-    testWidgets('pauses at its time, once', (tester) async {
-      final playback = playing();
-      final timer = timerOf(tester, playback)
-        ..start(const Duration(minutes: 10));
+    testWidgets('goes down each second, then pauses once', (tester) async {
+      timer.start(const Duration(minutes: 10));
+      expect(timer.value, const SleepCountdown(Duration(minutes: 10)));
       await tester.pump(const Duration(minutes: 9, seconds: 59));
+      expect(timer.value, const SleepCountdown(Duration(seconds: 1)));
       expect(playback.calls, isEmpty);
-      expect(timer.timeLeft, const Duration(seconds: 1));
 
       await tester.pump(const Duration(seconds: 1));
       expect(playback.calls, ['pause']);
       expect(timer.value, isNull);
-
-      // The user plays again: no limit.
-      await playback.play();
+      expect(timer.isStopped, isTrue);
       await tester.pump(const Duration(hours: 1));
-      expect(playback.calls, ['pause', 'play']);
-    });
-
-    testWidgets('a pause and a load do not count', (tester) async {
-      final playback = playing();
-      final timer = timerOf(tester, playback)
-        ..start(const Duration(minutes: 10));
-      await tester.pump(const Duration(minutes: 3));
-      await playback.pause();
-      await tester.pump(const Duration(hours: 1));
-      expect(timer.timeLeft, const Duration(minutes: 7));
-
-      await playback.play();
-      final ready = playback.status.value;
-      playback.status.value = ready.copyWith(phase: PlayerPhase.loading);
-      await tester.pump(const Duration(minutes: 1));
-      expect(timer.timeLeft, const Duration(minutes: 7));
-
-      playback
-        ..calls.clear()
-        ..status.value = ready;
-      await tester.pump(const Duration(minutes: 6, seconds: 59));
-      expect(playback.calls, isEmpty);
-      await tester.pump(const Duration(seconds: 1));
       expect(playback.calls, ['pause']);
     });
 
-    testWidgets('started in pause: it waits for the play', (tester) async {
-      final playback = playing();
-      await playback.pause();
-      final timer = timerOf(tester, playback)
-        ..start(const Duration(minutes: 5));
-      await tester.pump(const Duration(minutes: 5));
-      expect(timer.timeLeft, const Duration(minutes: 5));
-    });
-
     testWidgets('a new choice replaces the one before', (tester) async {
-      final playback = playing();
-      timerOf(tester, playback)
+      timer
         ..start(const Duration(minutes: 5))
         ..start(const Duration(minutes: 15));
       await tester.pump(const Duration(minutes: 14));
@@ -97,27 +56,31 @@ void main() {
       expect(playback.calls, ['pause']);
     });
 
-    testWidgets('turned off: no pause', (tester) async {
-      final playback = playing();
-      timerOf(tester, playback)
+    testWidgets('end of episode replaces it too', (tester) async {
+      timer
+        ..start(const Duration(minutes: 5))
+        ..startEndOfEpisode();
+      await tester.pump(const Duration(minutes: 5));
+      expect(playback.calls, isEmpty);
+      expect(timer.value, isA<SleepAtEndOfEpisode>());
+    });
+
+    testWidgets('turned off: no stop', (tester) async {
+      timer
         ..start(const Duration(minutes: 5))
         ..cancel();
       await tester.pump(const Duration(minutes: 5));
       expect(playback.calls, isEmpty);
+      expect(timer.stopsAtEnd(), isFalse);
     });
 
-    testWidgets('end of episode: pauses at the end', (tester) async {
-      final playback = playing()..position.value = const Duration(minutes: 28);
-      timerOf(tester, playback).startEndOfEpisode();
-      await tester.pump(const Duration(minutes: 2));
-      expect(playback.calls, ['pause']);
-    });
-
-    testWidgets('end of episode: nothing without a length', (tester) async {
-      final playback = FakePlayback()
-        ..status.value = const PlaybackStatus(playing: true);
-      final timer = timerOf(tester, playback)..startEndOfEpisode();
-      expect(timer.value, isNull);
+    test('seconds that come late count', () async {
+      timer.start(const Duration(seconds: 3));
+      // Dart is blocked, as in a phone that sleeps.
+      final blocked = Stopwatch()..start();
+      while (blocked.elapsed < const Duration(milliseconds: 2100)) {}
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(timer.value, const SleepCountdown(Duration(seconds: 1)));
     });
   });
 
@@ -126,81 +89,71 @@ void main() {
     final first = PodcastEpisode(podcast, anEpisode('a'));
     final next = PodcastEpisode(podcast, anEpisode('b'));
 
-    /// [first] plays, 30 minutes, and [next] waits in the queue.
+    /// [first] plays, and [next] waits in the queue.
     setUp(() async {
       await f.handler.playEpisode(first);
       await f.handler.addToQueue(next);
       await pumpEventQueue();
     });
 
-    test('end of episode: a seek and a change of speed move it', () async {
-      f.sleepTimer.startEndOfEpisode();
-      await f.handler.seek(const Duration(minutes: 20));
-      expect(f.sleepTimer.timeLeft, const Duration(minutes: 10));
-
-      await pumpEventQueue();
-      await f.handler.changeSpeed(PlaybackSpeed(2));
-      expect(f.sleepTimer.timeLeft, around(const Duration(minutes: 5)));
-
-      await f.handler.fastForward();
-      expect(
-        f.sleepTimer.timeLeft,
-        around(const Duration(minutes: 4, seconds: 55)),
-      );
-    });
-
-    test('end of episode: a seek past the end moves nothing', () async {
-      await f.handler.seek(const Duration(minutes: 29, seconds: 55));
-      await pumpEventQueue();
-      f.sleepTimer.startEndOfEpisode();
-      await f.handler.fastForward();
-      expect(f.sleepTimer.timeLeft, around(const Duration(seconds: 5)));
-    });
-
-    test('set to a time: a seek and a change of speed move nothing', () async {
-      f.sleepTimer.start(const Duration(minutes: 5));
-      await f.handler.seek(const Duration(minutes: 20));
-      await f.handler.changeSpeed(PlaybackSpeed(2));
-      expect(f.sleepTimer.timeLeft, const Duration(minutes: 5));
-    });
-
-    test('the time goes on in the next episode', () async {
-      f.sleepTimer.start(const Duration(minutes: 5));
-      f.now = f.now.add(const Duration(minutes: 3));
+    Future<void> end() async {
       f.platform.player.complete();
+      await pumpEventQueue();
+    }
+
+    void expectNextWaits() {
+      expect(f.history.progressOf(first)?.isFinished, isTrue);
+      expect(f.handler.nowPlaying.value, next);
+      expect(f.handler.upNext.value, isEmpty);
+      expect(f.handler.status.value.playing, isFalse);
+    }
+
+    test('the time is out: the episode stays, in pause', () async {
+      await f.runOut();
+      expect(f.handler.nowPlaying.value, first);
+      expect(f.handler.status.value.playing, isFalse);
+
+      // The user plays: the episodes follow each other again.
+      await f.handler.play();
+      await end();
+      expect(f.handler.nowPlaying.value, next);
+      expect(f.handler.status.value.playing, isTrue);
+    });
+
+    test('the pause crosses the end: the next one waits', () async {
+      await f.runOut();
+      await end();
+      expectNextWaits();
+    });
+
+    test('the time is out during a load: the next one waits', () async {
+      final load = f.platform.player.loadGate = Completer<void>();
+      await end();
+      await f.runOut();
+      load.complete();
+      await pumpEventQueue();
+      expectNextWaits();
+    });
+
+    test('end of episode: the next one waits, play starts it', () async {
+      f.sleepTimer.startEndOfEpisode();
+      await f.handler.seek(const Duration(minutes: 20));
+      await end();
+      expectNextWaits();
+      expect(f.sleepTimer.value, isNull);
+
+      await f.handler.play();
       await pumpEventQueue();
       expect(f.handler.nowPlaying.value, next);
       expect(f.handler.status.value.playing, isTrue);
-      expect(f.sleepTimer.timeLeft, const Duration(minutes: 2));
     });
 
-    test('the phone slept past the time: the next one is in pause', () async {
-      f.sleepTimer.start(const Duration(minutes: 5));
-      f.now = f.now.add(const Duration(minutes: 20));
-      final load = f.platform.player.loadGate = Completer<void>();
-      f.platform.player.complete();
-      await pumpEventQueue();
-      load.complete();
-      await pumpEventQueue();
-      expect(f.handler.nowPlaying.value, next);
-      expect(f.handler.status.value.playing, isFalse);
-      expect(f.sleepTimer.value, isNull);
-    });
-
-    test('the last episode ends: the timer is off', () async {
+    test('the player empties: the time goes on', () async {
       await f.handler.clearQueue();
       f.sleepTimer.start(const Duration(minutes: 5));
-      f.platform.player.complete();
-      await pumpEventQueue();
+      await end();
       expect(f.handler.nowPlaying.value, isNull);
-      expect(f.sleepTimer.value, isNull);
-    });
-
-    test('a pause during the record of the end stays', () async {
-      await f.stopAtEnd();
-      expect(f.handler.nowPlaying.value, first);
-      expect(f.handler.status.value.playing, isFalse);
-      expect(f.handler.upNext.value, [next]);
+      expect(f.sleepTimer.value, isA<SleepCountdown>());
     });
   });
 }

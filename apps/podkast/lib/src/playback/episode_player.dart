@@ -70,17 +70,6 @@ class EpisodePlayer {
   Listenable get changes =>
       Listenable.merge([_caster, _playback.position, _playback.status]);
 
-  /// Listening time left in the episode, at the current speed. Null while the
-  /// length is not known. The speaker always plays at the normal speed.
-  Duration? get listeningTimeLeft {
-    final PlayState(:duration, :position) = state;
-    if (duration == null) return null;
-    final left = duration - position;
-    if (left <= Duration.zero) return Duration.zero;
-    if (_caster.isCasting) return left;
-    return _playback.status.value.speed.listeningTime(left);
-  }
-
   PlayState get state {
     final casting = _caster.isCasting;
     final phone = _playback.status.value;
@@ -100,32 +89,23 @@ class EpisodePlayer {
   Future<void> pause() =>
       _caster.isCasting ? _caster.pause() : _playback.pause();
 
-  Future<void> seek(Duration position) {
-    if (!_caster.isCasting) return _playback.seek(position);
-    _moveSleepTimer(position);
-    return _caster.seekTo(position);
-  }
+  Future<void> seek(Duration position) =>
+      _caster.isCasting ? _caster.seekTo(position) : _playback.seek(position);
 
   /// Seeks relative to the current position, clamped to the episode.
-  Future<void> seekBy(Duration offset) {
-    if (!_caster.isCasting) return _playback.seekBy(offset);
-    _moveSleepTimer(_caster.position + offset);
-    return _caster.seekBy(offset);
-  }
+  Future<void> seekBy(Duration offset) =>
+      _caster.isCasting ? _caster.seekBy(offset) : _playback.seekBy(offset);
 
   /// Plays or pauses. Nothing while the phone or the speaker loads the episode.
   Future<void> toggle() async {
     final PlayState(:isLoading, :isPlaying) = state;
     if (isLoading) return;
-    if (_onSpeaker) return isPlaying ? _caster.pause() : _caster.play();
+    if (_onSpeaker) {
+      if (isPlaying) return _caster.pause();
+      _sleepTimer.release();
+      return _caster.play();
+    }
     if (isPlaying) return _playback.pause();
     await _playback.play();
-  }
-
-  /// Before a seek of the speaker to [position]. The player of the phone does
-  /// it for its own seeks: they also come from the notification.
-  void _moveSleepTimer(Duration position) {
-    final duration = _caster.duration;
-    if (duration != null) _sleepTimer.episodeEndsIn(duration - position);
   }
 }

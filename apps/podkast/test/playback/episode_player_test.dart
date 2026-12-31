@@ -20,6 +20,7 @@ void main() {
 
   Future<void> castAt(Duration position) async {
     valueOf(await caster.cast(kitchen, item, position));
+    await caster.play();
     caster.calls.clear();
   }
 
@@ -106,7 +107,7 @@ void main() {
     connection.complete();
     valueOf(await cast);
     await player.toggle();
-    expect(caster.calls, ['pause']);
+    expect(caster.calls, ['play']);
   });
 
   test('no length: no played share', () {
@@ -125,6 +126,6 @@ void main() {
     playback.status.value = const PlaybackStatus();
     expect(changes, 2);
     await castAt(Duration.zero);
-    expect(changes, 3);
+    expect(changes, 4);
   });
 }

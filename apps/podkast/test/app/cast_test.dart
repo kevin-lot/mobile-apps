@@ -60,6 +60,7 @@ void main() {
         'startDiscovery',
         'stopDiscovery',
         'cast Kitchen 10',
+        'play',
       ]);
       expect(playback.calls.last, 'pause');
       expect(find.byIcon(Icons.cast_connected), findsOneWidget);
@@ -70,7 +71,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.byTooltip('Forward 10 seconds').last);
       await tester.pump();
-      expect(caster.calls.sublist(3), ['pause', 'seekTo 20']);
+      expect(caster.calls.sublist(4), ['pause', 'seekTo 20']);
       expect(playback.calls.length, phoneCalls);
       expect(find.text('0:20'), findsOneWidget);
       // The outline follows the speaker: 20 s of its 42 minutes.

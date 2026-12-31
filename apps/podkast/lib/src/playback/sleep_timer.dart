@@ -7,135 +7,93 @@ import 'package:flutter/foundation.dart';
 
 import 'episode_player.dart';
 
-/// A running sleep timer.
-@immutable
+/// What stops the playback.
 sealed class SleepTimerState {
-  const SleepTimerState({required this.endOfEpisode});
-
-  /// Set to the end of the episode: a seek or a change of speed moves it.
-  final bool endOfEpisode;
-
-  /// Listening time left before the pause.
-  Duration leftAt(DateTime now);
+  const SleepTimerState();
 }
 
-/// The episode plays: the pause comes at [endsAt].
-final class SleepCounting extends SleepTimerState {
-  const SleepCounting({required super.endOfEpisode, required this.endsAt});
-
-  final DateTime endsAt;
-
-  @override
-  int get hashCode => Object.hash(endOfEpisode, endsAt);
-
-  @override
-  Duration leftAt(DateTime now) => endsAt.difference(now);
-
-  @override
-  bool operator ==(Object other) =>
-      other is SleepCounting &&
-      other.endOfEpisode == endOfEpisode &&
-      other.endsAt == endsAt;
+/// The end of the first episode that ends.
+final class SleepAtEndOfEpisode extends SleepTimerState {
+  const SleepAtEndOfEpisode();
 }
 
-/// The episode is in pause, or it loads: the time left waits too.
-final class SleepFrozen extends SleepTimerState {
-  const SleepFrozen({required super.endOfEpisode, required this.left});
+/// An hourglass, with [left] in it.
+@immutable
+final class SleepCountdown extends SleepTimerState {
+  const SleepCountdown(this.left);
 
   final Duration left;
 
   @override
-  int get hashCode => Object.hash(endOfEpisode, left);
-
-  @override
-  Duration leftAt(DateTime now) => left;
+  int get hashCode => left.hashCode;
 
   @override
   bool operator ==(Object other) =>
-      other is SleepFrozen &&
-      other.endOfEpisode == endOfEpisode &&
-      other.left == left;
+      other is SleepCountdown && other.left == left;
 }
 
-/// Pauses the playback at one time, `endsAt`. It knows nothing of the queue: an
-/// episode that starts just before this time plays until then.
+/// Stops the playback after a time, or at the end of an episode. Then no
+/// episode follows another one, until the user plays again.
 class SleepTimer extends ValueNotifier<SleepTimerState?> {
-  SleepTimer({DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now,
-      super(null);
+  SleepTimer() : super(null);
 
-  Listenable? _changes;
-  final DateTime Function() _clock;
-  Timer? _end;
+  static const _second = Duration(seconds: 1);
+
+  bool _isStopped = false;
   EpisodePlayer? _player;
+  Timer? _timer;
 
-  /// Null when the timer is off.
-  Duration? get timeLeft => value?.leftAt(_clock());
-
-  /// Only the time that the user listens counts.
-  bool get _listens {
-    final state = _player?.state;
-    return state != null && state.isPlaying && !state.isLoading;
-  }
+  /// It stopped the playback, and the user did not play since.
+  bool get isStopped => _isStopped;
 
   void cancel() {
-    _end?.cancel();
+    _timer?.cancel();
     value = null;
   }
 
   @override
   void dispose() {
-    _end?.cancel();
-    _changes?.removeListener(_onChange);
+    _timer?.cancel();
     super.dispose();
   }
 
-  /// Call it before a seek or a change of speed, with the listening time left
-  /// after it. A seek past the end moves nothing.
-  void episodeEndsIn(Duration left) {
-    final endOfEpisode = value?.endOfEpisode ?? false;
-    if (!endOfEpisode || left <= Duration.zero) return;
-    _set(left, endOfEpisode: true);
-  }
+  /// Pauses [player], wherever it plays.
+  void follow(EpisodePlayer player) => _player = player;
 
-  /// Counts the listening time of [player], wherever it plays.
-  void follow(EpisodePlayer player) {
-    _player = player;
-    _changes = player.changes..addListener(_onChange);
-  }
+  /// The user starts the playback.
+  void release() => _isStopped = false;
 
-  /// Pauses after [duration] of listening.
-  void start(Duration duration) => _set(duration, endOfEpisode: false);
-
-  /// Pauses when the current episode ends. Nothing while its length is not
-  /// known.
-  void startEndOfEpisode() {
-    final left = _player?.listeningTimeLeft;
-    if (left == null) return;
-    _set(left, endOfEpisode: true);
-  }
-
-  void _onChange() {
-    final timer = value;
-    if (timer == null || _listens == timer is SleepCounting) return;
-    _set(timer.leftAt(_clock()), endOfEpisode: timer.endOfEpisode);
-  }
-
-  Future<void> _pause() async {
+  void start(Duration duration) {
     cancel();
-    await _player?.pause();
+    value = SleepCountdown(duration);
+    _timer = Timer.periodic(_second, (timer) {
+      // `tick` also counts the seconds that came late.
+      final left = duration - _second * timer.tick;
+      if (left <= Duration.zero) {
+        unawaited(_stop());
+        return;
+      }
+      value = SleepCountdown(left);
+    });
   }
 
-  void _set(Duration left, {required bool endOfEpisode}) {
-    _end?.cancel();
-    if (!_listens) {
-      value = SleepFrozen(endOfEpisode: endOfEpisode, left: left);
-      return;
+  void startEndOfEpisode() {
+    cancel();
+    value = const SleepAtEndOfEpisode();
+  }
+
+  /// Asked at the end of an episode: whether the next one waits.
+  bool stopsAtEnd() {
+    if (value is SleepAtEndOfEpisode) {
+      cancel();
+      _isStopped = true;
     }
-    _end = Timer(left, _pause);
-    value = SleepCounting(
-      endOfEpisode: endOfEpisode,
-      endsAt: _clock().add(left),
-    );
+    return _isStopped;
+  }
+
+  Future<void> _stop() async {
+    cancel();
+    _isStopped = true;
+    await _player?.pause();
   }
 }

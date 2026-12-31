@@ -9,6 +9,7 @@ import 'package:shared_result/result.dart';
 
 import '../models/podcast_episode.dart';
 import '../playback/playback.dart';
+import '../playback/sleep_timer.dart';
 import 'caster.dart';
 
 /// While casting, the speaker plays: this saves progress, and routes there the
@@ -17,6 +18,7 @@ class CastSync implements RemotePlayer {
   CastSync({
     required this._caster,
     required this._playback,
+    required this._sleepTimer,
     this.saveEvery = const Duration(seconds: 5),
   });
 
@@ -38,6 +40,7 @@ class CastSync implements RemotePlayer {
 
   final Playback _playback;
   Duration? _saved;
+  final SleepTimer _sleepTimer;
 
   /// The episode that the speaker loads, until it has it.
   PodcastEpisode? _starting;
@@ -61,7 +64,9 @@ class CastSync implements RemotePlayer {
     if (_caster.item == item) return _caster.play();
     // Its last seconds: the speaker leaves it now.
     if (_caster.item case final left?) _save(left);
-    if (await _castOn(_caster.castingTo, item)) return;
+    if (await _castOn(_caster.castingTo, item)) return _playLoaded(item);
+    // The sleep timer came during the load.
+    if (_sleepTimer.isStopped) return;
     // Already the case, unless the speaker left without a word.
     _playback.routeTo(null);
     await _playback.play();
@@ -77,9 +82,9 @@ class CastSync implements RemotePlayer {
   Future<void> replaceWith(PodcastEpisode? next) async {
     if (next == null) return _caster.stopCasting();
     final paused = _caster.item != null && !_caster.isPlaying;
-    await _castOn(_caster.castingTo, next);
-    // Not another one, that the user started during the load.
-    if (paused && _caster.item == next) await _caster.pause();
+    if (await _castOn(_caster.castingTo, next) && !paused) {
+      await _playLoaded(next);
+    }
   }
 
   @override
@@ -90,7 +95,7 @@ class CastSync implements RemotePlayer {
     _finished = _caster.finished.listen((ended) => unawaited(_end(ended)));
   }
 
-  /// Plays [item] on [target], from where the user was. If not possible, the
+  /// Loads [item] on [target], from where the user was. If not possible, the
   /// cast ends, and the answer is false.
   Future<bool> _castOn(CastTarget? target, PodcastEpisode item) async {
     if (target == null || !canCast(item)) {
@@ -113,8 +118,11 @@ class CastSync implements RemotePlayer {
   }
 
   /// [ended] leaves the player of the phone too: the next one takes its place
-  /// there, then on the speaker.
-  Future<void> _end(PodcastEpisode ended) => _playback.markPlayed(ended);
+  /// there, then on the speaker. After a stop of the sleep timer, it waits.
+  Future<void> _end(PodcastEpisode ended) {
+    _sleepTimer.stopsAtEnd();
+    return _playback.markPlayed(ended);
+  }
 
   /// The cast ended, from the app, the speaker or another phone: the phone
   /// has the position of the speaker, paused.
@@ -158,6 +166,13 @@ class CastSync implements RemotePlayer {
       return;
     }
     _save(item);
+  }
+
+  /// Not when the sleep timer stopped the playback during the load, nor over
+  /// another episode, that the user started.
+  Future<void> _playLoaded(PodcastEpisode item) async {
+    if (_sleepTimer.isStopped || _caster.item != item) return;
+    await _caster.play();
   }
 
   /// Saves the position of the speaker, which has [item].

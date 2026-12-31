@@ -5,6 +5,7 @@ import 'package:podkast/src/cast/cast_sync.dart';
 import 'package:podkast/src/cast/caster.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
+import 'package:podkast/src/playback/sleep_timer.dart';
 import 'package:shared_result/testing.dart';
 
 import '../support/fakes.dart';
@@ -20,7 +21,11 @@ void main() {
   setUp(() {
     caster = FakeCaster();
     playback = FakePlayback();
-    sync = CastSync(caster: caster, playback: playback)..start();
+    sync = CastSync(
+      caster: caster,
+      playback: playback,
+      sleepTimer: SleepTimer(),
+    )..start();
   });
   tearDown(() => sync.dispose());
 
@@ -37,6 +42,7 @@ void main() {
         const Duration(minutes: 1),
       ),
     );
+    await caster.play();
     await pumpEventQueue();
     expect(savedAt(nullSafetyEpisode), const Duration(minutes: 1));
 
@@ -123,7 +129,7 @@ void main() {
       isTrue,
     );
     expect(playback.nowPlaying.value, item(olderEpisode));
-    expect(caster.calls.last, 'cast Kitchen 420');
+    expect(caster.calls.sublist(1), ['cast Kitchen 420', 'play']);
     expect(caster.item, item(olderEpisode));
   });
 
