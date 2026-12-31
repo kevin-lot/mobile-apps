@@ -1320,6 +1320,54 @@ abstract class PodkastTexts {
   /// **'Retry download'**
   String get retryDownload;
 
+  /// No description provided for @sampleBees.
+  ///
+  /// In en, this message translates to:
+  /// **'The bees'**
+  String get sampleBees;
+
+  /// No description provided for @sampleEpisode.
+  ///
+  /// In en, this message translates to:
+  /// **'Episode {number}'**
+  String sampleEpisode({required int number});
+
+  /// No description provided for @sampleHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get sampleHistory;
+
+  /// No description provided for @sampleMarket.
+  ///
+  /// In en, this message translates to:
+  /// **'The stock market'**
+  String get sampleMarket;
+
+  /// No description provided for @sampleMiddleAges.
+  ///
+  /// In en, this message translates to:
+  /// **'The Middle Ages'**
+  String get sampleMiddleAges;
+
+  /// No description provided for @sampleSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Space'**
+  String get sampleSpace;
+
+  /// No description provided for @sampleTech.
+  ///
+  /// In en, this message translates to:
+  /// **'Tech'**
+  String get sampleTech;
+
+  /// No description provided for @sampleVolcanoes.
+  ///
+  /// In en, this message translates to:
+  /// **'The volcanoes'**
+  String get sampleVolcanoes;
+
   /// No description provided for @searchHint.
   ///
   /// In en, this message translates to:
@@ -1589,6 +1637,108 @@ abstract class PodkastTexts {
   /// In en, this message translates to:
   /// **'≥ {time} left'**
   String timeLeftAtLeast({required String time});
+
+  /// No description provided for @tipButtonText.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch and hold a button: its name shows above your finger.'**
+  String get tipButtonText;
+
+  /// No description provided for @tipButtonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the name of a button'**
+  String get tipButtonTitle;
+
+  /// No description provided for @tipCategoryText.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch and hold its name, then drag it. Drop it at the bottom to delete it. Tap the name to change it.'**
+  String get tipCategoryText;
+
+  /// No description provided for @tipCategoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move a category'**
+  String get tipCategoryTitle;
+
+  /// No description provided for @tipNewCategoryText.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch and hold a podcast, drag it to the zone at the bottom, then type the name of the category.'**
+  String get tipNewCategoryText;
+
+  /// No description provided for @tipNewCategoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a category'**
+  String get tipNewCategoryTitle;
+
+  /// No description provided for @tipPodcastText.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch and hold a podcast, then drag it to its place, in its row or in another one.'**
+  String get tipPodcastText;
+
+  /// No description provided for @tipPodcastTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrange your podcasts'**
+  String get tipPodcastTitle;
+
+  /// No description provided for @tipQueueText.
+  ///
+  /// In en, this message translates to:
+  /// **'In “Up next”, touch and hold an episode to move it. Swipe it to the side to remove it.'**
+  String get tipQueueText;
+
+  /// No description provided for @tipQueueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Organize the queue'**
+  String get tipQueueTitle;
+
+  /// No description provided for @tipRefreshText.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull the list down. The logo turns while Podkast reads the feeds.'**
+  String get tipRefreshText;
+
+  /// No description provided for @tipRefreshTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh the new episodes'**
+  String get tipRefreshTitle;
+
+  /// No description provided for @tipSelectText.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch and hold an episode, then touch and hold another one: all the episodes between the two are selected.'**
+  String get tipSelectText;
+
+  /// No description provided for @tipSelectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select more than one episode'**
+  String get tipSelectTitle;
+
+  /// No description provided for @tipsText.
+  ///
+  /// In en, this message translates to:
+  /// **'The gestures of Podkast, in pictures'**
+  String get tipsText;
+
+  /// No description provided for @tipStorageText.
+  ///
+  /// In en, this message translates to:
+  /// **'In Storage, swipe an episode to the side. To select more than one, touch and hold the first one, then tap the others.'**
+  String get tipStorageText;
+
+  /// No description provided for @tipStorageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete downloads'**
+  String get tipStorageTitle;
 
   /// No description provided for @trending.
   ///

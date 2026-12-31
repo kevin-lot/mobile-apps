@@ -891,6 +891,32 @@ class PodkastTextsEn extends PodkastTexts {
   String get retryDownload => 'Retry download';
 
   @override
+  String get sampleBees => 'The bees';
+
+  @override
+  String sampleEpisode({required int number}) {
+    return 'Episode $number';
+  }
+
+  @override
+  String get sampleHistory => 'History';
+
+  @override
+  String get sampleMarket => 'The stock market';
+
+  @override
+  String get sampleMiddleAges => 'The Middle Ages';
+
+  @override
+  String get sampleSpace => 'Space';
+
+  @override
+  String get sampleTech => 'Tech';
+
+  @override
+  String get sampleVolcanoes => 'The volcanoes';
+
+  @override
   String get searchHint => 'Search podcasts (3+ letters)';
 
   @override
@@ -1077,6 +1103,61 @@ class PodkastTextsEn extends PodkastTexts {
   String timeLeftAtLeast({required String time}) {
     return '≥ $time left';
   }
+
+  @override
+  String get tipButtonText => 'Touch and hold a button: its name shows above your finger.';
+
+  @override
+  String get tipButtonTitle => 'Read the name of a button';
+
+  @override
+  String get tipCategoryText =>
+      'Touch and hold its name, then drag it. Drop it at the bottom to delete it. Tap the name to change it.';
+
+  @override
+  String get tipCategoryTitle => 'Move a category';
+
+  @override
+  String get tipNewCategoryText =>
+      'Touch and hold a podcast, drag it to the zone at the bottom, then type the name of the category.';
+
+  @override
+  String get tipNewCategoryTitle => 'Make a category';
+
+  @override
+  String get tipPodcastText => 'Touch and hold a podcast, then drag it to its place, in its row or in another one.';
+
+  @override
+  String get tipPodcastTitle => 'Arrange your podcasts';
+
+  @override
+  String get tipQueueText => 'In “Up next”, touch and hold an episode to move it. Swipe it to the side to remove it.';
+
+  @override
+  String get tipQueueTitle => 'Organize the queue';
+
+  @override
+  String get tipRefreshText => 'Pull the list down. The logo turns while Podkast reads the feeds.';
+
+  @override
+  String get tipRefreshTitle => 'Refresh the new episodes';
+
+  @override
+  String get tipSelectText =>
+      'Touch and hold an episode, then touch and hold another one: all the episodes between the two are selected.';
+
+  @override
+  String get tipSelectTitle => 'Select more than one episode';
+
+  @override
+  String get tipsText => 'The gestures of Podkast, in pictures';
+
+  @override
+  String get tipStorageText =>
+      'In Storage, swipe an episode to the side. To select more than one, touch and hold the first one, then tap the others.';
+
+  @override
+  String get tipStorageTitle => 'Delete downloads';
 
   @override
   String get trending => 'Trending';

@@ -76,6 +76,9 @@ class SharedTextsFr extends SharedTexts {
   String get sources => 'Sources';
 
   @override
+  String get tips => 'Astuces';
+
+  @override
   String get tryAgain => 'Réessayer';
 
   @override

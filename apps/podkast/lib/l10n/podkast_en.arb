@@ -675,6 +675,21 @@
   "results": "Results",
   "resume": "Resume",
   "retryDownload": "Retry download",
+  "sampleBees": "The bees",
+  "sampleEpisode": "Episode {number}",
+  "@sampleEpisode": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "sampleHistory": "History",
+  "sampleMarket": "The stock market",
+  "sampleMiddleAges": "The Middle Ages",
+  "sampleSpace": "Space",
+  "sampleTech": "Tech",
+  "sampleVolcanoes": "The volcanoes",
   "searchHint": "Search podcasts (3+ letters)",
   "searchNotReached": "Can’t reach the podcast directory.",
   "secondsShort": "{seconds} s",
@@ -863,6 +878,23 @@
       }
     }
   },
+  "tipButtonText": "Touch and hold a button: its name shows above your finger.",
+  "tipButtonTitle": "Read the name of a button",
+  "tipCategoryText": "Touch and hold its name, then drag it. Drop it at the bottom to delete it. Tap the name to change it.",
+  "tipCategoryTitle": "Move a category",
+  "tipNewCategoryText": "Touch and hold a podcast, drag it to the zone at the bottom, then type the name of the category.",
+  "tipNewCategoryTitle": "Make a category",
+  "tipPodcastText": "Touch and hold a podcast, then drag it to its place, in its row or in another one.",
+  "tipPodcastTitle": "Arrange your podcasts",
+  "tipQueueText": "In “Up next”, touch and hold an episode to move it. Swipe it to the side to remove it.",
+  "tipQueueTitle": "Organize the queue",
+  "tipRefreshText": "Pull the list down. The logo turns while Podkast reads the feeds.",
+  "tipRefreshTitle": "Refresh the new episodes",
+  "tipSelectText": "Touch and hold an episode, then touch and hold another one: all the episodes between the two are selected.",
+  "tipSelectTitle": "Select more than one episode",
+  "tipsText": "The gestures of Podkast, in pictures",
+  "tipStorageText": "In Storage, swipe an episode to the side. To select more than one, touch and hold the first one, then tap the others.",
+  "tipStorageTitle": "Delete downloads",
   "trending": "Trending",
   "turnOff": "Turn off",
   "undo": "Undo",

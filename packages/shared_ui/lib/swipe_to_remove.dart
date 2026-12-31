@@ -6,6 +6,35 @@ import 'package:material_ui/material_ui.dart';
 
 import 'motion.dart';
 
+/// What a swiped row uncovers: a remove icon, on the side that the row leaves.
+class RemoveBackground extends StatelessWidget {
+  const RemoveBackground({
+    super.key,
+    required this.alignment,
+  });
+
+  final Alignment alignment;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return ColoredBox(
+      // Grey: only the icon is red, the gesture stays clear without a big red area.
+      color: colors.surfaceContainerHighest,
+      child: Align(
+        alignment: alignment,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Icon(
+            Icons.remove_circle_outline,
+            color: colors.error,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// A row that unfolds when [unfolds] (just added). A swipe to either side, or
 /// the action [label] of a screen reader, folds it away before [onRemove].
 class SwipeToRemove extends StatefulWidget {
@@ -33,32 +62,6 @@ class SwipeToRemove extends StatefulWidget {
   }
 }
 
-/// What a swiped row uncovers: a remove icon, on the side that the row leaves.
-class _RemoveBackground extends StatelessWidget {
-  const _RemoveBackground({required this.alignment});
-
-  final Alignment alignment;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return ColoredBox(
-      // Grey: only the icon is red, the gesture stays clear without a big red area.
-      color: colors.surfaceContainerHighest,
-      child: Align(
-        alignment: alignment,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Icon(
-            Icons.remove_circle_outline,
-            color: colors.error,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _SwipeToRemoveState extends State<SwipeToRemove> with SingleTickerProviderStateMixin {
   late final _controller = AnimationController(
     value: widget.unfolds ? 0 : 1,
@@ -83,13 +86,13 @@ class _SwipeToRemoveState extends State<SwipeToRemove> with SingleTickerProvider
             CustomSemanticsAction(label: widget.label): _remove,
           },
           child: Dismissible(
-            background: const _RemoveBackground(alignment: Alignment.centerLeft),
+            background: const RemoveBackground(alignment: Alignment.centerLeft),
             key: const ValueKey('swipe-to-remove'),
             movementDuration: motionDuration(context, SwipeToRemove.swipeDuration),
             onDismissed: (_) => _remove(),
             // The row folds itself away.
             resizeDuration: null,
-            secondaryBackground: const _RemoveBackground(alignment: Alignment.centerRight),
+            secondaryBackground: const RemoveBackground(alignment: Alignment.centerRight),
             child: widget.child,
           ),
         ),

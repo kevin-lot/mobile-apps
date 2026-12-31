@@ -4,6 +4,7 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../models/addresses.dart';
 import '../models/podcast.dart';
 import '../providers/feeds.dart';
 import '../providers/state.dart';
@@ -12,16 +13,18 @@ import 'motion.dart';
 import 'podcast_colors.dart';
 import 'podcast_tile_marks.dart';
 
-/// The tile under the finger during a drag: its artwork, raised.
-class LiftedTile extends StatelessWidget {
-  const LiftedTile({
+/// The artwork of a podcast under the finger during a drag, raised.
+class LiftedArtwork extends StatelessWidget {
+  const LiftedArtwork({
     super.key,
-    required this.podcast,
     required this.size,
+    required this.title,
+    required this.url,
   });
 
-  final Podcast podcast;
   final double size;
+  final String title;
+  final ArtworkUrl? url;
 
   @override
   Widget build(BuildContext context) {
@@ -32,9 +35,9 @@ class LiftedTile extends StatelessWidget {
         clipBehavior: .antiAlias,
         elevation: 8,
         child: Artwork(
-          fallbackTitle: podcast.title,
+          fallbackTitle: title,
           size: size,
-          url: podcast.artworkUrl,
+          url: url,
         ),
       ),
     );
