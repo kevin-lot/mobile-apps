@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'ordered_list.dart';
 import 'spinning_refresh.dart';
 import 'swipe_to_remove.dart';
+import 'tips_page.dart';
 
 /// The bar at the top of the small phone.
 class TipBar extends StatelessWidget {
@@ -35,15 +36,16 @@ class TipBar extends StatelessWidget {
 class TipRefresh extends StatelessWidget {
   const TipRefresh({
     super.key,
-    required this.color,
     required this.mark,
     required this.pulled,
     required this.shown,
     required this.turns,
+    this.color,
     this.width = 360,
   });
 
-  final Color color;
+  /// See [SpinningMark.color].
+  final Color? color;
   final Widget mark;
 
   /// From 0, behind the bar, to 1, at its place.
@@ -105,6 +107,48 @@ class TipRow extends StatelessWidget {
       top: TipBar.height + height * place,
       child: LiftedRow(lift: lifted ? 1 : 0, child: child),
     );
+  }
+}
+
+/// One animation of [TipScenes], from its own time 0.
+@immutable
+class TipScene {
+  const TipScene({
+    required this.builder,
+    required this.seconds,
+  });
+
+  final Widget Function(TipTime time) builder;
+
+  /// How long it is on the screen.
+  final double seconds;
+}
+
+/// The [scenes] one after the other, with a fade between them.
+class TipScenes extends StatelessWidget {
+  const TipScenes(
+    this.time, {
+    super.key,
+    required this.scenes,
+  });
+
+  final List<TipScene> scenes;
+  final TipTime time;
+
+  @override
+  Widget build(BuildContext context) {
+    var start = 0.0;
+    for (final TipScene(:builder, :seconds) in scenes) {
+      final end = start + seconds;
+      if (time.isBetween(from: start, to: end)) {
+        return Opacity(
+          opacity: time.visible(from: start, to: end),
+          child: builder(TipTime(time.seconds - start)),
+        );
+      }
+      start = end;
+    }
+    return const SizedBox.shrink();
   }
 }
 

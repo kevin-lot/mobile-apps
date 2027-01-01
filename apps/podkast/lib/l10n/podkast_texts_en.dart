@@ -1065,62 +1065,31 @@ class PodkastTextsEn extends PodkastTexts {
   }
 
   @override
-  String get tipButtonText => 'Touch and hold a button: its name shows above your finger.';
+  String get tipButtonText => 'Touch and hold a button to read its name.';
 
   @override
-  String get tipButtonTitle => 'Read the name of a button';
+  String get tipButtonTitle => 'Everywhere';
 
   @override
-  String get tipCategoryText =>
-      'Touch and hold its name, then drag it. Drop it at the bottom to delete it. Tap the name to change it.';
+  String get tipPodcastsText => 'Touch and hold a podcast, or the name of a category, then drag it.';
 
   @override
-  String get tipCategoryTitle => 'Move a category';
+  String get tipQueueText => 'Touch and hold to move. Swipe to remove.';
 
   @override
-  String get tipNewCategoryText =>
-      'Touch and hold a podcast, drag it to the zone at the bottom, then type the name of the category.';
+  String get tipRefreshText => 'Pull down to refresh.';
 
   @override
-  String get tipNewCategoryTitle => 'Make a category';
+  String get tipRefreshTitle => 'Podcasts · Page of a podcast';
 
   @override
-  String get tipPodcastText => 'Touch and hold a podcast, then drag it to its place, in its row or in another one.';
+  String get tipSelectText => 'Touch and hold to select, then further down for the full range.';
 
   @override
-  String get tipPodcastTitle => 'Arrange your podcasts';
+  String get tipSelectTitle => 'Page of a podcast · Latest episodes';
 
   @override
-  String get tipQueueText => 'In “Up next”, touch and hold an episode to move it. Swipe it to the side to remove it.';
-
-  @override
-  String get tipQueueTitle => 'Organize the queue';
-
-  @override
-  String get tipRangeText =>
-      'Touch and hold an episode, then touch and hold another one: all the episodes between the two are selected.';
-
-  @override
-  String get tipRangeTitle => 'Select a range of episodes';
-
-  @override
-  String get tipRefreshText => 'Pull the list down. The logo turns while Podkast reads the feeds.';
-
-  @override
-  String get tipRefreshTitle => 'Refresh the new episodes';
-
-  @override
-  String get tipSelectText =>
-      'Touch and hold an episode, then tap the others one by one. Another tap removes one. The buttons at the top act on all of them.';
-
-  @override
-  String get tipSelectTitle => 'Select episodes';
-
-  @override
-  String get tipStorageText => 'In Storage, swipe an episode to the side. “Undo” brings it back.';
-
-  @override
-  String get tipStorageTitle => 'Delete downloads';
+  String get tipStorageText => 'Touch and hold to select. Swipe to delete.';
 
   @override
   String get trending => 'Trending';

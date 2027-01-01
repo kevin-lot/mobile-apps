@@ -1593,110 +1593,56 @@ abstract class PodkastTexts {
   /// No description provided for @tipButtonText.
   ///
   /// In en, this message translates to:
-  /// **'Touch and hold a button: its name shows above your finger.'**
+  /// **'Touch and hold a button to read its name.'**
   String get tipButtonText;
 
   /// No description provided for @tipButtonTitle.
   ///
   /// In en, this message translates to:
-  /// **'Read the name of a button'**
+  /// **'Everywhere'**
   String get tipButtonTitle;
 
-  /// No description provided for @tipCategoryText.
+  /// No description provided for @tipPodcastsText.
   ///
   /// In en, this message translates to:
-  /// **'Touch and hold its name, then drag it. Drop it at the bottom to delete it. Tap the name to change it.'**
-  String get tipCategoryText;
-
-  /// No description provided for @tipCategoryTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Move a category'**
-  String get tipCategoryTitle;
-
-  /// No description provided for @tipNewCategoryText.
-  ///
-  /// In en, this message translates to:
-  /// **'Touch and hold a podcast, drag it to the zone at the bottom, then type the name of the category.'**
-  String get tipNewCategoryText;
-
-  /// No description provided for @tipNewCategoryTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Make a category'**
-  String get tipNewCategoryTitle;
-
-  /// No description provided for @tipPodcastText.
-  ///
-  /// In en, this message translates to:
-  /// **'Touch and hold a podcast, then drag it to its place, in its row or in another one.'**
-  String get tipPodcastText;
-
-  /// No description provided for @tipPodcastTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Arrange your podcasts'**
-  String get tipPodcastTitle;
+  /// **'Touch and hold a podcast, or the name of a category, then drag it.'**
+  String get tipPodcastsText;
 
   /// No description provided for @tipQueueText.
   ///
   /// In en, this message translates to:
-  /// **'In “Up next”, touch and hold an episode to move it. Swipe it to the side to remove it.'**
+  /// **'Touch and hold to move. Swipe to remove.'**
   String get tipQueueText;
-
-  /// No description provided for @tipQueueTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Organize the queue'**
-  String get tipQueueTitle;
-
-  /// No description provided for @tipRangeText.
-  ///
-  /// In en, this message translates to:
-  /// **'Touch and hold an episode, then touch and hold another one: all the episodes between the two are selected.'**
-  String get tipRangeText;
-
-  /// No description provided for @tipRangeTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Select a range of episodes'**
-  String get tipRangeTitle;
 
   /// No description provided for @tipRefreshText.
   ///
   /// In en, this message translates to:
-  /// **'Pull the list down. The logo turns while Podkast reads the feeds.'**
+  /// **'Pull down to refresh.'**
   String get tipRefreshText;
 
   /// No description provided for @tipRefreshTitle.
   ///
   /// In en, this message translates to:
-  /// **'Refresh the new episodes'**
+  /// **'Podcasts · Page of a podcast'**
   String get tipRefreshTitle;
 
   /// No description provided for @tipSelectText.
   ///
   /// In en, this message translates to:
-  /// **'Touch and hold an episode, then tap the others one by one. Another tap removes one. The buttons at the top act on all of them.'**
+  /// **'Touch and hold to select, then further down for the full range.'**
   String get tipSelectText;
 
   /// No description provided for @tipSelectTitle.
   ///
   /// In en, this message translates to:
-  /// **'Select episodes'**
+  /// **'Page of a podcast · Latest episodes'**
   String get tipSelectTitle;
 
   /// No description provided for @tipStorageText.
   ///
   /// In en, this message translates to:
-  /// **'In Storage, swipe an episode to the side. “Undo” brings it back.'**
+  /// **'Touch and hold to select. Swipe to delete.'**
   String get tipStorageText;
-
-  /// No description provided for @tipStorageTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete downloads'**
-  String get tipStorageTitle;
 
   /// No description provided for @trending.
   ///

@@ -51,6 +51,7 @@ class Tip {
     required this.still,
     required this.text,
     required this.title,
+    this.isFramed = true,
   });
 
   /// The space of the animation: a small phone.
@@ -61,6 +62,9 @@ class Tip {
 
   /// The animation starts again after it.
   final Duration duration;
+
+  /// In one [TipFrame]. If not, [builder] draws its frames: one for each view.
+  final bool isFramed;
 
   /// The picture without animations: the one that shows the most.
   final TipTime still;
@@ -120,6 +124,34 @@ class TipFinger extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The screen of a small phone in the picture of a tip.
+class TipFrame extends StatelessWidget {
+  const TipFrame({
+    super.key,
+    required this.child,
+  });
+
+  static const _radius = BorderRadius.all(Radius.circular(28));
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      clipBehavior: .antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: _radius,
+        color: Theme.of(context).scaffoldBackgroundColor,
+      ),
+      foregroundDecoration: BoxDecoration(
+        border: .all(color: ColorScheme.of(context).outlineVariant),
+        borderRadius: _radius,
+      ),
+      child: child,
     );
   }
 }
@@ -225,21 +257,16 @@ class _TipAnimationState extends State<_TipAnimation> with SingleTickerProviderS
   @override
   Widget build(BuildContext context) {
     final still = animationsOff(context);
+    final pictures = AnimatedBuilder(
+      animation: _clock,
+      builder: (_, _) => still ? _picture(widget.tip.still) : _moving(),
+    );
     return IgnorePointer(
       child: ExcludeSemantics(
         child: FittedBox(
           fit: .scaleDown,
-          child: Container(
-            clipBehavior: .antiAlias,
-            constraints: .tight(Tip.stage),
-            decoration: BoxDecoration(
-              borderRadius: .circular(28),
-              color: Theme.of(context).scaffoldBackgroundColor,
-            ),
-            foregroundDecoration: BoxDecoration(
-              border: .all(color: ColorScheme.of(context).outlineVariant),
-              borderRadius: .circular(28),
-            ),
+          child: SizedBox.fromSize(
+            size: Tip.stage,
             child: MediaQuery(
               // A picture of a phone: the bars and the font size of the real
               // one are not for it.
@@ -249,10 +276,7 @@ class _TipAnimationState extends State<_TipAnimation> with SingleTickerProviderS
                 textScaler: .noScaling,
                 viewPadding: .zero,
               ),
-              child: AnimatedBuilder(
-                animation: _clock,
-                builder: (_, _) => still ? _picture(widget.tip.still) : _moving(),
-              ),
+              child: widget.tip.isFramed ? TipFrame(child: pictures) : pictures,
             ),
           ),
         ),

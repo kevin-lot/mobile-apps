@@ -152,7 +152,7 @@ What the podcast app does, screen by screen.
 ## Settings
 
 - Tips: the gestures that no button shows, such as the selection of many
-  episodes. One page for each, with an animation: swipe to see the next one.
+  episodes. One page for each view, with an animation: swipe to see the next one.
 - Lines for each category: one or two lines of podcasts. The two lines scroll
   together, and a category that fits on one line has one.
 - Backup and restore: one page explains the backup, writes it as one
