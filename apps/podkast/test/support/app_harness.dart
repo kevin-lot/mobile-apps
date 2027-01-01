@@ -41,6 +41,7 @@ import 'package:shared_app/providers.dart';
 import 'package:shared_storage/secret_storage.dart';
 import 'package:shared_storage/settings.dart';
 import 'package:shared_testing/language_choice.dart';
+import 'package:shared_ui/app_theme.dart';
 
 import 'fake_artworks.dart';
 import 'fake_folder.dart';
@@ -108,6 +109,7 @@ Future<void> openFindPodcasts(WidgetTester tester) async {
 /// Pumps the app with its services as in `main`, fakes for the network,
 /// the player, the folder and the disk; each can be replaced.
 /// To test one screen, give it as [app], in [screenAlone]: no list of podcasts, no way to the screen.
+/// A screen that opens on an endless animation never [settles].
 Future<TestApp> pumpApp(
   WidgetTester tester, {
   Widget app = const PodkastApp(),
@@ -131,6 +133,7 @@ Future<TestApp> pumpApp(
   AppleRatingSource? ratingSource,
   bool realFolder = false,
   Future<void> Function(ListeningHistory history)? seedProgress,
+  bool settles = true,
   StorageSpace? storage,
   List<Podcast> subscribed = const [],
 }) async {
@@ -280,7 +283,7 @@ Future<TestApp> pumpApp(
       child: app,
     ),
   );
-  await tester.pumpAndSettle();
+  await (settles ? tester.pumpAndSettle() : settle(tester));
   return TestApp(
     db: db,
     downloads: downloads,
@@ -295,11 +298,12 @@ Future<TestApp> pumpApp(
   );
 }
 
-/// An app with only [screen], for a test of this screen.
+/// An app with only [screen], for a test of this screen, in the theme of Podkast.
 Widget screenAlone(Widget screen) {
   return MaterialApp(
     home: screen,
     localizationsDelegates: podkastTextsDelegates,
+    theme: appTheme(brightness: Brightness.light, seed: Colors.deepPurple),
   );
 }
 

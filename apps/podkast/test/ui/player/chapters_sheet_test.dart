@@ -4,15 +4,17 @@ library;
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:podkast/src/data/rss_feed.dart';
+import 'package:podkast/src/cast/caster.dart';
 import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/chapter.dart';
 import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/ui/player/chapters_sheet.dart';
 
-import '../support/app_harness.dart';
-import '../support/episode_on_screen.dart';
-import '../support/fakes.dart';
+import '../../support/app_harness.dart';
+import '../../support/episode_on_screen.dart';
+import '../../support/fakes.dart';
+import '../../support/player_on_page.dart';
 
 final _chaptered = Episode(
   audioUrl: nullSafetyEpisode.audioUrl,
@@ -36,27 +38,28 @@ final _chaptered = Episode(
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
-  Future<void> openChapteredPlayer(WidgetTester tester) async {
-    await openDartWeekly(tester);
-    await tester.episode('Null safety deep dive').tap();
-    await tester.episode('Null safety deep dive').openPlayer();
-  }
-
-  FakeFeedFetcher feed() {
-    return FakeFeedFetcher(
-      feed: PodcastFeed(
-        episodes: [_chaptered],
-        podcast: dartPodcast,
-      ),
+  /// The full player, with [episode] in it.
+  Future<TestApp> openChapteredPlayer(
+    WidgetTester tester, {
+    Caster? caster,
+    FakeChaptersFetcher? chaptersFetcher,
+    required Episode episode,
+  }) async {
+    final app = await pumpPlayer(
+      tester,
+      caster: caster,
+      chaptersFetcher: chaptersFetcher,
+      item: PodcastEpisode(dartPodcast, episode),
     );
+    await tester.episode(episode.title).openPlayer();
+    return app;
   }
 
   testWidgets(
     'the full player shows the chapter that plays; a tap on one '
     'in the list seeks to its start',
     (tester) async {
-      final app = await pumpApp(tester, feedFetcher: feed());
-      await openChapteredPlayer(tester);
+      final app = await openChapteredPlayer(tester, episode: _chaptered);
       expect(find.text('Welcome'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Chapters'));
@@ -88,17 +91,7 @@ void main() {
       final chapters = FakeChaptersFetcher(
         chapters: const [Chapter(start: Duration.zero, title: 'From JSON')],
       );
-      await pumpApp(
-        tester,
-        chaptersFetcher: chapters,
-        feedFetcher: FakeFeedFetcher(
-          feed: PodcastFeed(
-            episodes: [withFile],
-            podcast: dartPodcast,
-          ),
-        ),
-      );
-      await openChapteredPlayer(tester);
+      await openChapteredPlayer(tester, chaptersFetcher: chapters, episode: withFile);
       expect(find.text('From JSON'), findsOneWidget);
       expect(
         chapters.asked,
@@ -110,8 +103,7 @@ void main() {
   testWidgets(
     'without chapters, no chapter line',
     (tester) async {
-      await pumpApp(tester);
-      await openChapteredPlayer(tester);
+      await openChapteredPlayer(tester, episode: nullSafetyEpisode);
       expect(find.byIcon(Icons.toc), findsNothing);
     },
   );
@@ -120,12 +112,7 @@ void main() {
     'while casting, a chapter plays on the speaker',
     (tester) async {
       final caster = FakeCaster();
-      final app = await pumpApp(
-        tester,
-        caster: caster,
-        feedFetcher: feed(),
-      );
-      await openChapteredPlayer(tester);
+      final app = await openChapteredPlayer(tester, caster: caster, episode: _chaptered);
       await tester.tap(find.byTooltip('Cast'));
       await settle(tester);
       await tester.tap(find.text('Kitchen'));

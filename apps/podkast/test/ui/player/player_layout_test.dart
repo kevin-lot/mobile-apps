@@ -5,9 +5,9 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:podkast/src/data/rss_feed.dart';
 import 'package:podkast/src/models/chapter.dart';
 import 'package:podkast/src/models/episode.dart';
+import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/player/seek_bar.dart';
@@ -15,9 +15,9 @@ import 'package:podkast/src/ui/player/side_player.dart';
 import 'package:podkast/src/ui/progress_outline.dart';
 import 'package:shared_testing/roboto.dart';
 
-import '../support/app_harness.dart';
-import '../support/episode_on_screen.dart';
-import '../support/fakes.dart';
+import '../../support/episode_on_screen.dart';
+import '../../support/fakes.dart';
+import '../../support/player_on_page.dart';
 
 /// A [text] and its [place] on the screen.
 extension type const _ShownText._(({Rect place, String text}) _value) {
@@ -87,9 +87,7 @@ void main() {
       tester.view.physicalSize = const Size(412, 915);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      await pumpApp(tester);
-      await openDartWeekly(tester);
-      await tester.episode('Null safety deep dive').tap();
+      await pumpPlayer(tester);
       await tester.episode('Null safety deep dive').openPlayer();
 
       final player = find.byType(PlayerScreen);
@@ -119,7 +117,7 @@ void main() {
 
   /// Opens the full player of "Null safety deep dive" on a phone, with
   /// [chapters]. Returns its playback.
-  Future<FakePlayback> pumpPlayer(
+  Future<FakePlayback> openPlayerWith(
     WidgetTester tester, {
     List<Chapter> chapters = const [],
   }) async {
@@ -134,17 +132,7 @@ void main() {
       publishedAt: nullSafetyEpisode.publishedAt,
       title: nullSafetyEpisode.title,
     );
-    final app = await pumpApp(
-      tester,
-      feedFetcher: FakeFeedFetcher(
-        feed: PodcastFeed(
-          episodes: [episode],
-          podcast: dartPodcast,
-        ),
-      ),
-    );
-    await openDartWeekly(tester);
-    await tester.episode('Null safety deep dive').tap();
+    final app = await pumpPlayer(tester, item: PodcastEpisode(dartPodcast, episode));
     await tester.episode('Null safety deep dive').openPlayer();
     return app.playback;
   }
@@ -154,7 +142,7 @@ void main() {
     'bar with its times, and the buttons',
     (tester) async {
       final player = find.byType(PlayerScreen);
-      await pumpPlayer(tester);
+      await openPlayerWith(tester);
       Rect rectOf(Finder finder) {
         return tester.getRect(find.descendant(matching: finder, of: player).first);
       }
@@ -196,7 +184,7 @@ void main() {
       tester,
     ) async {
       final player = find.byType(PlayerScreen);
-      final playback = await pumpPlayer(
+      final playback = await openPlayerWith(
         tester,
         chapters: const [Chapter(start: Duration.zero, title: 'Welcome')],
       );
@@ -242,7 +230,7 @@ void main() {
         tester.platformDispatcher.textScaleFactorTestValue = scale;
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         final player = find.byType(PlayerScreen);
-        await pumpPlayer(
+        await openPlayerWith(
           tester,
           chapters: const [Chapter(start: Duration.zero, title: 'Welcome')],
         );
@@ -293,9 +281,7 @@ void main() {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
-        await pumpApp(tester);
-        await openDartWeekly(tester);
-        await tester.episode('Null safety deep dive').tap();
+        await pumpPlayer(tester);
 
         final dock = find.byType(SidePlayer).evaluate().isEmpty ? find.byType(MiniPlayer) : find.byType(SidePlayer);
         expect(overlaps(tester, dock), isEmpty);
