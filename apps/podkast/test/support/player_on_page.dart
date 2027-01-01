@@ -39,8 +39,16 @@ double outlineIn(
 }
 
 /// "Null safety deep dive", of Dart Weekly, in the player.
-Future<void> playNullSafety(WidgetTester tester, TestApp app) async {
-  await app.playback.playEpisode(PodcastEpisode(dartPodcast, nullSafetyEpisode));
+Future<void> playNullSafety(
+  WidgetTester tester,
+  TestApp app,
+) async {
+  await app.playback.playEpisode(
+    PodcastEpisode(
+      dartPodcast,
+      nullSafetyEpisode,
+    ),
+  );
   await settle(tester);
 }
 

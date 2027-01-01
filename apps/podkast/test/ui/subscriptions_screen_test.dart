@@ -151,232 +151,247 @@ void main() {
     },
   );
 
-  group('a link', () {
-    final nova = Podcast(
-      feedUrl: FeedUrl(Uri.parse('https://nova.example/feed')),
-      title: 'Nova',
-    );
-    final paid = Podcast(
-      feedUrl: FeedUrl(
-        Uri.parse(
-          'https://paid.example/feed?code=me',
+  group(
+    'a link',
+    () {
+      final nova = Podcast(
+        feedUrl: FeedUrl(Uri.parse('https://nova.example/feed')),
+        title: 'Nova',
+      );
+      final paid = Podcast(
+        feedUrl: FeedUrl(
+          Uri.parse(
+            'https://paid.example/feed?code=me',
+          ),
         ),
-      ),
-      title: 'Paid',
-    );
+        title: 'Paid',
+      );
 
-    String? clipboard;
-    setUp(() {
-      clipboard = null;
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        (call) async {
-          switch (call.method) {
-            case 'Clipboard.getData':
-              return clipboard == null ? null : {'text': clipboard};
-            case 'Clipboard.setData':
-              clipboard = (call.arguments as Map)['text'] as String?;
+      String? clipboard;
+      setUp(() {
+        clipboard = null;
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          (call) async {
+            switch (call.method) {
+              case 'Clipboard.getData':
+                return clipboard == null ? null : {'text': clipboard};
+              case 'Clipboard.setData':
+                clipboard = (call.arguments as Map)['text'] as String?;
+            }
+            return null;
+          },
+        );
+      });
+      tearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+
+      Future<void> tapText(
+        WidgetTester tester,
+        String text,
+      ) async {
+        await tester.tap(find.text(text));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets(
+        'the link has the podcasts chosen, and no private one',
+        (
+          tester,
+        ) async {
+          final app = await pumpApp(
+            tester,
+            app: screenAlone(const SubscriptionsScreen()),
+            feedLookup: FakeFeedLookup(listed: {dartPodcast.feedUrl, nova.feedUrl}),
+          );
+          for (final podcast in [dartPodcast, nova, paid]) {
+            await app.subscriptions.subscribe(podcast);
           }
-          return null;
+          await tapText(tester, 'Choose podcasts');
+
+          expect(
+            find.text('2 of 2 podcasts'),
+            findsOneWidget,
+          );
+          expect(
+            find.text('Not in the link'),
+            findsOneWidget,
+          );
+          expect(
+            find.widgetWithText(CheckboxListTile, 'Paid'),
+            findsNothing,
+          );
+          expect(
+            find.widgetWithText(ListTile, 'Paid'),
+            findsWidgets,
+          );
+
+          await tester.tap(find.widgetWithText(CheckboxListTile, 'Nova').first);
+          await tester.pumpAndSettle();
+          expect(
+            find.text('1 of 2 podcasts'),
+            findsOneWidget,
+          );
+          await tapText(tester, 'Copy the link');
+
+          expect(
+            find.text('Link copied, with 1 podcast.'),
+            findsOneWidget,
+          );
+          expect(
+            valueOf(readShareLink(clipboard ?? '')),
+            [dartPodcast],
+          );
+          expect(clipboard, contains('Paste the link'));
         },
       );
-    });
-    tearDown(
-      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        null,
-      ),
-    );
 
-    Future<void> tapText(
-      WidgetTester tester,
-      String text,
-    ) async {
-      await tester.tap(find.text(text));
-      await tester.pumpAndSettle();
-    }
+      testWidgets(
+        'all or none; with none, no link to copy',
+        (tester) async {
+          final app = await pumpApp(
+            tester,
+            app: screenAlone(const SubscriptionsScreen()),
+            feedLookup: FakeFeedLookup(listed: {dartPodcast.feedUrl, nova.feedUrl}),
+          );
+          await app.subscriptions.subscribe(dartPodcast);
+          await app.subscriptions.subscribe(nova);
+          await tapText(tester, 'Choose podcasts');
 
-    testWidgets(
-      'the link has the podcasts chosen, and no private one',
-      (
-        tester,
-      ) async {
-        final app = await pumpApp(
+          await tapText(tester, 'Select none');
+          expect(
+            find.text('0 of 2 podcasts'),
+            findsOneWidget,
+          );
+          await tapText(tester, 'Copy the link');
+          expect(clipboard, isNull);
+
+          await tapText(tester, 'Select all');
+          await tapText(tester, 'Copy the link');
+          expect(
+            valueOf(readShareLink(clipboard ?? '')),
+            hasLength(2),
+          );
+        },
+      );
+
+      testWidgets(
+        'nothing to share without subscriptions',
+        (tester) async {
+          await pumpApp(
+            tester,
+            app: screenAlone(const SubscriptionsScreen()),
+          );
+          await tapText(tester, 'Choose podcasts');
+          expect(
+            find.text('No subscriptions to share.'),
+            findsOneWidget,
+          );
+        },
+      );
+
+      testWidgets(
+        'a pasted message: adds the podcasts chosen, not the others',
+        (
           tester,
-          app: screenAlone(const SubscriptionsScreen()),
-          feedLookup: FakeFeedLookup(listed: {dartPodcast.feedUrl, nova.feedUrl}),
-        );
-        for (final podcast in [dartPodcast, nova, paid]) {
-          await app.subscriptions.subscribe(podcast);
-        }
-        await tapText(tester, 'Choose podcasts');
+        ) async {
+          final app = await pumpApp(
+            tester,
+            app: screenAlone(const SubscriptionsScreen()),
+          );
+          await app.subscriptions.subscribe(dartPodcast);
+          clipboard = 'Look: ${writeShareLink([dartPodcast, nova, paid])} Bye.';
+          await tapText(tester, 'Paste the link');
 
-        expect(
-          find.text('2 of 2 podcasts'),
-          findsOneWidget,
-        );
-        expect(
-          find.text('Not in the link'),
-          findsOneWidget,
-        );
-        expect(
-          find.widgetWithText(CheckboxListTile, 'Paid'),
-          findsNothing,
-        );
-        expect(
-          find.widgetWithText(ListTile, 'Paid'),
-          findsWidgets,
-        );
+          expect(
+            find.text('Already in your library'),
+            findsOneWidget,
+          );
+          expect(
+            find.widgetWithText(CheckboxListTile, 'Dart Weekly'),
+            findsNothing,
+          );
+          expect(
+            find.text('nova.example'),
+            findsOneWidget,
+          );
+          expect(app.subscriptions.podcasts, hasLength(1));
 
-        await tester.tap(find.widgetWithText(CheckboxListTile, 'Nova').first);
-        await tester.pumpAndSettle();
-        expect(
-          find.text('1 of 2 podcasts'),
-          findsOneWidget,
-        );
-        await tapText(tester, 'Copy the link');
+          await tester.tap(find.widgetWithText(CheckboxListTile, 'Paid').first);
+          await tester.pumpAndSettle();
+          await tapText(tester, 'Add 1 podcast');
 
-        expect(
-          find.text('Link copied, with 1 podcast.'),
-          findsOneWidget,
-        );
-        expect(
-          valueOf(readShareLink(clipboard ?? '')),
-          [dartPodcast],
-        );
-        expect(clipboard, contains('Paste the link'));
-      },
-    );
+          expect(
+            find.byType(SharedPodcastsScreen),
+            findsNothing,
+          );
+          expect(
+            find.text('1 podcast added.'),
+            findsOneWidget,
+          );
+          expect(
+            app.subscriptions.isSubscribed(nova.feedUrl),
+            isTrue,
+          );
+          expect(
+            app.subscriptions.isSubscribed(paid.feedUrl),
+            isFalse,
+          );
+        },
+      );
 
-    testWidgets(
-      'all or none; with none, no link to copy',
-      (tester) async {
-        final app = await pumpApp(
+      testWidgets(
+        'a link with only podcasts of the library: nothing to add',
+        (
           tester,
-          app: screenAlone(const SubscriptionsScreen()),
-          feedLookup: FakeFeedLookup(listed: {dartPodcast.feedUrl, nova.feedUrl}),
-        );
-        await app.subscriptions.subscribe(dartPodcast);
-        await app.subscriptions.subscribe(nova);
-        await tapText(tester, 'Choose podcasts');
+        ) async {
+          final app = await pumpApp(
+            tester,
+            app: screenAlone(const SubscriptionsScreen()),
+          );
+          await app.subscriptions.subscribe(dartPodcast);
+          clipboard = writeShareLink([dartPodcast]);
+          await tapText(tester, 'Paste the link');
 
-        await tapText(tester, 'Select none');
-        expect(
-          find.text('0 of 2 podcasts'),
-          findsOneWidget,
-        );
-        await tapText(tester, 'Copy the link');
-        expect(clipboard, isNull);
+          expect(
+            find.text('You already have all the podcasts of this link.'),
+            findsOneWidget,
+          );
+          await tapText(tester, 'Add');
+          expect(
+            find.byType(SharedPodcastsScreen),
+            findsOneWidget,
+          );
+        },
+      );
 
-        await tapText(tester, 'Select all');
-        await tapText(tester, 'Copy the link');
-        expect(
-          valueOf(readShareLink(clipboard ?? '')),
-          hasLength(2),
-        );
-      },
-    );
+      testWidgets(
+        'tells why the clipboard gives nothing',
+        (tester) async {
+          await pumpApp(
+            tester,
+            app: screenAlone(const SubscriptionsScreen()),
+          );
+          await tapText(tester, 'Paste the link');
+          expect(
+            find.textContaining('No link of Podkast'),
+            findsOneWidget,
+          );
 
-    testWidgets(
-      'nothing to share without subscriptions',
-      (tester) async {
-        await pumpApp(tester, app: screenAlone(const SubscriptionsScreen()));
-        await tapText(tester, 'Choose podcasts');
-        expect(
-          find.text('No subscriptions to share.'),
-          findsOneWidget,
-        );
-      },
-    );
-
-    testWidgets(
-      'a pasted message: adds the podcasts chosen, not the others',
-      (
-        tester,
-      ) async {
-        final app = await pumpApp(tester, app: screenAlone(const SubscriptionsScreen()));
-        await app.subscriptions.subscribe(dartPodcast);
-        clipboard = 'Look: ${writeShareLink([dartPodcast, nova, paid])} Bye.';
-        await tapText(tester, 'Paste the link');
-
-        expect(
-          find.text('Already in your library'),
-          findsOneWidget,
-        );
-        expect(
-          find.widgetWithText(CheckboxListTile, 'Dart Weekly'),
-          findsNothing,
-        );
-        expect(
-          find.text('nova.example'),
-          findsOneWidget,
-        );
-        expect(app.subscriptions.podcasts, hasLength(1));
-
-        await tester.tap(find.widgetWithText(CheckboxListTile, 'Paid').first);
-        await tester.pumpAndSettle();
-        await tapText(tester, 'Add 1 podcast');
-
-        expect(
-          find.byType(SharedPodcastsScreen),
-          findsNothing,
-        );
-        expect(
-          find.text('1 podcast added.'),
-          findsOneWidget,
-        );
-        expect(
-          app.subscriptions.isSubscribed(nova.feedUrl),
-          isTrue,
-        );
-        expect(
-          app.subscriptions.isSubscribed(paid.feedUrl),
-          isFalse,
-        );
-      },
-    );
-
-    testWidgets(
-      'a link with only podcasts of the library: nothing to add',
-      (
-        tester,
-      ) async {
-        final app = await pumpApp(tester, app: screenAlone(const SubscriptionsScreen()));
-        await app.subscriptions.subscribe(dartPodcast);
-        clipboard = writeShareLink([dartPodcast]);
-        await tapText(tester, 'Paste the link');
-
-        expect(
-          find.text('You already have all the podcasts of this link.'),
-          findsOneWidget,
-        );
-        await tapText(tester, 'Add');
-        expect(
-          find.byType(SharedPodcastsScreen),
-          findsOneWidget,
-        );
-      },
-    );
-
-    testWidgets(
-      'tells why the clipboard gives nothing',
-      (tester) async {
-        await pumpApp(tester, app: screenAlone(const SubscriptionsScreen()));
-        await tapText(tester, 'Paste the link');
-        expect(
-          find.textContaining('No link of Podkast'),
-          findsOneWidget,
-        );
-
-        clipboard = 'podkast://import/1/abc';
-        await tester.pump(const Duration(seconds: 10));
-        await tester.pumpAndSettle();
-        await tapText(tester, 'Paste the link');
-        expect(
-          find.textContaining('This link is damaged'),
-          findsOneWidget,
-        );
-      },
-    );
-  });
+          clipboard = 'podkast://import/1/abc';
+          await tester.pump(const Duration(seconds: 10));
+          await tester.pumpAndSettle();
+          await tapText(tester, 'Paste the link');
+          expect(
+            find.textContaining('This link is damaged'),
+            findsOneWidget,
+          );
+        },
+      );
+    },
+  );
 }

@@ -32,7 +32,10 @@ void main() {
     (
       tester,
     ) async {
-      await pumpApp(tester, app: screenAlone(const BackupScreen()));
+      await pumpApp(
+        tester,
+        app: screenAlone(const BackupScreen()),
+      );
 
       expect(
         find.text('Subscriptions, progress, queue and settings'),
@@ -157,10 +160,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(
-        find.byType(BackupScreen),
-        findsNothing,
-      );
+      expect(find.byType(BackupScreen), findsNothing);
       expect(exited, isFalse);
       await tester.waitUntil('the app closes', () => exited);
 
@@ -200,7 +200,11 @@ void main() {
       tester,
     ) async {
       final notes = File('${download.path}/notes.txt')..writeAsStringSync('hi');
-      await pumpApp(tester, app: screenAlone(const BackupScreen()), pickFile: () async => notes);
+      await pumpApp(
+        tester,
+        app: screenAlone(const BackupScreen()),
+        pickFile: () async => notes,
+      );
 
       await tester.tap(find.text('Choose a backup'));
       await tester.waitFor(find.text('Not a Podkast backup.'));

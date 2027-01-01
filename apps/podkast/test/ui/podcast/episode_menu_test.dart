@@ -49,7 +49,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> pick(WidgetTester tester, String line) async {
+  Future<void> pick(
+    WidgetTester tester,
+    String line,
+  ) async {
     await open(tester);
     await tester.tap(find.text(line));
     await tester.pumpAndSettle();
@@ -61,12 +64,18 @@ void main() {
       final app = await pumpApp(tester, app: menu());
       final playback = app.playback..nowPlaying.value = PodcastEpisode(dartPodcast, nullSafetyEpisode);
       // No "Add to queue": the order is set in Up next.
-      expect(await open(tester), ['Play next', 'Mark as played', 'Download']);
+      expect(
+        await open(tester),
+        ['Play next', 'Mark as played', 'Download'],
+      );
       await close(tester);
 
       await pick(tester, 'Play next');
       expect(playback.calls.last, 'playNext 0');
-      expect(await open(tester), ['Remove from queue', 'Mark as played', 'Download']);
+      expect(
+        await open(tester),
+        ['Remove from queue', 'Mark as played', 'Download'],
+      );
       await close(tester);
 
       await pick(tester, 'Remove from queue');
@@ -74,7 +83,10 @@ void main() {
       await playback.history.markPlayed(item);
       // In the player: nothing to "play next".
       playback.nowPlaying.value = item;
-      expect(await open(tester), ['Mark as unplayed', 'Download']);
+      expect(
+        await open(tester),
+        ['Mark as unplayed', 'Download'],
+      );
     },
   );
 
@@ -88,7 +100,10 @@ void main() {
       'a download ${status?.name ?? 'not started'}: "$line"',
       (tester) async {
         await pumpApp(tester, app: menu(status: status));
-        expect(await open(tester), ['Play next', 'Mark as played', line]);
+        expect(
+          await open(tester),
+          ['Play next', 'Mark as played', line],
+        );
       },
     );
   }
@@ -116,8 +131,14 @@ void main() {
         storage: FakeStorageSpace(100 * 1000 * 1000),
       );
       await pick(tester, 'Download');
-      expect(find.text('Little space left'), findsOneWidget);
-      expect(find.textContaining('This episode: about'), findsOneWidget);
+      expect(
+        find.text('Little space left'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('This episode: about'),
+        findsOneWidget,
+      );
 
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
@@ -131,7 +152,10 @@ void main() {
       // The folder of the settings is not on the disk.
       final app = await pumpApp(tester, app: menu());
       await pick(tester, 'Download');
-      expect(find.text('Podcasts folder'), findsOneWidget);
+      expect(
+        find.text('Podcasts folder'),
+        findsOneWidget,
+      );
 
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();

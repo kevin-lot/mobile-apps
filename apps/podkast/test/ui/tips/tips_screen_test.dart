@@ -36,7 +36,11 @@ void main() {
   }
 
   Future<TestApp> openTips(WidgetTester tester) async {
-    final app = await pumpApp(tester, app: screenAlone(const TipsScreen()), settles: false);
+    final app = await pumpApp(
+      tester,
+      app: screenAlone(const TipsScreen()),
+      settles: false,
+    );
     return app;
   }
 

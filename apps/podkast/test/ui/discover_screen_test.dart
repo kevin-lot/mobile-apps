@@ -77,7 +77,11 @@ void main() {
           ),
         ],
       );
-      await pumpApp(tester, app: screenAlone(const DiscoverScreen()), directory: directory);
+      await pumpApp(
+        tester,
+        app: screenAlone(const DiscoverScreen()),
+        directory: directory,
+      );
       await tester.enterText(find.byType(SearchBar), 'affaires');
       await waitForSearch(tester);
 
@@ -103,7 +107,11 @@ void main() {
       tester,
     ) async {
       final directory = FakeDirectory()..offline = true;
-      await pumpApp(tester, app: screenAlone(const DiscoverScreen()), directory: directory);
+      await pumpApp(
+        tester,
+        app: screenAlone(const DiscoverScreen()),
+        directory: directory,
+      );
       expect(
         find.text('Can’t reach the podcast directory.'),
         findsOneWidget,
@@ -243,7 +251,11 @@ void main() {
       tester,
     ) async {
       final directory = _FailingSearch(const BadStatus(StatusCode.unauthorized));
-      await pumpApp(tester, app: screenAlone(const DiscoverScreen()), directory: directory);
+      await pumpApp(
+        tester,
+        app: screenAlone(const DiscoverScreen()),
+        directory: directory,
+      );
       await tester.enterText(find.byType(SearchBar), 'dart');
       await waitForSearch(tester);
       expect(
@@ -268,7 +280,11 @@ void main() {
     'fast typing sends a single request',
     (tester) async {
       final directory = FakeDirectory();
-      await pumpApp(tester, app: screenAlone(const DiscoverScreen()), directory: directory);
+      await pumpApp(
+        tester,
+        app: screenAlone(const DiscoverScreen()),
+        directory: directory,
+      );
 
       for (final text in ['d', 'da', 'dar', 'dart']) {
         await tester.enterText(find.byType(SearchBar), text);
@@ -286,7 +302,11 @@ void main() {
       tester,
     ) async {
       final directory = FakeDirectory();
-      await pumpApp(tester, app: screenAlone(const DiscoverScreen()), directory: directory);
+      await pumpApp(
+        tester,
+        app: screenAlone(const DiscoverScreen()),
+        directory: directory,
+      );
 
       await tester.enterText(find.byType(SearchBar), 'da');
       await waitForSearch(tester);
@@ -307,7 +327,11 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = 2;
       addTearDown(tester.platformDispatcher.clearAllTestValues);
       final directory = FakeDirectory()..trendingFailure = const NoPodcastIndexKey();
-      await pumpApp(tester, app: screenAlone(const DiscoverScreen()), directory: directory);
+      await pumpApp(
+        tester,
+        app: screenAlone(const DiscoverScreen()),
+        directory: directory,
+      );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await tester.ensureVisible(find.text('Enter the key'));
@@ -326,7 +350,11 @@ void main() {
     ) async {
       final store = PodcastIndexKeyStore(MemorySecretStorage());
       await store.save(apiKey: 'KEY', apiSecret: 'secret');
-      await pumpApp(tester, app: screenAlone(const DiscoverScreen()), podcastIndexKey: store);
+      await pumpApp(
+        tester,
+        app: screenAlone(const DiscoverScreen()),
+        podcastIndexKey: store,
+      );
       await tester.pumpAndSettle();
       expect(
         find.text('Trending Show'),
