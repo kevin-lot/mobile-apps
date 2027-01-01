@@ -1194,9 +1194,6 @@ class PodkastTextsFr extends PodkastTexts {
   String get tipSelectTitle => 'Sélectionner plusieurs épisodes';
 
   @override
-  String get tipsText => 'Les gestes de Podkast, en images';
-
-  @override
   String get tipStorageText =>
       'Dans Stockage, glissez un épisode sur le côté. Pour en choisir plusieurs, appuyez longtemps sur le premier, puis touchez les autres.';
 

@@ -15,6 +15,14 @@ void main() {
       expect(at(1.8), greaterThan(0.8));
     });
 
+    test('the ring of a long press fills, then goes away', () {
+      double at(double seconds) {
+        return TipTime(seconds).hold(from: 1);
+      }
+
+      expect([at(0.9), at(1), at(1.75), at(2)], [0, 0, 1, 0]);
+    });
+
     test('visible: between the two times only', () {
       double at(double seconds) {
         return TipTime(seconds).visible(from: 1, to: 3);

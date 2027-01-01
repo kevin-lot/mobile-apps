@@ -13,11 +13,11 @@ import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/player/seek_bar.dart';
 import 'package:podkast/src/ui/player/side_player.dart';
 import 'package:podkast/src/ui/progress_outline.dart';
+import 'package:shared_testing/roboto.dart';
 
 import '../support/app_harness.dart';
 import '../support/episode_on_screen.dart';
 import '../support/fakes.dart';
-import '../support/roboto.dart';
 
 /// A [text] and its [place] on the screen.
 extension type const _ShownText._(({Rect place, String text}) _value) {

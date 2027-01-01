@@ -6,9 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/ui/selection_bar.dart';
 import 'package:podkast/src/ui/tips/tips_screen.dart';
+import 'package:shared_testing/roboto.dart';
 
 import '../support/app_harness.dart';
-import '../support/roboto.dart';
 
 const _titles = [
   'Select more than one episode',

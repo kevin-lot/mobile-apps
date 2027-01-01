@@ -9,6 +9,12 @@ import 'texts.dart';
 
 /// A time of the animation of a tip, in seconds from its start.
 extension type const TipTime(double seconds) {
+  /// The ring of a long press that starts [from] this time: it fills, stays a
+  /// moment, then goes away.
+  double hold({required double from}) {
+    return isBetween(from: from, to: from + 0.9) ? progress(from: from, to: from + 0.7) : 0;
+  }
+
   bool isBetween({
     required double from,
     required double to,
@@ -130,6 +136,29 @@ class TipsPage extends StatefulWidget {
   @override
   State<TipsPage> createState() {
     return _TipsPageState();
+  }
+}
+
+/// The line of the settings that opens the tips of [app].
+class TipsTile extends StatelessWidget {
+  const TipsTile({
+    super.key,
+    required this.app,
+    required this.route,
+  });
+
+  final String app;
+
+  final Route<void> Function() route;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: const Icon(Icons.lightbulb_outline),
+      onTap: () => Navigator.of(context).push(route()),
+      subtitle: Text(context.sharedTexts.tipsText(app: app)),
+      title: Text(context.sharedTexts.tips),
+    );
   }
 }
 

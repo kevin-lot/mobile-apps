@@ -277,6 +277,15 @@ class MeteokTextsFr extends MeteokTexts {
   String get renamePlace => 'Renommer le lieu';
 
   @override
+  String get sampleHolidays => 'Vacances';
+
+  @override
+  String get sampleHome => 'Maison';
+
+  @override
+  String get sampleWork => 'Travail';
+
+  @override
   String get savedPlaces => 'Lieux enregistrés';
 
   @override
@@ -355,6 +364,32 @@ class MeteokTextsFr extends MeteokTexts {
   String timeUntil({required String time}) {
     return 'jusqu’à $time';
   }
+
+  @override
+  String get tipPlacesText =>
+      'Dans Paramètres > Lieux enregistrés, appuyez longtemps sur un lieu pour le déplacer. Glissez-le sur le côté pour le supprimer. Le crayon change son nom.';
+
+  @override
+  String get tipPlacesTitle => 'Ranger vos lieux';
+
+  @override
+  String get tipPlaceText =>
+      'Touchez le nom du lieu, puis choisissez-en un. « Ajouter un lieu » en enregistre un nouveau.';
+
+  @override
+  String get tipPlaceTitle => 'Voir la météo d’un autre lieu';
+
+  @override
+  String get tipRefreshText => 'Tirez la vue vers le bas. Le logo tourne tant que Meteok lit les prévisions.';
+
+  @override
+  String get tipRefreshTitle => 'Rafraîchir la météo';
+
+  @override
+  String get tipViewText => 'Glissez sur le côté : la pluie maintenant, à +24 h et à +48 h, puis la température.';
+
+  @override
+  String get tipViewTitle => 'Changer de vue';
 
   @override
   String get turnOn => 'Activer';

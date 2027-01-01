@@ -8,7 +8,7 @@ import 'package:shared_ui/choice_tile.dart';
 import 'package:shared_ui/language_tile.dart';
 import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/settings.dart';
-import 'package:shared_ui/texts.dart';
+import 'package:shared_ui/tips_page.dart';
 
 import '../local/local_library.dart';
 import '../providers/state.dart';
@@ -45,12 +45,7 @@ class SettingsScreen extends ConsumerWidget {
         context.texts.sourceEpisodes,
       ],
       children: [
-        ListTile(
-          leading: const Icon(Icons.lightbulb_outline),
-          onTap: () => Navigator.of(context).push(TipsScreen.route()),
-          subtitle: Text(context.texts.tipsText),
-          title: Text(context.sharedTexts.tips),
-        ),
+        const TipsTile(app: 'Podkast', route: TipsScreen.route),
         SectionHeading(context.texts.sectionOnline),
         ListTile(
           leading: const Icon(Icons.key),

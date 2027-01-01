@@ -277,6 +277,15 @@ class MeteokTextsEn extends MeteokTexts {
   String get renamePlace => 'Rename the place';
 
   @override
+  String get sampleHolidays => 'Holidays';
+
+  @override
+  String get sampleHome => 'Home';
+
+  @override
+  String get sampleWork => 'Work';
+
+  @override
   String get savedPlaces => 'Saved places';
 
   @override
@@ -355,6 +364,31 @@ class MeteokTextsEn extends MeteokTexts {
   String timeUntil({required String time}) {
     return 'until $time';
   }
+
+  @override
+  String get tipPlacesText =>
+      'In Settings > Saved places, touch and hold a place to move it. Swipe it to the side to remove it. The pencil changes its name.';
+
+  @override
+  String get tipPlacesTitle => 'Arrange your places';
+
+  @override
+  String get tipPlaceText => 'Tap the name of the place, then choose one. “Add a place” saves a new one.';
+
+  @override
+  String get tipPlaceTitle => 'See the weather of another place';
+
+  @override
+  String get tipRefreshText => 'Pull the view down. The logo turns while Meteok reads the forecast.';
+
+  @override
+  String get tipRefreshTitle => 'Refresh the weather';
+
+  @override
+  String get tipViewText => 'Swipe to the side: the rain now, at +24 h and at +48 h, then the temperature.';
+
+  @override
+  String get tipViewTitle => 'Change the view';
 
   @override
   String get turnOn => 'Turn on';

@@ -10,6 +10,7 @@ import 'package:shared_app/app_flavor.dart';
 import 'package:shared_ui/language_tile.dart';
 import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/settings.dart';
+import 'package:shared_ui/tips_page.dart';
 
 import '../key_source.dart';
 import '../providers.dart';
@@ -17,6 +18,7 @@ import '../slow_loading.dart';
 import 'keys_screen.dart';
 import 'places_screen.dart';
 import 'texts.dart';
+import 'tips/tips_screen.dart';
 
 /// The logo of the first screen opens it.
 class SettingsScreen extends StatelessWidget {
@@ -40,6 +42,7 @@ class SettingsScreen extends StatelessWidget {
         context.texts.sourceOpenStreetMap,
       ],
       children: [
+        const TipsTile(app: 'Meteok', route: TipsScreen.route),
         SectionHeading(context.texts.sectionPlaces),
         const _PlacesTile(),
         SectionHeading(context.texts.sectionOnline),

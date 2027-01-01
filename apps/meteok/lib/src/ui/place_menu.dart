@@ -27,50 +27,10 @@ extension type const _Choice._(({bool add, Place? place}) _value) {
   }
 }
 
-class _PlaceMenu extends ConsumerWidget {
-  const _PlaceMenu();
-
-  @override
-  Widget build(
-    BuildContext context,
-    WidgetRef ref,
-  ) {
-    final shown = ref.watch(shownPlaceProvider);
-    final navigator = Navigator.of(context);
-    return SafeArea(
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: .min,
-          children: [
-            _PlaceTile(
-              icon: Icons.my_location,
-              onTap: () => navigator.pop(_Choice(add: false, place: null)),
-              selected: shown == null,
-              subtitle: context.texts.wherePhoneIs,
-              title: context.texts.here,
-            ),
-            for (final saved in ref.watch(savedPlacesProvider))
-              _PlaceTile(
-                icon: Icons.place_outlined,
-                onTap: () => navigator.pop(_Choice(add: false, place: saved.place)),
-                selected: shown == saved,
-                subtitle: saved.name.value == saved.town.value ? null : saved.town.value,
-                title: saved.name.value,
-              ),
-            ListTile(
-              leading: const Icon(Icons.add),
-              onTap: () => navigator.pop(_Choice(add: true, place: null)),
-              title: Text(context.texts.addPlace),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PlaceTile extends StatelessWidget {
-  const _PlaceTile({
+/// A place of the menu. The [selected] one has a check.
+class PlaceTile extends StatelessWidget {
+  const PlaceTile({
+    super.key,
     required this.icon,
     required this.onTap,
     required this.selected,
@@ -100,6 +60,48 @@ class _PlaceTile extends StatelessWidget {
       },
       title: Text(title),
       trailing: selected ? const Icon(Icons.check) : null,
+    );
+  }
+}
+
+class _PlaceMenu extends ConsumerWidget {
+  const _PlaceMenu();
+
+  @override
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
+    final shown = ref.watch(shownPlaceProvider);
+    final navigator = Navigator.of(context);
+    return SafeArea(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: .min,
+          children: [
+            PlaceTile(
+              icon: Icons.my_location,
+              onTap: () => navigator.pop(_Choice(add: false, place: null)),
+              selected: shown == null,
+              subtitle: context.texts.wherePhoneIs,
+              title: context.texts.here,
+            ),
+            for (final saved in ref.watch(savedPlacesProvider))
+              PlaceTile(
+                icon: Icons.place_outlined,
+                onTap: () => navigator.pop(_Choice(add: false, place: saved.place)),
+                selected: shown == saved,
+                subtitle: saved.name.value == saved.town.value ? null : saved.town.value,
+                title: saved.name.value,
+              ),
+            ListTile(
+              leading: const Icon(Icons.add),
+              onTap: () => navigator.pop(_Choice(add: true, place: null)),
+              title: Text(context.texts.addPlace),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

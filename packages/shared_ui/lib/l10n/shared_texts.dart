@@ -204,6 +204,12 @@ abstract class SharedTexts {
   /// **'Tips'**
   String get tips;
 
+  /// No description provided for @tipsText.
+  ///
+  /// In en, this message translates to:
+  /// **'The gestures of {app}, in pictures'**
+  String tipsText({required String app});
+
   /// No description provided for @tryAgain.
   ///
   /// In en, this message translates to:

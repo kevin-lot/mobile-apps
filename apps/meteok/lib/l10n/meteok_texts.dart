@@ -504,6 +504,24 @@ abstract class MeteokTexts {
   /// **'Rename the place'**
   String get renamePlace;
 
+  /// No description provided for @sampleHolidays.
+  ///
+  /// In en, this message translates to:
+  /// **'Holidays'**
+  String get sampleHolidays;
+
+  /// No description provided for @sampleHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get sampleHome;
+
+  /// No description provided for @sampleWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Work'**
+  String get sampleWork;
+
   /// No description provided for @savedPlaces.
   ///
   /// In en, this message translates to:
@@ -629,6 +647,54 @@ abstract class MeteokTexts {
   /// In en, this message translates to:
   /// **'until {time}'**
   String timeUntil({required String time});
+
+  /// No description provided for @tipPlacesText.
+  ///
+  /// In en, this message translates to:
+  /// **'In Settings > Saved places, touch and hold a place to move it. Swipe it to the side to remove it. The pencil changes its name.'**
+  String get tipPlacesText;
+
+  /// No description provided for @tipPlacesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrange your places'**
+  String get tipPlacesTitle;
+
+  /// No description provided for @tipPlaceText.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the name of the place, then choose one. “Add a place” saves a new one.'**
+  String get tipPlaceText;
+
+  /// No description provided for @tipPlaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'See the weather of another place'**
+  String get tipPlaceTitle;
+
+  /// No description provided for @tipRefreshText.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull the view down. The logo turns while Meteok reads the forecast.'**
+  String get tipRefreshText;
+
+  /// No description provided for @tipRefreshTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh the weather'**
+  String get tipRefreshTitle;
+
+  /// No description provided for @tipViewText.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe to the side: the rain now, at +24 h and at +48 h, then the temperature.'**
+  String get tipViewText;
+
+  /// No description provided for @tipViewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the view'**
+  String get tipViewTitle;
 
   /// No description provided for @turnOn.
   ///

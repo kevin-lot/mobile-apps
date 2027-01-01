@@ -1150,9 +1150,6 @@ class PodkastTextsEn extends PodkastTexts {
   String get tipSelectTitle => 'Select more than one episode';
 
   @override
-  String get tipsText => 'The gestures of Podkast, in pictures';
-
-  @override
   String get tipStorageText =>
       'In Storage, swipe an episode to the side. To select more than one, touch and hold the first one, then tap the others.';
 
