@@ -14,7 +14,7 @@ All the docs: [doc/DOC.md](../../doc/DOC.md) of the root.
 
 ## Install
 
-First set up the repository: the README of the root (tools and packages).
+First set up the repository: [doc/install.md](../../doc/install.md) of the root (tools and packages).
 Then, from the root:
 
 ```bash

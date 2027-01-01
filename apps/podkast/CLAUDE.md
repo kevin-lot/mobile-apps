@@ -1,7 +1,7 @@
 # Podkast: notes for Claude
 
 The rules of the repository are in the `CLAUDE.md` of the root: read it
-first. Commands: the README "Setup" of the root (tools, checks), the README
+first. Commands: `doc/install.md` of the root (tools, checks), the README
 of this folder (install on the phone), and `design/podkast/development.md` of
 the root (code generation, schema changes). Don't copy them here.
 
