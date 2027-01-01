@@ -15,6 +15,7 @@ import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/listening_history.dart';
 import 'package:podkast/src/ratings/apple_ratings.dart';
 import 'package:podkast/src/ui/formatting.dart';
+import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:podkast/src/ui/podcast/episode_tile.dart' show playedOpacity;
 import 'package:podkast/src/ui/podcast/podcast_screen.dart';
 import 'package:podkast/src/ui/progress_play_button.dart';
@@ -728,6 +729,61 @@ void main() {
         find.text('13 Nov 2026 · 38 min'),
         findsOneWidget,
       );
+    },
+  );
+
+  testWidgets(
+    'turning the phone keeps a podcast page as it was',
+    (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(400, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpPage(tester);
+      expect(
+        find.text('Null safety deep dive'),
+        findsOneWidget,
+      );
+      expect(find.byType(MiniPlayer), findsOneWidget);
+
+      for (final size in [const Size(900, 400), const Size(400, 900)]) {
+        tester.view.physicalSize = size;
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+        expect(
+          find.byType(CircularProgressIndicator),
+          findsNothing,
+        );
+        expect(
+          find.text('Null safety deep dive'),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('/ 2 played'),
+          findsOneWidget,
+        );
+      }
+    },
+  );
+
+  testWidgets(
+    'Play next: the artwork flies to the mini player',
+    (
+      tester,
+    ) async {
+      await pumpPage(tester);
+      await tester.episode('Null safety deep dive').tap();
+
+      await tester.episode('Records and patterns').openMenu();
+      await tester.tap(find.text('Play next'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      final flight = find.byKey(const ValueKey('queue-flight'));
+      expect(flight, findsOneWidget);
+
+      await settle(tester);
+      expect(flight, findsNothing);
     },
   );
 
