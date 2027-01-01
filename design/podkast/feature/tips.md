@@ -1,5 +1,5 @@
 # Tips
-- Date: 2026-12-31
+- Date: 2027-01-01
 - Status: accepted
 
 ## Context
@@ -7,20 +7,23 @@ Podkast has gestures that no button shows, for example the long press that
 selects all the episodes up to another one. A user finds them only by chance.
 
 ## Feature
-Settings > Tips opens a page with one gesture at a time. A swipe to the side
-shows the next one. There is no onboarding: the app never opens this page.
+Settings > Tips opens a page with one view of the app at a time. A swipe to the
+side shows the next one. There is no onboarding: the app never opens this page.
 
-| Tip | Gesture |
+| Tip | Gestures, in the order of its animation |
 |---|---|
-| Select episodes | A long press, then a tap on each other one |
-| Select a range of episodes | Two long presses select all between them |
-| Arrange your podcasts | A long press, then a drag to another place |
-| Make a category | A drag to the zone at the bottom, then a name |
-| Move a category | A long press on its name, then a drag |
-| Organize the queue | A long press moves an episode, a swipe removes it |
-| Refresh the new episodes | A pull |
-| Delete downloads | A swipe; "Undo" brings the episode back |
-| Read the name of a button | A long press |
+| Podcasts | A long press moves a podcast, makes a category, moves a category |
+| Podcasts · Page of a podcast | A pull refreshes: the two views are side by side |
+| Page of a podcast · Latest episodes | A long press selects, a tap selects one more, a second long press selects the range |
+| Storage | The selection of a range, the bin, "Undo", then a swipe that deletes |
+| Up next | A long press moves an episode, a swipe removes it |
+| Everywhere | A long press on a button shows its name |
+
+- The title is the name of the view: the user learns where a gesture works. Two
+  views with the same rows and the same gestures share one tip.
+- The user looks and hardly reads: one or two very short sentences, and nothing
+  to touch in the picture.
+- Only the gestures that no button shows. What a button shows needs no tip.
 
 ### The animations
 - Each tip has an animation that starts again at its end, with a finger. A ring
@@ -41,6 +44,8 @@ shows the next one. There is no onboarding: the app never opens this page.
 in `apps/podkast/lib/src/ui/tips/`.
 
 ## Examples
-- Good: the user opens Tips, sees the finger hold two episodes, and selects ten
-  episodes in two presses.
+- Good: the user opens Tips, sees the finger select three downloads in Storage,
+  and does the same there.
+- Bad: one tip for the selection, with a list of its places in the text: the
+  user does not read it, and does not find the selection in Storage.
 - Bad: the page opens at the first start, before the user has a podcast.

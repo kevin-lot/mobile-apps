@@ -10,16 +10,14 @@ import 'package:shared_testing/roboto.dart';
 
 import '../support/app_harness.dart';
 
-const _titles = [
-  'Select episodes',
-  'Select a range of episodes',
-  'Arrange your podcasts',
-  'Make a category',
-  'Move a category',
-  'Organize the queue',
-  'Refresh the new episodes',
-  'Delete downloads',
-  'Read the name of a button',
+/// The words of each tip: a title can also be in its picture.
+const _texts = [
+  'Touch and hold a podcast, or the name of a category, then drag it.',
+  'Pull down to refresh.',
+  'Touch and hold to select, then further down for the full range.',
+  'Touch and hold to select. Swipe to delete.',
+  'Touch and hold to move. Swipe to remove.',
+  'Touch and hold a button to read its name.',
 ];
 
 void main() {
@@ -53,11 +51,11 @@ void main() {
 
   testWidgets('a swipe shows each tip, and its animation changes nothing', (tester) async {
     final app = await openTips(tester);
-    for (final title in _titles) {
-      expect(find.text(title), findsOneWidget);
+    for (final text in _texts) {
+      expect(find.text(text), findsOneWidget);
       // An overflow in one of its pictures fails the test.
-      await wait(tester, time: const Duration(seconds: 9));
-      if (title != _titles.last) await next(tester);
+      await wait(tester, time: const Duration(seconds: 11));
+      if (text != _texts.last) await next(tester);
     }
     expect(app.playback.calls, isEmpty);
     expect(app.playback.upNext.value, isEmpty);
@@ -79,9 +77,9 @@ void main() {
     tester.view.devicePixelRatio = 3;
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     await tester.pump();
-    for (final title in _titles) {
-      expect(find.text(title), findsOneWidget);
-      if (title != _titles.last) await next(tester);
+    for (final text in _texts) {
+      expect(find.text(text), findsOneWidget);
+      if (text != _texts.last) await next(tester);
     }
   });
 
@@ -94,25 +92,48 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     await tester.pump();
     final bottom = tester.getBottomLeft(find.byType(PageView)).dy;
-    for (final title in _titles) {
-      final words = find.ancestor(matching: find.byType(Column), of: find.text(title)).first;
-      await tester.drag(find.text(title), const Offset(0, -900));
+    for (final text in _texts) {
+      final words = find.ancestor(matching: find.byType(Column), of: find.text(text)).first;
+      await tester.drag(find.byType(PageView), const Offset(0, -900));
       await wait(tester, time: const Duration(seconds: 1));
       expect(tester.getBottomLeft(words).dy, lessThanOrEqualTo(bottom));
-      if (title != _titles.last) await next(tester);
+      if (text != _texts.last) await next(tester);
     }
   });
 
-  testWidgets('without animations: one picture, and nothing moves', (tester) async {
+  testWidgets('Storage: two long presses, the bin, "Undo", then a swipe', (tester) async {
+    await openTips(tester);
+    for (var tip = 0; tip < 3; tip++) {
+      await next(tester);
+    }
+    // The bar, then the messages, in the order of the animation.
+    final seen = <String>[];
+    for (var tick = 0; tick < 110; tick++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      for (final words in ['1 selected', '3 selected', '3 episodes deleted', '1 episode deleted']) {
+        final shown = find.text(words).evaluate().isNotEmpty;
+        if (shown && !seen.contains(words)) seen.add(words);
+      }
+    }
+    expect(
+      seen,
+      ['1 selected', '3 selected', '3 episodes deleted', '1 episode deleted'],
+    );
+  });
+
+  testWidgets('without animations: one picture for each tip, and nothing moves', (tester) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
       disableAnimations: true,
     );
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await openTips(tester);
+    await next(tester);
+    await next(tester);
+    await tester.pumpAndSettle();
     // The moment that shows the most.
     expect(
       find.descendant(
-        matching: find.text('3 selected'),
+        matching: find.text('4 selected'),
         of: find.byType(SelectionBar),
       ),
       findsOneWidget,

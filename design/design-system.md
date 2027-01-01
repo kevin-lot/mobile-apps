@@ -46,8 +46,8 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 | `KeyPage` | `key_page.dart` | The page of the keys: for each service, what it gives, how to get a key, and the fields or Remove |
 | `SectionPage`, `PageSection`, `SectionPoint`, `SectionButton` | `page_section.dart` | A page of the settings with a section for each subject |
 | `ChoiceTile` | `choice_tile.dart` | A line of the settings with a few choices: a tap opens the list, with radio buttons |
-| `TipsTile`, `TipsPage`, `TipFinger` | `tips_page.dart` | The line of the settings that opens the gestures of the app, their page, and the finger of the animations |
-| `TipBar`, `TipRow`, `TipSwipedRow`, `TipRefresh` | `tip_parts.dart` | The parts of the animations of the tips |
+| `TipsTile`, `TipsPage`, `TipFrame`, `TipFinger` | `tips_page.dart` | The line of the settings that opens the gestures of the app, their page, the small phone and the finger of the animations |
+| `TipBar`, `TipRow`, `TipSwipedRow`, `TipRefresh`, `TipScenes` | `tip_parts.dart` | The parts of the animations of the tips |
 | `LanguageTile` | `language_tile.dart` | The `ChoiceTile` that changes the language |
 | `Explanation` | `explanation.dart` | A text that explains a page or a section |
 | `BlinkingTarget` | `blinking_target.dart` | The part of a page that a card shows: the page scrolls to it, and it blinks |

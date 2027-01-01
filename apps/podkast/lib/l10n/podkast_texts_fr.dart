@@ -1107,64 +1107,31 @@ class PodkastTextsFr extends PodkastTexts {
   }
 
   @override
-  String get tipButtonText => 'Appuyez longtemps sur un bouton : son nom apparaît au-dessus de votre doigt.';
+  String get tipButtonText => 'Maintenez un bouton pour lire son nom.';
 
   @override
-  String get tipButtonTitle => 'Lire le nom d’un bouton';
+  String get tipButtonTitle => 'Partout';
 
   @override
-  String get tipCategoryText =>
-      'Appuyez longtemps sur son nom et glissez-la. Lâchez-la en bas pour la supprimer. Touchez son nom pour le changer.';
+  String get tipPodcastsText => 'Maintenez et glissez un podcast, ou le nom d’une catégorie.';
 
   @override
-  String get tipCategoryTitle => 'Déplacer une catégorie';
+  String get tipQueueText => 'Maintenez pour déplacer. Glissez pour retirer.';
 
   @override
-  String get tipNewCategoryText =>
-      'Appuyez longtemps sur un podcast, glissez-le dans la zone du bas, puis tapez le nom de la catégorie.';
+  String get tipRefreshText => 'Tirez vers le bas pour rafraîchir.';
 
   @override
-  String get tipNewCategoryTitle => 'Créer une catégorie';
+  String get tipRefreshTitle => 'Podcasts · Page d’un podcast';
 
   @override
-  String get tipPodcastText =>
-      'Appuyez longtemps sur un podcast, puis glissez-le à sa place, dans sa ligne ou dans une autre.';
+  String get tipSelectText => 'Maintenez pour sélectionner, puis plus bas pour toute la plage.';
 
   @override
-  String get tipPodcastTitle => 'Ranger vos podcasts';
+  String get tipSelectTitle => 'Page d’un podcast · Derniers épisodes';
 
   @override
-  String get tipQueueText =>
-      'Dans « À suivre », appuyez longtemps sur un épisode pour le déplacer. Glissez-le sur le côté pour le retirer.';
-
-  @override
-  String get tipQueueTitle => 'Organiser la file d’attente';
-
-  @override
-  String get tipRangeText =>
-      'Appuyez longtemps sur un épisode, puis longtemps sur un autre : tous ceux entre les deux sont choisis.';
-
-  @override
-  String get tipRangeTitle => 'Sélectionner une plage d’épisodes';
-
-  @override
-  String get tipRefreshText => 'Tirez la liste vers le bas. Le logo tourne tant que Podkast lit les flux.';
-
-  @override
-  String get tipRefreshTitle => 'Rafraîchir les nouveaux épisodes';
-
-  @override
-  String get tipSelectText =>
-      'Appuyez longtemps sur un épisode, puis touchez les autres un par un. Touchez-en un encore pour l’enlever. Les boutons du haut agissent sur tous.';
-
-  @override
-  String get tipSelectTitle => 'Sélectionner des épisodes';
-
-  @override
-  String get tipStorageText => 'Dans Stockage, glissez un épisode sur le côté. « Annuler » le ramène.';
-
-  @override
-  String get tipStorageTitle => 'Supprimer des téléchargements';
+  String get tipStorageText => 'Maintenez pour sélectionner. Glissez pour supprimer.';
 
   @override
   String get trending => 'Tendances';

@@ -8,7 +8,7 @@ import '../texts.dart';
 import 'category_tips.dart';
 import 'episode_tips.dart';
 
-/// The gestures that no button shows, one page for each.
+/// The gestures that no button shows, one page for each view.
 class TipsScreen extends StatelessWidget {
   const TipsScreen({super.key});
 
@@ -22,60 +22,40 @@ class TipsScreen extends StatelessWidget {
     return TipsPage(
       tips: [
         Tip(
+          builder: PodcastsTip.new,
+          duration: const Duration(milliseconds: 10150),
+          still: const TipTime(1.7),
+          text: texts.tipPodcastsText,
+          title: texts.podcasts,
+        ),
+        Tip(
+          builder: RefreshTip.new,
+          duration: const Duration(milliseconds: 5500),
+          isFramed: false,
+          still: const TipTime(1.8),
+          text: texts.tipRefreshText,
+          title: texts.tipRefreshTitle,
+        ),
+        Tip(
           builder: SelectTip.new,
-          duration: const Duration(seconds: 6),
-          still: const TipTime(4.4),
+          duration: const Duration(milliseconds: 6500),
+          still: const TipTime(5.2),
           text: texts.tipSelectText,
           title: texts.tipSelectTitle,
         ),
         Tip(
-          builder: SelectRangeTip.new,
-          duration: const Duration(seconds: 6),
-          still: const TipTime(3.8),
-          text: texts.tipRangeText,
-          title: texts.tipRangeTitle,
-        ),
-        Tip(
-          builder: MovePodcastTip.new,
-          duration: const Duration(milliseconds: 5000),
-          still: const TipTime(2.2),
-          text: texts.tipPodcastText,
-          title: texts.tipPodcastTitle,
-        ),
-        Tip(
-          builder: NewCategoryTip.new,
-          duration: const Duration(milliseconds: 6500),
-          still: const TipTime(2.6),
-          text: texts.tipNewCategoryText,
-          title: texts.tipNewCategoryTitle,
-        ),
-        Tip(
-          builder: MoveCategoryTip.new,
-          duration: const Duration(milliseconds: 5000),
-          still: const TipTime(2),
-          text: texts.tipCategoryText,
-          title: texts.tipCategoryTitle,
+          builder: StorageTip.new,
+          duration: const Duration(milliseconds: 10300),
+          still: const TipTime(3.5),
+          text: texts.tipStorageText,
+          title: texts.storage,
         ),
         Tip(
           builder: QueueTip.new,
           duration: const Duration(milliseconds: 6500),
           still: const TipTime(2.1),
           text: texts.tipQueueText,
-          title: texts.tipQueueTitle,
-        ),
-        Tip(
-          builder: RefreshTip.new,
-          duration: const Duration(milliseconds: 5500),
-          still: const TipTime(1.8),
-          text: texts.tipRefreshText,
-          title: texts.tipRefreshTitle,
-        ),
-        Tip(
-          builder: StorageTip.new,
-          duration: const Duration(milliseconds: 5500),
-          still: const TipTime(3),
-          text: texts.tipStorageText,
-          title: texts.tipStorageTitle,
+          title: texts.upNext,
         ),
         Tip(
           builder: ButtonNameTip.new,

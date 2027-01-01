@@ -3,6 +3,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/layout.dart';
+import 'package:shared_ui/tip_parts.dart';
 import 'package:shared_ui/tips_page.dart';
 
 import '../artwork.dart';
@@ -12,12 +13,34 @@ import '../podcast_tile.dart';
 import '../texts.dart';
 import 'tip_samples.dart';
 
-/// A category goes over the one above it.
-class MoveCategoryTip extends StatelessWidget {
-  const MoveCategoryTip(
+/// A podcast moves, then makes a category, then a category moves.
+class PodcastsTip extends StatelessWidget {
+  const PodcastsTip(
     this.time, {
     super.key,
   });
+
+  /// The three gestures are long: they run faster than alone.
+  static const _speed = 1.3;
+
+  final TipTime time;
+
+  @override
+  Widget build(BuildContext context) {
+    return TipScenes(
+      TipTime(time.seconds * _speed),
+      scenes: const [
+        TipScene(builder: _MovePodcast.new, seconds: 3.9),
+        TipScene(builder: _NewCategory.new, seconds: 5.4),
+        TipScene(builder: _MoveCategory.new, seconds: 3.9),
+      ],
+    );
+  }
+}
+
+/// A category goes over the one above it.
+class _MoveCategory extends StatelessWidget {
+  const _MoveCategory(this.time);
 
   final TipTime time;
 
@@ -73,11 +96,8 @@ class MoveCategoryTip extends StatelessWidget {
 }
 
 /// A podcast goes to another category.
-class MovePodcastTip extends StatelessWidget {
-  const MovePodcastTip(
-    this.time, {
-    super.key,
-  });
+class _MovePodcast extends StatelessWidget {
+  const _MovePodcast(this.time);
 
   final TipTime time;
 
@@ -121,11 +141,8 @@ class MovePodcastTip extends StatelessWidget {
 }
 
 /// A podcast goes to the zone at the bottom, then its category gets a name.
-class NewCategoryTip extends StatelessWidget {
-  const NewCategoryTip(
-    this.time, {
-    super.key,
-  });
+class _NewCategory extends StatelessWidget {
+  const _NewCategory(this.time);
 
   final TipTime time;
 

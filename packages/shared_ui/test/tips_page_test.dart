@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/texts.dart';
+import 'package:shared_ui/tip_parts.dart';
 import 'package:shared_ui/tips_page.dart';
 
 void main() {
@@ -32,6 +33,31 @@ void main() {
     });
   });
 
+  testWidgets('scenes: one after the other, each from its own start', (tester) async {
+    Future<void> pump(double seconds) {
+      return tester.pumpWidget(
+        MaterialApp(
+          home: TipScenes(
+            TipTime(seconds),
+            scenes: [
+              TipScene(builder: (time) => Text('first at ${time.seconds}'), seconds: 2),
+              TipScene(builder: (time) => Text('second at ${time.seconds}'), seconds: 3),
+            ],
+          ),
+        ),
+      );
+    }
+
+    await pump(1);
+    expect(find.text('first at 1.0'), findsOneWidget);
+    await pump(2);
+    expect(find.text('second at 0.0'), findsOneWidget);
+    await pump(4);
+    expect(find.text('second at 2.0'), findsOneWidget);
+    await pump(5);
+    expect(find.byType(Text), findsNothing);
+  });
+
   group('the page', () {
     Tip tip(String name) {
       return Tip(
@@ -51,6 +77,35 @@ void main() {
         ),
       );
     }
+
+    testWidgets('a tip with many views draws its own frames', (tester) async {
+      Future<void> pumpTip({required bool isFramed}) {
+        return tester.pumpWidget(
+          MaterialApp(
+            home: TipsPage(
+              key: ValueKey(isFramed),
+              tips: [
+                Tip(
+                  builder: (_) => const Text('The picture'),
+                  duration: const Duration(seconds: 2),
+                  isFramed: isFramed,
+                  still: const TipTime(1),
+                  text: 'What it does',
+                  title: 'Pull',
+                ),
+              ],
+            ),
+            localizationsDelegates: sharedTextsDelegates,
+          ),
+        );
+      }
+
+      await pumpTip(isFramed: true);
+      expect(find.byType(TipFrame), findsOneWidget);
+      await pumpTip(isFramed: false);
+      expect(find.byType(TipFrame), findsNothing);
+      expect(find.text('The picture'), findsOneWidget);
+    });
 
     testWidgets('an animation starts again at its end', (tester) async {
       await pump(tester);
