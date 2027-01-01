@@ -290,6 +290,17 @@ void main() {
       );
 
       testWidgets(
+        '"Clear" empties the queue',
+        (tester) async {
+          final playback = await open(tester);
+          await tester.tap(find.text('Clear'));
+          await tester.pumpAndSettle();
+          expect(playback.calls, ['clearQueue']);
+          expect(find.textContaining('Nothing queued'), findsOneWidget);
+        },
+      );
+
+      testWidgets(
         'the last row leaves: "Now playing" stays, with the help',
         (
           tester,
