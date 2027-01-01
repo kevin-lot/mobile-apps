@@ -1,7 +1,7 @@
 # Meteok: notes for Claude
 
 The rules of the repository are in the `CLAUDE.md` of the root: read it
-first. Commands: the README "Setup" of the root (tools, checks) and the
+first. Commands: `doc/install.md` of the root (tools, checks) and the
 README of this folder (install on the phone). Don't copy them here.
 
 ## Scope

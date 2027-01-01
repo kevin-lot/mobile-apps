@@ -5,9 +5,11 @@ A pub workspace with two Flutter apps for Android: Podkast
 `CLAUDE.md`: read it before you change the app. The design and the docs
 of all the apps are in `design/` and `doc/`, one subfolder for each app.
 
-Commands live in two places, the one reference for each: the README
-"Setup" (tools, build, install on the phone) and the development file of
+Commands live in two places, the one reference for each: `doc/install.md`
+(tools, build, install on the phone) and the development file of
 `design/` (checks, dependencies). Don't copy them here.
+
+@README.md
 
 ## Design
 
