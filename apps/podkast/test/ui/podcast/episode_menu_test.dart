@@ -6,6 +6,7 @@ import 'package:podkast/src/library/downloads.dart';
 import 'package:podkast/src/models/paths.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/ui/podcast/episode_menu.dart';
+import 'package:shared_testing/real_time.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/fakes.dart';
@@ -91,6 +92,19 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    '"Download" starts the download',
+    (tester) async {
+      final app = await pumpApp(tester, app: menu(), realFolder: true);
+      await pick(tester, 'Download');
+      // The fake server answers 404: a download that starts ends as failed.
+      await tester.waitUntil(
+        'the download fails',
+        () => app.downloads.infoFor(item)?.status == DownloadStatus.failed,
+      );
+    },
+  );
 
   testWidgets(
     'a download asks first when space runs low',
