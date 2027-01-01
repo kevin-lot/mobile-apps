@@ -65,10 +65,7 @@ class _HeadlineIconState extends State<HeadlineIcon> with SingleTickerProviderSt
           Brightness.light => const Color(0xFFF09A00),
         },
       ),
-      HeadlineSign.dryNight => _MoonPainter(
-        _loop,
-        color: colors.primary,
-      ),
+      HeadlineSign.dryNight => _MoonPainter(_loop, color: colors.primary),
       HeadlineSign.rainLater => _UmbrellaPainter(_loop, color: rain),
       HeadlineSign.rainNow => _RainPainter(
         _loop,

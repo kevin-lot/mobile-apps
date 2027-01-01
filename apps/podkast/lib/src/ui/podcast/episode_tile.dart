@@ -232,7 +232,10 @@ class _DownloadBadgeState extends State<DownloadBadge> with SingleTickerProvider
                 opacity: 1 - burst,
                 child: Transform.scale(
                   scale: 1 + 0.8 * Curves.easeOut.transform(burst),
-                  child: _DownloadRing(closed: ending, progress: widget.download.progress),
+                  child: _DownloadRing(
+                    closed: ending,
+                    progress: widget.download.progress,
+                  ),
                 ),
               ),
             if (hasIcon)

@@ -508,7 +508,10 @@ void main() {
       await pumpApp(tester);
 
       expect(tester.takeException(), isNull);
-      expect(find.byTooltip('Settings'), findsOneWidget);
+      expect(
+        find.byTooltip('Settings'),
+        findsOneWidget,
+      );
       expect(
         find.byTooltip('Find podcasts'),
         findsOneWidget,
@@ -583,7 +586,11 @@ void main() {
     (tester) async {
       final app = await pumpApp(tester);
       final other = Podcast(
-        feedUrl: FeedUrl(Uri.parse('https://example.com/other.xml')),
+        feedUrl: FeedUrl(
+          Uri.parse(
+            'https://example.com/other.xml',
+          ),
+        ),
         title: 'Other Show',
       );
       await openDartWeekly(tester); // Subscribes.
@@ -592,7 +599,11 @@ void main() {
       await app.subscriptions.subscribe(other);
       // The identifier of an episode of Dart Weekly, in another feed.
       final talk = Episode(
-        audioUrl: AudioUrl(Uri.parse('https://example.com/talk.mp3')),
+        audioUrl: AudioUrl(
+          Uri.parse(
+            'https://example.com/talk.mp3',
+          ),
+        ),
         guid: nullSafetyEpisode.guid,
         title: 'The newest talk',
       );
@@ -620,19 +631,52 @@ void main() {
 
       await tester.tap(find.byTooltip('Mark as played'));
       await tester.pumpAndSettle();
-      expect(find.text('2 episodes marked as played'), findsOneWidget);
-      expect(find.textContaining('selected'), findsNothing);
+      expect(
+        find.text('2 episodes marked as played'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('selected'),
+        findsNothing,
+      );
       final history = app.playback.history;
-      expect(history.progressOf(item)?.isFinished, isTrue);
-      expect(history.progressOf(PodcastEpisode(dartPodcast, nullSafetyEpisode))?.isFinished, isTrue);
-      expect(history.progressOf(PodcastEpisode(dartPodcast, olderEpisode)), isNull);
+      expect(
+        history.progressOf(item)?.isFinished,
+        isTrue,
+      );
+      expect(
+        history
+            .progressOf(
+              PodcastEpisode(
+                dartPodcast,
+                nullSafetyEpisode,
+              ),
+            )
+            ?.isFinished,
+        isTrue,
+      );
+      expect(
+        history.progressOf(
+          PodcastEpisode(
+            dartPodcast,
+            olderEpisode,
+          ),
+        ),
+        isNull,
+      );
 
       // Back ends the selection first.
       await tester.episode('Records and patterns').longPress();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.textContaining('selected'), findsNothing);
-      expect(find.text('Latest episodes'), findsOneWidget);
+      expect(
+        find.textContaining('selected'),
+        findsNothing,
+      );
+      expect(
+        find.text('Latest episodes'),
+        findsOneWidget,
+      );
     },
   );
 

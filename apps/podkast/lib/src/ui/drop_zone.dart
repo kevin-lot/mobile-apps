@@ -48,7 +48,9 @@ class DropZone extends StatelessWidget {
                   color: _deletes ? colors.error : null,
                 ),
                 Flexible(
-                  child: Text(_deletes ? context.texts.dropToDeleteCategory : context.texts.dropToAddCategory),
+                  child: Text(
+                    _deletes ? context.texts.dropToDeleteCategory : context.texts.dropToAddCategory,
+                  ),
                 ),
               ],
             ),

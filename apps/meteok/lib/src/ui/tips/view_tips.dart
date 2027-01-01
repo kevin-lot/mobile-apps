@@ -94,7 +94,11 @@ class _ChangeView extends StatelessWidget {
       const _Day(.plus48),
       TemperatureView(
         headline: degreesText(temperatures.first.value),
-        hours: GraphHours(end: times.last, start: times.first, times: times),
+        hours: GraphHours(
+          end: times.last,
+          start: times.first,
+          times: times,
+        ),
         place: sampleTown,
         steps: temperatures,
         updated: now,
@@ -113,7 +117,11 @@ class _ChangeView extends StatelessWidget {
         for (final (place, view) in views.indexed)
           if ((place - at).abs() < 1)
             // If not, the bars of a graph turn into the ones of the next view.
-            SmallPage(beside: place - at, key: ValueKey(place), child: view),
+            SmallPage(
+              beside: place - at,
+              key: ValueKey(place),
+              child: view,
+            ),
       ],
     );
   }
@@ -178,7 +186,10 @@ class _Refresh extends StatelessWidget {
       children: [
         SmallPage(
           child: switch (time.seconds) {
-            < 1.9 => _Rain(levels: _rainSoon, updated: sampleNow.subtract(const Duration(minutes: 20))),
+            < 1.9 => _Rain(
+              levels: _rainSoon,
+              updated: sampleNow.subtract(const Duration(minutes: 20)),
+            ),
             < 4 => const ViewSkeleton(shape: .bars),
             _ => _Rain(levels: _dry, updated: sampleNow),
           },

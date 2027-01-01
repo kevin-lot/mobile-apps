@@ -76,7 +76,10 @@ void main() {
           slivers: [
             SliverToBoxAdapter(child: SizedBox(height: 200)),
             SliverContentMessage(
-              ContentMessage(icon: Icons.search_off, text: 'No town.'),
+              ContentMessage(
+                icon: Icons.search_off,
+                text: 'No town.',
+              ),
             ),
           ],
         ),

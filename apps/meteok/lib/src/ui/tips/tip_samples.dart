@@ -18,9 +18,21 @@ final sampleNow = DateTime(2027, 1, 1, 14);
 extension TipSamples on MeteokTexts {
   List<SavedPlace> get samplePlaces {
     return [
-      _place(sampleHome, latitude: 45.76, town: 'Lyon'),
-      _place(sampleWork, latitude: 45.19, town: 'Grenoble'),
-      _place(sampleHolidays, latitude: 43.48, town: 'Biarritz'),
+      _place(
+        sampleHome,
+        latitude: 45.76,
+        town: 'Lyon',
+      ),
+      _place(
+        sampleWork,
+        latitude: 45.19,
+        town: 'Grenoble',
+      ),
+      _place(
+        sampleHolidays,
+        latitude: 43.48,
+        town: 'Biarritz',
+      ),
     ];
   }
 
@@ -31,7 +43,10 @@ extension TipSamples on MeteokTexts {
   }) {
     return SavedPlace(
       name: PlaceName(name),
-      place: Place(latitude: Latitude(latitude), longitude: Longitude(0)),
+      place: Place(
+        latitude: Latitude(latitude),
+        longitude: Longitude(0),
+      ),
       town: TownName(town),
     );
   }

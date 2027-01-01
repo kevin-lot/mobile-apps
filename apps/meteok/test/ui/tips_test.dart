@@ -34,7 +34,11 @@ void main() {
   }
 
   Future<void> next(WidgetTester tester) async {
-    await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+    await tester.fling(
+      find.byType(PageView),
+      const Offset(-300, 0),
+      1000,
+    );
     await wait(tester, time: const Duration(seconds: 1));
   }
 
@@ -54,58 +58,100 @@ void main() {
     );
   }
 
-  testWidgets('a swipe shows each tip, with its whole animation', (tester) async {
-    await pump(tester);
-    for (final text in _texts) {
-      expect(find.text(text), findsOneWidget);
-      // An overflow in one of its pictures fails the test.
-      await wait(tester, time: const Duration(seconds: 11));
-      if (text != _texts.last) await next(tester);
-    }
-  });
+  testWidgets(
+    'a swipe shows each tip, with its whole animation',
+    (tester) async {
+      await pump(tester);
+      for (final text in _texts) {
+        expect(find.text(text), findsOneWidget);
+        // An overflow in one of its pictures fails the test.
+        await wait(
+          tester,
+          time: const Duration(seconds: 11),
+        );
+        if (text != _texts.last) await next(tester);
+      }
+    },
+  );
 
-  testWidgets('in French too, all the pictures fit', (tester) async {
-    await pump(tester, locale: const Locale('fr'));
-    for (final text in _texts) {
-      await wait(tester, time: const Duration(seconds: 11));
-      if (text != _texts.last) await next(tester);
-    }
-    expect(find.text('Maintenez pour déplacer. Glissez pour supprimer.'), findsOneWidget);
-  });
+  testWidgets(
+    'in French too, all the pictures fit',
+    (tester) async {
+      await pump(tester, locale: const Locale('fr'));
+      for (final text in _texts) {
+        await wait(
+          tester,
+          time: const Duration(seconds: 11),
+        );
+        if (text != _texts.last) await next(tester);
+      }
+      expect(
+        find.text('Maintenez pour déplacer. Glissez pour supprimer.'),
+        findsOneWidget,
+      );
+    },
+  );
 
-  testWidgets('the swipes go from the rain of now to the temperature, then a pull refreshes', (tester) async {
-    await pump(tester);
-    void expectView(
-      ViewKind kind,
-      RainView view,
-    ) {
-      expect(tester.widget<KindButtons>(find.byType(KindButtons)).selected, kind);
-      expect(tester.widget<ViewBar>(find.byType(ViewBar)).selected, view);
-    }
+  testWidgets(
+    'the swipes go from the rain of now to the temperature, then a pull refreshes',
+    (tester) async {
+      await pump(tester);
+      void expectView(
+        ViewKind kind,
+        RainView view,
+      ) {
+        expect(
+          tester.widget<KindButtons>(find.byType(KindButtons)).selected,
+          kind,
+        );
+        expect(
+          tester.widget<ViewBar>(find.byType(ViewBar)).selected,
+          view,
+        );
+      }
 
-    expectView(.rain, .now);
-    await wait(tester, time: const Duration(milliseconds: 1700));
-    expectView(.rain, .plus24);
-    await wait(tester, time: const Duration(milliseconds: 1500));
-    expectView(.rain, .plus48);
-    await wait(tester, time: const Duration(milliseconds: 1500));
-    expectView(.temperature, .now);
-    expect(find.byType(TipRefresh), findsNothing);
-    await wait(tester, time: const Duration(milliseconds: 2400));
-    expectView(.rain, .now);
-    expect(find.byType(TipRefresh), findsOneWidget);
-  });
+      expectView(.rain, .now);
+      await wait(
+        tester,
+        time: const Duration(milliseconds: 1700),
+      );
+      expectView(.rain, .plus24);
+      await wait(
+        tester,
+        time: const Duration(milliseconds: 1500),
+      );
+      expectView(.rain, .plus48);
+      await wait(
+        tester,
+        time: const Duration(milliseconds: 1500),
+      );
+      expectView(.temperature, .now);
+      expect(find.byType(TipRefresh), findsNothing);
+      await wait(
+        tester,
+        time: const Duration(milliseconds: 2400),
+      );
+      expectView(.rain, .now);
+      expect(find.byType(TipRefresh), findsOneWidget);
+    },
+  );
 
-  testWidgets('without animations: one picture, and nothing moves', (tester) async {
-    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
-      disableAnimations: true,
-    );
-    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-    await pump(tester);
-    await next(tester);
-    // Fails when something moves without end.
-    await tester.pumpAndSettle();
-    // A place is over the others: the moment that shows the most.
-    expect(find.byType(SavedPlaceTile), findsNWidgets(3));
-  });
+  testWidgets(
+    'without animations: one picture, and nothing moves',
+    (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+        disableAnimations: true,
+      );
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await pump(tester);
+      await next(tester);
+      // Fails when something moves without end.
+      await tester.pumpAndSettle();
+      // A place is over the others: the moment that shows the most.
+      expect(
+        find.byType(SavedPlaceTile),
+        findsNWidgets(3),
+      );
+    },
+  );
 }

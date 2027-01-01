@@ -41,21 +41,28 @@ void main() {
     'a long press moves a row',
     (tester) async {
       final vibrations = <Object?>[];
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
-        if (call.method == 'HapticFeedback.vibrate') vibrations.add(call.arguments);
-        return null;
-      });
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'HapticFeedback.vibrate') vibrations.add(call.arguments);
+          return null;
+        },
       );
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
       await open(tester);
       final gesture = await tester.startGesture(tester.getCenter(find.text('A')));
       expect(find.byType(LiftedRow), findsNothing);
       await tester.pump(kLongPressTimeout + kPressTimeout);
       // Before any move: the user feels and sees that the row is held.
       await tester.pump(const Duration(milliseconds: 300));
-      expect(vibrations, ['HapticFeedbackType.mediumImpact']);
-      expect(tester.widget<LiftedRow>(find.byType(LiftedRow)).lift, 1);
+      expect(
+        vibrations,
+        ['HapticFeedbackType.mediumImpact'],
+      );
+      expect(
+        tester.widget<LiftedRow>(find.byType(LiftedRow)).lift,
+        1,
+      );
       for (var step = 0; step < 4; step++) {
         await gesture.moveBy(const Offset(0, 20));
         await tester.pump(const Duration(milliseconds: 100));

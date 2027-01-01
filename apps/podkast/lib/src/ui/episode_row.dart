@@ -35,10 +35,7 @@ class EpisodeRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PodcastColors(
-      podcast: item.podcast,
-      child: _Row(this),
-    );
+    return PodcastColors(podcast: item.podcast, child: _Row(this));
   }
 }
 
@@ -71,7 +68,10 @@ class _Row extends StatelessWidget {
               isSelected: row.isSelected,
               size: EpisodeRow._artworkSize,
             ),
-            _ => Artwork(size: EpisodeRow._artworkSize, url: item.artworkUrl),
+            _ => Artwork(
+              size: EpisodeRow._artworkSize,
+              url: item.artworkUrl,
+            ),
           },
           onLongPress: selection?.onLongPress,
           onTap: selecting ? selection?.onSelect : onTap,

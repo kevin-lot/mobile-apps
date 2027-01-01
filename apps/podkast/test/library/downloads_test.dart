@@ -1120,10 +1120,7 @@ void main() {
       expect(downloads.aside, isEmpty);
       expect(downloads.infoFor(_item)?.isDone, isTrue);
       // Too late: nothing goes.
-      expect(
-        await downloads.deleteAside(files),
-        0,
-      );
+      expect(await downloads.deleteAside(files), 0);
       expect(
         filesIn('$root/Show'),
         contains('Episode 1.mp3'),

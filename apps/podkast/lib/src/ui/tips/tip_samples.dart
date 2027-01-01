@@ -47,7 +47,10 @@ extension TipSamples on PodkastTexts {
     // `.invalid` is no real address.
     final address = Uri.https('tips.invalid', '$podcast/$title');
     return PodcastEpisode(
-      Podcast(feedUrl: FeedUrl(Uri.https('tips.invalid', podcast)), title: podcast),
+      Podcast(
+        feedUrl: FeedUrl(Uri.https('tips.invalid', podcast)),
+        title: podcast,
+      ),
       Episode(
         audioUrl: AudioUrl(address),
         duration: Duration(minutes: minutes),

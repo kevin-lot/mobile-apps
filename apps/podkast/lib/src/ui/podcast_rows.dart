@@ -325,7 +325,11 @@ class _MovableTile extends StatelessWidget {
       },
       child: LongPressDraggable<_Lifted>(
         data: _LiftedPodcast(podcast),
-        feedback: LiftedArtwork(size: size, title: podcast.title, url: podcast.artworkUrl),
+        feedback: LiftedArtwork(
+          size: size,
+          title: podcast.title,
+          url: podcast.artworkUrl,
+        ),
         onDraggableCanceled: (_, _) => actions.endDrag(),
         onDragStarted: () {
           tooltip.currentState?.ensureTooltipVisible();
