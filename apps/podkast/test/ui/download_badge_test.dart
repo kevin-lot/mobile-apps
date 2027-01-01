@@ -40,6 +40,15 @@ void main() {
   }
 
   testWidgets(
+    'failed: an error, with no ring',
+    (tester) async {
+      await tester.pumpWidget(badge(info(DownloadStatus.failed)));
+      expect(find.byIcon(Icons.error_outline), findsOneWidget);
+      expect(find.byType(ProgressRing), findsNothing);
+    },
+  );
+
+  testWidgets(
     'at the end, the ring closes, bursts, and the check pops in',
     (
       tester,

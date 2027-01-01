@@ -29,12 +29,14 @@ import 'package:podkast/src/local/local_scanner.dart';
 import 'package:podkast/src/local/podcast_folders.dart';
 import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/paths.dart';
+import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/playback/episode_player.dart';
 import 'package:podkast/src/playback/listening_history.dart';
 import 'package:podkast/src/playback/player_chapters.dart';
 import 'package:podkast/src/playback/sleep_timer.dart';
 import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ratings/apple_ratings.dart';
+import 'package:podkast/src/ui/texts.dart';
 import 'package:shared_app/providers.dart';
 import 'package:shared_storage/secret_storage.dart';
 import 'package:shared_storage/settings.dart';
@@ -105,8 +107,10 @@ Future<void> openFindPodcasts(WidgetTester tester) async {
 
 /// Pumps the app with its services as in `main`, fakes for the network,
 /// the player, the folder and the disk; each can be replaced.
+/// To test one screen, give it as [app], in [screenAlone]: no list of podcasts, no way to the screen.
 Future<TestApp> pumpApp(
   WidgetTester tester, {
+  Widget app = const PodkastApp(),
   Backups Function(AppDatabase db)? backups,
   Caster? caster,
   FakeChaptersFetcher? chaptersFetcher,
@@ -128,6 +132,7 @@ Future<TestApp> pumpApp(
   bool realFolder = false,
   Future<void> Function(ListeningHistory history)? seedProgress,
   StorageSpace? storage,
+  List<Podcast> subscribed = const [],
 }) async {
   // The settings read it.
   FakeLanguageChoice();
@@ -168,6 +173,9 @@ Future<TestApp> pumpApp(
   // A real scan needs real time.
   await tester.runAsync(localLibrary.init);
   final subscriptions = SubscriptionStore(db);
+  for (final podcast in subscribed) {
+    await subscriptions.subscribe(podcast);
+  }
   final libraryOrder = LibraryOrderStore(db);
   await libraryOrder.load();
   addTearDown(libraryOrder.dispose);
@@ -269,7 +277,7 @@ Future<TestApp> pumpApp(
         if (pickTextFile != null) textFilePickerProvider.overrideWithValue(pickTextFile),
       ],
       retry: noRetry,
-      child: const PodkastApp(),
+      child: app,
     ),
   );
   await tester.pumpAndSettle();
@@ -284,6 +292,14 @@ Future<TestApp> pumpApp(
     sleepTimer: sleepTimer,
     subscriptions: subscriptions,
     supportFolder: supportFolder,
+  );
+}
+
+/// An app with only [screen], for a test of this screen.
+Widget screenAlone(Widget screen) {
+  return MaterialApp(
+    home: screen,
+    localizationsDelegates: podkastTextsDelegates,
   );
 }
 
