@@ -20,14 +20,12 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await tester.pumpWidget(
         MaterialApp(
-          home: Builder(
-            builder: (context) => Scaffold(
-              appBar: homeBar(
-                context,
-                logo: (size) => SizedBox.square(dimension: size),
-                onSettings: () {},
-                title: KindButtons(onSelected: (_) {}, selected: .rain),
-              ),
+          home: Scaffold(
+            appBar: HomeBar(
+              isLow: false,
+              logo: (size) => SizedBox.square(dimension: size),
+              onSettings: () {},
+              title: KindButtons(onSelected: (_) {}, selected: .rain),
             ),
           ),
           locale: const Locale('fr'),

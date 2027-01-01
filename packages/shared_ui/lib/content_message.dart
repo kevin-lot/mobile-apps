@@ -53,6 +53,21 @@ class ContentMessage extends StatelessWidget {
   }
 }
 
+/// A [message] in the place that is left in a scroll view.
+class SliverContentMessage extends StatelessWidget {
+  const SliverContentMessage(
+    this.message, {
+    super.key,
+  });
+
+  final ContentMessage message;
+
+  @override
+  Widget build(BuildContext context) {
+    return SliverFillRemaining(hasScrollBody: false, child: message);
+  }
+}
+
 /// Reads again the data that could not be read.
 class TryAgainButton extends StatelessWidget {
   const TryAgainButton({

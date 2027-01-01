@@ -51,6 +51,93 @@ class PodcastScreen extends ConsumerStatefulWidget {
   }
 }
 
+/// The episodes of the page, or why there is none.
+class _Episodes extends ConsumerWidget {
+  const _Episodes({
+    required this.failed,
+    required this.hasEpisodes,
+    required this.listed,
+    required this.neverRead,
+    required this.onRetry,
+    required this.opening,
+    required this.playedCount,
+    required this.readOnly,
+    required this.rowOf,
+    required this.scroll,
+  });
+
+  final bool failed;
+
+  /// Also the hidden ones.
+  final bool hasEpisodes;
+
+  final List<PodcastEpisode> listed;
+  final bool neverRead;
+  final VoidCallback onRetry;
+
+  /// The page scrolls to it.
+  final PodcastEpisode? opening;
+
+  final int playedCount;
+  final bool readOnly;
+  final SelectableRow Function(EpisodeKey key) rowOf;
+  final ScrollToRow scroll;
+
+  @override
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
+    if (neverRead && failed) {
+      return SliverContentMessage(
+        ContentMessage.failed(
+          onRetry: onRetry,
+          text: context.texts.episodesNotLoaded,
+        ),
+      );
+    }
+    // The loader shows the first refresh.
+    if (neverRead) return const SliverToBoxAdapter();
+    if (!hasEpisodes) {
+      return SliverContentMessage(
+        ContentMessage(
+          icon: Icons.podcasts,
+          text: context.texts.noEpisodes,
+        ),
+      );
+    }
+    if (listed.isEmpty) {
+      return SliverContentMessage(
+        ContentMessage(
+          action: TextLink(
+            context.texts.showPlayedCount(count: playedCount),
+            onPressed: ref.read(hidePlayedProvider.notifier).toggle,
+          ),
+          icon: Icons.done_all,
+          text: context.texts.everyEpisodePlayed,
+        ),
+      );
+    }
+    return SliverList.separated(
+      itemBuilder: (_, i) {
+        final item = listed[i];
+        return Entrance(
+          index: i,
+          key: item.episode.guid == opening?.episode.guid ? scroll.rowKey : null,
+          child: EpisodeTile(
+            item: item,
+            readOnly: readOnly,
+            selection: readOnly ? null : rowOf(item.key),
+          ),
+        );
+      },
+      itemCount: listed.length,
+      key: scroll.listKey,
+      separatorBuilder: (_, _) => const ListDivider(),
+    );
+  }
+}
+
 class _OfflineBanner extends StatelessWidget {
   const _OfflineBanner({required this.savedAt});
 
@@ -154,60 +241,6 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
       _ => const <PodcastEpisode>[],
     };
 
-    Widget episodes(SelectableRow Function(EpisodeKey) rowOf) {
-      Widget fill(ContentMessage message) {
-        return SliverFillRemaining(hasScrollBody: false, child: message);
-      }
-
-      if (neverRead && failed) {
-        return fill(
-          ContentMessage.failed(
-            onRetry: _retry,
-            text: context.texts.episodesNotLoaded,
-          ),
-        );
-      }
-      // The loader shows the first refresh.
-      if (neverRead) return const SliverToBoxAdapter();
-      if (all.isEmpty) {
-        return fill(
-          ContentMessage(
-            icon: Icons.podcasts,
-            text: context.texts.noEpisodes,
-          ),
-        );
-      }
-      if (items.isEmpty) {
-        return fill(
-          ContentMessage(
-            action: TextLink(
-              context.texts.showPlayedCount(count: playedCount),
-              onPressed: ref.read(hidePlayedProvider.notifier).toggle,
-            ),
-            icon: Icons.done_all,
-            text: context.texts.everyEpisodePlayed,
-          ),
-        );
-      }
-      return SliverList.separated(
-        itemBuilder: (_, i) {
-          final item = listed[i];
-          return Entrance(
-            index: i,
-            key: item.episode.guid == _opening?.episode.guid ? _scroll.rowKey : null,
-            child: EpisodeTile(
-              item: item,
-              readOnly: readOnly,
-              selection: readOnly ? null : rowOf(item.key),
-            ),
-          );
-        },
-        itemCount: listed.length,
-        key: _scroll.listKey,
-        separatorBuilder: (_, _) => const ListDivider(),
-      );
-    }
-
     return PlayerFrame(
       builder: (context, bottomBar) => SelectionScaffold(
         body: (rowOf) => SpinningRefresh(
@@ -253,7 +286,18 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
                           widget.readOnly ? context.texts.readOnlyHint : context.texts.readOnlyUnsubscribedHint,
                         ),
                       ),
-                    episodes(rowOf),
+                    _Episodes(
+                      failed: failed,
+                      hasEpisodes: all.isNotEmpty,
+                      listed: listed,
+                      neverRead: neverRead,
+                      onRetry: _retry,
+                      opening: _opening,
+                      playedCount: playedCount,
+                      readOnly: readOnly,
+                      rowOf: rowOf,
+                      scroll: _scroll,
+                    ),
                     if (others.isNotEmpty) ...[
                       SliverToBoxAdapter(
                         child: SectionHeading(

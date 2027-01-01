@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/home_bar.dart';
+import 'package:shared_ui/layout.dart';
 import 'package:shared_ui/texts.dart';
 
 void main() {
@@ -22,8 +23,8 @@ void main() {
           MaterialApp(
             home: Builder(
               builder: (context) => Scaffold(
-                appBar: homeBar(
-                  context,
+                appBar: HomeBar(
+                  isLow: isLandscape(context),
                   logo: (size) => SizedBox.square(dimension: size, key: mark),
                   onSettings: () => opened++,
                   title: const Text('Home'),

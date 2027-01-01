@@ -60,11 +60,7 @@ class LibraryScreen extends ConsumerWidget {
 
     return Column(
       children: [
-        if (_folderCard(context, folder) case final card?)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(screenMargin, 8, screenMargin, 0),
-            child: card,
-          ),
+        _FolderCard(folder),
         Expanded(
           child: LogoRefresh(
             onRefresh: () => _refresh(ref),
@@ -72,24 +68,6 @@ class LibraryScreen extends ConsumerWidget {
           ),
         ),
       ],
-    );
-  }
-
-  /// What the folder needs, if anything. Nothing before the user picks one.
-  Widget? _folderCard(
-    BuildContext context,
-    LocalFolderState state,
-  ) {
-    final folder = state.folder;
-    final isLost = state.access == LocalAccess.lost;
-    if (folder == null || !isLost && !state.folderMissing) return null;
-    return SetupCard(
-      action: context.texts.chooseFolder,
-      icon: Icons.folder_off_outlined,
-      onAction: () => Navigator.of(context).push(PodcastsFolderScreen.route()),
-      text: isLost
-          ? context.texts.folderLostCard(folder: folder.name.value)
-          : context.texts.folderNotFoundCard(folder: folder.value),
     );
   }
 
@@ -127,6 +105,31 @@ class _Empty extends StatelessWidget {
         final folder? => context.texts.libraryEmptyFolder(folder: folder.value),
         null => context.texts.libraryEmpty,
       },
+    );
+  }
+}
+
+/// What the folder needs, if anything. Nothing before the user picks one.
+class _FolderCard extends StatelessWidget {
+  const _FolderCard(this.state);
+
+  final LocalFolderState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final folder = state.folder;
+    final isLost = state.access == LocalAccess.lost;
+    if (folder == null || !isLost && !state.folderMissing) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(screenMargin, 8, screenMargin, 0),
+      child: SetupCard(
+        action: context.texts.chooseFolder,
+        icon: Icons.folder_off_outlined,
+        onAction: () => Navigator.of(context).push(PodcastsFolderScreen.route()),
+        text: isLost
+            ? context.texts.folderLostCard(folder: folder.name.value)
+            : context.texts.folderNotFoundCard(folder: folder.value),
+      ),
     );
   }
 }

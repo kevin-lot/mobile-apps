@@ -268,6 +268,28 @@ class _SheetPreview extends StatelessWidget {
   }
 }
 
+/// The sheet of [route], which follows the finger.
+class _SideFrame extends StatelessWidget {
+  const _SideFrame(this.route);
+
+  final _SlideInRoute route;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    return _SideSheet(
+      // Only this sheet: not "Up next" or a menu above it.
+      onClose: () {
+        if (route.isCurrent) route.navigator?.pop();
+      },
+      onDragEnd: route._release,
+      onDragStart: (_) => route._grab(),
+      onDragUpdate: (details) => route._drag(details, width),
+      child: route.screen,
+    );
+  }
+}
+
 /// The drag handle of a sheet from the left, on its right edge: the one of a
 /// bottom sheet, turned a quarter. A tap on it closes the sheet (TalkBack).
 class _SideHandle extends StatelessWidget {
@@ -442,7 +464,7 @@ class _SlideInRoute extends PageRoute<void> {
       // Around the frame too: its handle strip has the colours of the screen.
       NowPlayingColors(
         child: _ClosesOnTurn(
-          child: Builder(builder: _frame),
+          child: _SideFrame(this),
         ),
       ),
     );
@@ -503,20 +525,6 @@ class _SlideInRoute extends PageRoute<void> {
     // Closed by the app during the swipe: its exit animation goes on.
     if (!_dragging || !isCurrent) return;
     controller?.value += (details.primaryDelta ?? 0) / width;
-  }
-
-  Widget _frame(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    return _SideSheet(
-      // Only this sheet: not "Up next" or a menu above it.
-      onClose: () {
-        if (isCurrent) navigator?.pop();
-      },
-      onDragEnd: _release,
-      onDragStart: (_) => _grab(),
-      onDragUpdate: (details) => _drag(details, width),
-      child: screen,
-    );
   }
 
   void _grab() {

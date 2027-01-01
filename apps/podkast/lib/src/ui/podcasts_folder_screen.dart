@@ -28,11 +28,10 @@ class PodcastsFolderScreen extends ConsumerWidget {
     return SectionPage(
       title: context.texts.podcastsFolder,
       children: [
-        _choice(
-          context.texts,
-          folder,
+        _FolderSection(
           access: access,
-          missing: folderMissing,
+          folder: folder,
+          isMissing: folderMissing,
           onChoose: () => _choose(context, ref),
         ),
         if (folder != null)
@@ -54,51 +53,45 @@ class PodcastsFolderScreen extends ConsumerWidget {
 
 /// The section of the folder, with the button that opens the picker. A problem
 /// takes the place of its name.
-PageSection _choice(
-  PodkastTexts texts,
-  RootFolder? folder, {
-  required LocalAccess access,
-  required bool missing,
-  required VoidCallback onChoose,
-}) {
-  PageSection section({
-    required String text,
-    required String title,
-    String? action,
-  }) {
+class _FolderSection extends StatelessWidget {
+  const _FolderSection({
+    required this.access,
+    required this.folder,
+    required this.isMissing,
+    required this.onChoose,
+  });
+
+  final LocalAccess access;
+  final RootFolder? folder;
+  final bool isMissing;
+  final VoidCallback onChoose;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = context.texts;
+    final (title, text, action) = switch (folder?.value) {
+      null => (texts.chooseTheFolder, texts.chooseTheFolderText, texts.chooseAFolder),
+      final folder when access == .lost => (
+        texts.noMoreAccess,
+        texts.folderLostText(folder: folder),
+        texts.chooseAFolder,
+      ),
+      final folder when isMissing => (texts.folderNotFound, texts.folderGone(folder: folder), texts.chooseAFolder),
+      final folder => (folder, texts.folderText, texts.changeFolder),
+    };
     return PageSection(
       text: text,
       title: title,
       children: [
         SectionButton(
           icon: Icons.folder_open,
-          label: action ?? texts.chooseAFolder,
+          label: action,
           main: true,
           onPressed: onChoose,
         ),
       ],
     );
   }
-
-  return switch (folder) {
-    null => section(
-      text: texts.chooseTheFolderText,
-      title: texts.chooseTheFolder,
-    ),
-    RootFolder(:final value) when access == .lost => section(
-      text: texts.folderLostText(folder: value),
-      title: texts.noMoreAccess,
-    ),
-    RootFolder(:final value) when missing => section(
-      text: texts.folderGone(folder: value),
-      title: texts.folderNotFound,
-    ),
-    RootFolder(:final value) => section(
-      action: texts.changeFolder,
-      text: texts.folderText,
-      title: value,
-    ),
-  };
 }
 
 /// Lets the user pick the podcasts folder, then rescans it.

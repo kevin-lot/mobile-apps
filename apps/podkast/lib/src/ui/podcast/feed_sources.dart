@@ -24,50 +24,58 @@ class FeedSources extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final style = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final hosts = audioHosts(episodes);
     final audio = hosts.length == 1
         ? hosts.single.host.value
         : hosts.map((h) => '${h.host.value} (${h.episodes})').join(' · ');
-    Widget line(
-      IconData icon,
-      String text,
-    ) {
-      return Padding(
-        padding: const EdgeInsets.only(top: 2),
-        child: Row(
-          children: [
-            Icon(icon, color: style?.color, size: 14),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                text,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: style,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
     return Padding(
       padding: const EdgeInsets.fromLTRB(screenMargin, 0, screenMargin, 8),
       child: Column(
         crossAxisAlignment: .start,
         children: [
           if (feedHost(feedUrl) case final host?)
-            line(
+            _Source(
               Icons.rss_feed,
               context.texts.feedFrom(host: host.value),
             ),
           if (hosts.isNotEmpty)
-            line(
+            _Source(
               Icons.audio_file,
               context.texts.audioFrom(hosts: audio),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Where the feed or its files come from.
+class _Source extends StatelessWidget {
+  const _Source(
+    this.icon,
+    this.text,
+  );
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Row(
+        children: [
+          Icon(icon, color: color, size: 14),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              text,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: color),
+            ),
+          ),
         ],
       ),
     );

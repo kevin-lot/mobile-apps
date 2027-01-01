@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/tip_parts.dart';
 import 'package:shared_ui/tips_page.dart';
 
-import '../../saved_places.dart';
 import '../places_screen.dart';
 import '../texts.dart';
 import 'tip_samples.dart';
@@ -28,17 +27,20 @@ class SavedPlacesTip extends StatelessWidget {
     final moves = time.seconds < 3.2;
     return Stack(
       children: [
-        TipRow(place: dragged, child: _saved(home)),
+        TipRow(
+          place: dragged,
+          child: SavedPlaceTile(onRename: _nothing, saved: home),
+        ),
         if (swiped < 1)
           TipSwipedRow(
             place: 1 + dragged,
             swiped: swiped,
-            child: _saved(work),
+            child: SavedPlaceTile(onRename: _nothing, saved: work),
           ),
         TipRow(
           lifted: time.isBetween(from: 1.5, to: 2.8),
           place: 2 - 2 * dragged,
-          child: _saved(holidays),
+          child: SavedPlaceTile(onRename: _nothing, saved: holidays),
         ),
         TipBar(child: AppBar(automaticallyImplyLeading: false, title: Text(texts.savedPlaces))),
         TipFinger(
@@ -49,8 +51,7 @@ class SavedPlacesTip extends StatelessWidget {
       ],
     );
   }
-
-  Widget _saved(SavedPlace saved) {
-    return SavedPlaceTile(onRename: () {}, saved: saved);
-  }
 }
+
+/// The rows of a tip do nothing.
+void _nothing() {}

@@ -67,8 +67,8 @@ class SmallPhone extends StatelessWidget {
           children: [
             ...children,
             TipBar(
-              child: homeBar(
-                context,
+              child: HomeBar(
+                isLow: false,
                 logo: (size) => AppLogo(size: size),
                 onSettings: () {},
                 title: KindButtons(onSelected: (_) {}, selected: kind),

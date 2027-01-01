@@ -71,6 +71,32 @@ class PodcastChoicePage extends StatefulWidget {
   }
 }
 
+/// A podcast that the user chooses, or not.
+class _Choice extends StatelessWidget {
+  const _Choice(
+    this.podcast, {
+    required this.isChosen,
+    required this.onChanged,
+    required this.showServer,
+  });
+
+  final bool isChosen;
+  final ValueChanged<bool> onChanged;
+  final Podcast podcast;
+  final bool showServer;
+
+  @override
+  Widget build(BuildContext context) {
+    return CheckboxListTile(
+      onChanged: (chosen) => onChanged(chosen ?? false),
+      secondary: _SmallArtwork(podcast),
+      subtitle: showServer ? Text(podcast.feedUrl.value.host) : null,
+      title: _Title(podcast),
+      value: isChosen,
+    );
+  }
+}
+
 class _PodcastChoicePageState extends State<PodcastChoicePage> {
   final _left = <FeedUrl>{};
 
@@ -127,7 +153,17 @@ class _PodcastChoicePageState extends State<PodcastChoicePage> {
               ],
             ),
             SliverList.builder(
-              itemBuilder: (context, index) => _choice(podcasts[index]),
+              itemBuilder: (context, index) {
+                final podcast = podcasts[index];
+                return _Choice(
+                  podcast,
+                  isChosen: !_left.contains(podcast.feedUrl),
+                  onChanged: (chosen) => setState(
+                    () => chosen ? _left.remove(podcast.feedUrl) : _left.add(podcast.feedUrl),
+                  ),
+                  showServer: widget.showServers,
+                );
+              },
               itemCount: podcasts.length,
             ),
             if (others != null && others.podcasts.isNotEmpty) ...[
@@ -136,8 +172,8 @@ class _PodcastChoicePageState extends State<PodcastChoicePage> {
               SliverList.builder(
                 itemBuilder: (context, index) => ListTile(
                   enabled: false,
-                  leading: _artwork(others.podcasts[index]),
-                  title: _titleOf(others.podcasts[index]),
+                  leading: _SmallArtwork(others.podcasts[index]),
+                  title: _Title(others.podcasts[index]),
                 ),
                 itemCount: others.podcasts.length,
               ),
@@ -168,28 +204,30 @@ class _PodcastChoicePageState extends State<PodcastChoicePage> {
       ),
     );
   }
+}
 
-  Widget _artwork(Podcast podcast) {
+class _SmallArtwork extends StatelessWidget {
+  const _SmallArtwork(this.podcast);
+
+  final Podcast podcast;
+
+  @override
+  Widget build(BuildContext context) {
     return Artwork(
       fallbackTitle: podcast.title,
       size: 40,
       url: podcast.artworkUrl,
     );
   }
+}
 
-  Widget _choice(Podcast podcast) {
-    return CheckboxListTile(
-      onChanged: (chosen) => setState(
-        () => chosen ?? false ? _left.remove(podcast.feedUrl) : _left.add(podcast.feedUrl),
-      ),
-      secondary: _artwork(podcast),
-      subtitle: widget.showServers ? Text(podcast.feedUrl.value.host) : null,
-      title: _titleOf(podcast),
-      value: !_left.contains(podcast.feedUrl),
-    );
-  }
+class _Title extends StatelessWidget {
+  const _Title(this.podcast);
 
-  Widget _titleOf(Podcast podcast) {
+  final Podcast podcast;
+
+  @override
+  Widget build(BuildContext context) {
     return Text(
       podcast.title,
       maxLines: 1,

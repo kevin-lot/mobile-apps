@@ -39,7 +39,7 @@ values (margins, bars, tooltips): [decision 0015](decision/0015-one-design-for-t
 | `SectionHeading` | `section_heading.dart` | A section title, with an action at its right |
 | `TextLink` | `text_link.dart` | An underlined link, in the violet of the app with `brand` |
 | `SettingsPage` | `settings.dart` | The settings, then the section "Other": the version and the sources |
-| `homeBar` | `home_bar.dart` | The top bar of the first screen: the logo, and the button of the settings at the right |
+| `HomeBar` | `home_bar.dart` | The top bar of the first screen: the logo, and the button of the settings at the right |
 | `SpinningRefresh` | `spinning_refresh.dart` | Pull to refresh |
 | `SpinningMark` | `spinning_refresh.dart` | The logo that turns in its disc |
 | `cardRadius` | `layout.dart` | The corners of the cards, of the maps and of the inks: 12 px |
@@ -58,6 +58,7 @@ values (margins, bars, tooltips): [decision 0015](decision/0015-one-design-for-t
 | `SwipeToRemove` | `swipe_to_remove.dart` | A row that a swipe removes, and that unfolds when it comes |
 | `ListDivider` | `list_divider.dart` | The line between the rows of a list |
 | `ContentMessage` | `content_message.dart` | In place of the content: an icon, a text, and an action if one can help. `.failed` has "Try again" |
+| `SliverContentMessage` | `content_message.dart` | A `ContentMessage` in the place that is left in a scroll view |
 
 ### Podkast (`apps/podkast/lib/src/ui`)
 
