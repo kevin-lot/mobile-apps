@@ -12,6 +12,7 @@ import 'package:meteok/src/temperature/temperature_client.dart';
 import 'package:meteok/src/ui/map_frames.dart';
 import 'package:meteok/src/ui/rain_view.dart';
 import 'package:meteok/src/ui/temperature_map.dart';
+import 'package:shared_testing/real_time.dart';
 
 import '../forecasts.dart';
 import '../places.dart';
@@ -59,6 +60,17 @@ void main() {
     );
   }
 
+  /// Waits until [count] steps have their grid: the engine draws it in real time.
+  Future<void> waitForGrids(
+    WidgetTester tester,
+    int count,
+  ) {
+    return tester.waitUntil(
+      '$count grids on the map',
+      () => tester.widget<MapFrames>(find.byType(MapFrames)).frames.where((frame) => frame.isReady).length == count,
+    );
+  }
+
   testWidgets(
     'one step after the other, to 3 hours',
     (
@@ -72,9 +84,7 @@ void main() {
           screen: temperatureMap(),
         ),
       );
-      await pumpMap(tester);
-      await pumpMoving(tester);
-      await pumpMap(tester);
+      await waitForGrids(tester, 7);
       final seen = <int>{};
       for (var i = 0; i < 7; i++) {
         final lines = tester.widget<MapProgress>(find.byType(MapProgress));
@@ -103,9 +113,7 @@ void main() {
           screen: temperatureMap(),
         ),
       );
-      await pumpMap(tester);
-      await pumpMoving(tester);
-      await pumpMap(tester);
+      await waitForGrids(tester, 6);
       final seen = <int>{};
       for (var i = 0; i < 7; i++) {
         final lines = tester.widget<MapProgress>(find.byType(MapProgress));
@@ -140,9 +148,7 @@ void main() {
           screen: temperatureMap(place: place),
         ),
       );
-      await pumpMap(tester);
-      await pumpMoving(tester);
-      await pumpMap(tester);
+      await waitForGrids(tester, 7);
       Future<Set<int>> loop() async {
         final seen = <int>{};
         for (var i = 0; i < 7; i++) {
@@ -156,10 +162,11 @@ void main() {
       place.value = placeAt(latitude: 44.84, longitude: -0.58);
       answer = Completer<void>();
       await pumpMap(tester);
+      await waitForGrids(tester, 1);
       // Only the first step has the grid of the new place.
       expect(await loop(), {0});
       answer.complete();
-      await pumpMap(tester);
+      await waitForGrids(tester, 7);
       expect(await loop(), hasLength(7));
     },
   );
@@ -198,7 +205,7 @@ void main() {
       expect(grid, findsNothing);
 
       place.value = paris;
-      await pumpMap(tester);
+      await tester.waitFor(grid);
       await tester.pumpAndSettle();
       expect(asked, 1);
       expect(mapLoader, findsNothing);
@@ -225,7 +232,7 @@ void main() {
             screen: temperatureMap(place: place, time: time, view: .plus24),
           ),
         );
-        await pumpMap(tester);
+        await waitForGrids(tester, 1);
         final grid = find.descendant(
           matching: find.byType(CustomPaint),
           of: find.byType(TemperatureLayer),
@@ -245,7 +252,7 @@ void main() {
 
         fails = false;
         ProviderScope.containerOf(tester.element(find.byType(TemperatureMap))).invalidate(portalKeyRefusedProvider);
-        await pumpMap(tester);
+        await waitForGrids(tester, 1);
         expect(find.text(failed), findsNothing);
         expect(grid, findsOneWidget);
       },
