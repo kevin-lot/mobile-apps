@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/player/queue_screen.dart';
+import 'package:podkast/src/ui/player/side_player.dart';
 
 import '../support/app_harness.dart';
 import '../support/episode_on_screen.dart';
@@ -71,6 +72,49 @@ void main() {
 
       expect(
         inQueue(find.text('Records and patterns')),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'the same compact player on each screen, in portrait and in landscape',
+    (tester) async {
+      tester.view.physicalSize = const Size(400, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpApp(tester);
+      final mini = find.byType(MiniPlayer);
+      final side = find.byType(SidePlayer);
+
+      /// The place of the compact player of each dock, on the screen of now.
+      Future<List<Rect>> places() async {
+        final found = <Rect>[];
+        for (final (size, shown, hidden) in [
+          (const Size(900, 400), side, mini),
+          (const Size(400, 900), mini, side),
+        ]) {
+          tester.view.physicalSize = size;
+          await settle(tester);
+          expect(hidden, findsNothing);
+          found.add(tester.getRect(shown));
+        }
+        return found;
+      }
+
+      final empty = await places();
+      await openDartWeekly(tester);
+      await tester.episode('Null safety deep dive').tap();
+      expect(await places(), empty);
+
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(await places(), empty);
+      expect(
+        find.descendant(
+          matching: find.text('Null safety deep dive'),
+          of: mini,
+        ),
         findsOneWidget,
       );
     },

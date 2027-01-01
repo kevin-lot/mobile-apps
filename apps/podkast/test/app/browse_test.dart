@@ -17,6 +17,7 @@ import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/spinning_refresh.dart';
 
 import '../support/app_harness.dart';
+import '../support/episode_on_screen.dart';
 import '../support/fakes.dart';
 
 /// Each search fails with [error], while it is set.
@@ -87,6 +88,89 @@ void main() {
       );
       expect(
         find.text('20 Nov 2026 · 42 min'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'a podcast page is read-only from Find podcasts, full from the podcast list',
+    (
+      tester,
+    ) async {
+      final app = await pumpApp(tester);
+      final playback = app.playback;
+      await openFindPodcasts(tester);
+      // No subscribe button in the results: subscribing is on the page.
+      expect(
+        find.byTooltip('Subscribe'),
+        findsNothing,
+      );
+
+      await tester.tap(find.text('Trending Show'));
+      await tester.pumpAndSettle();
+      const hint = 'Subscribe, then open it from your podcasts to play or download episodes.';
+      // Opened from Find podcasts: episodes are for information only...
+      expect(find.text(hint), findsOneWidget);
+      expect(find.byTooltip('Play'), findsNothing);
+      expect(find.byTooltip('More'), findsNothing);
+      // Nothing gets played here: no button of played that stays off.
+      expect(find.text('Hide played'), findsNothing);
+      await tester.episode('Null safety deep dive').tap();
+      expect(playback.calls, isEmpty);
+
+      // ...even once subscribed.
+      await tester.tap(find.widgetWithText(FilledButton, 'Subscribe'));
+      await tester.pumpAndSettle();
+      expect(app.subscriptions.podcasts, hasLength(1));
+      expect(find.byTooltip('Play'), findsNothing);
+      expect(find.text(hint), findsOneWidget);
+
+      // Opened from On air: every action.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Dart Weekly').first);
+      await tester.pumpAndSettle();
+      expect(find.text(hint), findsNothing);
+      expect(find.byTooltip('Play'), findsNWidgets(2));
+      expect(find.byTooltip('More'), findsNWidgets(2));
+      // A whole podcast is no download: the selection downloads many.
+      expect(
+        find.byTooltip('Save to phone'),
+        findsNothing,
+      );
+      expect(find.text('Hide played'), findsOneWidget);
+
+      // Unsubscribing makes this page read only, and ends the selection.
+      await tester.episode('Null safety deep dive').longPress();
+      expect(find.text('1 selected'), findsOneWidget);
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Subscribed'));
+      await tester.pumpAndSettle();
+      expect(app.subscriptions.podcasts, isEmpty);
+      expect(find.text('1 selected'), findsNothing);
+      const unsubscribed = 'Subscribe to play or download episodes.';
+      expect(find.text(unsubscribed), findsOneWidget);
+      expect(find.byTooltip('Play'), findsNothing);
+      expect(find.byTooltip('More'), findsNothing);
+      await tester.episode('Null safety deep dive').tap();
+      expect(playback.calls, isEmpty);
+
+      // A new subscription gives the actions back, here too.
+      await tester.tap(find.widgetWithText(FilledButton, 'Subscribe'));
+      await tester.pumpAndSettle();
+      expect(find.text(unsubscribed), findsNothing);
+      expect(find.byTooltip('Play'), findsNWidgets(2));
+      await tester.episode('Null safety deep dive').tap();
+      expect(playback.calls, ['playEpisode 1']);
+
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Subscribed'));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('No podcasts yet'),
         findsOneWidget,
       );
     },
