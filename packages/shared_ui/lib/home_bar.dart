@@ -28,13 +28,13 @@ class HomeBar extends StatelessWidget implements PreferredSizeWidget {
 
   final Widget? title;
 
-  static double heightOf({required bool isLow}) {
-    return isLow ? 48 : kToolbarHeight;
-  }
-
   @override
   Size get preferredSize {
     return Size.fromHeight(heightOf(isLow: isLow));
+  }
+
+  static double heightOf({required bool isLow}) {
+    return isLow ? 48 : kToolbarHeight;
   }
 
   @override

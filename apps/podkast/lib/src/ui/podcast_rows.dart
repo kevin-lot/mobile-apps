@@ -82,6 +82,59 @@ class PodcastSection {
   }
 }
 
+/// What the finger moves.
+sealed class _Lifted {
+  const _Lifted();
+}
+
+/// What the rows ask for: a drag, or a change of the order.
+abstract interface class _RowActions {
+  /// Makes a category with [podcast], then the user names it.
+  Future<void> addCategory(Podcast podcast);
+
+  /// Asks the user first.
+  Future<void> deleteCategory(PodcastCategory category);
+
+  void endDrag();
+
+  void moveCategory(
+    PodcastCategory category, {
+    required PodcastSection? before,
+  });
+
+  void movePodcast(
+    Podcast podcast, {
+    required Podcast? before,
+    required CategoryId? category,
+  });
+
+  /// The user types a new name.
+  void nameCategory(PodcastCategory category);
+
+  /// Null: the name stays.
+  void renameCategory(
+    PodcastCategory category,
+    CategoryName? name,
+  );
+
+  void startDrag(_Lifted lifted);
+
+  /// The same key in each place: a new one would build the tile again.
+  GlobalKey<TooltipState> tooltipOf(Podcast podcast);
+}
+
+final class _LiftedCategory extends _Lifted {
+  const _LiftedCategory(this.category);
+
+  final PodcastCategory category;
+}
+
+final class _LiftedPodcast extends _Lifted {
+  const _LiftedPodcast(this.podcast);
+
+  final Podcast podcast;
+}
+
 /// Where a lifted podcast or category makes a category, or removes it: over
 /// the player at the bottom, under the thumb.
 class _DropTarget extends StatelessWidget {
@@ -174,23 +227,6 @@ class _Heading extends StatelessWidget {
       ),
     );
   }
-}
-
-/// What the finger moves.
-sealed class _Lifted {
-  const _Lifted();
-}
-
-final class _LiftedCategory extends _Lifted {
-  const _LiftedCategory(this.category);
-
-  final PodcastCategory category;
-}
-
-final class _LiftedPodcast extends _Lifted {
-  const _LiftedPodcast(this.podcast);
-
-  final Podcast podcast;
 }
 
 /// The size of the tiles for a width: a part of the next one always shows, so
@@ -750,42 +786,6 @@ class _Row {
 
   /// Its lines of podcasts.
   var lines = 1;
-}
-
-/// What the rows ask for: a drag, or a change of the order.
-abstract interface class _RowActions {
-  /// Makes a category with [podcast], then the user names it.
-  Future<void> addCategory(Podcast podcast);
-
-  /// Asks the user first.
-  Future<void> deleteCategory(PodcastCategory category);
-
-  void endDrag();
-
-  void moveCategory(
-    PodcastCategory category, {
-    required PodcastSection? before,
-  });
-
-  void movePodcast(
-    Podcast podcast, {
-    required Podcast? before,
-    required CategoryId? category,
-  });
-
-  /// The user types a new name.
-  void nameCategory(PodcastCategory category);
-
-  /// Null: the name stays.
-  void renameCategory(
-    PodcastCategory category,
-    CategoryName? name,
-  );
-
-  void startDrag(_Lifted lifted);
-
-  /// The same key in each place: a new one would build the tile again.
-  GlobalKey<TooltipState> tooltipOf(Podcast podcast);
 }
 
 /// A section: its heading, then its podcasts, which scroll to the side.

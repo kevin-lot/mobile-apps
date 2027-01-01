@@ -71,6 +71,32 @@ class PodcastChoicePage extends StatefulWidget {
   }
 }
 
+/// A podcast that the user chooses, or not.
+class _Choice extends StatelessWidget {
+  const _Choice(
+    this.podcast, {
+    required this.isChosen,
+    required this.onChanged,
+    required this.showServer,
+  });
+
+  final bool isChosen;
+  final ValueChanged<bool> onChanged;
+  final Podcast podcast;
+  final bool showServer;
+
+  @override
+  Widget build(BuildContext context) {
+    return CheckboxListTile(
+      onChanged: (chosen) => onChanged(chosen ?? false),
+      secondary: _SmallArtwork(podcast),
+      subtitle: showServer ? Text(podcast.feedUrl.value.host) : null,
+      title: _Title(podcast),
+      value: isChosen,
+    );
+  }
+}
+
 class _PodcastChoicePageState extends State<PodcastChoicePage> {
   final _left = <FeedUrl>{};
 
@@ -176,32 +202,6 @@ class _PodcastChoicePageState extends State<PodcastChoicePage> {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// A podcast that the user chooses, or not.
-class _Choice extends StatelessWidget {
-  const _Choice(
-    this.podcast, {
-    required this.isChosen,
-    required this.onChanged,
-    required this.showServer,
-  });
-
-  final bool isChosen;
-  final ValueChanged<bool> onChanged;
-  final Podcast podcast;
-  final bool showServer;
-
-  @override
-  Widget build(BuildContext context) {
-    return CheckboxListTile(
-      onChanged: (chosen) => onChanged(chosen ?? false),
-      secondary: _SmallArtwork(podcast),
-      subtitle: showServer ? Text(podcast.feedUrl.value.host) : null,
-      title: _Title(podcast),
-      value: isChosen,
     );
   }
 }
