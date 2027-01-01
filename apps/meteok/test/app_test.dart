@@ -2890,7 +2890,7 @@ void main() {
   );
 
   testWidgets(
-    'the logo opens the settings',
+    'the button of the bar opens the settings',
     (tester) async {
       await tester.pumpWidget(app());
       await tester.pumpAndSettle();

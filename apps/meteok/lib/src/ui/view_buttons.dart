@@ -34,18 +34,22 @@ class KindButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SegmentedButton(
-      onSelectionChanged: (kinds) => onSelected(kinds.single),
-      segments: [
-        for (final kind in ViewKind.values)
-          ButtonSegment(
-            label: Text(kind.label(context.texts)),
-            value: kind,
-          ),
-      ],
-      selected: {selected},
-      showSelectedIcon: false,
-      style: const ButtonStyle(visualDensity: VisualDensity.compact),
+    // Smaller on a narrow screen or with large letters: a label stays on one line.
+    return FittedBox(
+      fit: .scaleDown,
+      child: SegmentedButton(
+        onSelectionChanged: (kinds) => onSelected(kinds.single),
+        segments: [
+          for (final kind in ViewKind.values)
+            ButtonSegment(
+              label: Text(kind.label(context.texts)),
+              value: kind,
+            ),
+        ],
+        selected: {selected},
+        showSelectedIcon: false,
+        style: const ButtonStyle(visualDensity: VisualDensity.compact),
+      ),
     );
   }
 }

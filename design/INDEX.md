@@ -1,7 +1,6 @@
 # Index
 
 - [decision/0001-monorepo.md](decision/0001-monorepo.md)
-- [decision/0002-one-design-for-the-apps.md](decision/0002-one-design-for-the-apps.md)
 - [decision/0003-release-for-each-commit.md](decision/0003-release-for-each-commit.md)
 - [decision/0004-sign-in-the-ci.md](decision/0004-sign-in-the-ci.md)
 - [decision/0005-dev-and-official-apps.md](decision/0005-dev-and-official-apps.md)
@@ -13,6 +12,7 @@
 - [decision/0011-shared-packages.md](decision/0011-shared-packages.md)
 - [decision/0012-package-for-the-tests.md](decision/0012-package-for-the-tests.md)
 - [decision/0014-languages.md](decision/0014-languages.md)
+- [decision/0015-one-design-for-the-apps.md](decision/0015-one-design-for-the-apps.md)
 - [design-system.md](design-system.md)
 - [development.md](development.md)
 - [meteok/architecture.md](meteok/architecture.md)

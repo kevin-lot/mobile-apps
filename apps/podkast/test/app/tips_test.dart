@@ -54,7 +54,7 @@ void main() {
     for (final text in _texts) {
       expect(find.text(text), findsOneWidget);
       // An overflow in one of its pictures fails the test.
-      await wait(tester, time: const Duration(seconds: 11));
+      await wait(tester, time: const Duration(seconds: 12));
       if (text != _texts.last) await next(tester);
     }
     expect(app.playback.calls, isEmpty);
@@ -101,24 +101,22 @@ void main() {
     }
   });
 
-  testWidgets('Storage: two long presses, the bin, "Undo", then a swipe', (tester) async {
+  testWidgets('Storage: a long press, a tap, a second long press, the bin, "Undo", then a swipe', (tester) async {
     await openTips(tester);
     for (var tip = 0; tip < 3; tip++) {
       await next(tester);
     }
     // The bar, then the messages, in the order of the animation.
+    const steps = ['1 selected', '2 selected', '4 selected', '4 episodes deleted', '1 episode deleted'];
     final seen = <String>[];
-    for (var tick = 0; tick < 110; tick++) {
+    for (var tick = 0; tick < 120; tick++) {
       await tester.pump(const Duration(milliseconds: 100));
-      for (final words in ['1 selected', '3 selected', '3 episodes deleted', '1 episode deleted']) {
+      for (final words in steps) {
         final shown = find.text(words).evaluate().isNotEmpty;
         if (shown && !seen.contains(words)) seen.add(words);
       }
     }
-    expect(
-      seen,
-      ['1 selected', '3 selected', '3 episodes deleted', '1 episode deleted'],
-    );
+    expect(seen, steps);
   });
 
   testWidgets('without animations: one picture for each tip, and nothing moves', (tester) async {

@@ -45,8 +45,8 @@ class TipsScreen extends StatelessWidget {
         ),
         Tip(
           builder: StorageTip.new,
-          duration: const Duration(milliseconds: 10300),
-          still: const TipTime(3.5),
+          duration: const Duration(milliseconds: 11600),
+          still: const TipTime(4.9),
           text: texts.tipStorageText,
           title: texts.storage,
         ),

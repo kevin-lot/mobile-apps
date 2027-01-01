@@ -15,7 +15,7 @@ side shows the next one. There is no onboarding: the app never opens this page.
 | Podcasts | A long press moves a podcast, makes a category, moves a category |
 | Podcasts · Page of a podcast | A pull refreshes: the two views are side by side |
 | Page of a podcast · Latest episodes | A long press selects, a tap selects one more, a second long press selects the range |
-| Storage | The selection of a range, the bin, "Undo", then a swipe that deletes |
+| Storage | The same selection (a long press, a tap, a second long press), the bin, "Undo", then a swipe that deletes |
 | Up next | A long press moves an episode, a swipe removes it |
 | Everywhere | A long press on a button shows its name |
 

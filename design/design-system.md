@@ -2,7 +2,7 @@
 
 The roles of the texts and controls of the apps, and the component of each
 role. The rules: [decision 0006](decision/0006-design-system.md). The common
-values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-the-apps.md).
+values (margins, bars, tooltips): [decision 0015](decision/0015-one-design-for-the-apps.md).
 
 ## Roles
 
@@ -39,7 +39,7 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 | `SectionHeading` | `section_heading.dart` | A section title, with an action at its right |
 | `TextLink` | `text_link.dart` | An underlined link, in the violet of the app with `brand` |
 | `SettingsPage` | `settings.dart` | The settings, then the section "Other": the version and the sources |
-| `homeBar` | `home_bar.dart` | The top bar of the first screen |
+| `homeBar` | `home_bar.dart` | The top bar of the first screen: the logo, and the button of the settings at the right |
 | `SpinningRefresh` | `spinning_refresh.dart` | Pull to refresh |
 | `SpinningMark` | `spinning_refresh.dart` | The logo that turns in its disc |
 | `cardRadius` | `layout.dart` | The corners of the cards, of the maps and of the inks: 12 px |

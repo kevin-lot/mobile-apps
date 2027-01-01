@@ -63,7 +63,8 @@ The same rule for the six views:
 
 ### Screen
 - The app bar shows the logo of the app at the top left, then the buttons
-  "Rain" and "Temperature" ([row of views](temperature.md#row-of-views)).
+  "Rain" and "Temperature" ([row of views](temperature.md#row-of-views)), then
+  the button of the settings.
 - Under the app bar: the name of the place and the time of the data of
   Rainbow.
 - The headline tells the next change, from the steps still to come:

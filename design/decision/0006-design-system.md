@@ -4,7 +4,7 @@
   actions that delete.
 
 ## Context
-[Decision 0002](0002-one-design-for-the-apps.md) gives the apps one theme and
+[Decision 0015](0015-one-design-for-the-apps.md) gives the apps one theme and
 the same values: margins, bars, tooltips, settings. It does not give the role
 of a text or of a control. Thus each screen of Podkast chose its own style:
 

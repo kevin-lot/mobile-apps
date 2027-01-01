@@ -131,14 +131,6 @@ class _Empty extends StatelessWidget {
   }
 }
 
-/// How many podcasts [librarySections] lists, live: the count in the bar.
-int libraryCount(WidgetRef ref) {
-  return _inLibrary(
-    ref.watch(subscribedPodcastsProvider),
-    ref.watch(localFolderProvider),
-  ).length;
-}
-
 /// The subscriptions and the folder's shows, in the categories of the user. A
 /// category with no podcast to show (its folder is gone) stays out.
 List<PodcastSection> librarySections(

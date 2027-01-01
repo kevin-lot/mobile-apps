@@ -1,6 +1,7 @@
 # 0003. The token is in the code, the key of the map in the settings
 - Date: 2026-12-12
-- Status: accepted. [0014](0014-encrypted-keys.md) replaces its storage of the key.
+- Status: accepted. [0014](0014-encrypted-keys.md) replaces its storage of the key,
+  and [0015](../../decision/0015-one-design-for-the-apps.md) its way to the settings.
 
 ## Context
 [Decision 0001](0001-rain-from-the-meteo-france-app.md) gives the token of

@@ -19,6 +19,7 @@ import '../player/action_icons.dart';
 import '../player/player_actions.dart';
 import '../podcast/episode_tile.dart';
 import '../podcast_tile_marks.dart';
+import '../podcasts_bar.dart';
 import '../selection_bar.dart';
 import '../selection_scaffold.dart';
 import '../texts.dart';
@@ -233,8 +234,8 @@ class SelectTip extends StatelessWidget {
   }
 }
 
-/// Two long presses select episodes, the bin deletes them, and "Undo" brings
-/// them back. Then a swipe deletes one.
+/// The selection of [SelectTip], the bin deletes the episodes, and "Undo"
+/// brings them back. Then a swipe deletes one.
 class StorageTip extends StatelessWidget {
   const StorageTip(
     this.time, {
@@ -251,12 +252,13 @@ class StorageTip extends StatelessWidget {
     final texts = context.texts;
     final seconds = time.seconds;
     final selected = {
-      if (time.isBetween(from: 1.4, to: 4.6)) 0,
-      if (time.isBetween(from: 3.3, to: 4.6)) ...[1, 2],
+      if (time.isBetween(from: 1.4, to: 5.9)) 0,
+      if (time.isBetween(from: 2.7, to: 5.9)) 2,
+      if (time.isBetween(from: 4.6, to: 5.9)) ...[3, 4],
     };
-    final binned = time.progress(from: 4.6, to: 4.9) - time.progress(from: 6.1, to: 6.4);
-    final swiped = time.progress(from: 7.6, to: 8.3);
-    final folded = time.progress(from: 8.3, to: 8.6);
+    final binned = time.progress(from: 5.9, to: 6.2) - time.progress(from: 7.4, to: 7.7);
+    final swiped = time.progress(from: 8.9, to: 9.6);
+    final folded = time.progress(from: 9.6, to: 9.9);
     final rows = [
       for (final (place, item) in texts.sampleQueue.indexed)
         EpisodeRow(
@@ -268,9 +270,8 @@ class StorageTip extends StatelessWidget {
     return Stack(
       children: [
         TipRow(place: 0, child: rows.first),
-        if (swiped < 1) TipSwipedRow(place: 1, swiped: -swiped, child: rows[1]),
-        TipRow(place: 2 - folded, child: rows[2]),
-        // No row is under the last ones: the deleted rows go.
+        for (var place = 2; place < rows.length; place++) TipRow(place: place - folded, child: rows[place]),
+        // Over the deleted rows, and under the one that stays.
         if (binned > 0)
           Positioned.fill(
             top: TipBar.height,
@@ -278,8 +279,7 @@ class StorageTip extends StatelessWidget {
               color: Theme.of(context).scaffoldBackgroundColor.withValues(alpha: binned),
             ),
           ),
-        for (var place = 3; place < rows.length; place++)
-          TipRow(place: place - 3 * binned - folded, child: rows[place]),
+        if (swiped < 1) TipSwipedRow(place: 1 - binned, swiped: -swiped, child: rows[1]),
         TipBar(
           child: selected.isEmpty
               ? AppBar(automaticallyImplyLeading: false, title: Text(texts.storage))
@@ -292,8 +292,8 @@ class StorageTip extends StatelessWidget {
                 ),
         ),
         for (final (count, shown) in [
-          (3, time.visible(from: 4.8, to: 6.3)),
-          (1, time.visible(from: 8.6, to: 10)),
+          (4, time.visible(from: 6.1, to: 7.6)),
+          (1, time.visible(from: 9.9, to: 11.3)),
         ])
           if (shown > 0)
             Positioned(
@@ -304,18 +304,24 @@ class StorageTip extends StatelessWidget {
             ),
         TipFinger(
           at: switch (seconds) {
-            < 3.9 => Offset(250, TipRow.middleOf(2 * time.progress(from: 1.9, to: 2.4))),
-            < 5 => _bin,
-            < 6.7 => _undo,
+            < 5.2 => Offset(
+              250,
+              TipRow.middleOf(
+                2 * time.progress(from: 1.9, to: 2.4) + 1.8 * time.progress(from: 3.2, to: 3.7),
+              ),
+            ),
+            < 6.3 => _bin,
+            < 8 => _undo,
             _ => Offset(290 - 230 * swiped, TipRow.middleOf(1)),
           },
           down:
               time.visible(from: 0.4, to: 1.9) +
-              time.visible(from: 2.3, to: 3.8) +
-              time.visible(from: 4.1, to: 4.9) +
-              time.visible(from: 5.5, to: 6.4) +
-              time.visible(from: 7.1, to: 8.5),
-          hold: time.hold(from: 0.7) + time.hold(from: 2.6),
+              time.visible(from: 2.3, to: 3.1) +
+              time.visible(from: 3.6, to: 5.1) +
+              time.visible(from: 5.4, to: 6.2) +
+              time.visible(from: 6.8, to: 7.7) +
+              time.visible(from: 8.4, to: 9.8),
+          hold: time.hold(from: 0.7) + time.hold(from: 3.9),
         ),
       ],
     );
@@ -387,9 +393,9 @@ class _PageRefresh extends StatelessWidget {
             ),
           ),
         _Pull(
+          bar: AppBar(automaticallyImplyLeading: false, title: Text(title)),
           mark: Artwork(fallbackTitle: title, size: SpinningRefresh.size, url: null),
           time: time,
-          title: title,
         ),
       ],
     );
@@ -436,29 +442,36 @@ class _PodcastsRefresh extends StatelessWidget {
             child: CategoryTitle(name),
           ),
         _Pull(
+          // The small phone is too narrow for the logo and the three buttons.
+          bar: FittedBox(
+            child: SizedBox(
+              height: TipBar.height,
+              width: 220,
+              child: podcastsBar(context, onLatest: _nothing, onSearch: _nothing, onSettings: _nothing),
+            ),
+          ),
           color: AppLogo.color,
           mark: const AppLogo(size: SpinningRefresh.size),
           time: time,
-          title: texts.podcasts,
         ),
       ],
     );
   }
 }
 
-/// The finger that pulls one of the two views, its bar and its [mark].
+/// The finger that pulls one of the two views, its [bar] and its [mark].
 class _Pull extends StatelessWidget {
   const _Pull({
+    required this.bar,
     required this.mark,
     required this.time,
-    required this.title,
     this.color,
   });
 
+  final Widget bar;
   final Color? color;
   final Widget mark;
   final TipTime time;
-  final String title;
 
   @override
   Widget build(BuildContext context) {
@@ -475,7 +488,7 @@ class _Pull extends StatelessWidget {
             turns: time.seconds < 1.9 ? 0 : time.seconds - 1.9,
             width: view.maxWidth,
           ),
-          TipBar(child: AppBar(automaticallyImplyLeading: false, title: Text(title))),
+          TipBar(child: bar),
           TipFinger(
             at: Offset(view.maxWidth * 0.7, 190 + 130 * pulled),
             down: time.visible(from: 0.5, to: 2.1),
