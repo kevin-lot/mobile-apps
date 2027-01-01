@@ -61,7 +61,8 @@ void main() {
   List<String> selectedRows(WidgetTester tester) {
     return [
       for (final tile in tester.widgetList<ListTile>(find.byType(ListTile)))
-        if (tile.selected) (tile.title! as Text).data!,
+        if (tile.selected)
+          if (tile.title case Text(:final data?)) data,
     ];
   }
 

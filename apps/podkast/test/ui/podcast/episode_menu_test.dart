@@ -40,7 +40,8 @@ void main() {
     await tester.tap(find.byTooltip('More'));
     await tester.pumpAndSettle();
     return [
-      for (final line in tester.widgetList<ListTile>(find.byType(ListTile))) (line.title! as Text).data!,
+      for (final line in tester.widgetList<ListTile>(find.byType(ListTile)))
+        if (line.title case Text(:final data?)) data,
     ];
   }
 
