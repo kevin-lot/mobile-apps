@@ -275,9 +275,7 @@ void main() {
       );
       // Its handle on the right edge, tall and thin, then a gap to the edge.
       final handle = find.descendant(
-        matching: find.byWidgetPredicate(
-          (widget) => widget is SizedBox && widget.width == 4 && widget.height == 32,
-        ),
+        matching: find.byWidgetPredicate((widget) => widget is SizedBox && widget.width == 4 && widget.height == 32),
         of: frame,
       );
       expect(

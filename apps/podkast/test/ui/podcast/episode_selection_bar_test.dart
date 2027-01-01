@@ -48,7 +48,10 @@ void main() {
     );
   }
 
-  Future<void> press(WidgetTester tester, String action) async {
+  Future<void> press(
+    WidgetTester tester,
+    String action,
+  ) async {
     await tester.tap(find.byTooltip(action));
     await tester.pumpAndSettle();
   }
@@ -63,14 +66,20 @@ void main() {
 
       await press(tester, 'Mark as played');
       expect(find.byType(AlertDialog), findsNothing);
-      expect(find.text('9 episodes marked as played'), findsOneWidget);
+      expect(
+        find.text('9 episodes marked as played'),
+        findsOneWidget,
+      );
       expect(ends, 1);
       expect(isPlayed(0), isTrue);
       expect(isPlayed(8), isTrue);
       expect(isPlayed(9), isNull);
 
       await press(tester, 'Mark as unplayed');
-      expect(find.text('9 episodes marked as unplayed'), findsOneWidget);
+      expect(
+        find.text('9 episodes marked as unplayed'),
+        findsOneWidget,
+      );
       expect(ends, 2);
       expect(isPlayed(0), isFalse);
     },
@@ -81,20 +90,32 @@ void main() {
     (tester) async {
       final app = await pumpApp(tester, app: bar(selected: 10));
       await press(tester, 'Mark as played');
-      expect(find.text('Mark as played 10 episodes?'), findsOneWidget);
+      expect(
+        find.text('Mark as played 10 episodes?'),
+        findsOneWidget,
+      );
 
       // Declined: still selected.
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(ends, 0);
-      expect(app.playback.history.progressOf(episodes.first), isNull);
+      expect(
+        app.playback.history.progressOf(episodes.first),
+        isNull,
+      );
 
       await press(tester, 'Mark as played');
       await tester.tap(find.widgetWithText(FilledButton, 'Mark as played'));
       await tester.pumpAndSettle();
-      expect(find.text('10 episodes marked as played'), findsOneWidget);
+      expect(
+        find.text('10 episodes marked as played'),
+        findsOneWidget,
+      );
       expect(ends, 1);
-      expect(app.playback.history.progressOf(episodes.last)?.isFinished, isTrue);
+      expect(
+        app.playback.history.progressOf(episodes.last)?.isFinished,
+        isTrue,
+      );
     },
   );
 
@@ -109,12 +130,21 @@ void main() {
         storage: FakeStorageSpace(1100 * 1000 * 1000),
       );
       await press(tester, 'Download');
-      expect(find.text('Little space left'), findsOneWidget);
-      expect(find.textContaining('2 episodes: about'), findsOneWidget);
+      expect(
+        find.text('Little space left'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('2 episodes: about'),
+        findsOneWidget,
+      );
 
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
-      expect(find.text('Nothing to download'), findsOneWidget);
+      expect(
+        find.text('Nothing to download'),
+        findsOneWidget,
+      );
       expect(app.downloads.all, isEmpty);
     },
   );

@@ -46,22 +46,34 @@ void main() {
 
       await tester.tap(find.byTooltip('Settings'));
       await tester.pumpAndSettle();
-      expect(find.text('2 episodes · 2 KB'), findsOneWidget);
+      expect(
+        find.text('2 episodes · 2 KB'),
+        findsOneWidget,
+      );
       await tester.tap(find.text('Storage'));
       await tester.pumpAndSettle();
-      expect(find.text('Null safety deep dive'), findsOneWidget);
+      expect(
+        find.text('Null safety deep dive'),
+        findsOneWidget,
+      );
       // No compact player here, as in the settings.
       expect(find.byType(MiniPlayer), findsNothing);
 
       // The order is not kept: the button offers the same one again.
       await tester.tap(find.byTooltip('By podcast'));
       await tester.pumpAndSettle();
-      expect(find.byTooltip('By podcast'), findsNothing);
+      expect(
+        find.byTooltip('By podcast'),
+        findsNothing,
+      );
       await tester.pageBack();
       await tester.pumpAndSettle();
       await tester.tap(find.text('Storage'));
       await tester.pumpAndSettle();
-      expect(find.byTooltip('By podcast'), findsOneWidget);
+      expect(
+        find.byTooltip('By podcast'),
+        findsOneWidget,
+      );
     },
   );
 

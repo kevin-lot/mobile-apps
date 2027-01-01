@@ -132,7 +132,10 @@ void main() {
       publishedAt: nullSafetyEpisode.publishedAt,
       title: nullSafetyEpisode.title,
     );
-    final app = await pumpPlayer(tester, item: PodcastEpisode(dartPodcast, episode));
+    final app = await pumpPlayer(
+      tester,
+      item: PodcastEpisode(dartPodcast, episode),
+    );
     await tester.episode('Null safety deep dive').openPlayer();
     return app.playback;
   }

@@ -296,7 +296,10 @@ void main() {
           await tester.tap(find.text('Clear'));
           await tester.pumpAndSettle();
           expect(playback.calls, ['clearQueue']);
-          expect(find.textContaining('Nothing queued'), findsOneWidget);
+          expect(
+            find.textContaining('Nothing queued'),
+            findsOneWidget,
+          );
         },
       );
 

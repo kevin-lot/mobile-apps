@@ -182,7 +182,10 @@ void main() {
       await tester.pump();
       expect(playback.calls.last, 'seekBy 10');
       // As the bar at the bottom of the other app.
-      expect(tester.getSize(mini).height, bottomBarHeight);
+      expect(
+        tester.getSize(mini).height,
+        bottomBarHeight,
+      );
     },
   );
 

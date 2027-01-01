@@ -29,7 +29,10 @@ void main() {
   final records = find.text('Records and patterns');
 
   /// Storage alone, empty, with a subscription to Dart Weekly.
-  Future<TestApp> pumpStorage(WidgetTester tester, {http.Client? downloadClient}) {
+  Future<TestApp> pumpStorage(
+    WidgetTester tester, {
+    http.Client? downloadClient,
+  }) {
     return pumpApp(
       tester,
       app: screenAlone(const StorageScreen()),
@@ -95,10 +98,7 @@ void main() {
         find.text('1 episode · 1 KB'),
         findsOneWidget,
       );
-      await waitForDelete(
-        tester,
-        recordsFile(app),
-      );
+      await waitForDelete(tester, recordsFile(app));
       expect(app.downloads.all, hasLength(1));
     },
   );
@@ -311,10 +311,7 @@ void main() {
       expect(find.text('1 selected'), findsNothing);
       expect(records, findsNothing);
       expect(nullSafety, findsOneWidget);
-      await waitForDelete(
-        tester,
-        recordsFile(app),
-      );
+      await waitForDelete(tester, recordsFile(app));
       expect(nullSafetyFile(app).existsSync(), isTrue);
     },
   );
@@ -368,10 +365,7 @@ void main() {
         findsOneWidget,
       );
       // The first message is gone, not its file.
-      expect(
-        recordsFile(app).existsSync(),
-        isTrue,
-      );
+      expect(recordsFile(app).existsSync(), isTrue);
 
       await tester.tap(find.text('Undo'));
       await tester.pumpAndSettle();

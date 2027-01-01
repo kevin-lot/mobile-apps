@@ -42,12 +42,18 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> longPress(WidgetTester tester, int number) async {
+  Future<void> longPress(
+    WidgetTester tester,
+    int number,
+  ) async {
     await tester.longPress(find.text('Row $number'));
     await tester.pumpAndSettle();
   }
 
-  Future<void> tap(WidgetTester tester, int number) async {
+  Future<void> tap(
+    WidgetTester tester,
+    int number,
+  ) async {
     await tester.tap(find.text('Row $number'));
     await tester.pumpAndSettle();
   }
@@ -55,7 +61,8 @@ void main() {
   List<String> selectedRows(WidgetTester tester) {
     return [
       for (final tile in tester.widgetList<ListTile>(find.byType(ListTile)))
-        if (tile.selected) (tile.title! as Text).data!,
+        if (tile.selected)
+          if (tile.title case Text(:final data?)) data,
     ];
   }
 
@@ -73,7 +80,10 @@ void main() {
       expect(selectedRows(tester), ['Row 1', 'Row 3']);
 
       await longPress(tester, 5);
-      expect(selectedRows(tester), ['Row 1', 'Row 3', 'Row 4', 'Row 5']);
+      expect(
+        selectedRows(tester),
+        ['Row 1', 'Row 3', 'Row 4', 'Row 5'],
+      );
       expect(find.text('4 selected'), findsOneWidget);
     },
   );

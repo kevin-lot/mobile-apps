@@ -519,7 +519,11 @@ void main() {
           podcast: dartPodcast,
         ),
       )..offline = true;
-      await pumpPage(tester, feedFetcher: network, subscribed: false);
+      await pumpPage(
+        tester,
+        feedFetcher: network,
+        subscribed: false,
+      );
       expect(
         find.text('Can’t load episodes.'),
         findsOneWidget,
@@ -789,200 +793,203 @@ void main() {
     },
   );
 
-  group('with the podcasts folder', () {
-    /// The page of Dart Weekly, subscribed, with an empty folder on the disk.
-    Future<TestApp> pumpPageWithFolder(WidgetTester tester, {http.Client? downloadClient}) {
-      return pumpApp(
-        tester,
-        app: screenAlone(PodcastScreen(podcast: dartPodcast)),
-        downloadClient: downloadClient ?? okServer,
-        realFolder: true,
-        subscribed: [dartPodcast],
-      );
-    }
-
-    testWidgets(
-      'a small ring while downloading, then the icon; the date and '
-      'duration stay',
-      (tester) async {
-        final body = StreamController<List<int>>();
-        final app = await pumpPageWithFolder(
+  group(
+    'with the podcasts folder',
+    () {
+      /// The page of Dart Weekly, subscribed, with an empty folder on the disk.
+      Future<TestApp> pumpPageWithFolder(
+        WidgetTester tester, {
+        http.Client? downloadClient,
+      }) {
+        return pumpApp(
           tester,
-          downloadClient: MockClient.streaming(
-            (_, _) async => http.StreamedResponse(body.stream, 200, contentLength: 2048),
-          ),
+          app: screenAlone(PodcastScreen(podcast: dartPodcast)),
+          downloadClient: downloadClient ?? okServer,
+          realFolder: true,
+          subscribed: [dartPodcast],
         );
-        final item = PodcastEpisode(dartPodcast, nullSafetyEpisode);
+      }
 
-        // Started in real time (file I/O), not awaited: it ends with the body.
-        await tester.runAsync(() async {
-          unawaited(app.downloads.download(item));
-        });
-        await tester.runAsync(() async => body.add(List.filled(1024, 7)));
-        await tester.waitUntil(
-          'the download has a part of its file',
-          () => (app.downloads.infoFor(item)?.progress ?? 0) > 0,
-        );
-        await tester.pumpAndSettle();
-        final ring = tester.widget<ProgressRing>(
-          find.descendant(
-            matching: find.byType(ProgressRing),
-            of: find.byTooltip('Downloading · 50 %'),
-          ),
-        );
-        expect(ring.fraction, 0.5);
-        expect(
-          find.textContaining('20 Nov 2026 · 42 min'),
-          findsOneWidget,
-        );
+      testWidgets(
+        'a small ring while downloading, then the icon; the date and '
+        'duration stay',
+        (tester) async {
+          final body = StreamController<List<int>>();
+          final app = await pumpPageWithFolder(
+            tester,
+            downloadClient: MockClient.streaming(
+              (_, _) async => http.StreamedResponse(body.stream, 200, contentLength: 2048),
+            ),
+          );
+          final item = PodcastEpisode(dartPodcast, nullSafetyEpisode);
 
-        await tester.runAsync(() async {
-          body.add(List.filled(1024, 7));
-          unawaited(body.close());
-        });
-        await tester.waitUntil(
-          'the download is done',
-          () => app.downloads.infoFor(item)?.isDone ?? false,
-        );
-        await tester.pumpAndSettle();
-        expect(
-          find.byIcon(Icons.download_done),
-          findsOneWidget,
-        );
-        expect(
-          find.textContaining('20 Nov 2026 · 42 min'),
-          findsOneWidget,
-        );
-        // In the folder, under the name that the app gives.
-        expect(
-          nullSafetyFile(app).existsSync(),
-          isTrue,
-        );
-      },
-    );
+          // Started in real time (file I/O), not awaited: it ends with the body.
+          await tester.runAsync(() async {
+            unawaited(app.downloads.download(item));
+          });
+          await tester.runAsync(() async => body.add(List.filled(1024, 7)));
+          await tester.waitUntil(
+            'the download has a part of its file',
+            () => (app.downloads.infoFor(item)?.progress ?? 0) > 0,
+          );
+          await tester.pumpAndSettle();
+          final ring = tester.widget<ProgressRing>(
+            find.descendant(
+              matching: find.byType(ProgressRing),
+              of: find.byTooltip('Downloading · 50 %'),
+            ),
+          );
+          expect(ring.fraction, 0.5);
+          expect(
+            find.textContaining('20 Nov 2026 · 42 min'),
+            findsOneWidget,
+          );
 
-    testWidgets(
-      '"Delete from phone" in the menu of a downloaded episode',
-      (
-        tester,
-      ) async {
-        final app = await pumpPageWithFolder(tester);
-        await download(tester, app, nullSafetyEpisode);
-        expect(
-          find.byIcon(Icons.download_done),
-          findsOneWidget,
-        );
-        expect(find.text('1 offline'), findsOneWidget);
+          await tester.runAsync(() async {
+            body.add(List.filled(1024, 7));
+            unawaited(body.close());
+          });
+          await tester.waitUntil(
+            'the download is done',
+            () => app.downloads.infoFor(item)?.isDone ?? false,
+          );
+          await tester.pumpAndSettle();
+          expect(
+            find.byIcon(Icons.download_done),
+            findsOneWidget,
+          );
+          expect(
+            find.textContaining('20 Nov 2026 · 42 min'),
+            findsOneWidget,
+          );
+          // In the folder, under the name that the app gives.
+          expect(nullSafetyFile(app).existsSync(), isTrue);
+        },
+      );
 
-        await tester.episode('Null safety deep dive').openMenu();
-        await tester.tap(find.text('Delete from phone'));
-        await tester.pumpAndSettle();
-        expect(
-          find.byIcon(Icons.download_done),
-          findsNothing,
-        );
-        await waitForDelete(tester, nullSafetyFile(app));
+      testWidgets(
+        '"Delete from phone" in the menu of a downloaded episode',
+        (
+          tester,
+        ) async {
+          final app = await pumpPageWithFolder(tester);
+          await download(tester, app, nullSafetyEpisode);
+          expect(
+            find.byIcon(Icons.download_done),
+            findsOneWidget,
+          );
+          expect(find.text('1 offline'), findsOneWidget);
 
-        expect(
-          find.byIcon(Icons.download_done),
-          findsNothing,
-        );
-        expect(
-          find.textContaining('offline'),
-          findsNothing,
-        );
-        expect(app.downloads.all, isEmpty);
-      },
-    );
+          await tester.episode('Null safety deep dive').openMenu();
+          await tester.tap(find.text('Delete from phone'));
+          await tester.pumpAndSettle();
+          expect(
+            find.byIcon(Icons.download_done),
+            findsNothing,
+          );
+          await waitForDelete(tester, nullSafetyFile(app));
 
-    testWidgets(
-      'unsubscribing can delete the downloads, not the files of the '
-      'user',
-      (tester) async {
-        final app = await pumpPageWithFolder(tester);
-        await download(tester, app, nullSafetyEpisode);
-        await download(tester, app, olderEpisode);
-        final mine = File('${app.root}/Dart Weekly/mine.mp3')..writeAsBytesSync([1]);
+          expect(
+            find.byIcon(Icons.download_done),
+            findsNothing,
+          );
+          expect(
+            find.textContaining('offline'),
+            findsNothing,
+          );
+          expect(app.downloads.all, isEmpty);
+        },
+      );
 
-        await tester.tap(find.widgetWithText(OutlinedButton, 'Subscribed'));
-        await tester.pumpAndSettle();
-        expect(
-          find.text('Keep the 2 downloaded episodes?'),
-          findsOneWidget,
-        );
-        await tester.tap(find.text('Delete'));
-        await tester.waitUntil(
-          'the user is not subscribed',
-          () => app.subscriptions.podcasts.isEmpty,
-        );
-        await tester.pumpAndSettle();
+      testWidgets(
+        'unsubscribing can delete the downloads, not the files of the '
+        'user',
+        (tester) async {
+          final app = await pumpPageWithFolder(tester);
+          await download(tester, app, nullSafetyEpisode);
+          await download(tester, app, olderEpisode);
+          final mine = File('${app.root}/Dart Weekly/mine.mp3')..writeAsBytesSync([1]);
 
-        expect(
-          nullSafetyFile(app).existsSync(),
-          isFalse,
-        );
-        expect(mine.existsSync(), isTrue);
-      },
-    );
+          await tester.tap(find.widgetWithText(OutlinedButton, 'Subscribed'));
+          await tester.pumpAndSettle();
+          expect(
+            find.text('Keep the 2 downloaded episodes?'),
+            findsOneWidget,
+          );
+          await tester.tap(find.text('Delete'));
+          await tester.waitUntil(
+            'the user is not subscribed',
+            () => app.subscriptions.podcasts.isEmpty,
+          );
+          await tester.pumpAndSettle();
 
-    testWidgets(
-      '"Delete" in the selection of a podcast page has an undo',
-      (tester) async {
-        final app = await pumpPageWithFolder(tester);
-        await download(tester, app, nullSafetyEpisode);
+          expect(
+            nullSafetyFile(app).existsSync(),
+            isFalse,
+          );
+          expect(mine.existsSync(), isTrue);
+        },
+      );
 
-        await tester.episode('Null safety deep dive').longPress();
-        await tester.tap(find.byTooltip('Delete from phone'));
-        await tester.pumpAndSettle();
-        expect(find.byType(AlertDialog), findsNothing);
-        expect(
-          find.textContaining('selected'),
-          findsNothing,
-        );
-        expect(app.downloads.all, isEmpty);
-        await tester.tap(find.text('Undo'));
-        await tester.pumpAndSettle();
-        expect(app.downloads.all, hasLength(1));
+      testWidgets(
+        '"Delete" in the selection of a podcast page has an undo',
+        (tester) async {
+          final app = await pumpPageWithFolder(tester);
+          await download(tester, app, nullSafetyEpisode);
 
-        await tester.episode('Null safety deep dive').longPress();
-        await tester.tap(find.byTooltip('Delete from phone'));
-        await tester.pumpAndSettle();
-        await waitForDelete(tester, nullSafetyFile(app));
-        expect(app.downloads.all, isEmpty);
-      },
-    );
+          await tester.episode('Null safety deep dive').longPress();
+          await tester.tap(find.byTooltip('Delete from phone'));
+          await tester.pumpAndSettle();
+          expect(find.byType(AlertDialog), findsNothing);
+          expect(
+            find.textContaining('selected'),
+            findsNothing,
+          );
+          expect(app.downloads.all, isEmpty);
+          await tester.tap(find.text('Undo'));
+          await tester.pumpAndSettle();
+          expect(app.downloads.all, hasLength(1));
 
-    testWidgets(
-      'a file of the folder that is no episode of the feed shows at '
-      'the end of its page',
-      (tester) async {
-        final app = await pumpPageWithFolder(tester);
-        await download(tester, app, nullSafetyEpisode);
-        await tester.runAsync(() async {
-          File('${app.root}/Dart Weekly/old talk.mp3').writeAsBytesSync([1]);
-          unawaited(app.library.rescan());
-        });
-        await tester.waitUntil(
-          'two downloads are there',
-          () => app.library.files.length == 2,
-        );
-        await tester.pumpAndSettle();
+          await tester.episode('Null safety deep dive').longPress();
+          await tester.tap(find.byTooltip('Delete from phone'));
+          await tester.pumpAndSettle();
+          await waitForDelete(tester, nullSafetyFile(app));
+          expect(app.downloads.all, isEmpty);
+        },
+      );
 
-        expect(
-          find.text('Other files on this phone'),
-          findsOneWidget,
-        );
-        await tester.dragUntilVisible(
-          find.text('old talk'),
-          find.byType(CustomScrollView),
-          const Offset(0, -200),
-        );
-        expect(find.text('old talk'), findsOneWidget);
-        expect(
-          tester.getTopLeft(find.text('old talk')).dy,
-          greaterThan(tester.getTopLeft(find.text('Records and patterns')).dy),
-        );
-      },
-    );
-  });
+      testWidgets(
+        'a file of the folder that is no episode of the feed shows at '
+        'the end of its page',
+        (tester) async {
+          final app = await pumpPageWithFolder(tester);
+          await download(tester, app, nullSafetyEpisode);
+          await tester.runAsync(() async {
+            File('${app.root}/Dart Weekly/old talk.mp3').writeAsBytesSync([1]);
+            unawaited(app.library.rescan());
+          });
+          await tester.waitUntil(
+            'two downloads are there',
+            () => app.library.files.length == 2,
+          );
+          await tester.pumpAndSettle();
+
+          expect(
+            find.text('Other files on this phone'),
+            findsOneWidget,
+          );
+          await tester.dragUntilVisible(
+            find.text('old talk'),
+            find.byType(CustomScrollView),
+            const Offset(0, -200),
+          );
+          expect(find.text('old talk'), findsOneWidget);
+          expect(
+            tester.getTopLeft(find.text('old talk')).dy,
+            greaterThan(tester.getTopLeft(find.text('Records and patterns')).dy),
+          );
+        },
+      );
+    },
+  );
 }

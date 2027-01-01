@@ -303,7 +303,10 @@ Widget screenAlone(Widget screen) {
   return MaterialApp(
     home: screen,
     localizationsDelegates: podkastTextsDelegates,
-    theme: appTheme(brightness: Brightness.light, seed: Colors.deepPurple),
+    theme: appTheme(
+      brightness: Brightness.light,
+      seed: Colors.deepPurple,
+    ),
   );
 }
 
@@ -316,17 +319,20 @@ Future<void> settle(WidgetTester tester) async {
   }
 }
 
-/// Lets the search debounce (700 ms) fire and the results render.
-Future<void> waitForSearch(WidgetTester tester) async {
-  await tester.pump(const Duration(milliseconds: 800));
-  await tester.pumpAndSettle();
-}
-
 /// A phone in portrait, with the letters [scale] times larger.
-void usePhoneWithFont(WidgetTester tester, {required double scale}) {
+void usePhoneWithFont(
+  WidgetTester tester, {
+  required double scale,
+}) {
   tester.view.physicalSize = const Size(412, 915);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   tester.platformDispatcher.textScaleFactorTestValue = scale;
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+}
+
+/// Lets the search debounce (700 ms) fire and the results render.
+Future<void> waitForSearch(WidgetTester tester) async {
+  await tester.pump(const Duration(milliseconds: 800));
+  await tester.pumpAndSettle();
 }

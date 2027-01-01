@@ -41,9 +41,9 @@ void main() {
   /// The full player, with [episode] in it.
   Future<TestApp> openChapteredPlayer(
     WidgetTester tester, {
+    required Episode episode,
     Caster? caster,
     FakeChaptersFetcher? chaptersFetcher,
-    required Episode episode,
   }) async {
     final app = await pumpPlayer(
       tester,
@@ -91,7 +91,11 @@ void main() {
       final chapters = FakeChaptersFetcher(
         chapters: const [Chapter(start: Duration.zero, title: 'From JSON')],
       );
-      await openChapteredPlayer(tester, chaptersFetcher: chapters, episode: withFile);
+      await openChapteredPlayer(
+        tester,
+        chaptersFetcher: chapters,
+        episode: withFile,
+      );
       expect(find.text('From JSON'), findsOneWidget);
       expect(
         chapters.asked,
@@ -112,7 +116,11 @@ void main() {
     'while casting, a chapter plays on the speaker',
     (tester) async {
       final caster = FakeCaster();
-      final app = await openChapteredPlayer(tester, caster: caster, episode: _chaptered);
+      final app = await openChapteredPlayer(
+        tester,
+        caster: caster,
+        episode: _chaptered,
+      );
       await tester.tap(find.byTooltip('Cast'));
       await settle(tester);
       await tester.tap(find.text('Kitchen'));

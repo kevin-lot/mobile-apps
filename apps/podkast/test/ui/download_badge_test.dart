@@ -43,7 +43,10 @@ void main() {
     'failed: an error, with no ring',
     (tester) async {
       await tester.pumpWidget(badge(info(DownloadStatus.failed)));
-      expect(find.byIcon(Icons.error_outline), findsOneWidget);
+      expect(
+        find.byIcon(Icons.error_outline),
+        findsOneWidget,
+      );
       expect(find.byType(ProgressRing), findsNothing);
     },
   );

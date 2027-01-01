@@ -24,7 +24,10 @@ void main() {
   testWidgets(
     'each line opens its page',
     (tester) async {
-      await pumpApp(tester, app: screenAlone(const SettingsScreen()));
+      await pumpApp(
+        tester,
+        app: screenAlone(const SettingsScreen()),
+      );
       for (final (line, page) in const [
         ('Tips', TipsScreen),
         ('API key', KeyScreen),
@@ -49,7 +52,10 @@ void main() {
   testWidgets(
     'the settings show the sources of the data',
     (tester) async {
-      await pumpApp(tester, app: screenAlone(const SettingsScreen()));
+      await pumpApp(
+        tester,
+        app: screenAlone(const SettingsScreen()),
+      );
       expect(find.text('Sources'), findsOneWidget);
       expect(
         find.textContaining('podcastindex.org'),
@@ -79,7 +85,10 @@ void main() {
     'the settings give the lines of each category, kept for the next '
     'start',
     (tester) async {
-      final app = await pumpApp(tester, app: screenAlone(const SettingsScreen()));
+      final app = await pumpApp(
+        tester,
+        app: screenAlone(const SettingsScreen()),
+      );
       expect(find.text('1 line'), findsOneWidget);
       expect(
         tester.getTopLeft(find.text('Lines for each category')).dy,
@@ -106,7 +115,11 @@ void main() {
     (tester) async {
       final storage = MemorySecretStorage();
       final store = PodcastIndexKeyStore(storage);
-      await pumpApp(tester, app: screenAlone(const SettingsScreen()), podcastIndexKey: store);
+      await pumpApp(
+        tester,
+        app: screenAlone(const SettingsScreen()),
+        podcastIndexKey: store,
+      );
       expect(
         find.text('Podcast Index: not set'),
         findsOneWidget,

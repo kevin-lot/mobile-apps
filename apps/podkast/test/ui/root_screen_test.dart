@@ -67,8 +67,14 @@ void main() {
       'font at $scale×: the empty library fits a phone',
       (tester) async {
         usePhoneWithFont(tester, scale: scale);
-        await pumpApp(tester, app: screenAlone(const RootScreen()));
-        expect(find.textContaining('No podcasts yet.'), findsOneWidget);
+        await pumpApp(
+          tester,
+          app: screenAlone(const RootScreen()),
+        );
+        expect(
+          find.textContaining('No podcasts yet.'),
+          findsOneWidget,
+        );
         expect(tester.takeException(), isNull);
       },
     );
@@ -79,7 +85,10 @@ void main() {
     (
       tester,
     ) async {
-      await pumpApp(tester, app: screenAlone(const RootScreen()));
+      await pumpApp(
+        tester,
+        app: screenAlone(const RootScreen()),
+      );
 
       expect(find.byType(NavigationBar), findsNothing);
       expect(
@@ -118,7 +127,10 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
 
-      await pumpApp(tester, app: screenAlone(const RootScreen()));
+      await pumpApp(
+        tester,
+        app: screenAlone(const RootScreen()),
+      );
 
       expect(tester.takeException(), isNull);
       expect(
@@ -287,7 +299,11 @@ void main() {
     'a link tapped while the app runs opens once',
     (tester) async {
       final link = FakeOpenedLink();
-      await pumpApp(tester, app: screenAlone(const RootScreen()), openedLink: link);
+      await pumpApp(
+        tester,
+        app: screenAlone(const RootScreen()),
+        openedLink: link,
+      );
       expect(
         find.byType(SharedPodcastsScreen),
         findsNothing,

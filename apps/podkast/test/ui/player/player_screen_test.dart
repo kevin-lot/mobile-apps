@@ -429,10 +429,7 @@ void main() {
       app.playback.nowPlaying.value = null;
       await settle(tester);
       expect(find.byType(PlayerScreen), findsNothing);
-      expect(
-        find.text('Page'),
-        findsOneWidget,
-      );
+      expect(find.text('Page'), findsOneWidget);
     },
   );
 
