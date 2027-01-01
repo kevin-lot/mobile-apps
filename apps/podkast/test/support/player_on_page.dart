@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:podkast/src/cast/caster.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/ui/player/player_frame.dart';
 import 'package:podkast/src/ui/progress_outline.dart';
@@ -43,8 +44,15 @@ Future<void> playNullSafety(WidgetTester tester, TestApp app) async {
   await settle(tester);
 }
 
-/// The compact player beside the text "Page"; with [playing], [playNullSafety] comes first.
-Future<TestApp> pumpPlayer(WidgetTester tester, {bool playing = true}) async {
+/// The compact player beside the text "Page", with [item] in it (by default, as [playNullSafety]).
+/// Without [playing], nothing is in it.
+Future<TestApp> pumpPlayer(
+  WidgetTester tester, {
+  Caster? caster,
+  FakeChaptersFetcher? chaptersFetcher,
+  PodcastEpisode? item,
+  bool playing = true,
+}) async {
   final app = await pumpApp(
     tester,
     app: screenAlone(
@@ -55,7 +63,15 @@ Future<TestApp> pumpPlayer(WidgetTester tester, {bool playing = true}) async {
         ),
       ),
     ),
+    caster: caster,
+    chaptersFetcher: chaptersFetcher,
   );
-  if (playing) await playNullSafety(tester, app);
+  if (!playing) return app;
+  if (item == null) {
+    await playNullSafety(tester, app);
+    return app;
+  }
+  await app.playback.playEpisode(item);
+  await settle(tester);
   return app;
 }
