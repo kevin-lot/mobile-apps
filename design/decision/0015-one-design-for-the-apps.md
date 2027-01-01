@@ -25,7 +25,7 @@ The common parts are in `packages/shared_ui`:
 | Bar at the bottom: mini player, views | `layout.dart` | `bottomBarHeight`, 82 pixels |
 | Margin of a screen | `layout.dart` | `screenMargin`, 16 pixels |
 | Landscape | `layout.dart` | `isLandscape` |
-| Bar at the top: the logo, the title if there is one, the actions, then the button of the settings | `home_bar.dart` | `homeBar`, lower in landscape |
+| Bar at the top: the logo, the title if there is one, the actions, then the button of the settings | `home_bar.dart` | `HomeBar`, lower in landscape |
 | Settings: the sections, then the name and the version | `settings.dart` | `SettingsPage`, `SettingsSection` |
 | Pull to refresh | `spinning_refresh.dart` | `SpinningRefresh` |
 

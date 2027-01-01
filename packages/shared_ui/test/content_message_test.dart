@@ -68,6 +68,30 @@ void main() {
   );
 
   testWidgets(
+    'in a scroll view: in the middle of the place that is left',
+    (tester) async {
+      await pump(
+        tester,
+        const CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(child: SizedBox(height: 200)),
+            SliverContentMessage(
+              ContentMessage(icon: Icons.search_off, text: 'No town.'),
+            ),
+          ],
+        ),
+      );
+      expect(
+        tester.getTopLeft(find.byIcon(Icons.search_off)).dy - 200,
+        closeTo(
+          600 - tester.getBottomLeft(find.text('No town.')).dy,
+          1,
+        ),
+      );
+    },
+  );
+
+  testWidgets(
     'a place too low: it scrolls to the button',
     (tester) async {
       var tries = 0;

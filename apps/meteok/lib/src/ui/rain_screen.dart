@@ -378,8 +378,8 @@ class _RainScreenState extends ConsumerState<RainScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: homeBar(
-        context,
+      appBar: HomeBar(
+        isLow: isLandscape(context),
         logo: (size) => AppLogo(size: size),
         onSettings: _openSettings,
         title: KindButtons(

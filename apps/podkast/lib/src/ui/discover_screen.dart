@@ -32,14 +32,76 @@ class DiscoverScreen extends ConsumerStatefulWidget {
   }
 }
 
+/// The card of the key, if it is missing or refused, then the podcasts found by
+/// [query]. Empty: the trending ones.
+class _Body extends ConsumerWidget {
+  const _Body({required this.query});
+
+  final String query;
+
+  @override
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
+    final problem = _keyProblem(context.texts, ref);
+    return LogoRefresh(
+      refreshing: _isLoading(ref),
+      child: CustomScrollView(
+        slivers: [
+          if (problem != null)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(screenMargin, 8, screenMargin, 8),
+              sliver: SliverToBoxAdapter(
+                child: SetupCard(
+                  action: context.texts.enterKey,
+                  icon: Icons.key,
+                  onAction: () => Navigator.of(context).push(KeyScreen.route(isTarget: true)),
+                  text: problem,
+                ),
+              ),
+            ),
+          SliverSafeArea(
+            left: false,
+            right: false,
+            sliver: query.isEmpty ? const _Trending() : _Results(query),
+            top: false,
+          ),
+        ],
+      ),
+    );
+  }
+
+  bool _isLoading(WidgetRef ref) {
+    if (query.isNotEmpty) return ref.watch(searchResultsProvider(query)).isLoading;
+    // Never fetched: the first refresh is on its way, or it ended with
+    // nothing to list.
+    return switch (ref.watch(trendingRefreshProvider)) {
+      AsyncError() || AsyncData(value: TrendingAnswer.empty) => false,
+      _ => ref.watch(trendingPodcastsProvider).value == null,
+    };
+  }
+
+  /// What the user must do about the key, or null. A list read before does not
+  /// hide it.
+  String? _keyProblem(
+    PodkastTexts texts,
+    WidgetRef ref,
+  ) {
+    if (ref.watch(podcastIndexCredentialsProvider) == null) return texts.enterKeyText;
+    return switch (ref.watch(trendingRefreshProvider)) {
+      AsyncError(error: BadStatus(statusCode: StatusCode.unauthorized)) => texts.indexRefusedKey,
+      _ => null,
+    };
+  }
+}
+
 class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
   /// Shorter queries aren't sent: too vague, and they'd fire while typing.
   static const minQueryLength = 3;
 
   /// Wait this long after the last keystroke before searching.
   static const _debounce = Duration(milliseconds: 700);
-
-  static const _nothing = SliverToBoxAdapter();
 
   final _searchController = TextEditingController();
 
@@ -79,7 +141,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
           ),
           title: Text(context.texts.findPodcasts),
         ),
-        body: _query.isEmpty ? _trendingBody() : _searchBody(),
+        body: _Body(query: _query),
         bottomNavigationBar: bottomBar,
       ),
     );
@@ -104,43 +166,35 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     });
   }
 
-  /// The card of the key, if it is missing or refused, then [content].
-  Widget _body({
-    required Widget content,
-    required bool refreshing,
-  }) {
-    final problem = _keyProblem();
-    return LogoRefresh(
-      refreshing: refreshing,
-      child: CustomScrollView(
-        slivers: [
-          if (problem != null)
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(screenMargin, 8, screenMargin, 8),
-              sliver: SliverToBoxAdapter(
-                child: SetupCard(
-                  action: context.texts.enterKey,
-                  icon: Icons.key,
-                  onAction: () => Navigator.of(context).push(KeyScreen.route(isTarget: true)),
-                  text: problem,
-                ),
-              ),
-            ),
-          SliverSafeArea(
-            left: false,
-            right: false,
-            sliver: content,
-            top: false,
-          ),
-        ],
-      ),
-    );
+  void _onQueryChanged(String value) {
+    _debounceTimer?.cancel();
+    _debounceTimer = Timer(_debounce, () => _runQuery(value));
   }
 
-  Widget _error(Object error) {
-    return _fill(
+  void _runQuery(String value) {
+    var query = value.trim();
+    // Too short: keep showing trending rather than searching.
+    if (query.length < minQueryLength) query = '';
+    if (query == _query) return;
+    setState(() => _query = query);
+  }
+}
+
+/// In place of the podcasts: why they could not be read.
+class _Failure extends StatelessWidget {
+  const _Failure(
+    this.error, {
+    required this.onRetry,
+  });
+
+  final Object error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return SliverContentMessage(
       ContentMessage.failed(
-        onRetry: _retry,
+        onRetry: onRetry,
         text: switch (error) {
           final SourceFailure failure => _problem(context.texts, failure),
           _ => context.texts.searchNotReached,
@@ -148,28 +202,20 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
       ),
     );
   }
+}
 
-  /// A sliver: [message] in the place that is left.
-  Widget _fill(ContentMessage message) {
-    return SliverFillRemaining(hasScrollBody: false, child: message);
-  }
+/// The [podcasts] under their [title].
+class _PodcastList extends StatelessWidget {
+  const _PodcastList({
+    required this.podcasts,
+    required this.title,
+  });
 
-  /// What the user must do about the key, or null. A list read before does not
-  /// hide it.
-  String? _keyProblem() {
-    if (ref.watch(podcastIndexCredentialsProvider) == null) {
-      return context.texts.enterKeyText;
-    }
-    return switch (ref.watch(trendingRefreshProvider)) {
-      AsyncError(error: BadStatus(statusCode: StatusCode.unauthorized)) => context.texts.indexRefusedKey,
-      _ => null,
-    };
-  }
+  final List<Podcast> podcasts;
+  final String title;
 
-  Widget _list(
-    String title,
-    List<Podcast> podcasts,
-  ) {
+  @override
+  Widget build(BuildContext context) {
     return SliverList.builder(
       itemBuilder: (context, index) {
         if (index == 0) return SectionHeading(title);
@@ -177,7 +223,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
         return ListTile(
           isThreeLine: podcast.author != null,
           leading: Artwork(url: podcast.artworkUrl),
-          onTap: () => _open(podcast),
+          onTap: () => _open(context, podcast),
           subtitle: Column(
             crossAxisAlignment: .start,
             children: [
@@ -206,12 +252,10 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     );
   }
 
-  void _onQueryChanged(String value) {
-    _debounceTimer?.cancel();
-    _debounceTimer = Timer(_debounce, () => _runQuery(value));
-  }
-
-  void _open(Podcast podcast) {
+  void _open(
+    BuildContext context,
+    Podcast podcast,
+  ) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => PodcastScreen(
@@ -222,71 +266,68 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
       ),
     );
   }
+}
 
-  void _retry() {
-    if (_query.isEmpty) {
-      ref.read(trendingRefreshProvider.notifier).refresh();
-      return;
-    }
-    ref.invalidate(searchResultsProvider(_query));
-  }
+/// The podcasts found by [query].
+class _Results extends ConsumerWidget {
+  const _Results(this.query);
 
-  void _runQuery(String value) {
-    var query = value.trim();
-    // Too short: keep showing trending rather than searching.
-    if (query.length < minQueryLength) query = '';
-    if (query == _query) return;
-    setState(() => _query = query);
-  }
+  final String query;
 
-  Widget _searchBody() {
-    final results = ref.watch(searchResultsProvider(_query));
-    return _body(
-      content: switch (results) {
-        AsyncData(value: final podcasts) when podcasts.isEmpty => _fill(
-          ContentMessage(
-            icon: Icons.search_off,
-            text: context.texts.noPodcastsFound(query: _query),
-          ),
+  @override
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
+    return switch (ref.watch(searchResultsProvider(query))) {
+      AsyncData(value: final podcasts) when podcasts.isEmpty => SliverContentMessage(
+        ContentMessage(
+          icon: Icons.search_off,
+          text: context.texts.noPodcastsFound(query: query),
         ),
-        AsyncData(value: final podcasts) => _list(context.texts.results, podcasts),
-        AsyncError(:final error) => _error(error),
-        _ => _nothing,
-      },
-      refreshing: results.isLoading,
-    );
+      ),
+      AsyncData(value: final podcasts) => _PodcastList(podcasts: podcasts, title: context.texts.results),
+      AsyncError(:final error) => _Failure(
+        error,
+        onRetry: () => ref.invalidate(searchResultsProvider(query)),
+      ),
+      _ => const SliverToBoxAdapter(),
+    };
   }
+}
 
-  Widget _trendingBody() {
+/// The podcasts of the moment.
+class _Trending extends ConsumerWidget {
+  const _Trending();
+
+  @override
+  Widget build(
+    BuildContext context,
+    WidgetRef ref,
+  ) {
     final podcasts = ref.watch(trendingPodcastsProvider).value;
-    final refresh = ref.watch(trendingRefreshProvider);
-    return _body(
-      content: switch ((podcasts, refresh)) {
-        // The card tells it.
-        (
-          null,
-          AsyncError(
-            error: NoPodcastIndexKey() || BadStatus(statusCode: StatusCode.unauthorized),
-          ),
-        ) =>
-          _nothing,
-        (null, AsyncError(:final error)) => _error(error),
-        ([], _) || (null, AsyncData(value: TrendingAnswer.empty)) => _fill(
-          ContentMessage(
-            icon: Icons.search_off,
-            text: context.texts.nothingTrending,
-          ),
+    return switch ((podcasts, ref.watch(trendingRefreshProvider))) {
+      // The card tells it.
+      (
+        null,
+        AsyncError(
+          error: NoPodcastIndexKey() || BadStatus(statusCode: StatusCode.unauthorized),
         ),
-        (null, _) => _nothing,
-        (final podcasts?, _) => _list(context.texts.trending, podcasts),
-      },
-      // Never fetched: the first refresh is on its way, or it ended with
-      // nothing to list.
-      refreshing: switch (refresh) {
-        AsyncError() || AsyncData(value: TrendingAnswer.empty) => false,
-        _ => podcasts == null,
-      },
-    );
+      ) =>
+        const SliverToBoxAdapter(),
+      (null, AsyncError(:final error)) => _Failure(
+        error,
+        onRetry: () => ref.read(trendingRefreshProvider.notifier).refresh(),
+      ),
+      ([], _) || (null, AsyncData(value: TrendingAnswer.empty)) => SliverContentMessage(
+        ContentMessage(
+          icon: Icons.search_off,
+          text: context.texts.nothingTrending,
+        ),
+      ),
+      (null, _) => const SliverToBoxAdapter(),
+      (final podcasts?, _) => _PodcastList(podcasts: podcasts, title: context.texts.trending),
+    };
   }
 }
 

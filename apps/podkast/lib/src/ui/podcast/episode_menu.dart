@@ -42,52 +42,41 @@ class EpisodeMenu extends ConsumerWidget {
           // A queued episode is taken out, another is put first.
           // None for the episode in the player: it already plays.
           if (queued)
-            _item(
-              _EpisodeAction.removeFromQueue,
-              Icons.playlist_remove,
-              context.texts.removeFromQueue,
+            PopupMenuItem(
+              value: _EpisodeAction.removeFromQueue,
+              child: _Line(Icons.playlist_remove, context.texts.removeFromQueue),
             ),
           if (!queued && playback.nowPlaying.value != item)
-            _item(
-              _EpisodeAction.playNext,
-              Icons.playlist_play,
-              context.texts.playNext,
-            ),
+            PopupMenuItem(value: _EpisodeAction.playNext, child: _Line(Icons.playlist_play, context.texts.playNext)),
           (playback.history.progressOf(item)?.isFinished ?? false)
-              ? _item(
-                  _EpisodeAction.markUnplayed,
-                  Icons.remove_done,
-                  context.texts.markAsUnplayed,
+              ? PopupMenuItem(
+                  value: _EpisodeAction.markUnplayed,
+                  child: _Line(Icons.remove_done, context.texts.markAsUnplayed),
                 )
-              : _item(
-                  _EpisodeAction.markPlayed,
-                  Icons.done_all,
-                  context.texts.markAsPlayed,
+              : PopupMenuItem(
+                  value: _EpisodeAction.markPlayed,
+                  child: _Line(Icons.done_all, context.texts.markAsPlayed),
                 ),
           if (download case final info? when info.isDone && !info.isProtected)
-            _item(
-              _EpisodeAction.delete,
-              Icons.delete_outline,
-              context.texts.deleteFromPhone,
+            PopupMenuItem(
+              value: _EpisodeAction.delete,
+              child: _Line(Icons.delete_outline, context.texts.deleteFromPhone),
             ),
           // A file of the folder has no download: it is on the phone.
           if (canDownload)
             ?switch (download?.status) {
               DownloadStatus.done => null,
-              DownloadStatus.downloading => _item(
-                _EpisodeAction.cancelDownload,
-                Icons.cancel_outlined,
-                context.texts.cancelDownload,
+              DownloadStatus.downloading => PopupMenuItem(
+                value: _EpisodeAction.cancelDownload,
+                child: _Line(Icons.cancel_outlined, context.texts.cancelDownload),
               ),
-              DownloadStatus.failed => _item(
-                _EpisodeAction.download,
-                Icons.refresh,
-                context.texts.retryDownload,
+              DownloadStatus.failed => PopupMenuItem(
+                value: _EpisodeAction.download,
+                child: _Line(Icons.refresh, context.texts.retryDownload),
               ),
-              null => _item(
-                _EpisodeAction.download,
-                Icons.download,
-                context.texts.download,
+              null => PopupMenuItem(
+                value: _EpisodeAction.download,
+                child: _Line(Icons.download, context.texts.download),
               ),
             },
         ];
@@ -131,13 +120,18 @@ enum _EpisodeAction {
   delete,
 }
 
-PopupMenuItem<_EpisodeAction> _item(
-  _EpisodeAction action,
-  IconData icon,
-  String label,
-) {
-  return PopupMenuItem(
-    value: action,
-    child: ListTile(leading: Icon(icon), title: Text(label)),
+/// A line of the menu.
+class _Line extends StatelessWidget {
+  const _Line(
+    this.icon,
+    this.label,
   );
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(leading: Icon(icon), title: Text(label));
+  }
 }

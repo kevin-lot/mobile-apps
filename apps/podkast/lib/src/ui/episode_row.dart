@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/podcast_episode.dart';
 import 'artwork.dart';
+import 'badge_span.dart';
 import 'podcast_colors.dart';
 import 'selection_scaffold.dart';
 
@@ -36,15 +37,21 @@ class EpisodeRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return PodcastColors(
       podcast: item.podcast,
-      child: Builder(builder: _row),
+      child: _Row(this),
     );
   }
+}
 
-  Widget _row(BuildContext context) {
+/// The line of [row], in the colours around it.
+class _Row extends StatelessWidget {
+  const _Row(this.row);
+
+  final EpisodeRow row;
+
+  @override
+  Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
-    final badge = this.badge;
-    final detail = this.detail;
-    final selection = this.selection;
+    final EpisodeRow(:badge, :detail, :item, :onTap, :selection) = row;
     final selecting = selection?.isSelecting ?? false;
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -62,9 +69,9 @@ class EpisodeRow extends StatelessWidget {
           leading: switch (selection) {
             final row? when row.isSelecting => SelectionCheck(
               isSelected: row.isSelected,
-              size: _artworkSize,
+              size: EpisodeRow._artworkSize,
             ),
-            _ => Artwork(size: _artworkSize, url: item.artworkUrl),
+            _ => Artwork(size: EpisodeRow._artworkSize, url: item.artworkUrl),
           },
           onLongPress: selection?.onLongPress,
           onTap: selecting ? selection?.onSelect : onTap,
@@ -73,14 +80,7 @@ class EpisodeRow extends StatelessWidget {
           subtitle: Text.rich(
             TextSpan(
               children: [
-                if (badge != null)
-                  WidgetSpan(
-                    alignment: PlaceholderAlignment.middle,
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: badge,
-                    ),
-                  ),
+                if (badge != null) BadgeSpan(badge),
                 TextSpan(text: detail == null ? item.podcast.title : '${item.podcast.title} · $detail'),
               ],
             ),

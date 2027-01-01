@@ -85,18 +85,6 @@ class _ProgressStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    Widget part(
-      int flex,
-      Color color,
-    ) {
-      return flex == 0
-          ? const SizedBox.shrink()
-          : Expanded(
-              flex: flex,
-              child: ColoredBox(color: color),
-            );
-    }
-
     return Semantics(
       label: context.texts.playedOf(played: stats.played, total: stats.total),
       child: ClipRRect(
@@ -105,15 +93,16 @@ class _ProgressStrip extends StatelessWidget {
           height: 6,
           child: Row(
             children: [
-              part(stats.played, colors.primary),
-              part(
-                stats.started,
-                colors.primary.withValues(alpha: 0.4),
-              ),
-              part(
-                stats.total - stats.played - stats.started,
-                colors.surfaceContainerHighest,
-              ),
+              for (final (flex, color) in [
+                (stats.played, colors.primary),
+                (stats.started, colors.primary.withValues(alpha: 0.4)),
+                (stats.total - stats.played - stats.started, colors.surfaceContainerHighest),
+              ])
+                if (flex > 0)
+                  Expanded(
+                    flex: flex,
+                    child: ColoredBox(color: color),
+                  ),
             ],
           ),
         ),

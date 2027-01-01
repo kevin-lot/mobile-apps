@@ -259,7 +259,17 @@ class _TipAnimationState extends State<_TipAnimation> with SingleTickerProviderS
     final still = animationsOff(context);
     final pictures = AnimatedBuilder(
       animation: _clock,
-      builder: (_, _) => still ? _picture(widget.tip.still) : _moving(),
+      builder: (_, _) {
+        final time = still ? widget.tip.still : TipTime(_clock.value * _seconds);
+        return Opacity(
+          // It fades between its end and its start.
+          opacity: still ? 1 : time.visible(from: 0, to: _seconds),
+          child: Material(
+            type: .transparency,
+            child: widget.tip.builder(time),
+          ),
+        );
+      },
     );
     return IgnorePointer(
       child: ExcludeSemantics(
@@ -295,22 +305,6 @@ class _TipAnimationState extends State<_TipAnimation> with SingleTickerProviderS
   void dispose() {
     _clock.dispose();
     super.dispose();
-  }
-
-  /// The picture of now: it fades between its end and its start.
-  Widget _moving() {
-    final time = TipTime(_clock.value * _seconds);
-    return Opacity(
-      opacity: time.visible(from: 0, to: _seconds),
-      child: _picture(time),
-    );
-  }
-
-  Widget _picture(TipTime time) {
-    return Material(
-      type: .transparency,
-      child: widget.tip.builder(time),
-    );
   }
 }
 

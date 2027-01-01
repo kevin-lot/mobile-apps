@@ -443,11 +443,11 @@ class _PodcastsRefresh extends StatelessWidget {
           ),
         _Pull(
           // The small phone is too narrow for the logo and the three buttons.
-          bar: FittedBox(
+          bar: const FittedBox(
             child: SizedBox(
               height: TipBar.height,
               width: 220,
-              child: podcastsBar(context, onLatest: _nothing, onSearch: _nothing, onSettings: _nothing),
+              child: PodcastsBar(isLow: false, onLatest: _nothing, onSearch: _nothing, onSettings: _nothing),
             ),
           ),
           color: AppLogo.color,

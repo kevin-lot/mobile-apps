@@ -57,37 +57,41 @@ class _HeadlineIconState extends State<HeadlineIcon> with SingleTickerProviderSt
   Widget build(BuildContext context) {
     final colors = ColorScheme.of(context);
     final rain = levelColor(widget.level, colors);
-    return switch (widget.sign) {
-      HeadlineSign.dryDay => _paint(
-        _SunPainter(
-          _loop,
-          color: switch (colors.brightness) {
-            Brightness.dark => const Color(0xFFFFC83D),
-            Brightness.light => const Color(0xFFF09A00),
-          },
-        ),
+    final painter = switch (widget.sign) {
+      HeadlineSign.dryDay => _SunPainter(
+        _loop,
+        color: switch (colors.brightness) {
+          Brightness.dark => const Color(0xFFFFC83D),
+          Brightness.light => const Color(0xFFF09A00),
+        },
       ),
-      HeadlineSign.dryNight => _paint(
-        _MoonPainter(
-          _loop,
-          color: colors.primary,
-        ),
+      HeadlineSign.dryNight => _MoonPainter(
+        _loop,
+        color: colors.primary,
       ),
-      HeadlineSign.rainLater => _paint(_UmbrellaPainter(_loop, color: rain)),
-      HeadlineSign.rainNow => _paint(
-        _RainPainter(
-          _loop,
-          cloud: colors.outline,
-          drops: dropsOf(widget.level),
-          rain: rain,
-        ),
+      HeadlineSign.rainLater => _UmbrellaPainter(_loop, color: rain),
+      HeadlineSign.rainNow => _RainPainter(
+        _loop,
+        cloud: colors.outline,
+        drops: dropsOf(widget.level),
+        rain: rain,
       ),
-      HeadlineSign.unknown => Icon(
+      HeadlineSign.unknown => null,
+    };
+    if (painter == null) {
+      return Icon(
         Icons.update,
         color: colors.primary,
         size: HeadlineIcon.size,
+      );
+    }
+    // Only the icon paints again at each frame, not the screen.
+    return RepaintBoundary(
+      child: CustomPaint(
+        painter: painter,
+        size: const Size.square(HeadlineIcon.size),
       ),
-    };
+    );
   }
 
   @override
@@ -120,16 +124,6 @@ class _HeadlineIconState extends State<HeadlineIcon> with SingleTickerProviderSt
       ..duration = loop
       ..value = 0
       ..repeat();
-  }
-
-  // Only the icon paints again at each frame, not the screen.
-  Widget _paint(CustomPainter painter) {
-    return RepaintBoundary(
-      child: CustomPaint(
-        painter: painter,
-        size: const Size.square(HeadlineIcon.size),
-      ),
-    );
   }
 }
 

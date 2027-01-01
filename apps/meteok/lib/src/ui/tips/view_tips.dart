@@ -85,25 +85,13 @@ class _ChangeView extends StatelessWidget {
       }
     }
     final page = at.round();
-    final hours = sampleHours();
     final now = sampleNow;
     final temperatures = sampleTemperatures();
     final times = [for (final step in temperatures) step.time];
-    Widget day(RainPeriod period) {
-      return DayView(
-        day: hours.day(period, now),
-        now: now,
-        period: period,
-        place: sampleTown,
-        sunIsUp: true,
-        updated: now,
-      );
-    }
-
     final views = [
-      _rain(levels: _rainSoon, updated: now),
-      day(.plus24),
-      day(.plus48),
+      _Rain(levels: _rainSoon, updated: now),
+      const _Day(.plus24),
+      const _Day(.plus48),
       TemperatureView(
         headline: degreesText(temperatures.first.value),
         hours: GraphHours(end: times.last, start: times.first, times: times),
@@ -131,6 +119,46 @@ class _ChangeView extends StatelessWidget {
   }
 }
 
+/// The sample of +24 h or of +48 h.
+class _Day extends StatelessWidget {
+  const _Day(this.period);
+
+  final RainPeriod period;
+
+  @override
+  Widget build(BuildContext context) {
+    return DayView(
+      day: sampleHours().day(period, sampleNow),
+      now: sampleNow,
+      period: period,
+      place: sampleTown,
+      sunIsUp: true,
+      updated: sampleNow,
+    );
+  }
+}
+
+/// The sample of the next hour.
+class _Rain extends StatelessWidget {
+  const _Rain({
+    required this.levels,
+    required this.updated,
+  });
+
+  final List<RainLevel> levels;
+  final DateTime updated;
+
+  @override
+  Widget build(BuildContext context) {
+    return HourView(
+      forecast: sampleRain(levels: levels, updated: updated),
+      now: sampleNow,
+      place: sampleTown,
+      sunIsUp: true,
+    );
+  }
+}
+
 /// A pull brings the logo down, and a new forecast comes.
 class _Refresh extends StatelessWidget {
   const _Refresh(this.time);
@@ -150,9 +178,9 @@ class _Refresh extends StatelessWidget {
       children: [
         SmallPage(
           child: switch (time.seconds) {
-            < 1.9 => _rain(levels: _rainSoon, updated: sampleNow.subtract(const Duration(minutes: 20))),
+            < 1.9 => _Rain(levels: _rainSoon, updated: sampleNow.subtract(const Duration(minutes: 20))),
             < 4 => const ViewSkeleton(shape: .bars),
-            _ => _rain(levels: _dry, updated: sampleNow),
+            _ => _Rain(levels: _dry, updated: sampleNow),
           },
         ),
         TipRefresh(
@@ -167,16 +195,4 @@ class _Refresh extends StatelessWidget {
       ],
     );
   }
-}
-
-Widget _rain({
-  required List<RainLevel> levels,
-  required DateTime updated,
-}) {
-  return HourView(
-    forecast: sampleRain(levels: levels, updated: updated),
-    now: sampleNow,
-    place: sampleTown,
-    sunIsUp: true,
-  );
 }

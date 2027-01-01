@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_ui/layout.dart';
 
 import '../providers/services.dart';
 import 'discover_screen.dart';
@@ -30,8 +31,8 @@ class _RootScreenState extends ConsumerState<RootScreen> {
   Widget build(BuildContext context) {
     return PlayerFrame(
       builder: (context, bottomBar) => Scaffold(
-        appBar: podcastsBar(
-          context,
+        appBar: PodcastsBar(
+          isLow: isLandscape(context),
           onLatest: () => Navigator.of(context).push(LatestEpisodesScreen.route()),
           onSearch: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
