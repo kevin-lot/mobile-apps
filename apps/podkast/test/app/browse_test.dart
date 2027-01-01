@@ -41,7 +41,7 @@ void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
   testWidgets(
-    'browses trending, searches, and opens a podcast',
+    'browses trending, searches, subscribes, and opens the podcast from the list',
     (
       tester,
     ) async {
@@ -71,7 +71,15 @@ void main() {
         findsOneWidget,
       );
 
-      await openDartWeekly(tester);
+      await findDartWeekly(tester);
+      await tester.tap(find.widgetWithText(FilledButton, 'Subscribe'));
+      await tester.pumpAndSettle();
+      await tester.pageBack(); // → Find podcasts
+      await tester.pumpAndSettle();
+      await tester.pageBack(); // → the podcast list
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Dart Weekly').first);
+      await tester.pumpAndSettle();
       expect(directory.searches, ['nothing', 'dart']);
       expect(
         find.text('Null safety deep dive'),

@@ -47,7 +47,8 @@ The design of the repository and of each app, with their decisions:
 
 ## Conventions
 
-- After a change, run `mise run local:check`.
+- While you code, run only the tests of the code that changes. Run
+  `mise run local:check` one time, before the push.
 - No `else` at all: also not in an `if` that gives a value. Use a guard
   clause, a conditional expression or a `switch`. Comments say "or" or "if
   not". Generated code is excluded.
