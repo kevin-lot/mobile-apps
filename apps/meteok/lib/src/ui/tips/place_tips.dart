@@ -42,7 +42,12 @@ class SavedPlacesTip extends StatelessWidget {
           place: 2 - 2 * dragged,
           child: SavedPlaceTile(onRename: _nothing, saved: holidays),
         ),
-        TipBar(child: AppBar(automaticallyImplyLeading: false, title: Text(texts.savedPlaces))),
+        TipBar(
+          child: AppBar(
+            automaticallyImplyLeading: false,
+            title: Text(texts.savedPlaces),
+          ),
+        ),
         TipFinger(
           at: moves ? Offset(230, TipRow.middleOf(2 - 2 * dragged)) : Offset(80 + 240 * swiped, TipRow.middleOf(2)),
           down: moves ? time.visible(from: 0.5, to: 3) : time.visible(from: 3.6, to: 5),

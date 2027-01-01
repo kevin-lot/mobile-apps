@@ -27,9 +27,7 @@ extension type const TipTime(double seconds) {
     required double from,
     required double to,
   }) {
-    return Curves.easeInOutCubic.transform(
-      ((seconds - from) / (to - from)).clamp(0, 1),
-    );
+    return Curves.easeInOutCubic.transform(((seconds - from) / (to - from)).clamp(0, 1));
   }
 
   /// 1 between [from] and [to], and 0 out of them, with a [fade] at each end.
@@ -377,7 +375,9 @@ class _TipView extends StatelessWidget {
                 Expanded(child: Center(child: animation)),
                 Expanded(
                   child: Center(
-                    child: SingleChildScrollView(child: words),
+                    child: SingleChildScrollView(
+                      child: words,
+                    ),
                   ),
                 ),
               ],

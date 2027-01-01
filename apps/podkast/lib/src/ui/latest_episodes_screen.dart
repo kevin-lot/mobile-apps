@@ -76,7 +76,11 @@ class LatestEpisodesScreen extends ConsumerWidget {
           onEnd: onEnd,
           selection: selection,
         ),
-        titleBar: AppBar(title: Text(context.texts.latestEpisodes)),
+        titleBar: AppBar(
+          title: Text(
+            context.texts.latestEpisodes,
+          ),
+        ),
       ),
     );
   }

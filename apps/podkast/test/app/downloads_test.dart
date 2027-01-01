@@ -449,8 +449,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('1 selected'), findsOneWidget);
       // The marks of the page of a podcast.
-      expect(find.byIcon(Icons.check_circle), findsOneWidget);
-      expect(find.byIcon(Icons.radio_button_unchecked), findsOneWidget);
+      expect(
+        find.byIcon(Icons.check_circle),
+        findsOneWidget,
+      );
+      expect(
+        find.byIcon(Icons.radio_button_unchecked),
+        findsOneWidget,
+      );
       await tester.tap(nullSafety);
       await tester.pumpAndSettle();
       expect(find.text('2 selected'), findsOneWidget);
@@ -486,7 +492,10 @@ void main() {
       await tester.tap(find.byTooltip('Delete from phone'));
       await tester.pumpAndSettle();
       expect(app.downloads.all, isEmpty);
-      expect(find.text('2 episodes deleted'), findsOneWidget);
+      expect(
+        find.text('2 episodes deleted'),
+        findsOneWidget,
+      );
       await tester.tap(find.text('Undo'));
       await tester.pumpAndSettle();
       expect(app.downloads.all, hasLength(2));
@@ -503,11 +512,20 @@ void main() {
       final app = await openStorageWithTwo(tester);
       await tester.drag(records, const Offset(-500, 0));
       await tester.pumpAndSettle();
-      expect(find.text('1 episode deleted'), findsOneWidget);
+      expect(
+        find.text('1 episode deleted'),
+        findsOneWidget,
+      );
       await tester.drag(nullSafety, const Offset(-500, 0));
       await tester.pumpAndSettle();
-      expect(find.text('1 episode deleted'), findsNothing);
-      expect(find.text('2 episodes deleted'), findsOneWidget);
+      expect(
+        find.text('1 episode deleted'),
+        findsNothing,
+      );
+      expect(
+        find.text('2 episodes deleted'),
+        findsOneWidget,
+      );
       // The first message is gone, not its file.
       expect(
         File('${app.root}/Dart Weekly/2026-11-13 - Records and patterns.mp3').existsSync(),
@@ -704,7 +722,10 @@ void main() {
       await tester.tap(find.byTooltip('Delete from phone'));
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsNothing);
-      expect(find.textContaining('selected'), findsNothing);
+      expect(
+        find.textContaining('selected'),
+        findsNothing,
+      );
       expect(app.downloads.all, isEmpty);
       await tester.tap(find.text('Undo'));
       await tester.pumpAndSettle();

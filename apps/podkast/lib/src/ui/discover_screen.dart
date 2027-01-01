@@ -286,7 +286,10 @@ class _Results extends ConsumerWidget {
           text: context.texts.noPodcastsFound(query: query),
         ),
       ),
-      AsyncData(value: final podcasts) => _PodcastList(podcasts: podcasts, title: context.texts.results),
+      AsyncData(value: final podcasts) => _PodcastList(
+        podcasts: podcasts,
+        title: context.texts.results,
+      ),
       AsyncError(:final error) => _Failure(
         error,
         onRetry: () => ref.invalidate(searchResultsProvider(query)),
@@ -326,7 +329,10 @@ class _Trending extends ConsumerWidget {
         ),
       ),
       (null, _) => const SliverToBoxAdapter(),
-      (final podcasts?, _) => _PodcastList(podcasts: podcasts, title: context.texts.trending),
+      (final podcasts?, _) => _PodcastList(
+        podcasts: podcasts,
+        title: context.texts.trending,
+      ),
     };
   }
 }

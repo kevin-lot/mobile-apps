@@ -23,9 +23,16 @@ Future<void> deleteWithUndo(
   final files = downloads.aside;
   // A running or failed download has no file: it stops.
   // Not awaited: the message must come before the one of the next delete.
-  unawaited(Future.wait(withoutFile.map(downloads.cancel)));
+  unawaited(
+    Future.wait(
+      withoutFile.map(downloads.cancel),
+    ),
+  );
   if (files.length == before.length) return;
-  final undone = await messenger.sayWithUndo(texts.episodesDeleted(count: files.length), undo: texts.undo);
+  final undone = await messenger.sayWithUndo(
+    texts.episodesDeleted(count: files.length),
+    undo: texts.undo,
+  );
   if (undone) return downloads.putBack(files);
   // Another delete came during the message: its own message has these files.
   if (!files.containsAll(downloads.aside)) return;

@@ -44,23 +44,41 @@ class EpisodeMenu extends ConsumerWidget {
           if (queued)
             PopupMenuItem(
               value: _EpisodeAction.removeFromQueue,
-              child: _Line(Icons.playlist_remove, context.texts.removeFromQueue),
+              child: _Line(
+                Icons.playlist_remove,
+                context.texts.removeFromQueue,
+              ),
             ),
           if (!queued && playback.nowPlaying.value != item)
-            PopupMenuItem(value: _EpisodeAction.playNext, child: _Line(Icons.playlist_play, context.texts.playNext)),
+            PopupMenuItem(
+              value: _EpisodeAction.playNext,
+              child: _Line(
+                Icons.playlist_play,
+                context.texts.playNext,
+              ),
+            ),
           (playback.history.progressOf(item)?.isFinished ?? false)
               ? PopupMenuItem(
                   value: _EpisodeAction.markUnplayed,
-                  child: _Line(Icons.remove_done, context.texts.markAsUnplayed),
+                  child: _Line(
+                    Icons.remove_done,
+                    context.texts.markAsUnplayed,
+                  ),
                 )
               : PopupMenuItem(
                   value: _EpisodeAction.markPlayed,
-                  child: _Line(Icons.done_all, context.texts.markAsPlayed),
+                  child: _Line(
+                    Icons.done_all,
+                    context.texts.markAsPlayed,
+                  ),
                 ),
           if (download case final info? when info.isDone && !info.isProtected)
             PopupMenuItem(
               value: _EpisodeAction.delete,
-              child: _Line(Icons.delete_outline, context.texts.deleteFromPhone),
+              child: _Line(
+                Icons.delete_outline,
+                context.texts.deleteFromPhone,
+              ),
             ),
           // A file of the folder has no download: it is on the phone.
           if (canDownload)
@@ -68,11 +86,17 @@ class EpisodeMenu extends ConsumerWidget {
               DownloadStatus.done => null,
               DownloadStatus.downloading => PopupMenuItem(
                 value: _EpisodeAction.cancelDownload,
-                child: _Line(Icons.cancel_outlined, context.texts.cancelDownload),
+                child: _Line(
+                  Icons.cancel_outlined,
+                  context.texts.cancelDownload,
+                ),
               ),
               DownloadStatus.failed => PopupMenuItem(
                 value: _EpisodeAction.download,
-                child: _Line(Icons.refresh, context.texts.retryDownload),
+                child: _Line(
+                  Icons.refresh,
+                  context.texts.retryDownload,
+                ),
               ),
               null => PopupMenuItem(
                 value: _EpisodeAction.download,

@@ -59,7 +59,11 @@ class _MoveCategory extends StatelessWidget {
       children: [
         _Section(
           name: texts.sampleTech,
-          top: _between(swapped, begin: _Section.topOf(0), end: _Section.topOf(1)),
+          top: _between(
+            swapped,
+            begin: _Section.topOf(0),
+            end: _Section.topOf(1),
+          ),
         ),
         for (var place = 0; place < 3; place++)
           _Tile(
@@ -68,7 +72,11 @@ class _MoveCategory extends StatelessWidget {
           ),
         _Section(
           name: texts.sampleHistory,
-          top: _between(swapped, begin: _Section.topOf(1), end: _Section.topOf(0)),
+          top: _between(
+            swapped,
+            begin: _Section.topOf(1),
+            end: _Section.topOf(0),
+          ),
         ),
         for (var place = 0; place < 3; place++)
           _Tile(
@@ -114,13 +122,34 @@ class _MovePodcast extends StatelessWidget {
     );
     return Stack(
       children: [
-        _Section(name: texts.sampleTech, top: _Section.topOf(0)),
-        _Section(name: texts.sampleHistory, top: _Section.topOf(1)),
-        _Tile(at: _Tile.placeOf(0, section: 0), title: podcasts.first),
-        _Tile(at: _Tile.placeOf(2 - moved, section: 0), title: podcasts[2]),
-        _Tile(at: _Tile.placeOf(0, section: 1), title: podcasts[3]),
-        _Tile(at: _Tile.placeOf(1 + moved, section: 1), title: podcasts[4]),
-        _Tile(at: _Tile.placeOf(2 + moved, section: 1), title: podcasts[5]),
+        _Section(
+          name: texts.sampleTech,
+          top: _Section.topOf(0),
+        ),
+        _Section(
+          name: texts.sampleHistory,
+          top: _Section.topOf(1),
+        ),
+        _Tile(
+          at: _Tile.placeOf(0, section: 0),
+          title: podcasts.first,
+        ),
+        _Tile(
+          at: _Tile.placeOf(2 - moved, section: 0),
+          title: podcasts[2],
+        ),
+        _Tile(
+          at: _Tile.placeOf(0, section: 1),
+          title: podcasts[3],
+        ),
+        _Tile(
+          at: _Tile.placeOf(1 + moved, section: 1),
+          title: podcasts[4],
+        ),
+        _Tile(
+          at: _Tile.placeOf(2 + moved, section: 1),
+          title: podcasts[5],
+        ),
         _Zone(
           shown: time.visible(from: 1.5, to: 3.3),
           child: const DropZone.newCategory(lit: false),
@@ -165,11 +194,18 @@ class _NewCategory extends StatelessWidget {
       children: [
         _Section(
           name: texts.noCategory,
-          top: _between(made, begin: _Section.topOf(0), end: _Section.topOf(1)),
+          top: _between(
+            made,
+            begin: _Section.topOf(0),
+            end: _Section.topOf(1),
+          ),
         ),
         for (var place = 1; place < 5; place++)
           _Tile(
-            at: _Tile.placeOf(place - time.progress(from: 2, to: 2.4), section: made),
+            at: _Tile.placeOf(
+              place - time.progress(from: 2, to: 2.4),
+              section: made,
+            ),
             title: podcasts[place],
           ),
         if (dropped) ...[
@@ -226,7 +262,10 @@ class _Section extends StatelessWidget {
     return Positioned(
       left: CategoryHeading.padding,
       top: top + CategoryHeading.padding,
-      child: Opacity(opacity: shown, child: CategoryTitle(name)),
+      child: Opacity(
+        opacity: shown,
+        child: CategoryTitle(name),
+      ),
     );
   }
 }
@@ -268,7 +307,11 @@ class _Tile extends StatelessWidget {
         opacity: shown,
         child: lifted
             ? LiftedArtwork(size: _size, title: title, url: null)
-            : Artwork(fallbackTitle: title, size: _size, url: null),
+            : Artwork(
+                fallbackTitle: title,
+                size: _size,
+                url: null,
+              ),
       ),
     );
   }

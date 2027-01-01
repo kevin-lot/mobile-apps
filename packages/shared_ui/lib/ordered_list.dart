@@ -26,7 +26,11 @@ class LiftedRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData(:colorScheme, :scaffoldBackgroundColor) = Theme.of(context);
     return Material(
-      color: Color.lerp(scaffoldBackgroundColor, colorScheme.secondaryContainer, lift),
+      color: Color.lerp(
+        scaffoldBackgroundColor,
+        colorScheme.secondaryContainer,
+        lift,
+      ),
       elevation: 6 * lift,
       child: child,
     );

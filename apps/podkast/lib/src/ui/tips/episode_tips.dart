@@ -45,7 +45,11 @@ class ButtonNameTip extends StatelessWidget {
         Positioned(
           left: 100,
           top: 24,
-          child: Artwork(fallbackTitle: podcast.title, size: 160, url: null),
+          child: Artwork(
+            fallbackTitle: podcast.title,
+            size: 160,
+            url: null,
+          ),
         ),
         Positioned(
           left: 0,
@@ -62,9 +66,18 @@ class ButtonNameTip extends StatelessWidget {
             icon: const SpeedIcon(speed: PlaybackSpeed.normal),
             label: texts.speed,
           ),
-          LabelledIcon(icon: const Icon(Icons.bedtime_outlined), label: texts.sleep),
-          LabelledIcon(icon: const Icon(Icons.cast), label: texts.cast),
-          LabelledIcon(icon: const QueueIcon(running: false), label: texts.upNext),
+          LabelledIcon(
+            icon: const Icon(Icons.bedtime_outlined),
+            label: texts.sleep,
+          ),
+          LabelledIcon(
+            icon: const Icon(Icons.cast),
+            label: texts.cast,
+          ),
+          LabelledIcon(
+            icon: const QueueIcon(running: false),
+            label: texts.upNext,
+          ),
         ].indexed)
           Positioned(
             left: 90.0 * place,
@@ -80,7 +93,10 @@ class ButtonNameTip extends StatelessWidget {
             opacity: time.visible(from: 1.5, to: 3.6),
             child: Center(
               child: DecoratedBox(
-                decoration: BoxDecoration(borderRadius: .circular(4), color: colors.inverseSurface),
+                decoration: BoxDecoration(
+                  borderRadius: .circular(4),
+                  color: colors.inverseSurface,
+                ),
                 child: Padding(
                   padding: const .symmetric(horizontal: 12, vertical: 6),
                   child: Text(
@@ -142,7 +158,12 @@ class QueueTip extends StatelessWidget {
           place: 2 - 2 * dragged,
           child: EpisodeRow(item: queue[2]),
         ),
-        TipBar(child: AppBar(automaticallyImplyLeading: false, title: Text(context.texts.upNext))),
+        TipBar(
+          child: AppBar(
+            automaticallyImplyLeading: false,
+            title: Text(context.texts.upNext),
+          ),
+        ),
         if (time.seconds < 3.2)
           TipFinger(
             at: Offset(250, TipRow.middleOf(2 - 2 * dragged)),
@@ -174,8 +195,16 @@ class RefreshTip extends StatelessWidget {
     return Row(
       spacing: 12,
       children: [
-        Expanded(child: TipFrame(child: _PodcastsRefresh(time))),
-        Expanded(child: TipFrame(child: _PageRefresh(time))),
+        Expanded(
+          child: TipFrame(
+            child: _PodcastsRefresh(time),
+          ),
+        ),
+        Expanded(
+          child: TipFrame(
+            child: _PageRefresh(time),
+          ),
+        ),
       ],
     );
   }
@@ -217,14 +246,16 @@ class SelectTip extends StatelessWidget {
                   automaticallyImplyLeading: false,
                   title: Text(episodes.first.podcast.title),
                 )
-              : SelectionBar(actions: const [], count: selected.length, onEnd: _nothing),
+              : SelectionBar(
+                  actions: const [],
+                  count: selected.length,
+                  onEnd: _nothing,
+                ),
         ),
         TipFinger(
           at: Offset(
             250,
-            TipRow.middleOf(
-              2 * time.progress(from: 2.1, to: 2.7) + 1.8 * time.progress(from: 3.5, to: 4),
-            ),
+            TipRow.middleOf(2 * time.progress(from: 2.1, to: 2.7) + 1.8 * time.progress(from: 3.5, to: 4)),
           ),
           down: time.visible(from: 0.6, to: 2.1) + time.visible(from: 2.6, to: 3.4) + time.visible(from: 3.9, to: 5.6),
           hold: time.hold(from: 0.9) + time.hold(from: 4.3),
@@ -270,22 +301,35 @@ class StorageTip extends StatelessWidget {
     return Stack(
       children: [
         TipRow(place: 0, child: rows.first),
-        for (var place = 2; place < rows.length; place++) TipRow(place: place - folded, child: rows[place]),
+        for (var place = 2; place < rows.length; place++)
+          TipRow(
+            place: place - folded,
+            child: rows[place],
+          ),
         // Over the deleted rows, and under the one that stays.
         if (binned > 0)
           Positioned.fill(
             top: TipBar.height,
-            child: ColoredBox(
-              color: Theme.of(context).scaffoldBackgroundColor.withValues(alpha: binned),
-            ),
+            child: ColoredBox(color: Theme.of(context).scaffoldBackgroundColor.withValues(alpha: binned)),
           ),
-        if (swiped < 1) TipSwipedRow(place: 1 - binned, swiped: -swiped, child: rows[1]),
+        if (swiped < 1)
+          TipSwipedRow(
+            place: 1 - binned,
+            swiped: -swiped,
+            child: rows[1],
+          ),
         TipBar(
           child: selected.isEmpty
-              ? AppBar(automaticallyImplyLeading: false, title: Text(texts.storage))
+              ? AppBar(
+                  automaticallyImplyLeading: false,
+                  title: Text(texts.storage),
+                )
               : SelectionBar(
                   actions: const [
-                    IconButton(icon: Icon(Icons.delete_outline), onPressed: _nothing),
+                    IconButton(
+                      icon: Icon(Icons.delete_outline),
+                      onPressed: _nothing,
+                    ),
                   ],
                   count: selected.length,
                   onEnd: _nothing,
@@ -306,9 +350,7 @@ class StorageTip extends StatelessWidget {
           at: switch (seconds) {
             < 5.2 => Offset(
               250,
-              TipRow.middleOf(
-                2 * time.progress(from: 1.9, to: 2.4) + 1.8 * time.progress(from: 3.2, to: 3.7),
-              ),
+              TipRow.middleOf(2 * time.progress(from: 1.9, to: 2.4) + 1.8 * time.progress(from: 3.2, to: 3.7)),
             ),
             < 6.3 => _bin,
             < 8 => _undo,
@@ -379,7 +421,11 @@ class _PageRefresh extends StatelessWidget {
         Positioned(
           left: 12,
           top: TipBar.height + 12,
-          child: Artwork(fallbackTitle: title, size: _artwork, url: null),
+          child: Artwork(
+            fallbackTitle: title,
+            size: _artwork,
+            url: null,
+          ),
         ),
         for (final (place, item) in episodes.indexed)
           Positioned(
@@ -393,8 +439,15 @@ class _PageRefresh extends StatelessWidget {
             ),
           ),
         _Pull(
-          bar: AppBar(automaticallyImplyLeading: false, title: Text(title)),
-          mark: Artwork(fallbackTitle: title, size: SpinningRefresh.size, url: null),
+          bar: AppBar(
+            automaticallyImplyLeading: false,
+            title: Text(title),
+          ),
+          mark: Artwork(
+            fallbackTitle: title,
+            size: SpinningRefresh.size,
+            url: null,
+          ),
           time: time,
         ),
       ],
@@ -422,14 +475,21 @@ class _PodcastsRefresh extends StatelessWidget {
             top: 112 + 154.0 * (place ~/ 3),
             child: Stack(
               children: [
-                Artwork(fallbackTitle: title, size: _tile, url: null),
+                Artwork(
+                  fallbackTitle: title,
+                  size: _tile,
+                  url: null,
+                ),
                 if (place % 3 == 0)
                   Positioned(
                     right: 6,
                     top: 6,
                     child: Transform.scale(
                       scale: fresh,
-                      child: NewBadge(colors: ColorScheme.of(context), count: 1 + place ~/ 3),
+                      child: NewBadge(
+                        colors: ColorScheme.of(context),
+                        count: 1 + place ~/ 3,
+                      ),
                     ),
                   ),
               ],
@@ -447,7 +507,12 @@ class _PodcastsRefresh extends StatelessWidget {
             child: SizedBox(
               height: TipBar.height,
               width: 220,
-              child: PodcastsBar(isLow: false, onLatest: _nothing, onSearch: _nothing, onSettings: _nothing),
+              child: PodcastsBar(
+                isLow: false,
+                onLatest: _nothing,
+                onSearch: _nothing,
+                onSettings: _nothing,
+              ),
             ),
           ),
           color: AppLogo.color,

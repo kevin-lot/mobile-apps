@@ -123,11 +123,7 @@ class EpisodeSelectionBar extends ConsumerWidget implements PreferredSizeWidget 
     required WidgetRef ref,
   }) async {
     final texts = context.texts;
-    final started = await downloadEpisodes(
-      context: context,
-      items: items,
-      ref: ref,
-    );
+    final started = await downloadEpisodes(context: context, items: items, ref: ref);
     return started == 0 ? texts.nothingToDownload : texts.episodesDownloading(count: started);
   }
 
