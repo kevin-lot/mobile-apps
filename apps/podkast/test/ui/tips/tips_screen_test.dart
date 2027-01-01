@@ -8,7 +8,7 @@ import 'package:podkast/src/ui/selection_bar.dart';
 import 'package:podkast/src/ui/tips/tips_screen.dart';
 import 'package:shared_testing/roboto.dart';
 
-import '../support/app_harness.dart';
+import '../../support/app_harness.dart';
 
 /// The words of each tip: a title can also be in its picture.
 const _texts = [
@@ -36,11 +36,7 @@ void main() {
   }
 
   Future<TestApp> openTips(WidgetTester tester) async {
-    final app = await pumpApp(tester);
-    await tester.tap(find.byTooltip('Settings'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Tips'));
-    await wait(tester, time: const Duration(seconds: 1));
+    final app = await pumpApp(tester, app: screenAlone(const TipsScreen()), settles: false);
     return app;
   }
 

@@ -1,4 +1,4 @@
-/// Backing up and restoring all the data, from the settings.
+/// Backing up and restoring all the data, on their page.
 library;
 
 import 'dart:io';
@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:podkast/src/ui/backup_screen.dart';
 import 'package:podkast/src/ui/settings_screen.dart';
 import 'package:shared_testing/real_time.dart';
 
@@ -18,15 +19,7 @@ void main() {
   setUp(() => download = Directory.systemTemp.createTempSync('podkast_dl_'));
   tearDown(() => download.deleteSync(recursive: true));
 
-  Future<void> openBackup(WidgetTester tester) async {
-    await tester.tap(find.byTooltip('Settings'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Backup and restore'));
-    await tester.pumpAndSettle();
-  }
-
   Future<String> backUp(WidgetTester tester) async {
-    await openBackup(tester);
     await tester.tap(find.text('Back up now'));
     final saved = find.textContaining('Backed up to');
     await tester.waitFor(saved);
@@ -39,8 +32,7 @@ void main() {
     (
       tester,
     ) async {
-      await pumpApp(tester);
-      await openBackup(tester);
+      await pumpApp(tester, app: screenAlone(const BackupScreen()));
 
       expect(
         find.text('Subscriptions, progress, queue and settings'),
@@ -62,6 +54,7 @@ void main() {
     (tester) async {
       await pumpApp(
         tester,
+        app: screenAlone(const BackupScreen()),
         exportFolder: () async => download,
       );
       final path = await backUp(tester);
@@ -74,6 +67,7 @@ void main() {
     (tester) async {
       await pumpApp(
         tester,
+        app: screenAlone(const BackupScreen()),
         exportFolder: () async => download,
       );
       final path = await backUp(tester);
@@ -91,9 +85,9 @@ void main() {
     (tester) async {
       await pumpApp(
         tester,
+        app: screenAlone(const BackupScreen()),
         exportFolder: () async => download,
       );
-      await openBackup(tester);
 
       await tester.tap(find.text('Back up now'));
       await tester.pump();
@@ -115,6 +109,7 @@ void main() {
       var exited = false;
       final app = await pumpApp(
         tester,
+        app: screenAlone(const BackupScreen()),
         exitApp: () async => exited = true,
         exportFolder: () async => download,
         pickFile: () async => File(path),
@@ -138,7 +133,7 @@ void main() {
   );
 
   testWidgets(
-    'restore closes the app after the user leaves the settings',
+    'restore closes the app after the user leaves the page',
     (
       tester,
     ) async {
@@ -146,10 +141,13 @@ void main() {
       var exited = false;
       await pumpApp(
         tester,
+        app: screenAlone(const SettingsScreen()),
         exitApp: () async => exited = true,
         exportFolder: () async => download,
         pickFile: () async => File(path),
       );
+      await tester.tap(find.text('Backup and restore'));
+      await tester.pumpAndSettle();
       path = await backUp(tester);
       await tester.tap(find.text('Choose a backup'));
       await tester.waitFor(find.text('Restore this backup?'));
@@ -159,10 +157,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.pageBack();
       await tester.pumpAndSettle();
-      await tester.pageBack();
-      await tester.pumpAndSettle();
       expect(
-        find.byType(SettingsScreen),
+        find.byType(BackupScreen),
         findsNothing,
       );
       expect(exited, isFalse);
@@ -180,6 +176,7 @@ void main() {
       late String path;
       final app = await pumpApp(
         tester,
+        app: screenAlone(const BackupScreen()),
         exportFolder: () async => download,
         pickFile: () async => File(path),
       );
@@ -203,8 +200,7 @@ void main() {
       tester,
     ) async {
       final notes = File('${download.path}/notes.txt')..writeAsStringSync('hi');
-      await pumpApp(tester, pickFile: () async => notes);
-      await openBackup(tester);
+      await pumpApp(tester, app: screenAlone(const BackupScreen()), pickFile: () async => notes);
 
       await tester.tap(find.text('Choose a backup'));
       await tester.waitFor(find.text('Not a Podkast backup.'));
