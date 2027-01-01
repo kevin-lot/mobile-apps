@@ -6,23 +6,26 @@ import 'package:material_ui/material_ui.dart';
 import 'layout.dart';
 import 'texts.dart';
 
-/// The logo, which opens the settings, then [title] and [actions]. It is
+/// The logo, [title] and [actions], then the button of the settings. It is
 /// lower in landscape: [logo] gives the logo at the size of the bar.
 AppBar homeBar(
   BuildContext context, {
   required Widget Function(double size) logo,
   required VoidCallback onSettings,
-  required Widget title,
-  List<Widget>? actions,
+  List<Widget> actions = const [],
+  Widget? title,
 }) {
   final low = isLandscape(context);
   return AppBar(
-    actions: actions,
-    leading: IconButton(
-      icon: logo(low ? 24 : 32),
-      onPressed: onSettings,
-      tooltip: context.sharedTexts.settings,
-    ),
+    actions: [
+      ...actions,
+      IconButton(
+        icon: const Icon(Icons.settings_outlined),
+        onPressed: onSettings,
+        tooltip: context.sharedTexts.settings,
+      ),
+    ],
+    leading: Center(child: logo(low ? 24 : 32)),
     title: title,
     titleSpacing: 4,
     titleTextStyle: TextTheme.of(context).titleMedium,

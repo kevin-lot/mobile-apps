@@ -41,8 +41,15 @@ void main() {
           tester.getSize(find.byKey(mark)),
           Size.square(logo),
         );
+        // Only the button opens the settings.
+        await tester.tapAt(tester.getCenter(find.byKey(mark)));
+        expect(opened, 0);
         await tester.tap(find.byTooltip('Settings'));
         expect(opened, 1);
+        expect(
+          tester.getCenter(find.byTooltip('Settings')).dx,
+          greaterThan(tester.getCenter(find.text('Home')).dx),
+        );
       },
     );
   }

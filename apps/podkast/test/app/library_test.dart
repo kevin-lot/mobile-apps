@@ -61,7 +61,7 @@ void main() {
   );
 
   testWidgets(
-    'one list: subscriptions and the folder, in order, counted',
+    'one list: subscriptions and the folder, in order',
     (
       tester,
     ) async {
@@ -72,22 +72,13 @@ void main() {
           scanner: FakeScanner(shows: [localShow]),
         ),
       );
-      expect(find.text('Podcasts'), findsOneWidget);
-      Finder count(String n) {
-        return find.descendant(
-          matching: find.text(n),
-          of: find.byType(AppBar),
-        );
-      }
-
-      expect(count('1'), findsOneWidget);
+      expect(gridTitles(tester), ['Archive Talk']);
       await openDartWeekly(tester); // Subscribes.
       // Back home (podcast page, then Find podcasts).
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(count('2'), findsOneWidget);
       // In the order they came, wherever the episodes come from: the new
       // subscription at the end.
       expect(
@@ -189,7 +180,6 @@ void main() {
       );
       final playback = app.playback;
 
-      expect(find.text('Podcasts'), findsOneWidget);
       expect(find.text('Archive Talk'), findsWidgets);
 
       await tester.tap(find.text('Archive Talk').first);
@@ -324,7 +314,7 @@ void main() {
   );
 
   testWidgets(
-    'the logo opens the settings, where the folder is chosen',
+    'the button of the bar opens the settings, where the folder is chosen',
     (
       tester,
     ) async {
@@ -472,7 +462,7 @@ void main() {
   );
 
   testWidgets(
-    'one list: logo, "Podcasts" and search in the bar',
+    'one list: the logo, then the search and the settings in the bar',
     (
       tester,
     ) async {
@@ -484,23 +474,19 @@ void main() {
         findsNothing,
       );
       expect(find.byType(PageView), findsNothing);
-      // Logo, then the title (no app name), on one line.
+      // No title: only the logo and the buttons, the settings last.
       expect(find.text('Podkast'), findsNothing);
-      final logo = find.byType(AppLogo);
-      final title = find.text('Podcasts');
-      expect(
-        tester.getCenter(title).dy,
-        closeTo(tester.getCenter(logo).dy, 2),
-      );
-      expect(
-        tester.getTopRight(logo).dx,
-        lessThan(tester.getTopLeft(title).dx),
-      );
-      // A search icon (only) to find more.
-      expect(
-        find.byTooltip('Find podcasts'),
-        findsOneWidget,
-      );
+      expect(find.text('Podcasts'), findsNothing);
+      final places = [
+        for (final part in [
+          find.byType(AppLogo),
+          find.byTooltip('Latest episodes'),
+          find.byTooltip('Find podcasts'),
+          find.byTooltip('Settings'),
+        ])
+          tester.getCenter(part).dx,
+      ];
+      expect(places, [...places]..sort());
       expect(
         find.byType(FloatingActionButton),
         findsNothing,
@@ -522,7 +508,7 @@ void main() {
       await pumpApp(tester);
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Podcasts'), findsOneWidget);
+      expect(find.byTooltip('Settings'), findsOneWidget);
       expect(
         find.byTooltip('Find podcasts'),
         findsOneWidget,

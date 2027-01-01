@@ -39,7 +39,7 @@ The design of the repository and of each app, with their decisions:
   needs it ([decision 0011](design/decision/0011-shared-packages.md)).
 - The apps have one design: the same tooltips, bars, margins and settings.
   Their values are in `packages/shared_ui`, not in an app
-  ([decision 0002](design/decision/0002-one-design-for-the-apps.md)).
+  ([decision 0015](design/decision/0015-one-design-for-the-apps.md)).
 
 ## Memory
 
