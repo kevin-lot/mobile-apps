@@ -79,6 +79,11 @@ class SharedTextsFr extends SharedTexts {
   String get tips => 'Astuces';
 
   @override
+  String tipsText({required String app}) {
+    return 'Les gestes de $app, en images';
+  }
+
+  @override
   String get tryAgain => 'Réessayer';
 
   @override

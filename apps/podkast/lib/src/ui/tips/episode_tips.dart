@@ -4,7 +4,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/layout.dart';
 import 'package:shared_ui/spinning_refresh.dart';
-import 'package:shared_ui/swipe_to_remove.dart';
+import 'package:shared_ui/tip_parts.dart';
 import 'package:shared_ui/tips_page.dart';
 
 import '../../models/byte_size.dart';
@@ -117,39 +117,39 @@ class QueueTip extends StatelessWidget {
     final folded = time.progress(from: 4.9, to: 5.2);
     return Stack(
       children: [
-        _Row(
+        TipRow(
           place: dragged,
           child: EpisodeRow(item: queue.first),
         ),
-        _Row(
+        TipRow(
           place: 3 - folded,
           child: EpisodeRow(item: queue[3]),
         ),
-        _Row(
+        TipRow(
           place: 4 - folded,
           child: EpisodeRow(item: queue[4]),
         ),
         if (swiped < 1)
-          _SwipedRow(
+          TipSwipedRow(
             place: 1 + dragged,
             swiped: swiped,
             child: EpisodeRow(item: queue[1]),
           ),
-        _Row(
+        TipRow(
           lifted: time.isBetween(from: 1.5, to: 2.8),
           place: 2 - 2 * dragged,
           child: EpisodeRow(item: queue[2]),
         ),
-        _Bar(child: AppBar(automaticallyImplyLeading: false, title: Text(context.texts.upNext))),
+        TipBar(child: AppBar(automaticallyImplyLeading: false, title: Text(context.texts.upNext))),
         if (time.seconds < 3.2)
           TipFinger(
-            at: Offset(250, _Row.middleOf(2 - 2 * dragged)),
+            at: Offset(250, TipRow.middleOf(2 - 2 * dragged)),
             down: time.visible(from: 0.5, to: 3),
-            hold: time.isBetween(from: 0.8, to: 1.7) ? time.progress(from: 0.8, to: 1.5) : 0,
+            hold: time.hold(from: 0.8),
           )
         else
           TipFinger(
-            at: Offset(80 + 240 * swiped, _Row.middleOf(2)),
+            at: Offset(80 + 240 * swiped, TipRow.middleOf(2)),
             down: time.visible(from: 3.6, to: 5),
           ),
       ],
@@ -172,9 +172,7 @@ class RefreshTip extends StatelessWidget {
   Widget build(BuildContext context) {
     final texts = context.texts;
     final pulled = time.progress(from: 0.9, to: 1.7);
-    final shown = time.visible(from: 0.9, to: 4.2);
     final fresh = time.progress(from: 4, to: 4.3);
-    const size = SpinningMark.size;
     return Stack(
       children: [
         for (final (place, title) in texts.samplePodcasts.indexed) ...[
@@ -199,20 +197,15 @@ class RefreshTip extends StatelessWidget {
             top: 80 + 154.0 * place,
             child: CategoryTitle(name),
           ),
-        Positioned(
-          left: (Tip.stage.width - size) / 2,
-          top: _Bar.height - size + (SpinningRefresh.restsAt + size) * pulled,
-          child: Opacity(
-            opacity: shown,
-            child: SpinningMark(
-              color: AppLogo.color,
-              mark: const AppLogo(size: size),
-              // One turn each second, from the end of the pull.
-              turns: AlwaysStoppedAnimation(time.seconds < 1.9 ? 0 : time.seconds - 1.9),
-            ),
-          ),
+        TipRefresh(
+          color: AppLogo.color,
+          mark: const AppLogo(size: SpinningRefresh.size),
+          pulled: pulled,
+          shown: time.visible(from: 0.9, to: 4.2),
+          // One turn each second, from the end of the pull.
+          turns: time.seconds < 1.9 ? 0 : time.seconds - 1.9,
         ),
-        _Bar(child: AppBar(automaticallyImplyLeading: false, title: Text(texts.podcasts))),
+        TipBar(child: AppBar(automaticallyImplyLeading: false, title: Text(texts.podcasts))),
         TipFinger(
           at: Offset(270, 150 + 130 * pulled),
           down: time.visible(from: 0.5, to: 2.1),
@@ -242,7 +235,7 @@ class SelectTip extends StatelessWidget {
     return Stack(
       children: [
         for (final (place, item) in episodes.indexed)
-          _Row(
+          TipRow(
             place: place.toDouble(),
             child: EpisodeTile(
               item: item,
@@ -256,11 +249,11 @@ class SelectTip extends StatelessWidget {
                     ),
             ),
           ),
-        _Bar.selection(count: count, title: episodes.first.podcast.title),
+        _selectionBar(count: count, title: episodes.first.podcast.title),
         TipFinger(
           at: Offset(
             250,
-            _Row.middleOf(3 * time.progress(from: 2.1, to: 2.7)),
+            TipRow.middleOf(3 * time.progress(from: 2.1, to: 2.7)),
           ),
           down: time.visible(from: 0.6, to: 2.1) + time.visible(from: 2.6, to: 4.2),
           hold: switch (time.seconds) {
@@ -304,15 +297,15 @@ class StorageTip extends StatelessWidget {
 
     return Stack(
       children: [
-        _Row(place: 0, child: row(0, selected: first)),
-        _Row(place: 2 - folded, child: row(2)),
-        _Row(
+        TipRow(place: 0, child: row(0, selected: first)),
+        TipRow(place: 2 - folded, child: row(2)),
+        TipRow(
           place: 3 - folded,
           child: row(3, selected: second),
         ),
-        _Row(place: 4 - folded, child: row(4)),
-        if (swiped < 1) _SwipedRow(place: 1, swiped: -swiped, child: row(1)),
-        _Bar.selection(
+        TipRow(place: 4 - folded, child: row(4)),
+        if (swiped < 1) TipSwipedRow(place: 1, swiped: -swiped, child: row(1)),
+        _selectionBar(
           count: (first ? 1 : 0) + (second ? 1 : 0),
           title: texts.storage,
         ),
@@ -327,47 +320,19 @@ class StorageTip extends StatelessWidget {
         ),
         if (time.seconds < 3)
           TipFinger(
-            at: Offset(290 - 230 * swiped, _Row.middleOf(1)),
+            at: Offset(290 - 230 * swiped, TipRow.middleOf(1)),
             down: time.visible(from: 0.6, to: 2),
           )
         else
           TipFinger(
             at: Offset(
               230,
-              _Row.middleOf(2 * time.progress(from: 5.4, to: 6)),
+              TipRow.middleOf(2 * time.progress(from: 5.4, to: 6)),
             ),
             down: time.visible(from: 4, to: 5.4) + time.visible(from: 5.9, to: 6.8),
             hold: time.seconds < 5.4 ? time.progress(from: 4.3, to: 5) : 0,
           ),
       ],
-    );
-  }
-}
-
-/// The bar at the top of the small phone.
-class _Bar extends StatelessWidget {
-  const _Bar({required this.child});
-
-  /// With [count] selected rows; the [title] of the list without any.
-  _Bar.selection({
-    required int count,
-    required String title,
-  }) : child = count == 0
-           ? AppBar(automaticallyImplyLeading: false, title: Text(title))
-           : SelectionBar(actions: const [], count: count, onEnd: _nothing);
-
-  static const double height = kToolbarHeight;
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Positioned(
-      height: height,
-      left: 0,
-      right: 0,
-      top: 0,
-      child: child,
     );
   }
 }
@@ -402,77 +367,17 @@ class _Deleted extends StatelessWidget {
   }
 }
 
-/// A row of a list, under the bar.
-class _Row extends StatelessWidget {
-  const _Row({
-    required this.child,
-    required this.place,
-    this.lifted = false,
-  });
-
-  static const height = 72.0;
-
-  final Widget child;
-  final bool lifted;
-
-  /// Also between two places.
-  final double place;
-
-  static double middleOf(double place) {
-    return _Bar.height + height * (place + 0.5);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Positioned(
-      height: height,
-      left: 0,
-      right: 0,
-      top: _Bar.height + height * place,
-      child: Material(
-        color: Theme.of(context).scaffoldBackgroundColor,
-        elevation: lifted ? 6 : 0,
-        child: child,
-      ),
-    );
-  }
-}
-
-/// A row that the finger swipes: from -1, gone to the left, to 1, to the right.
-class _SwipedRow extends StatelessWidget {
-  const _SwipedRow({
-    required this.child,
-    required this.place,
-    required this.swiped,
-  });
-
-  final Widget child;
-  final double place;
-  final double swiped;
-
-  @override
-  Widget build(BuildContext context) {
-    return Positioned(
-      height: _Row.height,
-      left: 0,
-      right: 0,
-      top: _Bar.height + _Row.height * place,
-      child: Stack(
-        fit: .expand,
-        children: [
-          if (swiped != 0) RemoveBackground(alignment: swiped < 0 ? .centerRight : .centerLeft),
-          FractionalTranslation(
-            translation: Offset(swiped, 0),
-            child: Material(
-              color: Theme.of(context).scaffoldBackgroundColor,
-              child: child,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// The rows of a tip do nothing.
 void _nothing() {}
+
+/// With [count] selected rows; the [title] of the list without any.
+TipBar _selectionBar({
+  required int count,
+  required String title,
+}) {
+  return TipBar(
+    child: count == 0
+        ? AppBar(automaticallyImplyLeading: false, title: Text(title))
+        : SelectionBar(actions: const [], count: count, onEnd: _nothing),
+  );
+}

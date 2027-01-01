@@ -1722,12 +1722,6 @@ abstract class PodkastTexts {
   /// **'Select more than one episode'**
   String get tipSelectTitle;
 
-  /// No description provided for @tipsText.
-  ///
-  /// In en, this message translates to:
-  /// **'The gestures of Podkast, in pictures'**
-  String get tipsText;
-
   /// No description provided for @tipStorageText.
   ///
   /// In en, this message translates to:

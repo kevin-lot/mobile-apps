@@ -65,7 +65,7 @@ class MoveCategoryTip extends StatelessWidget {
         TipFinger(
           at: finger,
           down: time.visible(from: 0.5, to: 3.3),
-          hold: _hold(time),
+          hold: time.hold(from: 0.8),
         ),
       ],
     );
@@ -113,7 +113,7 @@ class MovePodcastTip extends StatelessWidget {
         TipFinger(
           at: at + _Tile.middle,
           down: time.visible(from: 0.5, to: 3.3),
-          hold: _hold(time),
+          hold: time.hold(from: 0.8),
         ),
       ],
     );
@@ -180,7 +180,7 @@ class NewCategoryTip extends StatelessWidget {
         TipFinger(
           at: at + _Tile.middle,
           down: time.visible(from: 0.5, to: 3.3),
-          hold: _hold(time),
+          hold: time.hold(from: 0.8),
         ),
       ],
     );
@@ -293,9 +293,4 @@ double _between(
   required double end,
 }) {
   return begin + (end - begin) * part;
-}
-
-/// The long press that starts each drag.
-double _hold(TipTime time) {
-  return time.isBetween(from: 0.8, to: 1.7) ? time.progress(from: 0.8, to: 1.5) : 0;
 }

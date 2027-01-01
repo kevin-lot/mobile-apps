@@ -36,6 +36,7 @@
 - [meteok/feature/saved-places.md](meteok/feature/saved-places.md)
 - [meteok/feature/slow-loading.md](meteok/feature/slow-loading.md)
 - [meteok/feature/temperature.md](meteok/feature/temperature.md)
+- [meteok/feature/tips.md](meteok/feature/tips.md)
 - [meteok/roadmap.md](meteok/roadmap.md)
 - [podkast/architecture.md](podkast/architecture.md)
 - [podkast/database-schema.md](podkast/database-schema.md)

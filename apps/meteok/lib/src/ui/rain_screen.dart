@@ -25,12 +25,11 @@ import '../temperature/temperature_client.dart';
 import 'app_logo.dart';
 import 'base_map.dart';
 import 'day_view.dart';
-import 'headline_icon.dart';
+import 'hour_view.dart';
 import 'keys_screen.dart';
 import 'long_wait.dart';
 import 'place_map.dart';
 import 'place_menu.dart';
-import 'rain_icons.dart';
 import 'rain_map.dart';
 import 'rain_parts.dart';
 import 'rain_view.dart';
@@ -39,6 +38,7 @@ import 'settings_screen.dart';
 import 'temperature_map.dart';
 import 'temperature_view.dart';
 import 'texts.dart';
+import 'view_buttons.dart';
 import 'view_skeleton.dart';
 
 /// What the user can do when the app has no location.
@@ -63,20 +63,6 @@ extension type const _LocationAction._(
 /// new data each 10 minutes, and this reading finds them soon after.
 const refreshPeriod = Duration(minutes: 5);
 
-/// What a view shows. The views of the rain come first, then the others.
-enum ViewKind {
-  rain,
-  temperature;
-
-  /// On its button.
-  String label(MeteokTexts texts) {
-    return switch (this) {
-      rain => texts.rain,
-      temperature => texts.temperature,
-    };
-  }
-}
-
 /// The six views, in one row: a slide of the finger, the buttons at the top or
 /// the bar at the bottom change the view.
 class RainScreen extends ConsumerStatefulWidget {
@@ -88,33 +74,6 @@ class RainScreen extends ConsumerStatefulWidget {
   @override
   ConsumerState<RainScreen> createState() {
     return _RainScreenState();
-  }
-}
-
-/// A view in the bar at the bottom. [NavigationDestination] puts its tooltip
-/// at its own place: this one is at the place of the theme.
-class _Destination extends StatelessWidget {
-  const _Destination({
-    required this.icon,
-    required this.label,
-  });
-
-  final IconData icon;
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      // The label already says it.
-      excludeFromSemantics: true,
-      message: label,
-      child: NavigationDestination(
-        icon: Icon(icon),
-        label: label,
-        tooltip: '',
-      ),
-    );
   }
 }
 
@@ -216,53 +175,6 @@ class _FittedState extends State<_Fitted> {
           );
         },
       ),
-    );
-  }
-}
-
-class _Forecast extends StatelessWidget {
-  const _Forecast({
-    required this.forecast,
-    required this.now,
-    required this.place,
-    required this.sunIsUp,
-  });
-
-  final RainForecast forecast;
-
-  final DateTime now;
-
-  /// The name of the place, when it is known.
-  final String? place;
-
-  final bool sunIsUp;
-
-  @override
-  Widget build(BuildContext context) {
-    final summary = forecast.summary(now);
-    final time = headlineTime(summary);
-    return ViewTop(
-      graph: RainGraph(
-        hours: forecast.hours,
-        now: now,
-        steps: forecast.bars,
-      ),
-      headline: Headline(
-        chip: time == null
-            ? null
-            : InfoChip(
-                icon: Icons.schedule,
-                text: clock(time),
-                words: context.texts.headlineTimeWords(summary, time),
-              ),
-        icon: HeadlineIcon(
-          level: summaryLevel(summary),
-          sign: summarySign(summary, sunIsUp: sunIsUp),
-        ),
-        text: context.texts.headline(summary, now),
-      ),
-      place: place,
-      updated: forecast.updated,
     );
   }
 }
@@ -470,18 +382,9 @@ class _RainScreenState extends ConsumerState<RainScreen> {
         context,
         logo: (size) => AppLogo(size: size),
         onSettings: _openSettings,
-        title: SegmentedButton<ViewKind>(
-          onSelectionChanged: (kinds) => _open(kinds.single, _view),
-          segments: [
-            for (final kind in ViewKind.values)
-              ButtonSegment(
-                label: Text(kind.label(context.texts)),
-                value: kind,
-              ),
-          ],
-          selected: {_kind},
-          showSelectedIcon: false,
-          style: const ButtonStyle(visualDensity: VisualDensity.compact),
+        title: KindButtons(
+          onSelected: (kind) => _open(kind, _view),
+          selected: _kind,
         ),
       ),
       body: SafeArea(
@@ -500,16 +403,9 @@ class _RainScreenState extends ConsumerState<RainScreen> {
           onPageChanged: _onPage,
         ),
       ),
-      bottomNavigationBar: NavigationBar(
-        destinations: [
-          for (final view in RainView.values)
-            _Destination(
-              icon: view.icon,
-              label: view.label(context.texts),
-            ),
-        ],
-        onDestinationSelected: (index) => _open(_kind, RainView.values[index]),
-        selectedIndex: _view.index,
+      bottomNavigationBar: ViewBar(
+        onSelected: (view) => _open(_kind, view),
+        selected: _view,
       ),
     );
   }
@@ -900,7 +796,7 @@ class _ViewPageState extends ConsumerState<_ViewPage> with AutomaticKeepAliveCli
     }
     final isDay = place == null || sunIsUp(place, now);
     return switch ((data, widget.view.period)) {
-      (final RainForecast forecast, _) => _Forecast(
+      (final RainForecast forecast, _) => HourView(
         forecast: forecast,
         now: now,
         place: name,

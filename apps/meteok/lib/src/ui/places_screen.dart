@@ -39,15 +39,9 @@ class PlacesScreen extends ConsumerWidget {
           onMove: (from, to) => unawaited(store.move(from: from, to: to)),
           onRemove: store.remove,
           removeLabel: context.sharedTexts.remove,
-          rowBuilder: (saved, _) => ListTile(
-            leading: const Icon(Icons.place_outlined),
-            subtitle: saved.name.value == saved.town.value ? null : Text(saved.town.value),
-            title: Text(saved.name.value),
-            trailing: IconButton(
-              icon: const Icon(Icons.edit_outlined),
-              onPressed: () => unawaited(_rename(context, store, saved)),
-              tooltip: context.texts.renamePlace,
-            ),
+          rowBuilder: (saved, _) => SavedPlaceTile(
+            onRename: () => unawaited(_rename(context, store, saved)),
+            saved: saved,
           ),
         ),
       ),
@@ -65,6 +59,33 @@ class PlacesScreen extends ConsumerWidget {
     );
     if (name == null) return;
     await store.rename(saved, PlaceName.tryParse(name));
+  }
+}
+
+/// The name and the town of [saved], and the button of a new name.
+class SavedPlaceTile extends StatelessWidget {
+  const SavedPlaceTile({
+    super.key,
+    required this.onRename,
+    required this.saved,
+  });
+
+  final VoidCallback onRename;
+
+  final SavedPlace saved;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: const Icon(Icons.place_outlined),
+      subtitle: saved.name.value == saved.town.value ? null : Text(saved.town.value),
+      title: Text(saved.name.value),
+      trailing: IconButton(
+        icon: const Icon(Icons.edit_outlined),
+        onPressed: onRename,
+        tooltip: context.texts.renamePlace,
+      ),
+    );
   }
 }
 

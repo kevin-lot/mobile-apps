@@ -54,6 +54,14 @@
   "show": "Show",
   "sources": "Sources",
   "tips": "Tips",
+  "tipsText": "The gestures of {app}, in pictures",
+  "@tipsText": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
   "tryAgain": "Try again",
   "updating": "Updating",
   "version": "Version"

@@ -74,6 +74,8 @@ import 'package:meteok/src/ui/settings_screen.dart';
 import 'package:meteok/src/ui/temperature_map.dart';
 import 'package:meteok/src/ui/temperature_view.dart';
 import 'package:meteok/src/ui/texts.dart';
+import 'package:meteok/src/ui/tips/tips_screen.dart';
+import 'package:meteok/src/ui/view_buttons.dart';
 import 'package:meteok/src/ui/view_skeleton.dart';
 import 'package:shared_app/providers.dart';
 import 'package:shared_storage/secret_storage.dart';
@@ -2898,6 +2900,11 @@ void main() {
         find.byType(SettingsScreen),
         findsOneWidget,
       );
+      await tester.tap(find.text('Tips'));
+      // Not pumpAndSettle: the animations never end.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(TipsScreen), findsOneWidget);
     },
   );
 
