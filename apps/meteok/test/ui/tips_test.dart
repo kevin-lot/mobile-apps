@@ -4,19 +4,19 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meteok/src/ui/app_logo.dart';
-import 'package:meteok/src/ui/place_menu.dart';
+import 'package:meteok/src/ui/places_screen.dart';
 import 'package:meteok/src/ui/rain_view.dart';
 import 'package:meteok/src/ui/texts.dart';
 import 'package:meteok/src/ui/tips/tips_screen.dart';
 import 'package:meteok/src/ui/view_buttons.dart';
 import 'package:shared_testing/roboto.dart';
 import 'package:shared_ui/app_theme.dart';
+import 'package:shared_ui/tip_parts.dart';
 
-const _titles = [
-  'Change the view',
-  'Refresh the weather',
-  'See the weather of another place',
-  'Arrange your places',
+/// The words of each tip: a title can also be in its picture.
+const _texts = [
+  'Swipe to the side to change the view. Pull down to refresh.',
+  'Touch and hold to move. Swipe to remove.',
 ];
 
 void main() {
@@ -56,24 +56,24 @@ void main() {
 
   testWidgets('a swipe shows each tip, with its whole animation', (tester) async {
     await pump(tester);
-    for (final title in _titles) {
-      expect(find.text(title), findsOneWidget);
+    for (final text in _texts) {
+      expect(find.text(text), findsOneWidget);
       // An overflow in one of its pictures fails the test.
-      await wait(tester, time: const Duration(seconds: 8));
-      if (title != _titles.last) await next(tester);
+      await wait(tester, time: const Duration(seconds: 11));
+      if (text != _texts.last) await next(tester);
     }
   });
 
   testWidgets('in French too, all the pictures fit', (tester) async {
     await pump(tester, locale: const Locale('fr'));
-    for (final title in _titles) {
-      await wait(tester, time: const Duration(seconds: 8));
-      if (title != _titles.last) await next(tester);
+    for (final text in _texts) {
+      await wait(tester, time: const Duration(seconds: 11));
+      if (text != _texts.last) await next(tester);
     }
-    expect(find.text('Ranger vos lieux'), findsOneWidget);
+    expect(find.text('Maintenez pour déplacer. Glissez pour supprimer.'), findsOneWidget);
   });
 
-  testWidgets('the swipes go from the rain of now to the temperature', (tester) async {
+  testWidgets('the swipes go from the rain of now to the temperature, then a pull refreshes', (tester) async {
     await pump(tester);
     void expectView(
       ViewKind kind,
@@ -84,12 +84,16 @@ void main() {
     }
 
     expectView(.rain, .now);
-    await wait(tester, time: const Duration(seconds: 2));
+    await wait(tester, time: const Duration(milliseconds: 1700));
     expectView(.rain, .plus24);
-    await wait(tester, time: const Duration(milliseconds: 1800));
+    await wait(tester, time: const Duration(milliseconds: 1500));
     expectView(.rain, .plus48);
-    await wait(tester, time: const Duration(milliseconds: 1800));
+    await wait(tester, time: const Duration(milliseconds: 1500));
     expectView(.temperature, .now);
+    expect(find.byType(TipRefresh), findsNothing);
+    await wait(tester, time: const Duration(milliseconds: 2400));
+    expectView(.rain, .now);
+    expect(find.byType(TipRefresh), findsOneWidget);
   });
 
   testWidgets('without animations: one picture, and nothing moves', (tester) async {
@@ -99,10 +103,9 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await pump(tester);
     await next(tester);
-    await next(tester);
     // Fails when something moves without end.
     await tester.pumpAndSettle();
-    // The menu of the places is open: the moment that shows the most.
-    expect(find.byType(PlaceTile), findsNWidgets(4));
+    // A place is over the others: the moment that shows the most.
+    expect(find.byType(SavedPlaceTile), findsNWidgets(3));
   });
 }

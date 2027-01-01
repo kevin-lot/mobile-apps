@@ -366,29 +366,13 @@ class MeteokTextsEn extends MeteokTexts {
   }
 
   @override
-  String get tipPlacesText =>
-      'In Settings > Saved places, touch and hold a place to move it. Swipe it to the side to remove it. The pencil changes its name.';
+  String get tipPlacesText => 'Touch and hold to move. Swipe to remove.';
 
   @override
-  String get tipPlacesTitle => 'Arrange your places';
+  String get tipViewsText => 'Swipe to the side to change the view. Pull down to refresh.';
 
   @override
-  String get tipPlaceText => 'Tap the name of the place, then choose one. “Add a place” saves a new one.';
-
-  @override
-  String get tipPlaceTitle => 'See the weather of another place';
-
-  @override
-  String get tipRefreshText => 'Pull the view down. The logo turns while Meteok reads the forecast.';
-
-  @override
-  String get tipRefreshTitle => 'Refresh the weather';
-
-  @override
-  String get tipViewText => 'Swipe to the side: the rain now, at +24 h and at +48 h, then the temperature.';
-
-  @override
-  String get tipViewTitle => 'Change the view';
+  String get tipViewsTitle => 'Rain · Temperature';
 
   @override
   String get turnOn => 'Turn on';

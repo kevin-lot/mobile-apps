@@ -8,7 +8,7 @@ import '../texts.dart';
 import 'place_tips.dart';
 import 'view_tips.dart';
 
-/// The gestures that no button shows, one page for each.
+/// The gestures that no button shows, one page for each view.
 class TipsScreen extends StatelessWidget {
   const TipsScreen({super.key});
 
@@ -22,32 +22,18 @@ class TipsScreen extends StatelessWidget {
     return TipsPage(
       tips: [
         Tip(
-          builder: ChangeViewTip.new,
-          duration: const Duration(milliseconds: 7500),
-          still: const TipTime(1.25),
-          text: texts.tipViewText,
-          title: texts.tipViewTitle,
+          builder: ViewsTip.new,
+          duration: const Duration(seconds: 10),
+          still: const TipTime(1.05),
+          text: texts.tipViewsText,
+          title: texts.tipViewsTitle,
         ),
         Tip(
-          builder: RefreshTip.new,
-          duration: const Duration(milliseconds: 6000),
-          still: const TipTime(1.8),
-          text: texts.tipRefreshText,
-          title: texts.tipRefreshTitle,
-        ),
-        Tip(
-          builder: ChoosePlaceTip.new,
-          duration: const Duration(milliseconds: 6500),
-          still: const TipTime(2.4),
-          text: texts.tipPlaceText,
-          title: texts.tipPlaceTitle,
-        ),
-        Tip(
-          builder: ArrangePlacesTip.new,
+          builder: SavedPlacesTip.new,
           duration: const Duration(milliseconds: 6500),
           still: const TipTime(2.1),
           text: texts.tipPlacesText,
-          title: texts.tipPlacesTitle,
+          title: texts.savedPlaces,
         ),
       ],
     );

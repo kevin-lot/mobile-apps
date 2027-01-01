@@ -305,14 +305,9 @@
       }
     }
   },
-  "tipPlacesText": "In Settings > Saved places, touch and hold a place to move it. Swipe it to the side to remove it. The pencil changes its name.",
-  "tipPlacesTitle": "Arrange your places",
-  "tipPlaceText": "Tap the name of the place, then choose one. “Add a place” saves a new one.",
-  "tipPlaceTitle": "See the weather of another place",
-  "tipRefreshText": "Pull the view down. The logo turns while Meteok reads the forecast.",
-  "tipRefreshTitle": "Refresh the weather",
-  "tipViewText": "Swipe to the side: the rain now, at +24 h and at +48 h, then the temperature.",
-  "tipViewTitle": "Change the view",
+  "tipPlacesText": "Touch and hold to move. Swipe to remove.",
+  "tipViewsText": "Swipe to the side to change the view. Pull down to refresh.",
+  "tipViewsTitle": "Rain · Temperature",
   "turnOn": "Turn on",
   "updated": "Updated {time}",
   "@updated": {
