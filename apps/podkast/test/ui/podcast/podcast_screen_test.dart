@@ -30,13 +30,14 @@ import '../../support/real_downloads.dart';
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
-  /// The page of Dart Weekly, subscribed.
+  /// The page of Dart Weekly. Without [subscribed], as from a search.
   Future<TestApp> pumpPage(
     WidgetTester tester, {
     FakeFeedFetcher? feedFetcher,
     ListeningHistory? history,
     AppleRatingSource? ratingSource,
     Future<void> Function(ListeningHistory history)? seedProgress,
+    bool subscribed = true,
   }) {
     return pumpApp(
       tester,
@@ -45,7 +46,7 @@ void main() {
       history: history,
       ratingSource: ratingSource,
       seedProgress: seedProgress,
-      subscribed: [dartPodcast],
+      subscribed: [if (subscribed) dartPodcast],
     );
   }
 
@@ -309,6 +310,7 @@ void main() {
         ratingSource: FakeRatingSource({
           ItunesId(77): const AppleRating(average: 4.62, count: 1546),
         }),
+        subscribed: false,
       );
       expect(find.text('4.6 (1.5K)'), findsOneWidget);
       expect(
@@ -321,7 +323,7 @@ void main() {
   testWidgets(
     'no rating line when Apple has none',
     (tester) async {
-      await pumpPage(tester);
+      await pumpPage(tester, subscribed: false);
       expect(find.byIcon(Icons.star), findsNothing);
     },
   );
@@ -517,7 +519,7 @@ void main() {
           podcast: dartPodcast,
         ),
       )..offline = true;
-      await pumpPage(tester, feedFetcher: network);
+      await pumpPage(tester, feedFetcher: network, subscribed: false);
       expect(
         find.text('Can’t load episodes.'),
         findsOneWidget,
