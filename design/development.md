@@ -28,7 +28,8 @@ GitHub Actions checks the generated code (`build_runner` and `gen-l10n` must
 change nothing), the analyzer, and the tests of each app and package, on each
 pull request (`.github/workflows/ci.yml`). It also builds the bundle of each
 app. A push to `main` starts the same CI, then the release
-([releases.md](releases.md)). Locally, the same checks, at the root:
+([releases.md](releases.md)). Locally, the same checks, at the root, one time
+before a push:
 
 ```bash
 mise run local:check

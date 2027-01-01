@@ -144,7 +144,7 @@ void main() {
           ItunesId(77): const AppleRating(average: 4.62, count: 1546),
         }),
       );
-      await openDartWeekly(tester, subscribe: false);
+      await findDartWeekly(tester);
       expect(find.text('4.6 (1.5K)'), findsOneWidget);
       expect(
         find.byTooltip('Apple Podcasts rating (France)'),
@@ -157,7 +157,7 @@ void main() {
     'no rating line when Apple has none',
     (tester) async {
       await pumpApp(tester);
-      await openDartWeekly(tester, subscribe: false);
+      await findDartWeekly(tester);
       expect(find.byIcon(Icons.star), findsNothing);
     },
   );
@@ -444,7 +444,7 @@ void main() {
             ),
           )..offline = true;
           await pumpApp(tester, feedFetcher: network);
-          await openDartWeekly(tester, subscribe: false);
+          await findDartWeekly(tester);
           expect(
             find.text('Can’t load episodes.'),
             findsOneWidget,

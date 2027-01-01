@@ -76,12 +76,8 @@ class TestApp {
   final String supportFolder;
 }
 
-/// Searches "dart" and opens Dart Weekly. With [subscribe], subscribes and
-/// opens it from the podcast list, where episodes play.
-Future<void> openDartWeekly(
-  WidgetTester tester, {
-  bool subscribe = true,
-}) async {
+/// Searches "dart" in Find podcasts, and opens Dart Weekly: not subscribed, its episodes do not play.
+Future<void> findDartWeekly(WidgetTester tester) async {
   if (find.byType(SearchBar).evaluate().isEmpty) {
     await openFindPodcasts(tester);
   }
@@ -89,13 +85,13 @@ Future<void> openDartWeekly(
   await waitForSearch(tester);
   await tester.tap(find.text('Dart Weekly').first);
   await tester.pumpAndSettle();
-  if (!subscribe) return;
+}
 
-  await tester.tap(find.widgetWithText(FilledButton, 'Subscribe'));
-  await tester.pumpAndSettle();
-  await tester.pageBack(); // → Find podcasts
-  await tester.pumpAndSettle();
-  await tester.pageBack(); // → the podcast list
+/// Subscribes to Dart Weekly, and opens it from the podcast list, where its episodes play.
+/// The subscription goes straight to the store: a search in each test is slow, and browse_test has it.
+Future<void> openDartWeekly(WidgetTester tester) async {
+  final container = ProviderScope.containerOf(tester.element(find.byType(PodkastApp)));
+  await container.read(subscriptionsProvider).subscribe(dartPodcast);
   await tester.pumpAndSettle();
   await tester.tap(find.text('Dart Weekly').first);
   await tester.pumpAndSettle();
