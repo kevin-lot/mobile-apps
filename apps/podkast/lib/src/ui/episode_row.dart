@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/podcast_episode.dart';
 import 'artwork.dart';
 import 'podcast_colors.dart';
+import 'selection_scaffold.dart';
 
 /// A row of [item] in its podcast's colours: a strip on the left, and its
 /// icons. Under the title: the [badge], the podcast and the [detail].
@@ -15,22 +16,21 @@ class EpisodeRow extends StatelessWidget {
     required this.item,
     this.badge,
     this.detail,
-    this.onLongPress,
     this.onTap,
-    this.selected = false,
-    this.trailing,
+    this.selection,
   });
+
+  static const _artworkSize = 48.0;
 
   final Widget? badge;
   final String? detail;
   final PodcastEpisode item;
-  final VoidCallback? onLongPress;
+
+  /// Outside a selection.
   final VoidCallback? onTap;
 
-  /// In a selection: the row is lit.
-  final bool selected;
-
-  final Widget? trailing;
+  /// Null: the row cannot be selected.
+  final SelectableRow? selection;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +44,8 @@ class EpisodeRow extends StatelessWidget {
     final primary = Theme.of(context).colorScheme.primary;
     final badge = this.badge;
     final detail = this.detail;
+    final selection = this.selection;
+    final selecting = selection?.isSelecting ?? false;
     return DecoratedBox(
       decoration: BoxDecoration(
         border: Border(
@@ -57,10 +59,17 @@ class EpisodeRow extends StatelessWidget {
       child: ListTileTheme.merge(
         iconColor: primary,
         child: ListTile(
-          leading: Artwork(size: 48, url: item.artworkUrl),
-          onLongPress: onLongPress,
-          onTap: onTap,
-          selected: selected,
+          leading: switch (selection) {
+            final row? when row.isSelecting => SelectionCheck(
+              isSelected: row.isSelected,
+              size: _artworkSize,
+            ),
+            _ => Artwork(size: _artworkSize, url: item.artworkUrl),
+          },
+          onLongPress: selection?.onLongPress,
+          onTap: selecting ? selection?.onSelect : onTap,
+          selected: selection?.isSelected ?? false,
+          selectedTileColor: SelectionCheck.rowColor(context),
           subtitle: Text.rich(
             TextSpan(
               children: [
@@ -83,7 +92,6 @@ class EpisodeRow extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
-          trailing: trailing,
         ),
       ),
     );

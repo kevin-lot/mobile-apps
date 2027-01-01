@@ -9,8 +9,7 @@ and failed downloads.
 
 ## Feature
 - The title of the list gives the number of episodes and the space that they
-  take: "3 episodes · 120 MB on this phone". It is a `SectionHeading`, with
-  "Delete all" as a violet `TextLink` (`brand`). It asks first.
+  take: "3 episodes · 120 MB". It is a `SectionHeading`.
 - A file of the user is not in the list and not in the title.
 - Each row is an `EpisodeRow`, with the `DownloadBadge` and the size or the
   progress.
@@ -19,10 +18,11 @@ and failed downloads.
     files by date of change;
   - "By podcast", with one button in the bar: the podcasts in the order of
     the library, and the newest first in each. No group title.
-- A swipe to either side deletes the row, in any state. For a file, the message
-  "Episode deleted" has "Undo".
-- A long press starts the selection. The bar gives the count, "Delete" (after
-  a confirmation) and an end button.
+- A swipe to either side deletes the row, in any state.
+- A long press starts [the selection](selection.md). It has one action: delete.
+- Each delete of files has a message with
+  [an undo](downloads-in-folder.md#episodes), and no question before.
+- There is no "Delete all": two long presses select the full list.
 - A tap on a row does nothing, except in a selection, where it selects.
 
 ## Examples

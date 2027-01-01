@@ -166,8 +166,6 @@
     }
   },
   "delete": "Delete",
-  "deleteAll": "Delete all",
-  "deleteAllQuestion": "Delete all from this phone?",
   "deleteCategory": "Delete the category",
   "deleteCategoryQuestion": "Delete “{name}”?",
   "@deleteCategoryQuestion": {
@@ -178,19 +176,7 @@
     }
   },
   "deleteCategoryText": "Its podcasts go to “No category”. You stay subscribed.",
-  "deleteFilesText": "{count, plural, =1{1 episode} other{{count} episodes}}, {size}. Their files go from this phone.",
-  "@deleteFilesText": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "size": {
-        "type": "String"
-      }
-    }
-  },
   "deleteFromPhone": "Delete from phone",
-  "deleteQuestion": "Delete from this phone?",
   "download": "Download",
   "downloadAnyway": "Download anyway",
   "downloaded": "Downloaded",
@@ -218,17 +204,8 @@
       }
     }
   },
-  "episodeDeleted": "Episode deleted",
   "episodesDeleted": "{count, plural, =1{1 episode deleted} other{{count} episodes deleted}}",
   "@episodesDeleted": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "episodesDeleteQuestion": "{count, plural, =1{Delete 1 episode?} other{Delete {count} episodes?}}",
-  "@episodesDeleteQuestion": {
     "placeholders": {
       "count": {
         "type": "int"
@@ -341,7 +318,6 @@
       }
     }
   },
-  "filesGo": "Their files go from this phone.",
   "findPodcasts": "Find podcasts",
   "folderGone": "{folder} is gone, or has another name. Choose it again, or choose another folder.",
   "@folderGone": {
@@ -563,7 +539,6 @@
   "notABackup": "Not a Podkast backup.",
   "nothingOnPhone": "No downloads",
   "nothingPlaying": "Nothing playing",
-  "nothingToDelete": "Nothing to delete",
   "nothingToDownload": "Nothing to download",
   "nothingToPlay": "Nothing to play",
   "nothingTrending": "Nothing trending right now.",
@@ -888,11 +863,13 @@
   "tipPodcastTitle": "Arrange your podcasts",
   "tipQueueText": "In “Up next”, touch and hold an episode to move it. Swipe it to the side to remove it.",
   "tipQueueTitle": "Organize the queue",
+  "tipRangeText": "Touch and hold an episode, then touch and hold another one: all the episodes between the two are selected.",
+  "tipRangeTitle": "Select a range of episodes",
   "tipRefreshText": "Pull the list down. The logo turns while Podkast reads the feeds.",
   "tipRefreshTitle": "Refresh the new episodes",
-  "tipSelectText": "Touch and hold an episode, then touch and hold another one: all the episodes between the two are selected.",
-  "tipSelectTitle": "Select more than one episode",
-  "tipStorageText": "In Storage, swipe an episode to the side. To select more than one, touch and hold the first one, then tap the others.",
+  "tipSelectText": "Touch and hold an episode, then tap the others one by one. Another tap removes one. The buttons at the top act on all of them.",
+  "tipSelectTitle": "Select episodes",
+  "tipStorageText": "In Storage, swipe an episode to the side. “Undo” brings it back.",
   "tipStorageTitle": "Delete downloads",
   "trending": "Trending",
   "turnOff": "Turn off",

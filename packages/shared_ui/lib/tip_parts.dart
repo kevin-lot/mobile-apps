@@ -3,6 +3,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'ordered_list.dart';
 import 'spinning_refresh.dart';
 import 'swipe_to_remove.dart';
 
@@ -102,11 +103,7 @@ class TipRow extends StatelessWidget {
       left: 0,
       right: 0,
       top: TipBar.height + height * place,
-      child: Material(
-        color: Theme.of(context).scaffoldBackgroundColor,
-        elevation: lifted ? 6 : 0,
-        child: child,
-      ),
+      child: LiftedRow(lift: lifted ? 1 : 0, child: child),
     );
   }
 }

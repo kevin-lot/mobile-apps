@@ -15,32 +15,9 @@ import '../formatting.dart';
 import '../motion.dart';
 import '../podcast_colors.dart';
 import '../progress_play_button.dart';
+import '../selection_scaffold.dart';
 import '../texts.dart';
 import 'episode_menu.dart';
-
-/// While selecting, a tap selects or unselects a row instead of playing it.
-/// A long press selects every episode from the last one touched.
-extension type const EpisodeSelection._(
-  ({VoidCallback onRange, VoidCallback onToggle, bool selected}) _value,
-) {
-  const EpisodeSelection({
-    required VoidCallback onRange,
-    required VoidCallback onToggle,
-    required bool selected,
-  }) : this._((onRange: onRange, onToggle: onToggle, selected: selected));
-
-  VoidCallback get onRange {
-    return _value.onRange;
-  }
-
-  VoidCallback get onToggle {
-    return _value.onToggle;
-  }
-
-  bool get selected {
-    return _value.selected;
-  }
-}
 
 /// How faded the rows of played episodes are.
 const playedOpacity = 0.45;
@@ -66,20 +43,19 @@ class EpisodeTile extends ConsumerWidget {
     super.key,
     required this.item,
     required this.readOnly,
-    this.onLongPress,
     this.selection,
     this.showPodcast = false,
   });
 
-  final PodcastEpisode item;
+  static const _artworkSize = 40.0;
 
-  /// Starts selecting, with this episode.
-  final VoidCallback? onLongPress;
+  final PodcastEpisode item;
 
   final bool readOnly;
 
-  /// Set while selecting: the play button and menu give way to a check.
-  final EpisodeSelection? selection;
+  /// Null: the row cannot be selected. While selecting, the play button and the
+  /// menu give way to a check.
+  final SelectableRow? selection;
 
   /// In lists across podcasts: its podcast's artwork and title too.
   final bool showPodcast;
@@ -130,32 +106,32 @@ class EpisodeTile extends ConsumerWidget {
     ].join(' · ');
 
     final selection = this.selection;
+    final selecting = selection?.isSelecting ?? false;
     final colors = Theme.of(context).colorScheme;
     final tile = ListTile(
       leading: switch (selection) {
-        // Pops in when selection starts, then the check swaps with a
-        // bounce at each tap.
-        final selection? => PopIn(
-          child: SwapIcon(
-            selection.selected ? Icons.check_circle : Icons.radio_button_unchecked,
-            color: selection.selected ? colors.primary : null,
-          ),
+        final row? when row.isSelecting => SelectionCheck(
+          isSelected: row.isSelected,
+          size: showPodcast ? _artworkSize : null,
         ),
-        null when showPodcast => Artwork(
+        _ when showPodcast => Artwork(
           fallbackTitle: podcast.title,
-          size: 40,
+          size: _artworkSize,
           url: podcast.artworkUrl,
         ),
-        null => null,
+        _ => null,
       },
-      onLongPress: selection?.onRange ?? onLongPress,
+      onLongPress: selection?.onLongPress,
       onTap: switch (selection) {
-        final selection? => selection.onToggle,
-        null when !readOnly => playOrPause,
-        null => null,
+        final row? when row.isSelecting => row.onSelect,
+        _ when !readOnly => playOrPause,
+        _ => null,
       },
-      selected: selection?.selected ?? isCurrent,
-      selectedTileColor: selection == null ? null : colors.secondaryContainer.withValues(alpha: 0.6),
+      selected: switch (selection) {
+        final row? when row.isSelecting => row.isSelected,
+        _ => isCurrent,
+      },
+      selectedTileColor: selecting ? SelectionCheck.rowColor(context) : null,
       // Badges inline with the date and duration: on a narrow row the
       // line wraps, it never drops the duration.
       subtitle: Text.rich(
@@ -172,7 +148,7 @@ class EpisodeTile extends ConsumerWidget {
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: readOnly || selection != null
+      trailing: readOnly || selecting
           ? null
           : Row(
               mainAxisSize: .min,
@@ -218,7 +194,7 @@ class EpisodeTile extends ConsumerWidget {
     );
     // Played: the whole row fades, text and buttons, so it stands out
     // (buttons still work). Not while it's the episode in the player.
-    return finished && !isCurrent && selection == null ? Opacity(opacity: playedOpacity, child: row) : row;
+    return finished && !isCurrent && !selecting ? Opacity(opacity: playedOpacity, child: row) : row;
   }
 
   Duration? _remaining(EpisodeProgress progress) {

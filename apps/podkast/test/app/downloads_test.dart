@@ -20,7 +20,6 @@ import 'package:podkast/src/ui/podcast/episode_tile.dart';
 import 'package:podkast/src/ui/podcast_tile_marks.dart';
 import 'package:podkast/src/ui/progress_play_button.dart';
 import 'package:shared_testing/real_time.dart';
-import 'package:shared_ui/text_link.dart';
 
 import '../support/app_harness.dart';
 import '../support/episode_on_screen.dart';
@@ -59,7 +58,7 @@ void main() {
     File file,
   ) async {
     expect(
-      find.text('Episode deleted'),
+      find.text('1 episode deleted'),
       findsOneWidget,
     );
     expect(file.existsSync(), isTrue);
@@ -70,7 +69,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(
-      find.text('Episode deleted'),
+      find.text('1 episode deleted'),
       findsNothing,
     );
   }
@@ -346,56 +345,6 @@ void main() {
   );
 
   testWidgets(
-    'Delete all asks first, and deletes nothing on cancel',
-    (
-      tester,
-    ) async {
-      final app = await pumpApp(
-        tester,
-        downloadClient: okServer,
-        realFolder: true,
-      );
-      await followDartWeekly(tester);
-      await download(tester, app, nullSafetyEpisode);
-      await openStorage(tester);
-      // On the line of the title of the list, not in the top bar.
-      final title = tester.getRect(find.text('1 episode · 1 KB'));
-      expect(
-        tester.getRect(find.text('Delete all')).center.dy,
-        closeTo(title.center.dy, 1),
-      );
-      expect(
-        find.widgetWithText(TextLink, 'Delete all'),
-        findsOneWidget,
-      );
-
-      await tester.tap(find.text('Delete all'));
-      await tester.pumpAndSettle();
-      expect(
-        find.text('1 episode, 1 KB. Their files go from this phone.'),
-        findsOneWidget,
-      );
-      await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
-      await tester.pumpAndSettle();
-      expect(app.downloads.all, hasLength(1));
-
-      await tester.tap(find.text('Delete all'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Delete all'));
-      await tester.waitUntil(
-        'no download is left',
-        () => app.downloads.all.isEmpty,
-      );
-      await tester.pumpAndSettle();
-      expect(app.downloads.all, isEmpty);
-      expect(
-        find.textContaining('No downloads.'),
-        findsOneWidget,
-      );
-    },
-  );
-
-  testWidgets(
     'Storage opens on the newest first; a button sorts by podcast',
     (
       tester,
@@ -472,52 +421,116 @@ void main() {
     },
   );
 
-  testWidgets(
-    'a long press in Storage selects; Delete asks, then deletes the '
-    'selected files',
-    (tester) async {
-      final app = await pumpApp(
-        tester,
-        downloadClient: okServer,
-        realFolder: true,
-      );
-      await followDartWeekly(tester);
-      await download(tester, app, nullSafetyEpisode);
-      await download(tester, app, olderEpisode);
-      await openStorage(tester);
+  /// Opens Storage with the files of the two episodes of Dart Weekly.
+  Future<TestApp> openStorageWithTwo(WidgetTester tester) async {
+    final app = await pumpApp(
+      tester,
+      downloadClient: okServer,
+      realFolder: true,
+    );
+    await followDartWeekly(tester);
+    await download(tester, app, nullSafetyEpisode);
+    await download(tester, app, olderEpisode);
+    await openStorage(tester);
+    return app;
+  }
 
-      await tester.longPress(find.text('Records and patterns'));
+  final nullSafety = find.text('Null safety deep dive');
+  final records = find.text('Records and patterns');
+
+  testWidgets(
+    'a long press in Storage selects; Delete does not ask, and deletes '
+    'the selected file once the message is gone',
+    (tester) async {
+      final app = await openStorageWithTwo(tester);
+      expect(find.text('Delete all'), findsNothing);
+
+      await tester.longPress(records);
       await tester.pumpAndSettle();
       expect(find.text('1 selected'), findsOneWidget);
-      await tester.tap(find.text('Null safety deep dive'));
+      // The marks of the page of a podcast.
+      expect(find.byIcon(Icons.check_circle), findsOneWidget);
+      expect(find.byIcon(Icons.radio_button_unchecked), findsOneWidget);
+      await tester.tap(nullSafety);
       await tester.pumpAndSettle();
       expect(find.text('2 selected'), findsOneWidget);
-      await tester.tap(find.text('Null safety deep dive'));
+      await tester.tap(nullSafety);
       await tester.pumpAndSettle();
       expect(find.text('1 selected'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Delete from phone'));
       await tester.pumpAndSettle();
-      expect(
-        find.text('Delete from this phone?'),
-        findsOneWidget,
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('1 selected'), findsNothing);
+      expect(records, findsNothing);
+      expect(nullSafety, findsOneWidget);
+      await waitForDelete(
+        tester,
+        File('${app.root}/Dart Weekly/2026-11-13 - Records and patterns.mp3'),
       );
-      await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+      expect(nullSafetyFile(app).existsSync(), isTrue);
+    },
+  );
+
+  testWidgets(
+    'two long presses in Storage select the range; "Undo" brings back all '
+    'the deleted files',
+    (tester) async {
+      final app = await openStorageWithTwo(tester);
+      await tester.longPress(records);
+      await tester.pumpAndSettle();
+      await tester.longPress(nullSafety);
+      await tester.pumpAndSettle();
+      expect(find.text('2 selected'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Delete from phone'));
+      await tester.pumpAndSettle();
+      expect(app.downloads.all, isEmpty);
+      expect(find.text('2 episodes deleted'), findsOneWidget);
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(app.downloads.all, hasLength(2));
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(nullSafetyFile(app).existsSync(), isTrue);
+    },
+  );
+
+  testWidgets(
+    'two swipes one after the other: one message for the two, and "Undo" '
+    'brings the two back',
+    (tester) async {
+      final app = await openStorageWithTwo(tester);
+      await tester.drag(records, const Offset(-500, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('1 episode deleted'), findsOneWidget);
+      await tester.drag(nullSafety, const Offset(-500, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('1 episode deleted'), findsNothing);
+      expect(find.text('2 episodes deleted'), findsOneWidget);
+      // The first message is gone, not its file.
+      expect(
+        File('${app.root}/Dart Weekly/2026-11-13 - Records and patterns.mp3').existsSync(),
+        isTrue,
+      );
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(records, findsOneWidget);
+      expect(nullSafety, findsOneWidget);
+
+      // With no undo, the two files go.
+      await tester.drag(records, const Offset(-500, 0));
+      await tester.pumpAndSettle();
+      await tester.drag(nullSafety, const Offset(-500, 0));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 5));
       await tester.waitUntil(
-        'one download is left',
-        () => app.downloads.all.length == 1,
+        'the two files are deleted',
+        () => Directory('${app.root}/Dart Weekly').listSync().every((file) => !file.path.endsWith('.mp3')),
       );
       await tester.pumpAndSettle();
-
-      expect(find.text('1 selected'), findsNothing);
-      expect(
-        find.text('Records and patterns'),
-        findsNothing,
-      );
-      expect(
-        find.text('Null safety deep dive'),
-        findsOneWidget,
-      );
+      expect(app.downloads.all, isEmpty);
     },
   );
 
@@ -677,8 +690,7 @@ void main() {
   );
 
   testWidgets(
-    '"Delete" in the selection of a podcast page asks first, even '
-    'for one episode',
+    '"Delete" in the selection of a podcast page has an undo',
     (tester) async {
       final app = await pumpApp(
         tester,
@@ -691,26 +703,18 @@ void main() {
       await tester.episode('Null safety deep dive').longPress();
       await tester.tap(find.byTooltip('Delete from phone'));
       await tester.pumpAndSettle();
-      expect(
-        find.text('Delete 1 episode?'),
-        findsOneWidget,
-      );
-      expect(
-        find.text('Their files go from this phone.'),
-        findsOneWidget,
-      );
-      await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
-      await tester.waitUntil(
-        'no download is left',
-        () => app.downloads.all.isEmpty,
-      );
-      await tester.pumpAndSettle();
-
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.textContaining('selected'), findsNothing);
       expect(app.downloads.all, isEmpty);
-      expect(
-        find.text('1 episode deleted'),
-        findsOneWidget,
-      );
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(app.downloads.all, hasLength(1));
+
+      await tester.episode('Null safety deep dive').longPress();
+      await tester.tap(find.byTooltip('Delete from phone'));
+      await tester.pumpAndSettle();
+      await waitForDelete(tester, nullSafetyFile(app));
+      expect(app.downloads.all, isEmpty);
     },
   );
 
@@ -807,7 +811,7 @@ void main() {
   );
 
   testWidgets(
-    '"Delete all" leaves the files of the user',
+    'a delete of the full list in Storage leaves the files of the user',
     (tester) async {
       final app = await pumpApp(
         tester,
@@ -828,13 +832,11 @@ void main() {
       await openStorage(tester);
       expect(find.text('mine'), findsNothing);
 
-      await tester.tap(find.text('Delete all'));
+      await tester.longPress(nullSafety);
       await tester.pumpAndSettle();
-      expect(
-        find.text('1 episode, 1 KB. Their files go from this phone.'),
-        findsOneWidget,
-      );
-      await tester.tap(find.widgetWithText(FilledButton, 'Delete all'));
+      await tester.tap(find.byTooltip('Delete from phone'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 5));
       await tester.waitUntil(
         'one file is left',
         () => app.library.files.length == 1,

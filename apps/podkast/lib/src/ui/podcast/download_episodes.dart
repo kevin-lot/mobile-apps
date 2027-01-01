@@ -10,43 +10,43 @@ import 'package:shared_ui/confirm.dart';
 
 import '../../library/download_plan.dart';
 import '../../models/byte_size.dart';
-import '../../models/episode.dart';
-import '../../models/podcast.dart';
 import '../../models/podcast_episode.dart';
 import '../../providers/services.dart';
 import '../folder_choice.dart';
 import '../formatting.dart';
 import '../texts.dart';
 
-/// Starts downloading [episodes] that are not on the phone; asks for a folder,
+/// Starts downloading the [items] that are not on the phone; asks for a folder,
 /// and when space runs short, first. Returns how many started.
 Future<int> downloadEpisodes({
   required BuildContext context,
-  required Iterable<Episode> episodes,
-  required Podcast podcast,
+  required Iterable<PodcastEpisode> items,
   required WidgetRef ref,
 }) async {
   final downloads = ref.read(downloadsProvider);
   final storage = ref.read(storageSpaceProvider);
-  bool isWanted(Episode episode) {
-    final info = downloads.infoFor(PodcastEpisode(podcast, episode));
-    return !episode.audioUrl.isFile && (info == null || !(info.isDone || info.isDownloading));
+  bool isWanted(PodcastEpisode item) {
+    final info = downloads.infoFor(item);
+    return !item.episode.audioUrl.isFile && (info == null || !(info.isDone || info.isDownloading));
   }
 
-  final wanted = episodes.where(isWanted).toList();
+  final wanted = items.where(isWanted).toList();
   if (wanted.isEmpty) return 0;
   final root = await podcastsFolderOrPick(context, ref);
   if (root == null) return 0;
 
   final freeBytes = await storage.freeBytes(root);
-  final plan = DownloadPlan(wanted, freeBytes: freeBytes);
+  final plan = DownloadPlan(
+    [for (final PodcastEpisode(:episode) in wanted) episode],
+    freeBytes: freeBytes,
+  );
   if (freeBytes != null && plan.needsConfirmation) {
     if (!context.mounted) return 0;
     if (!await _confirmLowSpace(context, plan, freeBytes)) return 0;
   }
-  for (final episode in wanted) {
+  for (final item in wanted) {
     // Each completes when its file is there: the badges show progress.
-    unawaited(downloads.download(PodcastEpisode(podcast, episode)));
+    unawaited(downloads.download(item));
   }
   return wanted.length;
 }

@@ -21,12 +21,12 @@ void main() {
         '12 episodes',
       );
       expect(
-        texts.episodesDeleteQuestion(count: 1),
-        'Delete 1 episode?',
+        texts.episodesDownloadQuestion(count: 1),
+        'Download 1 episode?',
       );
       expect(
-        texts.episodesDeleteQuestion(count: 3),
-        'Delete 3 episodes?',
+        texts.episodesDownloadQuestion(count: 3),
+        'Download 3 episodes?',
       );
     },
   );

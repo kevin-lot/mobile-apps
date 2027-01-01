@@ -24,9 +24,16 @@ class TipsScreen extends StatelessWidget {
         Tip(
           builder: SelectTip.new,
           duration: const Duration(seconds: 6),
-          still: const TipTime(3.8),
+          still: const TipTime(4.4),
           text: texts.tipSelectText,
           title: texts.tipSelectTitle,
+        ),
+        Tip(
+          builder: SelectRangeTip.new,
+          duration: const Duration(seconds: 6),
+          still: const TipTime(3.8),
+          text: texts.tipRangeText,
+          title: texts.tipRangeTitle,
         ),
         Tip(
           builder: MovePodcastTip.new,
@@ -65,8 +72,8 @@ class TipsScreen extends StatelessWidget {
         ),
         Tip(
           builder: StorageTip.new,
-          duration: const Duration(milliseconds: 8500),
-          still: const TipTime(6.6),
+          duration: const Duration(milliseconds: 5500),
+          still: const TipTime(3),
           text: texts.tipStorageText,
           title: texts.tipStorageTitle,
         ),
