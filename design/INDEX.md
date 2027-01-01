@@ -64,6 +64,7 @@
 - [podkast/feature/mp3-duration.md](podkast/feature/mp3-duration.md)
 - [podkast/feature/playback-service.md](podkast/feature/playback-service.md)
 - [podkast/feature/search.md](podkast/feature/search.md)
+- [podkast/feature/selection.md](podkast/feature/selection.md)
 - [podkast/feature/storage.md](podkast/feature/storage.md)
 - [podkast/feature/subscriptions-transfer.md](podkast/feature/subscriptions-transfer.md)
 - [podkast/feature/tips.md](podkast/feature/tips.md)

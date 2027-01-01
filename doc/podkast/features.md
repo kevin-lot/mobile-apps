@@ -58,8 +58,9 @@ What the podcast app does, screen by screen.
 - A tap on an episode plays it, and a second tap pauses it, as its button does.
 - Long press to select episodes. A long press during a selection selects
   every episode from the one touched last. Then download, delete from the
-  phone, mark as played or unplayed. Above 9 episodes, the app asks first;
-  for Delete, it always asks.
+  phone, mark as played or unplayed. Above 9 episodes, the app asks first.
+  Delete does not ask: "Undo" brings all the episodes back. It is the same on
+  the page of a podcast, in "Latest episodes" and in Storage.
 - Downloads go to the podcasts folder, 3 at a time:
   `<podcast>/<yyyy-mm-dd> - <title>.<ext>`, with its cover. Without a
   folder, the app asks for one first. It checks free space first. They go
@@ -126,7 +127,8 @@ What the podcast app does, screen by screen.
   after the other (the first ten). Later ones, and those scrolled to, show
   at once.
 - In "Up next", an episode added unfolds into its place; one removed folds
-  away.
+  away. A long press lifts an episode to move it: the phone vibrates, and the
+  row changes its color.
 - A long press on an episode: the selection bar comes down over the bar of
   the page, and each check pops in.
 - The rings of progress (listening, downloading) glide to their new value.
@@ -163,6 +165,7 @@ What the podcast app does, screen by screen.
   phone stays.
 - Storage: the downloads that Podkast can delete, with the space used. The newest first at each opening; a button sorts them by
   podcast. Swipe to delete one, or long press to select many, then Delete.
+  "Undo" brings them back.
   Your own files are not in this list.
 - The Podcast Index key and secret (free at
   <https://api.podcastindex.org/signup>): a page tells what they give and how to

@@ -250,12 +250,6 @@ class PodkastTextsFr extends PodkastTexts {
   String get delete => 'Supprimer';
 
   @override
-  String get deleteAll => 'Tout supprimer';
-
-  @override
-  String get deleteAllQuestion => 'Tout supprimer de ce téléphone ?';
-
-  @override
   String get deleteCategory => 'Supprimer la catégorie';
 
   @override
@@ -267,21 +261,7 @@ class PodkastTextsFr extends PodkastTexts {
   String get deleteCategoryText => 'Ses podcasts vont dans « Sans catégorie ». Vous restez abonné.';
 
   @override
-  String deleteFilesText({required int count, required String size}) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count épisodes, $size. Leurs fichiers seront supprimés de ce téléphone.',
-      one: '$count épisode, $size. Son fichier sera supprimé de ce téléphone.',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get deleteFromPhone => 'Supprimer du téléphone';
-
-  @override
-  String get deleteQuestion => 'Supprimer de ce téléphone ?';
 
   @override
   String get download => 'Télécharger';
@@ -333,26 +313,12 @@ class PodkastTextsFr extends PodkastTexts {
   }
 
   @override
-  String get episodeDeleted => 'Épisode supprimé';
-
-  @override
   String episodesDeleted({required int count}) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other: '$count épisodes supprimés',
       one: '$count épisode supprimé',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String episodesDeleteQuestion({required int count}) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Supprimer $count épisodes ?',
-      one: 'Supprimer $count épisode ?',
     );
     return '$_temp0';
   }
@@ -482,9 +448,6 @@ class PodkastTextsFr extends PodkastTexts {
   String fileNotRead({required String cause}) {
     return 'Lecture du fichier impossible : $cause';
   }
-
-  @override
-  String get filesGo => 'Leurs fichiers seront supprimés de ce téléphone.';
 
   @override
   String get findPodcasts => 'Trouver des podcasts';
@@ -756,9 +719,6 @@ class PodkastTextsFr extends PodkastTexts {
 
   @override
   String get nothingPlaying => 'Aucune lecture';
-
-  @override
-  String get nothingToDelete => 'Rien à supprimer';
 
   @override
   String get nothingToDownload => 'Rien à télécharger';
@@ -1181,6 +1141,13 @@ class PodkastTextsFr extends PodkastTexts {
   String get tipQueueTitle => 'Organiser la file d’attente';
 
   @override
+  String get tipRangeText =>
+      'Appuyez longtemps sur un épisode, puis longtemps sur un autre : tous ceux entre les deux sont choisis.';
+
+  @override
+  String get tipRangeTitle => 'Sélectionner une plage d’épisodes';
+
+  @override
   String get tipRefreshText => 'Tirez la liste vers le bas. Le logo tourne tant que Podkast lit les flux.';
 
   @override
@@ -1188,14 +1155,13 @@ class PodkastTextsFr extends PodkastTexts {
 
   @override
   String get tipSelectText =>
-      'Appuyez longtemps sur un épisode, puis longtemps sur un autre : tous ceux entre les deux sont choisis.';
+      'Appuyez longtemps sur un épisode, puis touchez les autres un par un. Touchez-en un encore pour l’enlever. Les boutons du haut agissent sur tous.';
 
   @override
-  String get tipSelectTitle => 'Sélectionner plusieurs épisodes';
+  String get tipSelectTitle => 'Sélectionner des épisodes';
 
   @override
-  String get tipStorageText =>
-      'Dans Stockage, glissez un épisode sur le côté. Pour en choisir plusieurs, appuyez longtemps sur le premier, puis touchez les autres.';
+  String get tipStorageText => 'Dans Stockage, glissez un épisode sur le côté. « Annuler » le ramène.';
 
   @override
   String get tipStorageTitle => 'Supprimer des téléchargements';

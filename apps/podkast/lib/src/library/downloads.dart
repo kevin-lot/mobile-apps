@@ -172,7 +172,10 @@ class DownloadManager extends ChangeNotifier {
   final _interrupted = <EpisodeKey>[];
 
   /// The files out of the lists while the user can undo: see [setAside].
-  final _aside = <FilePath>{};
+  final _aside = <FilePath, PodcastEpisode>{};
+
+  /// The files out of the lists until the end of their [deleteAside].
+  final _deleting = <FilePath>{};
 
   final Map<EpisodeKey, AudioFetch> _fetches = {};
 
@@ -203,9 +206,14 @@ class DownloadManager extends ChangeNotifier {
   List<DownloadInfo> get all {
     return [
       ..._byKey.values.toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
-      ..._files.where((info) => !_aside.contains(info.filePath)).toList()
-        ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
+      ..._files.where((info) => !_isHidden(info.filePath)).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
     ];
+  }
+
+  /// The files that wait for [deleteAside] or [putBack], of all the calls of
+  /// [setAside].
+  Set<FilePath> get aside {
+    return {..._aside.keys};
   }
 
   /// The space that the files of [all] use.
@@ -276,17 +284,20 @@ class DownloadManager extends ChangeNotifier {
     return paths.where(there.contains).length;
   }
 
-  /// Deletes the file at [path], of [item], unless [putBack] came first.
-  /// Returns whether the file is gone, or back in the lists.
-  Future<bool> deleteAside(
-    PodcastEpisode item,
-    FilePath path,
-  ) async {
-    if (!_aside.contains(path)) return true;
+  /// Deletes [files], but those that [putBack] put back. Returns how many
+  /// files Android did not delete: they are in the lists again.
+  Future<int> deleteAside(Set<FilePath> files) async {
+    final items = {
+      for (final path in files) path: ?_aside[path],
+    };
+    if (items.isEmpty) return 0;
+    _aside.removeWhere((path, _) => items.containsKey(path));
+    _deleting.addAll(items.keys);
     try {
-      return await deleteAll([item]) == 0;
+      return await deleteAll(items.values);
     } finally {
-      putBack(path);
+      _deleting.removeAll(items.keys);
+      notifyListeners();
     }
   }
 
@@ -308,7 +319,7 @@ class DownloadManager extends ChangeNotifier {
     final key = item.key;
     if (hasFile(item)) {
       // Asked again before the end of its delete.
-      if (localFileFor(item)?.file case final path?) putBack(path);
+      if (localFileFor(item)?.file case final path?) putBack({path});
       return;
     }
     if (_byKey[key]?.isDownloading ?? false) return;
@@ -358,7 +369,7 @@ class DownloadManager extends ChangeNotifier {
     if (_byKey[item.key] case final info?) return info;
     final file = item.episode.audioUrl.isFile ? item.episode : _library.fileOf(item);
     final path = file?.audioUrl.file;
-    if (file == null || path == null || _aside.contains(path)) return null;
+    if (file == null || path == null || _isHidden(path)) return null;
     final size = file.sizeInBytes ?? ByteSize.zero;
     return DownloadInfo(
       createdAt: DateTime.fromMillisecondsSinceEpoch(0),
@@ -418,9 +429,11 @@ class DownloadManager extends ChangeNotifier {
     };
   }
 
-  /// Shows the file at [path] again, after [setAside].
-  void putBack(FilePath path) {
-    if (_aside.remove(path)) notifyListeners();
+  /// Shows [files] again, after [setAside].
+  void putBack(Set<FilePath> files) {
+    final before = _aside.length;
+    _aside.removeWhere((path, _) => files.contains(path));
+    if (_aside.length < before) notifyListeners();
   }
 
   /// Downloads again from zero what the end of the app cut, after the first
@@ -453,14 +466,20 @@ class DownloadManager extends ChangeNotifier {
     }
   }
 
-  /// Takes the file of [item] out of the lists, before [deleteAside] or
-  /// [putBack]. Returns its path, or null when there is no file to delete.
-  FilePath? setAside(PodcastEpisode item) {
-    final info = infoFor(item);
-    if (info == null || !info.isDone || info.isProtected) return null;
-    _aside.add(info.filePath);
+  /// Takes the files of [items] out of the lists, before [deleteAside] or
+  /// [putBack]. Returns the items with no file to delete.
+  List<PodcastEpisode> setAside(Iterable<PodcastEpisode> items) {
+    final withoutFile = <PodcastEpisode>[];
+    for (final item in items) {
+      final info = infoFor(item);
+      if (info == null || !info.isDone || info.isProtected) {
+        withoutFile.add(item);
+        continue;
+      }
+      _aside[info.filePath] = item;
+    }
     notifyListeners();
-    return info.filePath;
+    return withoutFile;
   }
 
   Future<void> _acquire() async {
@@ -494,6 +513,10 @@ class DownloadManager extends ChangeNotifier {
     // First: a new download of the same episode can write its row just after.
     await _deleteRow(key);
     if (info != null) await File(info.filePath.value).deleteIfThere();
+  }
+
+  bool _isHidden(FilePath path) {
+    return _aside.containsKey(path) || _deleting.contains(path);
   }
 
   /// Keeps that the app downloaded the file at [path]. The file is the truth

@@ -10,9 +10,9 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 |---|---|---|
 | Section title | `SectionHeading` | `titleSmall`, color of the app |
 | Action of a section | `SectionHeading.action`, a `TextLink` | Underlined `labelLarge`, at the right of the title; a touch target of 48 dp |
-| Action of a list ("Clear", "Delete all") | `TextLink(brand: true)` | Underlined, in the violet of the app (`AppColors.brand`), as its title |
+| Action of a list ("Clear") | `TextLink(brand: true)` | Underlined, in the violet of the app (`AppColors.brand`), as its title |
 | Action that is off | `TextLink(onPressed: null)` | Grey, as a Material control that is off |
-| Move a row of a list | `OrderedList` | A long press on the row, the default gesture of `ReorderableListView`: no handle. An action of the row, such as a new name, is a button at its end |
+| Move a row of a list | `OrderedList` | A long press on the row, the default gesture of `ReorderableListView`: no handle. The phone vibrates, and the row is a `LiftedRow`: another color, with a shadow. An action of the row, such as a new name, is a button at its end |
 | Remove a row of a list | `SwipeToRemove` | Swipe to either side, or the action of a screen reader; a grey area with a red icon, and the row folds away |
 | Question before an action | `confirm` (Podkast) | A dialog: "Cancel", then the action as a `FilledButton` |
 | Subject of a page of the settings | `PageSection` in a `SectionPage` | A `SectionHeading`, a short grey text and buttons as wide as the text, on the background of the page, as in the other screens. A card is only for a setup step or a problem (`SetupCard`) |
@@ -54,7 +54,7 @@ values (margins, bars, tooltips): [decision 0002](decision/0002-one-design-for-t
 | `SetupCard` | `setup_card.dart` | A card that asks for a setup step |
 | `confirm` | `confirm.dart` | The question before an action |
 | `Messages` | `messages.dart` | A short message at the bottom of the screen |
-| `OrderedList` | `ordered_list.dart` | A list in the order of the user: a long press moves a row, `SwipeToRemove` removes it |
+| `OrderedList` | `ordered_list.dart` | A list in the order of the user: a long press moves a row (`LiftedRow`), `SwipeToRemove` removes it |
 | `SwipeToRemove` | `swipe_to_remove.dart` | A row that a swipe removes, and that unfolds when it comes |
 | `ListDivider` | `list_divider.dart` | The line between the rows of a list |
 | `ContentMessage` | `content_message.dart` | In place of the content: an icon, a text, and an action if one can help. `.failed` has "Try again" |

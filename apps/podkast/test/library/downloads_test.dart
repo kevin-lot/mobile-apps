@@ -1104,7 +1104,9 @@ void main() {
       await downloads.load();
       await downloads.download(_item);
 
-      final path = downloads.setAside(_item) ?? fail('The file can go');
+      expect(downloads.setAside([_item]), isEmpty);
+      final files = downloads.aside;
+      expect(files, hasLength(1));
       expect(downloads.all, isEmpty);
       expect(downloads.totalBytesOnDisk, 0);
       expect(downloads.infoFor(_item), isNull);
@@ -1114,12 +1116,13 @@ void main() {
         hasLength(1),
       );
 
-      downloads.putBack(path);
+      downloads.putBack(files);
+      expect(downloads.aside, isEmpty);
       expect(downloads.infoFor(_item)?.isDone, isTrue);
       // Too late: nothing goes.
       expect(
-        await downloads.deleteAside(_item, path),
-        isTrue,
+        await downloads.deleteAside(files),
+        0,
       );
       expect(
         filesIn('$root/Show'),
@@ -1127,7 +1130,7 @@ void main() {
       );
 
       // A new download asks for the file again: no transfer, and it stays.
-      downloads.setAside(_item);
+      downloads.setAside([_item]);
       fetched.clear();
       await downloads.download(_item);
       expect(fetched, isEmpty);
@@ -1146,11 +1149,12 @@ void main() {
       access.refuses = (path) => path.endsWith('.mp3');
 
       expect(await downloads.deleteAll([_item]), 1);
-      final path = downloads.setAside(_item) ?? fail('The file can go');
-      expect(
-        await downloads.deleteAside(_item, path),
-        isFalse,
-      );
+      downloads.setAside([_item]);
+      final deleting = downloads.deleteAside(downloads.aside);
+      // Out of the lists until the end, and too late for an undo.
+      expect(downloads.all, isEmpty);
+      expect(downloads.aside, isEmpty);
+      expect(await deleting, 1);
 
       expect(downloads.all, hasLength(1));
       expect(

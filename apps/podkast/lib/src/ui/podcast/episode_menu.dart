@@ -95,7 +95,7 @@ class EpisodeMenu extends ConsumerWidget {
       onSelected: (action) => switch (action) {
         _EpisodeAction.cancelDownload => downloads.cancel(item),
         _EpisodeAction.delete => deleteWithUndo(
-          item,
+          [item],
           downloads: downloads,
           messenger: ScaffoldMessenger.of(context),
           texts: context.texts,
@@ -103,8 +103,7 @@ class EpisodeMenu extends ConsumerWidget {
         // The same path as downloading a selection: space checked first.
         _EpisodeAction.download => downloadEpisodes(
           context: context,
-          episodes: [item.episode],
-          podcast: item.podcast,
+          items: [item],
           ref: ref,
         ),
         // The episode in the player leaves it.

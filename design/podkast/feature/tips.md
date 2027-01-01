@@ -12,13 +12,14 @@ shows the next one. There is no onboarding: the app never opens this page.
 
 | Tip | Gesture |
 |---|---|
-| Select more than one episode | Two long presses select all between them |
+| Select episodes | A long press, then a tap on each other one |
+| Select a range of episodes | Two long presses select all between them |
 | Arrange your podcasts | A long press, then a drag to another place |
 | Make a category | A drag to the zone at the bottom, then a name |
 | Move a category | A long press on its name, then a drag |
 | Organize the queue | A long press moves an episode, a swipe removes it |
 | Refresh the new episodes | A pull |
-| Delete downloads | A swipe, or a long press and taps to select |
+| Delete downloads | A swipe; "Undo" brings the episode back |
 | Read the name of a button | A long press |
 
 ### The animations

@@ -11,7 +11,8 @@ import 'package:shared_testing/roboto.dart';
 import '../support/app_harness.dart';
 
 const _titles = [
-  'Select more than one episode',
+  'Select episodes',
+  'Select a range of episodes',
   'Arrange your podcasts',
   'Make a category',
   'Move a category',
@@ -111,7 +112,7 @@ void main() {
     // The moment that shows the most.
     expect(
       find.descendant(
-        matching: find.text('4 selected'),
+        matching: find.text('3 selected'),
         of: find.byType(SelectionBar),
       ),
       findsOneWidget,

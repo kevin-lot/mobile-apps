@@ -367,8 +367,8 @@ void main() {
           }
           expectAtEnd();
 
-          await history.markAllUnplayed(_podcast, episodes);
-          await history.markAllPlayed(_podcast, episodes);
+          await history.markAllUnplayed(episodes.map((e) => PodcastEpisode(_podcast, e)));
+          await history.markAllPlayed(episodes.map((e) => PodcastEpisode(_podcast, e)));
           expectAtEnd();
         },
       );
@@ -464,7 +464,7 @@ void main() {
           var notified = 0;
           history.addListener(() => notified++);
 
-          await history.markAllPlayed(_podcast, many);
+          await history.markAllPlayed(many.map((e) => PodcastEpisode(_podcast, e)));
           expect(notified, 1);
           final reloaded = ListeningHistory(DatabaseProgressStore(db));
           await reloaded.load();
@@ -473,7 +473,7 @@ void main() {
             hasLength(500),
           );
 
-          await history.markAllUnplayed(_podcast, many.take(10));
+          await history.markAllUnplayed(many.take(10).map((e) => PodcastEpisode(_podcast, e)));
           expect(notified, 2);
           expect(
             history.finishedGuidsOf(_podcast),
@@ -485,7 +485,7 @@ void main() {
           );
 
           // Nothing to change: no notification.
-          await history.markAllPlayed(_podcast, many.skip(10));
+          await history.markAllPlayed(many.skip(10).map((e) => PodcastEpisode(_podcast, e)));
           expect(notified, 2);
         },
       );

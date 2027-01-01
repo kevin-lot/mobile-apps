@@ -20,6 +20,7 @@ import '../player/player_actions.dart';
 import '../podcast/episode_tile.dart';
 import '../podcast_tile_marks.dart';
 import '../selection_bar.dart';
+import '../selection_scaffold.dart';
 import '../texts.dart';
 import 'tip_samples.dart';
 
@@ -216,6 +217,39 @@ class RefreshTip extends StatelessWidget {
 }
 
 /// A long press selects an episode, and a second one selects up to there.
+class SelectRangeTip extends StatelessWidget {
+  const SelectRangeTip(
+    this.time, {
+    super.key,
+  });
+
+  final TipTime time;
+
+  @override
+  Widget build(BuildContext context) {
+    final count = switch (time.seconds) {
+      < 1.6 => 0,
+      < 3.6 => 1,
+      _ => 4,
+    };
+    return _EpisodeSelection(
+      finger: TipFinger(
+        at: Offset(
+          250,
+          TipRow.middleOf(3 * time.progress(from: 2.1, to: 2.7)),
+        ),
+        down: time.visible(from: 0.6, to: 2.1) + time.visible(from: 2.6, to: 4.2),
+        hold: switch (time.seconds) {
+          < 2.1 => time.progress(from: 0.9, to: 1.6),
+          _ => time.progress(from: 2.9, to: 3.6),
+        },
+      ),
+      selected: {for (var place = 0; place < count; place++) place},
+    );
+  }
+}
+
+/// A long press selects an episode, then a tap selects each other one.
 class SelectTip extends StatelessWidget {
   const SelectTip(
     this.time, {
@@ -226,47 +260,28 @@ class SelectTip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final episodes = context.texts.sampleEpisodes;
-    final count = switch (time.seconds) {
-      < 1.6 => 0,
-      < 3.6 => 1,
-      _ => 4,
-    };
-    return Stack(
-      children: [
-        for (final (place, item) in episodes.indexed)
-          TipRow(
-            place: place.toDouble(),
-            child: EpisodeTile(
-              item: item,
-              readOnly: true,
-              selection: count == 0
-                  ? null
-                  : EpisodeSelection(
-                      onRange: _nothing,
-                      onToggle: _nothing,
-                      selected: place < count,
-                    ),
-            ),
+    final seconds = time.seconds;
+    return _EpisodeSelection(
+      finger: TipFinger(
+        at: Offset(
+          250,
+          TipRow.middleOf(
+            2 * time.progress(from: 2.1, to: 2.7) + time.progress(from: 3.5, to: 4),
           ),
-        _selectionBar(count: count, title: episodes.first.podcast.title),
-        TipFinger(
-          at: Offset(
-            250,
-            TipRow.middleOf(3 * time.progress(from: 2.1, to: 2.7)),
-          ),
-          down: time.visible(from: 0.6, to: 2.1) + time.visible(from: 2.6, to: 4.2),
-          hold: switch (time.seconds) {
-            < 2.1 => time.progress(from: 0.9, to: 1.6),
-            _ => time.progress(from: 2.9, to: 3.6),
-          },
         ),
-      ],
+        down: time.visible(from: 0.6, to: 2.1) + time.visible(from: 2.6, to: 3.4) + time.visible(from: 3.9, to: 4.7),
+        hold: seconds < 2.1 ? time.progress(from: 0.9, to: 1.6) : 0,
+      ),
+      selected: {
+        if (seconds >= 1.6) 0,
+        if (seconds >= 3) 2,
+        if (seconds >= 4.3) 3,
+      },
     );
   }
 }
 
-/// A swipe deletes a download, then a long press and a tap select two.
+/// A swipe deletes a download, and the message has "Undo".
 class StorageTip extends StatelessWidget {
   const StorageTip(
     this.time, {
@@ -278,60 +293,34 @@ class StorageTip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final texts = context.texts;
-    final queue = texts.sampleQueue;
     final swiped = time.progress(from: 1.1, to: 1.8);
     final folded = time.progress(from: 1.8, to: 2.1);
-    final first = time.seconds >= 5;
-    final second = time.seconds >= 6.4;
-    Widget row(
-      int place, {
-      bool selected = false,
-    }) {
-      return EpisodeRow(
-        detail: texts.formatBytes(ByteSize((38 + 7 * place) * 1000 * 1000)),
-        item: queue[place],
-        selected: selected,
-        trailing: selected ? const Icon(Icons.check_circle) : null,
-      );
-    }
-
+    final rows = [
+      for (final (place, item) in texts.sampleQueue.indexed)
+        EpisodeRow(
+          detail: texts.formatBytes(ByteSize((38 + 7 * place) * 1000 * 1000)),
+          item: item,
+        ),
+    ];
     return Stack(
       children: [
-        TipRow(place: 0, child: row(0, selected: first)),
-        TipRow(place: 2 - folded, child: row(2)),
-        TipRow(
-          place: 3 - folded,
-          child: row(3, selected: second),
-        ),
-        TipRow(place: 4 - folded, child: row(4)),
-        if (swiped < 1) TipSwipedRow(place: 1, swiped: -swiped, child: row(1)),
-        _selectionBar(
-          count: (first ? 1 : 0) + (second ? 1 : 0),
-          title: texts.storage,
-        ),
+        TipRow(place: 0, child: rows.first),
+        for (var place = 2; place < 5; place++) TipRow(place: place - folded, child: rows[place]),
+        if (swiped < 1) TipSwipedRow(place: 1, swiped: -swiped, child: rows[1]),
+        TipBar(child: AppBar(automaticallyImplyLeading: false, title: Text(texts.storage))),
         Positioned(
           bottom: 12,
           left: 12,
           right: 12,
           child: Opacity(
-            opacity: time.visible(from: 2.1, to: 3.9),
+            opacity: time.visible(from: 2.1, to: 4.6),
             child: const _Deleted(),
           ),
         ),
-        if (time.seconds < 3)
-          TipFinger(
-            at: Offset(290 - 230 * swiped, TipRow.middleOf(1)),
-            down: time.visible(from: 0.6, to: 2),
-          )
-        else
-          TipFinger(
-            at: Offset(
-              230,
-              TipRow.middleOf(2 * time.progress(from: 5.4, to: 6)),
-            ),
-            down: time.visible(from: 4, to: 5.4) + time.visible(from: 5.9, to: 6.8),
-            hold: time.seconds < 5.4 ? time.progress(from: 4.3, to: 5) : 0,
-          ),
+        TipFinger(
+          at: Offset(290 - 230 * swiped, TipRow.middleOf(1)),
+          down: time.visible(from: 0.6, to: 2),
+        ),
       ],
     );
   }
@@ -353,7 +342,7 @@ class _Deleted extends StatelessWidget {
           mainAxisAlignment: .spaceBetween,
           children: [
             Text(
-              context.texts.episodeDeleted,
+              context.texts.episodesDeleted(count: 1),
               style: TextStyle(color: colors.onInverseSurface),
             ),
             Text(
@@ -367,17 +356,48 @@ class _Deleted extends StatelessWidget {
   }
 }
 
+/// The page of a podcast with the episodes at the places of [selected].
+class _EpisodeSelection extends StatelessWidget {
+  const _EpisodeSelection({
+    required this.finger,
+    required this.selected,
+  });
+
+  final TipFinger finger;
+  final Set<int> selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final episodes = context.texts.sampleEpisodes;
+    return Stack(
+      children: [
+        for (final (place, item) in episodes.indexed)
+          TipRow(
+            place: place.toDouble(),
+            child: EpisodeTile(
+              item: item,
+              readOnly: true,
+              selection: SelectableRow(
+                isSelected: selected.contains(place),
+                isSelecting: selected.isNotEmpty,
+                onLongPress: _nothing,
+                onSelect: _nothing,
+              ),
+            ),
+          ),
+        TipBar(
+          child: selected.isEmpty
+              ? AppBar(
+                  automaticallyImplyLeading: false,
+                  title: Text(episodes.first.podcast.title),
+                )
+              : SelectionBar(actions: const [], count: selected.length, onEnd: _nothing),
+        ),
+        finger,
+      ],
+    );
+  }
+}
+
 /// The rows of a tip do nothing.
 void _nothing() {}
-
-/// With [count] selected rows; the [title] of the list without any.
-TipBar _selectionBar({
-  required int count,
-  required String title,
-}) {
-  return TipBar(
-    child: count == 0
-        ? AppBar(automaticallyImplyLeading: false, title: Text(title))
-        : SelectionBar(actions: const [], count: count, onEnd: _nothing),
-  );
-}

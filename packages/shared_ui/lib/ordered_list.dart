@@ -1,10 +1,37 @@
 /// A list in the order of the user: see [OrderedList].
 library;
 
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'list_divider.dart';
 import 'swipe_to_remove.dart';
+
+/// A row that the finger holds to move it: lit, and over the other rows.
+class LiftedRow extends StatelessWidget {
+  const LiftedRow({
+    super.key,
+    required this.child,
+    required this.lift,
+  });
+
+  final Widget child;
+
+  /// From 0, in the list, to 1, held.
+  final double lift;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData(:colorScheme, :scaffoldBackgroundColor) = Theme.of(context);
+    return Material(
+      color: Color.lerp(scaffoldBackgroundColor, colorScheme.secondaryContainer, lift),
+      elevation: 6 * lift,
+      child: child,
+    );
+  }
+}
 
 /// The [items] in the order of the user. A long press moves a row, a swipe
 /// removes it, and an added row unfolds: see design/design-system.md.
@@ -82,7 +109,16 @@ class _OrderedListState<T> extends State<OrderedList<T>> {
       itemCount: items.length,
       // Indexes already adjusted for the removed item.
       onReorderItem: widget.onMove,
+      onReorderStart: (_) => unawaited(HapticFeedback.mediumImpact()),
       padding: widget.padding,
+      proxyDecorator: (child, _, animation) => AnimatedBuilder(
+        animation: animation,
+        builder: (context, child) => LiftedRow(
+          lift: Curves.easeInOut.transform(animation.value),
+          child: child ?? const SizedBox.shrink(),
+        ),
+        child: child,
+      ),
     );
   }
 }

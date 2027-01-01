@@ -426,18 +426,6 @@ abstract class PodkastTexts {
   /// **'Delete'**
   String get delete;
 
-  /// No description provided for @deleteAll.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete all'**
-  String get deleteAll;
-
-  /// No description provided for @deleteAllQuestion.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete all from this phone?'**
-  String get deleteAllQuestion;
-
   /// No description provided for @deleteCategory.
   ///
   /// In en, this message translates to:
@@ -456,23 +444,11 @@ abstract class PodkastTexts {
   /// **'Its podcasts go to “No category”. You stay subscribed.'**
   String get deleteCategoryText;
 
-  /// No description provided for @deleteFilesText.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 episode} other{{count} episodes}}, {size}. Their files go from this phone.'**
-  String deleteFilesText({required int count, required String size});
-
   /// No description provided for @deleteFromPhone.
   ///
   /// In en, this message translates to:
   /// **'Delete from phone'**
   String get deleteFromPhone;
-
-  /// No description provided for @deleteQuestion.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete from this phone?'**
-  String get deleteQuestion;
 
   /// No description provided for @download.
   ///
@@ -552,23 +528,11 @@ abstract class PodkastTexts {
   /// **'{count, plural, =1{1 episode} other{{count} episodes}}'**
   String episodeCount({required int count});
 
-  /// No description provided for @episodeDeleted.
-  ///
-  /// In en, this message translates to:
-  /// **'Episode deleted'**
-  String get episodeDeleted;
-
   /// No description provided for @episodesDeleted.
   ///
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 episode deleted} other{{count} episodes deleted}}'**
   String episodesDeleted({required int count});
-
-  /// No description provided for @episodesDeleteQuestion.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{Delete 1 episode?} other{Delete {count} episodes?}}'**
-  String episodesDeleteQuestion({required int count});
 
   /// No description provided for @episodesDownloading.
   ///
@@ -677,12 +641,6 @@ abstract class PodkastTexts {
   /// In en, this message translates to:
   /// **'Can’t read it: {cause}'**
   String fileNotRead({required String cause});
-
-  /// No description provided for @filesGo.
-  ///
-  /// In en, this message translates to:
-  /// **'Their files go from this phone.'**
-  String get filesGo;
 
   /// No description provided for @findPodcasts.
   ///
@@ -1073,12 +1031,6 @@ abstract class PodkastTexts {
   /// In en, this message translates to:
   /// **'Nothing playing'**
   String get nothingPlaying;
-
-  /// No description provided for @nothingToDelete.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing to delete'**
-  String get nothingToDelete;
 
   /// No description provided for @nothingToDownload.
   ///
@@ -1698,6 +1650,18 @@ abstract class PodkastTexts {
   /// **'Organize the queue'**
   String get tipQueueTitle;
 
+  /// No description provided for @tipRangeText.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch and hold an episode, then touch and hold another one: all the episodes between the two are selected.'**
+  String get tipRangeText;
+
+  /// No description provided for @tipRangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a range of episodes'**
+  String get tipRangeTitle;
+
   /// No description provided for @tipRefreshText.
   ///
   /// In en, this message translates to:
@@ -1713,19 +1677,19 @@ abstract class PodkastTexts {
   /// No description provided for @tipSelectText.
   ///
   /// In en, this message translates to:
-  /// **'Touch and hold an episode, then touch and hold another one: all the episodes between the two are selected.'**
+  /// **'Touch and hold an episode, then tap the others one by one. Another tap removes one. The buttons at the top act on all of them.'**
   String get tipSelectText;
 
   /// No description provided for @tipSelectTitle.
   ///
   /// In en, this message translates to:
-  /// **'Select more than one episode'**
+  /// **'Select episodes'**
   String get tipSelectTitle;
 
   /// No description provided for @tipStorageText.
   ///
   /// In en, this message translates to:
-  /// **'In Storage, swipe an episode to the side. To select more than one, touch and hold the first one, then tap the others.'**
+  /// **'In Storage, swipe an episode to the side. “Undo” brings it back.'**
   String get tipStorageText;
 
   /// No description provided for @tipStorageTitle.

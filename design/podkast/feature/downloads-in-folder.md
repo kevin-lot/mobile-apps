@@ -81,11 +81,14 @@ them and keeps them after a new install
 - A protected file has no action to delete it: not in its menu, not in
   [Storage](storage.md). In the selection bar, the button is off when no
   selected episode can go.
-- "Delete from phone" in the menu of an episode, or a swipe in Storage: the
-  episode leaves the lists, with the message "Episode deleted" and "Undo". The
-  file goes when the message goes. If the app closes before, the file stays.
-- "Delete" in the selection bar of a podcast page, after a confirmation. It
-  counts only the episodes that can go.
+- "Delete from phone" in the menu of an episode or in a [selection](selection.md),
+  or a swipe in Storage: the episodes leave the lists, with the message
+  "3 episodes deleted" and "Undo". The files go when the message goes. If the app
+  closes before, the files stay.
+- A delete during this message replaces it: the new message counts all the files
+  that wait, and its "Undo" brings them all back.
+- In a selection, only the episodes that can go are deleted. There is no question
+  before.
 - A running download is cancelled; a failed one is forgotten. No undo.
 - When Android does not delete a file, a message tells it, and the episode comes
   back in the lists.

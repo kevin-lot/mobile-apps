@@ -236,12 +236,6 @@ class PodkastTextsEn extends PodkastTexts {
   String get delete => 'Delete';
 
   @override
-  String get deleteAll => 'Delete all';
-
-  @override
-  String get deleteAllQuestion => 'Delete all from this phone?';
-
-  @override
   String get deleteCategory => 'Delete the category';
 
   @override
@@ -253,21 +247,7 @@ class PodkastTextsEn extends PodkastTexts {
   String get deleteCategoryText => 'Its podcasts go to “No category”. You stay subscribed.';
 
   @override
-  String deleteFilesText({required int count, required String size}) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count episodes',
-      one: '1 episode',
-    );
-    return '$_temp0, $size. Their files go from this phone.';
-  }
-
-  @override
   String get deleteFromPhone => 'Delete from phone';
-
-  @override
-  String get deleteQuestion => 'Delete from this phone?';
 
   @override
   String get download => 'Download';
@@ -319,26 +299,12 @@ class PodkastTextsEn extends PodkastTexts {
   }
 
   @override
-  String get episodeDeleted => 'Episode deleted';
-
-  @override
   String episodesDeleted({required int count}) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other: '$count episodes deleted',
       one: '1 episode deleted',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String episodesDeleteQuestion({required int count}) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Delete $count episodes?',
-      one: 'Delete 1 episode?',
     );
     return '$_temp0';
   }
@@ -468,9 +434,6 @@ class PodkastTextsEn extends PodkastTexts {
   String fileNotRead({required String cause}) {
     return 'Can’t read it: $cause';
   }
-
-  @override
-  String get filesGo => 'Their files go from this phone.';
 
   @override
   String get findPodcasts => 'Find podcasts';
@@ -733,9 +696,6 @@ class PodkastTextsEn extends PodkastTexts {
 
   @override
   String get nothingPlaying => 'Nothing playing';
-
-  @override
-  String get nothingToDelete => 'Nothing to delete';
 
   @override
   String get nothingToDownload => 'Nothing to download';
@@ -1137,6 +1097,13 @@ class PodkastTextsEn extends PodkastTexts {
   String get tipQueueTitle => 'Organize the queue';
 
   @override
+  String get tipRangeText =>
+      'Touch and hold an episode, then touch and hold another one: all the episodes between the two are selected.';
+
+  @override
+  String get tipRangeTitle => 'Select a range of episodes';
+
+  @override
   String get tipRefreshText => 'Pull the list down. The logo turns while Podkast reads the feeds.';
 
   @override
@@ -1144,14 +1111,13 @@ class PodkastTextsEn extends PodkastTexts {
 
   @override
   String get tipSelectText =>
-      'Touch and hold an episode, then touch and hold another one: all the episodes between the two are selected.';
+      'Touch and hold an episode, then tap the others one by one. Another tap removes one. The buttons at the top act on all of them.';
 
   @override
-  String get tipSelectTitle => 'Select more than one episode';
+  String get tipSelectTitle => 'Select episodes';
 
   @override
-  String get tipStorageText =>
-      'In Storage, swipe an episode to the side. To select more than one, touch and hold the first one, then tap the others.';
+  String get tipStorageText => 'In Storage, swipe an episode to the side. “Undo” brings it back.';
 
   @override
   String get tipStorageTitle => 'Delete downloads';

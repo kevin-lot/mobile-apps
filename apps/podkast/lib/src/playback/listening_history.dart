@@ -2,7 +2,6 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart';
 
 import '../db/database.dart';
-import '../models/episode.dart';
 import '../models/ids.dart';
 import '../models/podcast.dart';
 import '../models/podcast_episode.dart';
@@ -256,29 +255,20 @@ class ListeningHistory extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Marks [episodes] played in one write and one notification. The episode
-  /// in the player goes through `Playback.markPlayed`.
-  Future<void> markAllPlayed(
-    Podcast podcast,
-    Iterable<Episode> episodes,
-  ) {
+  /// Marks [items] played in one write and one notification. The episode in
+  /// the player goes through `Playback.markPlayed`.
+  Future<void> markAllPlayed(Iterable<PodcastEpisode> items) {
     return _recordAll(
-      podcast,
-      episodes,
-      (item) => _Mark(completed: true, position: _endOf(item)),
+      items,
+      target: (item) => _Mark(completed: true, position: _endOf(item)),
     );
   }
 
-  /// [episodes] of [podcast] back to unplayed, at once (see
-  /// [markAllPlayed]).
-  Future<void> markAllUnplayed(
-    Podcast podcast,
-    Iterable<Episode> episodes,
-  ) {
+  /// [items] back to unplayed, at once (see [markAllPlayed]).
+  Future<void> markAllUnplayed(Iterable<PodcastEpisode> items) {
     return _recordAll(
-      podcast,
-      episodes,
-      (_) => _Mark(
+      items,
+      target: (_) => _Mark(
         completed: false,
         position: Duration.zero,
       ),
@@ -369,13 +359,11 @@ class ListeningHistory extends ChangeNotifier {
   }
 
   Future<void> _recordAll(
-    Podcast podcast,
-    Iterable<Episode> episodes,
-    _Mark Function(PodcastEpisode) target,
-  ) async {
+    Iterable<PodcastEpisode> items, {
+    required _Mark Function(PodcastEpisode) target,
+  }) async {
     final changed = <EpisodeKey, EpisodeProgress>{};
-    for (final episode in episodes) {
-      final item = PodcastEpisode(podcast, episode);
+    for (final item in items) {
       final _Mark(:completed, :position) = target(item);
       final progress = _progress(
         item,

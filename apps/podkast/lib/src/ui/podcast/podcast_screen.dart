@@ -24,7 +24,7 @@ import '../formatting.dart';
 import '../motion.dart';
 import '../player/player_frame.dart';
 import '../podcast_colors.dart';
-import '../row_selection.dart';
+import '../selection_scaffold.dart';
 import '../texts.dart';
 import 'episode_selection_bar.dart';
 import 'episode_tile.dart';
@@ -99,8 +99,6 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
   /// The first list is on the screen: no more scroll after it.
   var _opened = false;
 
-  var _selection = const RowSelection<Episode>();
-
   FeedRefresh get _refresher {
     return ref.read(feedRefreshProvider(widget.podcast).notifier);
   }
@@ -133,14 +131,7 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
       ),
     );
     final readOnly = widget.readOnly || !local && !subscribed;
-    // It must not come back with a new subscription.
-    ref.listen(
-      isSubscribedProvider(widget.podcast.feedUrl),
-      (_, subscribed) {
-        if (!subscribed && !local) _endSelection();
-      },
-    );
-    final selection = _selection.among(readOnly ? const [] : items);
+    final listed = [for (final episode in items) PodcastEpisode(podcast, episode)];
     if (!_opened && items.isNotEmpty) {
       _opened = true;
       final index = items.indexWhere((e) => e.guid == _opening?.episode.guid);
@@ -163,7 +154,7 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
       _ => const <PodcastEpisode>[],
     };
 
-    Widget episodes() {
+    Widget episodes(SelectableRow Function(EpisodeKey) rowOf) {
       Widget fill(ContentMessage message) {
         return SliverFillRemaining(hasScrollBody: false, child: message);
       }
@@ -200,116 +191,98 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
       }
       return SliverList.separated(
         itemBuilder: (_, i) {
-          final episode = items[i];
+          final item = listed[i];
           return Entrance(
             index: i,
-            key: episode.guid == _opening?.episode.guid ? _scroll.rowKey : null,
+            key: item.episode.guid == _opening?.episode.guid ? _scroll.rowKey : null,
             child: EpisodeTile(
-              item: PodcastEpisode(podcast, episode),
-              onLongPress: readOnly ? null : () => _toggle(items, episode),
+              item: item,
               readOnly: readOnly,
-              selection: selection.isEmpty
-                  ? null
-                  : EpisodeSelection(
-                      onRange: () => _extend(items, episode),
-                      onToggle: () => _toggle(items, episode),
-                      selected: selection.contains(episode),
-                    ),
+              selection: readOnly ? null : rowOf(item.key),
             ),
           );
         },
-        itemCount: items.length,
+        itemCount: listed.length,
         key: _scroll.listKey,
         separatorBuilder: (_, _) => const ListDivider(),
       );
     }
 
     return PlayerFrame(
-      builder: (context, bottomBar) => PopScope(
-        // Back ends selecting first.
-        canPop: selection.isEmpty,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) _endSelection();
-        },
-        child: Scaffold(
-          appBar: SwitchingAppBar(
-            child: selection.isEmpty
-                ? AppBar(
-                    key: const ValueKey('podcast-bar'),
-                    title: Text(widget.podcast.title),
-                  )
-                : EpisodeSelectionBar(
-                    inOrder: items,
-                    key: const ValueKey('selection-bar'),
-                    onDone: _endSelection,
-                    podcast: podcast,
-                    selection: selection,
-                  ),
+      builder: (context, bottomBar) => SelectionScaffold(
+        body: (rowOf) => SpinningRefresh(
+          mark: Artwork(
+            fallbackTitle: podcast.title,
+            size: SpinningRefresh.size,
+            url: podcast.artworkUrl,
           ),
-          body: SpinningRefresh(
-            mark: Artwork(
-              fallbackTitle: podcast.title,
-              size: SpinningRefresh.size,
-              url: podcast.artworkUrl,
-            ),
-            onRefresh: _refresher.refresh,
-            refreshing: neverRead && !failed,
-            child: PodcastColors(
-              podcast: look,
-              child: EntranceStagger(
-                child: Listener(
-                  onPointerDown: (_) => _scroll.stop(),
-                  child: CustomScrollView(
-                    controller: _scroll.controller,
-                    // A pull works on a short list too: not the default with a
-                    // controller.
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    slivers: [
-                      SliverToBoxAdapter(child: PodcastHeader(podcast: podcast)),
-                      // Online podcasts only: a local folder is on the phone.
-                      if (feed != null && !local)
-                        SliverToBoxAdapter(
-                          child: FeedSources(
-                            episodes: all,
-                            feedUrl: podcast.feedUrl,
-                          ),
+          onRefresh: _refresher.refresh,
+          refreshing: neverRead && !failed,
+          child: PodcastColors(
+            podcast: look,
+            child: EntranceStagger(
+              child: Listener(
+                onPointerDown: (_) => _scroll.stop(),
+                child: CustomScrollView(
+                  controller: _scroll.controller,
+                  // A pull works on a short list too: not the default with a
+                  // controller.
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    SliverToBoxAdapter(child: PodcastHeader(podcast: podcast)),
+                    // Online podcasts only: a local folder is on the phone.
+                    if (feed != null && !local)
+                      SliverToBoxAdapter(
+                        child: FeedSources(
+                          episodes: all,
+                          feedUrl: podcast.feedUrl,
                         ),
-                      if (all.isNotEmpty)
-                        SliverToBoxAdapter(
-                          child: PodcastStatsCard(
-                            podcast: podcast,
-                            readOnly: readOnly,
-                          ),
+                      ),
+                    if (all.isNotEmpty)
+                      SliverToBoxAdapter(
+                        child: PodcastStatsCard(
+                          podcast: podcast,
+                          readOnly: readOnly,
                         ),
-                      if (feed?.cachedAt case final savedAt? when refreshFailed && !local)
-                        SliverToBoxAdapter(child: _OfflineBanner(savedAt: savedAt)),
-                      if (readOnly)
-                        SliverToBoxAdapter(
-                          child: _ReadOnlyHint(
-                            widget.readOnly ? context.texts.readOnlyHint : context.texts.readOnlyUnsubscribedHint,
-                          ),
+                      ),
+                    if (feed?.cachedAt case final savedAt? when refreshFailed && !local)
+                      SliverToBoxAdapter(child: _OfflineBanner(savedAt: savedAt)),
+                    if (readOnly)
+                      SliverToBoxAdapter(
+                        child: _ReadOnlyHint(
+                          widget.readOnly ? context.texts.readOnlyHint : context.texts.readOnlyUnsubscribedHint,
                         ),
-                      episodes(),
-                      if (others.isNotEmpty) ...[
-                        SliverToBoxAdapter(
-                          child: SectionHeading(
-                            context.texts.otherFiles,
-                          ),
+                      ),
+                    episodes(rowOf),
+                    if (others.isNotEmpty) ...[
+                      SliverToBoxAdapter(
+                        child: SectionHeading(
+                          context.texts.otherFiles,
                         ),
-                        SliverList.separated(
-                          itemBuilder: (_, i) => EpisodeTile(item: others[i], readOnly: false),
-                          itemCount: others.length,
-                          separatorBuilder: (_, _) => const ListDivider(),
-                        ),
-                      ],
+                      ),
+                      SliverList.separated(
+                        itemBuilder: (_, i) => EpisodeTile(item: others[i], readOnly: false),
+                        itemCount: others.length,
+                        separatorBuilder: (_, _) => const ListDivider(),
+                      ),
                     ],
-                  ),
+                  ],
                 ),
               ),
             ),
           ),
-          bottomNavigationBar: bottomBar,
         ),
+        bottomBar: bottomBar,
+        listed: [
+          if (!readOnly)
+            for (final item in listed) item.key,
+        ],
+        selectionBar: ({required onEnd, required selection}) => EpisodeSelectionBar(
+          listed: listed,
+          onEnd: onEnd,
+          selection: selection,
+        ),
+        titleBar: AppBar(title: Text(widget.podcast.title)),
       ),
     );
   }
@@ -340,17 +313,6 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
     });
   }
 
-  void _endSelection() {
-    setState(() => _selection = const RowSelection());
-  }
-
-  void _extend(
-    List<Episode> listed,
-    Episode episode,
-  ) {
-    setState(() => _selection = _selection.extendedTo(episode, listed: listed));
-  }
-
   /// After a failure with nothing to show: watch again, and refresh.
   void _retry() {
     ref.invalidate(podcastFeedProvider(widget.podcast));
@@ -366,13 +328,6 @@ class _PodcastScreenState extends ConsumerState<PodcastScreen> {
       if (!mounted) return;
       unawaited(_scroll.show(context, count: count, index: index));
     });
-  }
-
-  void _toggle(
-    List<Episode> listed,
-    Episode episode,
-  ) {
-    setState(() => _selection = _selection.toggled(episode, listed: listed));
   }
 }
 
