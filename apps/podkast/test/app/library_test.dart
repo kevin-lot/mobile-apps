@@ -43,6 +43,18 @@ List<String> gridTitles(WidgetTester tester) {
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
+  for (final scale in const [1.5, 2.0]) {
+    testWidgets(
+      'font at $scale×: the empty library fits a phone',
+      (tester) async {
+        usePhoneWithFont(tester, scale: scale);
+        await pumpApp(tester);
+        expect(find.textContaining('No podcasts yet.'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   testWidgets(
     'a phone in French: the texts are in French',
     (tester) async {
