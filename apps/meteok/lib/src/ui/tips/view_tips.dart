@@ -37,12 +37,33 @@ const _rainSoon = <RainLevel>[
   .dry,
 ];
 
-/// Three swipes: from the rain of now to the temperature.
-class ChangeViewTip extends StatelessWidget {
-  const ChangeViewTip(
+/// Swipes to the side change the view, then a pull refreshes it.
+class ViewsTip extends StatelessWidget {
+  const ViewsTip(
     this.time, {
     super.key,
   });
+
+  /// The two gestures are long: they run faster than alone.
+  static const _speed = 1.2;
+
+  final TipTime time;
+
+  @override
+  Widget build(BuildContext context) {
+    return TipScenes(
+      TipTime(time.seconds * _speed),
+      scenes: const [
+        TipScene(builder: _ChangeView.new, seconds: 6.6),
+        TipScene(builder: _Refresh.new, seconds: 5.4),
+      ],
+    );
+  }
+}
+
+/// Three swipes: from the rain of now to the temperature.
+class _ChangeView extends StatelessWidget {
+  const _ChangeView(this.time);
 
   /// The start of each swipe.
   static const _swipes = [1.0, 2.8, 4.6];
@@ -111,11 +132,8 @@ class ChangeViewTip extends StatelessWidget {
 }
 
 /// A pull brings the logo down, and a new forecast comes.
-class RefreshTip extends StatelessWidget {
-  const RefreshTip(
-    this.time, {
-    super.key,
-  });
+class _Refresh extends StatelessWidget {
+  const _Refresh(this.time);
 
   final TipTime time;
 

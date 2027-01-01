@@ -651,50 +651,20 @@ abstract class MeteokTexts {
   /// No description provided for @tipPlacesText.
   ///
   /// In en, this message translates to:
-  /// **'In Settings > Saved places, touch and hold a place to move it. Swipe it to the side to remove it. The pencil changes its name.'**
+  /// **'Touch and hold to move. Swipe to remove.'**
   String get tipPlacesText;
 
-  /// No description provided for @tipPlacesTitle.
+  /// No description provided for @tipViewsText.
   ///
   /// In en, this message translates to:
-  /// **'Arrange your places'**
-  String get tipPlacesTitle;
+  /// **'Swipe to the side to change the view. Pull down to refresh.'**
+  String get tipViewsText;
 
-  /// No description provided for @tipPlaceText.
+  /// No description provided for @tipViewsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Tap the name of the place, then choose one. “Add a place” saves a new one.'**
-  String get tipPlaceText;
-
-  /// No description provided for @tipPlaceTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'See the weather of another place'**
-  String get tipPlaceTitle;
-
-  /// No description provided for @tipRefreshText.
-  ///
-  /// In en, this message translates to:
-  /// **'Pull the view down. The logo turns while Meteok reads the forecast.'**
-  String get tipRefreshText;
-
-  /// No description provided for @tipRefreshTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Refresh the weather'**
-  String get tipRefreshTitle;
-
-  /// No description provided for @tipViewText.
-  ///
-  /// In en, this message translates to:
-  /// **'Swipe to the side: the rain now, at +24 h and at +48 h, then the temperature.'**
-  String get tipViewText;
-
-  /// No description provided for @tipViewTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Change the view'**
-  String get tipViewTitle;
+  /// **'Rain · Temperature'**
+  String get tipViewsTitle;
 
   /// No description provided for @turnOn.
   ///
