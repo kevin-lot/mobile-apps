@@ -97,8 +97,13 @@ app adds the package as a path dependency.
 - `shared_testing`: the tools of the tests, in the `dev_dependencies` of an app
   ([decision 0012](decision/0012-package-for-the-tests.md)): `waitUntil` and
   `waitFor` wait for a file or an image in real time (`real_time.dart`),
-  and `FakeLanguageChoice` keeps the language as Android does
-  (`language_choice.dart`).
+  `phone` sets the size, the letters and the animations of the phone
+  (`test_phone.dart`), `pumpFor`, `settle` and `scrollAndTap` draw the frames
+  (`frames.dart`), `tempFolder` makes a folder that the end of the test
+  deletes (`temp_folder.dart`), `testAppLogo` tests the logo of an app
+  (`app_logo.dart`), and `FakeLanguageChoice` keeps the language as Android
+  does (`language_choice.dart`). To show one screen alone, each app and
+  `shared_ui` have their `screenAlone`, in `test/support/screen_alone.dart`.
 - `shared_ui`: the design of the two apps, the same in each
   ([decision 0015](decision/0015-one-design-for-the-apps.md)): the theme,
   the sizes, the bar at the top, the settings with the sources and the page

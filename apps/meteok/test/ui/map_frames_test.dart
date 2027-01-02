@@ -7,6 +7,7 @@ import 'package:meteok/src/ui/map_frames.dart';
 import 'package:meteok/src/ui/rain_view.dart';
 import 'package:meteok/src/ui/texts.dart';
 import 'package:shared_testing/frames.dart';
+import 'package:shared_testing/test_phone.dart';
 import 'package:shared_ui/app_theme.dart';
 
 import '../support/meteok.dart';
@@ -44,16 +45,14 @@ void main() {
     'the time is under its line, and never wider',
     (tester) async {
       for (final scale in [1.0, 2.0]) {
+        phone.textScale = scale;
         await tester.pumpWidget(
           screenAlone(
-            MediaQuery(
-              data: MediaQueryData(textScaler: .linear(scale)),
-              child: Center(
-                child: SizedBox(
-                  height: 200,
-                  width: 328,
-                  child: frames(),
-                ),
+            Center(
+              child: SizedBox(
+                height: 200,
+                width: 328,
+                child: frames(),
               ),
             ),
           ),
