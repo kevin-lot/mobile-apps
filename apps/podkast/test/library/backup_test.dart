@@ -35,8 +35,9 @@ void main() {
   late String support;
 
   setUp(() async {
-    db = memoryDatabase();
     folder = tempFolder();
+    db = memoryDatabase();
+    addTearDown(db.close);
     settings = MemorySettings();
     support = '${folder.path}/support';
     Directory(support).createSync();
@@ -46,8 +47,6 @@ void main() {
       true,
     );
   });
-
-  tearDown(() => db.close());
 
   Backups backupsOf(AppDatabase db) {
     return Backups(

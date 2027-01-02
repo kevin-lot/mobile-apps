@@ -141,6 +141,7 @@ void main() {
     Directory('${temp.path}/copies').createSync();
     now = DateTime(2026, 12, 14, 20);
     db = memoryDatabase();
+    addTearDown(db.close);
     seeds = await CoverSeeds.load(db);
     podcasts = FakeFolderAccess();
     files = const disk.LocalFileSystem();
@@ -150,7 +151,6 @@ void main() {
     cut = false;
     contentType = 'image/jpeg';
   });
-  tearDown(() => db.close());
 
   _Source server() {
     return _Source(

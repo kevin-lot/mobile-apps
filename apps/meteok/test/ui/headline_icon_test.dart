@@ -133,7 +133,14 @@ void main() {
     (tester) async {
       for (final sign in HeadlineSign.values) {
         // The setting changes while the icon moves.
+        phone.animations = true;
         await tester.pumpWidget(icon(sign));
+        await tester.pump();
+        expect(
+          tester.hasRunningAnimations,
+          sign != HeadlineSign.unknown,
+          reason: sign.name,
+        );
         phone.animations = false;
         await tester.pumpWidget(icon(sign));
         await tester.pump();

@@ -142,8 +142,8 @@ void main() {
           ),
         );
         temp = tempFolder();
+        addTearDown(db.close);
       });
-      tearDown(() => db.close());
 
       test(
         'export: the podcasts, into a dated file, in the order given',

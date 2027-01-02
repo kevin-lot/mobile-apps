@@ -172,8 +172,9 @@ void main() {
   late List<Uri> fetched;
 
   setUp(() async {
-    db = AppDatabase(NativeDatabase.memory());
     dir = tempFolder();
+    db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
     root = '${dir.path}/Podcasts';
     Directory(root).createSync();
     access = FakeFolderAccess();
@@ -187,11 +188,8 @@ void main() {
         folder: access,
       ),
     );
+    addTearDown(library.dispose);
     await library.init();
-  });
-  tearDown(() async {
-    library.dispose();
-    await db.close();
   });
 
   /// Serves [_bytes] for audio, and a small image for the cover.
