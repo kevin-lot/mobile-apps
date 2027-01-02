@@ -17,12 +17,15 @@ import 'package:podkast/src/ui/key_screen.dart';
 import 'package:shared_http/status_code.dart';
 import 'package:shared_result/result.dart';
 import 'package:shared_storage/secret_storage.dart';
+import 'package:shared_testing/support/frames_tester.dart';
+import 'package:shared_testing/support/test_phone.dart';
 import 'package:shared_ui/setup_card.dart';
 import 'package:shared_ui/spinning_refresh.dart';
 
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
 import '../support/key_page.dart';
+import '../support/screen_alone.dart';
 
 /// Each search fails with [error], while it is set.
 class _FailingSearch extends FakeDirectory {
@@ -140,7 +143,7 @@ void main() {
         app: screenAlone(const DiscoverScreen()),
         directory: FakeDirectory(trends: const []),
       );
-      await settle(tester);
+      await tester.settle();
       expect(
         find.text('Nothing trending right now.'),
         findsOneWidget,
@@ -204,7 +207,7 @@ void main() {
       final search = Completer<void>();
       directory.slow = search.future;
       await tester.enterText(find.byType(SearchBar), 'dart');
-      await settle(tester);
+      await tester.settle();
       expectLoader(tester, AppLogo);
 
       search.complete();
@@ -229,7 +232,7 @@ void main() {
         feedFetcher: FakeFeedFetcher()..slow = feed.future,
       );
       await tester.tap(find.text('Dart Weekly'));
-      await settle(tester);
+      await tester.settle();
       expectLoader(tester, Artwork);
 
       feed.complete();
@@ -320,12 +323,8 @@ void main() {
     (
       tester,
     ) async {
-      tester.view
-        ..devicePixelRatio = 1
-        ..physicalSize = const Size(800, 260);
-      addTearDown(tester.view.reset);
-      tester.platformDispatcher.textScaleFactorTestValue = 2;
-      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      phone.size = const Size(800, 260);
+      phone.textScale = 2;
       final directory = FakeDirectory()..trendingFailure = const NoPodcastIndexKey();
       await pumpApp(
         tester,
@@ -334,9 +333,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      await tester.ensureVisible(find.text('Enter the key'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Enter the key'));
+      await tester.scrollAndTap(find.text('Enter the key'));
       await tester.pumpAndSettle();
       expect(find.byType(KeyScreen), findsOneWidget);
       expect(tester.takeException(), isNull);

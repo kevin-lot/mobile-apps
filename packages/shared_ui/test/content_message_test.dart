@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_testing/support/frames_tester.dart';
 import 'package:shared_ui/content_message.dart';
-import 'package:shared_ui/texts.dart';
+
+import 'support/screen_alone.dart';
 
 void main() {
   Future<void> pump(
@@ -9,10 +11,7 @@ void main() {
     Widget message,
   ) {
     return tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(body: message),
-        localizationsDelegates: sharedTextsDelegates,
-      ),
+      screenAlone(Scaffold(body: message)),
     );
   }
 
@@ -111,9 +110,7 @@ void main() {
           ),
         ),
       );
-      await tester.ensureVisible(find.text('Try again'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Try again'));
+      await tester.scrollAndTap(find.text('Try again'));
       expect(tries, 1);
       expect(tester.takeException(), isNull);
     },

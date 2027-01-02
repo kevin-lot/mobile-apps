@@ -9,7 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
-import 'package:shared_testing/real_time.dart';
+import 'package:shared_testing/support/real_time_tester.dart';
 
 import 'app_harness.dart';
 import 'fakes.dart';

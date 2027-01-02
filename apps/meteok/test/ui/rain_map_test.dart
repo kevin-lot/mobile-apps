@@ -22,11 +22,12 @@ import 'package:meteok/src/ui/rain_view.dart';
 import 'package:meteok/src/ui/rain_words.dart';
 import 'package:meteok/src/ui/texts.dart';
 import 'package:shared_storage/secret_storage.dart';
+import 'package:shared_testing/support/test_phone.dart';
 
-import '../blank_tiles.dart';
-import '../forecasts.dart';
-import '../places.dart';
+import '../support/blank_tiles.dart';
+import '../support/forecasts.dart';
 import '../support/meteok.dart';
+import '../support/places.dart';
 
 void main() {
   setUpMeteok();
@@ -55,9 +56,9 @@ void main() {
       tester,
     ) async {
       final asked = <http.Request>[];
+      phone.animations = true;
       await tester.pumpWidget(
         app(
-          animations: true,
           screen: rainMap(),
           tiles: (request) {
             asked.add(request);
@@ -112,9 +113,9 @@ void main() {
       tester,
     ) async {
       final missing = loopStep(1);
+      phone.animations = true;
       await tester.pumpWidget(
         app(
-          animations: true,
           screen: rainMap(),
           tiles: (request) => request.url.pathSegments[3] == '${missing.millisecondsSinceEpoch ~/ 1000}'
               ? http.Response('', 500)
@@ -382,9 +383,7 @@ void main() {
       tester,
     ) async {
       // A phone: the zone of AROME is not as wide as the default screen.
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(400, 1200);
-      addTearDown(tester.view.reset);
+      phone.size = const Size(400, 1200);
       await tester.pumpWidget(app(portalKey: 'a-key', screen: rainMap()));
       await pumpMap(tester);
       double covered(Finder images) {

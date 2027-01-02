@@ -6,9 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/ui/selection_bar.dart';
 import 'package:podkast/src/ui/tips/tips_screen.dart';
-import 'package:shared_testing/roboto.dart';
+import 'package:shared_testing/support/frames_tester.dart';
+import 'package:shared_testing/support/roboto.dart';
+import 'package:shared_testing/support/test_phone.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/screen_alone.dart';
 
 /// The words of each tip: a title can also be in its picture.
 const _texts = [
@@ -23,17 +26,6 @@ const _texts = [
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   setUpAll(loadRoboto);
-
-  /// Not pumpAndSettle: the animations never end.
-  Future<void> wait(
-    WidgetTester tester, {
-    required Duration time,
-  }) async {
-    const step = Duration(milliseconds: 100);
-    for (var waited = Duration.zero; waited < time; waited += step) {
-      await tester.pump(step);
-    }
-  }
 
   Future<TestApp> openTips(WidgetTester tester) async {
     final app = await pumpApp(
@@ -50,7 +42,7 @@ void main() {
       const Offset(-300, 0),
       1000,
     );
-    await wait(tester, time: const Duration(seconds: 1));
+    await tester.pumpFor(const Duration(seconds: 1));
   }
 
   testWidgets(
@@ -60,10 +52,7 @@ void main() {
       for (final text in _texts) {
         expect(find.text(text), findsOneWidget);
         // An overflow in one of its pictures fails the test.
-        await wait(
-          tester,
-          time: const Duration(seconds: 12),
-        );
+        await tester.pumpFor(const Duration(seconds: 12));
         if (text != _texts.last) await next(tester);
       }
       expect(app.playback.calls, isEmpty);
@@ -85,12 +74,9 @@ void main() {
   testWidgets(
     'on a phone on its side with large letters: all the tips fit',
     (tester) async {
-      addTearDown(tester.view.reset);
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await openTips(tester);
-      tester.view.physicalSize = const Size(2400, 1080);
-      tester.view.devicePixelRatio = 3;
-      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      phone.size = const Size(800, 360);
+      phone.textScale = 2;
       await tester.pump();
       for (final text in _texts) {
         expect(find.text(text), findsOneWidget);
@@ -102,12 +88,9 @@ void main() {
   testWidgets(
     'on a small screen with large letters: the end of each text can be read',
     (tester) async {
-      addTearDown(tester.view.reset);
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await openTips(tester);
-      tester.view.physicalSize = const Size(960, 1440);
-      tester.view.devicePixelRatio = 3;
-      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      phone.size = const Size(320, 480);
+      phone.textScale = 2;
       await tester.pump();
       final bottom = tester.getBottomLeft(find.byType(PageView)).dy;
       for (final text in _texts) {
@@ -121,7 +104,7 @@ void main() {
           find.byType(PageView),
           const Offset(0, -900),
         );
-        await wait(tester, time: const Duration(seconds: 1));
+        await tester.pumpFor(const Duration(seconds: 1));
         expect(
           tester.getBottomLeft(words).dy,
           lessThanOrEqualTo(bottom),
@@ -155,10 +138,7 @@ void main() {
   testWidgets(
     'without animations: one picture for each tip, and nothing moves',
     (tester) async {
-      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
-        disableAnimations: true,
-      );
-      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      phone.animations = false;
       await openTips(tester);
       await next(tester);
       await next(tester);

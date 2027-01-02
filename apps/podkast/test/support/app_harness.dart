@@ -36,12 +36,12 @@ import 'package:podkast/src/playback/player_chapters.dart';
 import 'package:podkast/src/playback/sleep_timer.dart';
 import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ratings/apple_ratings.dart';
-import 'package:podkast/src/ui/texts.dart';
 import 'package:shared_app/providers.dart';
 import 'package:shared_storage/secret_storage.dart';
 import 'package:shared_storage/settings.dart';
-import 'package:shared_testing/language_choice.dart';
-import 'package:shared_ui/app_theme.dart';
+import 'package:shared_testing/support/fake_language_choice.dart';
+import 'package:shared_testing/support/frames_tester.dart';
+import 'package:shared_testing/support/test_folder.dart';
 
 import 'fake_artworks.dart';
 import 'fake_folder.dart';
@@ -155,8 +155,7 @@ Future<TestApp> pumpApp(
   await seedProgress?.call(progress);
   final playback = FakePlayback(history: progress);
   final access = folderAccess ?? FakeFolderAccess();
-  final downloadDir = Directory.systemTemp.createTempSync('podkast_app_');
-  addTearDown(() => downloadDir.deleteSync(recursive: true));
+  final downloadDir = testFolder();
   // With [realFolder]: an empty podcasts folder on the disk, and its scan.
   final root = Directory('${downloadDir.path}/Podcasts');
   if (realFolder) root.createSync();
@@ -283,7 +282,7 @@ Future<TestApp> pumpApp(
       child: app,
     ),
   );
-  await (settles ? tester.pumpAndSettle() : settle(tester));
+  await (settles ? tester.pumpAndSettle() : tester.settle());
   return TestApp(
     db: db,
     downloads: downloads,
@@ -296,39 +295,6 @@ Future<TestApp> pumpApp(
     subscriptions: subscriptions,
     supportFolder: supportFolder,
   );
-}
-
-/// An app with only [screen], for a test of this screen, in the theme of Podkast.
-Widget screenAlone(Widget screen) {
-  return MaterialApp(
-    home: screen,
-    localizationsDelegates: podkastTextsDelegates,
-    theme: appTheme(
-      brightness: Brightness.light,
-      seed: Colors.deepPurple,
-    ),
-  );
-}
-
-/// Like `pumpAndSettle`, for screens with a looping animation: it never
-/// settles, so pump long enough for the transitions to end.
-Future<void> settle(WidgetTester tester) async {
-  await tester.pump();
-  for (var i = 0; i < 20; i++) {
-    await tester.pump(const Duration(milliseconds: 100));
-  }
-}
-
-/// A phone in portrait, with the letters [scale] times larger.
-void usePhoneWithFont(
-  WidgetTester tester, {
-  required double scale,
-}) {
-  tester.view.physicalSize = const Size(412, 915);
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
-  tester.platformDispatcher.textScaleFactorTestValue = scale;
-  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 }
 
 /// Lets the search debounce (700 ms) fire and the results render.

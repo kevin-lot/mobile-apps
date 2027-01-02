@@ -16,7 +16,7 @@ completes the list of decision 0011, and follows its rules.
 
 - An app has it in its `dev_dependencies`: it is not in the app of the phone.
 - It uses no shared package.
-- `real_time.dart` has the waits: `waitUntil` and `waitFor`. At the limit, the
+- `real_time_tester.dart` has the waits: `waitUntil` and `waitFor`. At the limit, the
   test fails and tells what did not come.
 
 ## Other options

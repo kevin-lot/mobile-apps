@@ -13,8 +13,9 @@ import 'package:podkast/src/playback/audio_handler.dart';
 import 'package:podkast/src/playback/audio_player.dart';
 import 'package:podkast/src/playback/next_preloader.dart';
 import 'package:podkast/src/playback/queue_store.dart';
+import 'package:shared_testing/support/test_folder.dart';
 
-import 'handler_fixture.dart';
+import '../support/handler_fixture.dart';
 
 /// A [handler] with its own [preloader].
 extension type const _Preloading._(
@@ -404,10 +405,9 @@ void main() {
       late Directory temp;
       late List<Uri> fetched;
       setUp(() {
-        temp = Directory.systemTemp.createTempSync('preload_test');
+        temp = testFolder();
         fetched = [];
       });
-      tearDown(() => temp.deleteSync(recursive: true));
 
       /// A player that fetches the next episode in the last [before].
       _Preloading preloading(Duration before) {

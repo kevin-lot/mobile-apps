@@ -15,14 +15,15 @@ import 'package:meteok/src/ui/settings_screen.dart';
 import 'package:meteok/src/ui/tips/tips_screen.dart';
 import 'package:shared_storage/secret_storage.dart';
 import 'package:shared_storage/settings.dart';
-import 'package:shared_testing/real_time.dart';
+import 'package:shared_testing/support/frames_tester.dart';
+import 'package:shared_testing/support/real_time_tester.dart';
 import 'package:shared_ui/app_theme.dart';
 import 'package:shared_ui/layout.dart';
 import 'package:shared_ui/setup_card.dart';
 
-import 'places.dart';
 import 'support/key_page.dart';
 import 'support/meteok.dart';
+import 'support/places.dart';
 
 void main() {
   setUpMeteok();
@@ -151,9 +152,7 @@ void main() {
       await tester.tap(find.text('API keys'));
       await tester.pumpAndSettle();
       final remove = find.text('Remove').last;
-      await tester.ensureVisible(remove);
-      await tester.pumpAndSettle();
-      await tester.tap(remove);
+      await tester.scrollAndTap(remove);
       await tester.pumpAndSettle();
       expect(
         find.text('Remove the key of Météo-France?'),

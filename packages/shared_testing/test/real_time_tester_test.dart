@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_testing/real_time.dart';
+import 'package:shared_testing/support/real_time_tester.dart';
 
 void main() {
   const limit = Duration(milliseconds: 50);

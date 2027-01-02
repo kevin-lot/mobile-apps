@@ -2,7 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/language_tile.dart';
-import 'package:shared_ui/texts.dart';
+
+import 'support/screen_alone.dart';
 
 void main() {
   /// The code that Android keeps. Null: the language of the phone.
@@ -21,10 +22,7 @@ void main() {
     );
   });
 
-  const settings = MaterialApp(
-    home: Scaffold(body: LanguageTile()),
-    localizationsDelegates: sharedTextsDelegates,
-  );
+  final settings = screenAlone(const Scaffold(body: LanguageTile()));
 
   testWidgets(
     'the language of the phone first, then a choice that stays',

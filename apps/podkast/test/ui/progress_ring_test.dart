@@ -1,20 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/ui/progress_play_button.dart';
+import 'package:shared_testing/support/test_phone.dart';
+
+import '../support/screen_alone.dart';
 
 void main() {
-  Widget ring(
-    double fraction, {
-    bool reduceMotion = false,
-  }) {
-    return MaterialApp(
-      home: MediaQuery(
-        data: MediaQueryData(disableAnimations: reduceMotion),
-        child: Center(
-          child: ProgressRing(
-            fraction: fraction,
-            size: 40,
-          ),
+  Widget ring(double fraction) {
+    return screenAlone(
+      Center(
+        child: ProgressRing(
+          fraction: fraction,
+          size: 40,
         ),
       ),
     );
@@ -54,8 +51,9 @@ void main() {
   testWidgets(
     'without animations, it jumps',
     (tester) async {
-      await tester.pumpWidget(ring(0.2, reduceMotion: true));
-      await tester.pumpWidget(ring(0.8, reduceMotion: true));
+      phone.animations = false;
+      await tester.pumpWidget(ring(0.2));
+      await tester.pumpWidget(ring(0.8));
       await tester.pump();
       expect(shown(tester), 0.8);
     },

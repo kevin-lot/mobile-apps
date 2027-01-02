@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_testing/support/test_phone.dart';
 import 'package:shared_ui/setup_card.dart';
+
+import 'support/screen_alone.dart';
 
 void main() {
   testWidgets(
@@ -8,8 +11,8 @@ void main() {
     (tester) async {
       var taps = 0;
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
+        screenAlone(
+          Scaffold(
             body: SetupCard(
               action: 'Allow access',
               icon: Icons.place_outlined,
@@ -40,17 +43,13 @@ void main() {
     (
       tester,
     ) async {
-      tester.view
-        ..devicePixelRatio = 1
-        ..physicalSize = const Size(360, 915);
-      addTearDown(tester.view.reset);
-      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      phone.size = const Size(360, 915);
       const text = 'Enter the key to see the rain on the map.';
       for (final (scale, under) in [(1.0, false), (2.0, true)]) {
-        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        phone.textScale = scale;
         await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
+          screenAlone(
+            Scaffold(
               body: SetupCard(
                 action: 'Enter the key',
                 icon: Icons.key,

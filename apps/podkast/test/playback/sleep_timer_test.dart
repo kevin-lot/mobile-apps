@@ -11,7 +11,7 @@ import 'package:podkast/src/playback/episode_player.dart';
 import 'package:podkast/src/playback/sleep_timer.dart';
 
 import '../support/fake_playback.dart';
-import 'handler_fixture.dart';
+import '../support/handler_fixture.dart';
 
 void main() {
   group(

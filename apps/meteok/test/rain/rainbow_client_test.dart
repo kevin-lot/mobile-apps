@@ -12,8 +12,8 @@ import 'package:meteok/src/rain/rainbow_client.dart';
 import 'package:meteok/src/rain/source_failure.dart';
 import 'package:shared_result/testing.dart';
 
-import '../forecasts.dart';
-import '../places.dart';
+import '../support/forecasts.dart';
+import '../support/places.dart';
 
 final _place = placeAt(latitude: 48.86, longitude: 2.35);
 

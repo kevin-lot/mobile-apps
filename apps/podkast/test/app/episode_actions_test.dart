@@ -9,6 +9,8 @@ import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/player/queue_screen.dart';
 import 'package:podkast/src/ui/player/side_player.dart';
 import 'package:podkast/src/ui/podcast_tile_marks.dart';
+import 'package:shared_testing/support/frames_tester.dart';
+import 'package:shared_testing/support/test_phone.dart';
 
 import '../support/app_harness.dart';
 import '../support/episode_on_screen.dart';
@@ -60,9 +62,8 @@ void main() {
 
       // Full player → Up next.
       await tester.episode('Null safety deep dive').openPlayer();
-      await tester.ensureVisible(find.text('Up next (1)'));
-      await tester.tap(find.text('Up next (1)'));
-      await settle(tester);
+      await tester.scrollAndTap(find.text('Up next (1)'));
+      await tester.settle();
       expect(find.byType(QueueScreen), findsOneWidget);
       // The queue is a sheet: the episode list stays behind it.
       Finder inQueue(Finder f) {
@@ -82,9 +83,7 @@ void main() {
   testWidgets(
     'the same compact player on each screen, in portrait and in landscape',
     (tester) async {
-      tester.view.physicalSize = const Size(400, 900);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      phone.size = const Size(400, 900);
       await pumpApp(tester);
       final mini = find.byType(MiniPlayer);
       final side = find.byType(SidePlayer);
@@ -96,8 +95,8 @@ void main() {
           (const Size(900, 400), side, mini),
           (const Size(400, 900), mini, side),
         ]) {
-          tester.view.physicalSize = size;
-          await settle(tester);
+          phone.size = size;
+          await tester.settle();
           expect(hidden, findsNothing);
           found.add(tester.getRect(shown));
         }
@@ -110,7 +109,7 @@ void main() {
       expect(await places(), empty);
 
       await tester.binding.handlePopRoute();
-      await settle(tester);
+      await tester.settle();
       expect(await places(), empty);
       expect(
         find.descendant(

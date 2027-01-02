@@ -15,8 +15,8 @@ import 'package:podkast/src/playback/playback.dart';
 import 'package:podkast/src/playback/playback_failure.dart';
 import 'package:podkast/src/playback/queue_store.dart';
 
-import 'fake_audio_platform.dart';
-import 'handler_fixture.dart';
+import '../support/fake_audio_platform.dart';
+import '../support/handler_fixture.dart';
 
 void main() {
   final f = HandlerFixture.setUp();

@@ -6,8 +6,8 @@ import 'package:meteok/src/rain/source_failure.dart';
 import 'package:meteok/src/temperature/grib.dart';
 import 'package:shared_result/testing.dart';
 
-import '../grib_fixture.dart';
-import '../places.dart';
+import '../support/grib_fixture.dart';
+import '../support/places.dart';
 
 /// A grid of 2 × 2 cells of 0.5°, from 45° N and 359° E (1° W).
 Uint8List grib({

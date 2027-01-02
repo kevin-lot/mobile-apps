@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/swipe_to_remove.dart';
 
+import 'support/screen_alone.dart';
+
 void main() {
   testWidgets(
     'a screen reader removes the row with its action',
@@ -12,8 +14,8 @@ void main() {
       final handle = tester.ensureSemantics();
       var removed = 0;
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
+        screenAlone(
+          Scaffold(
             body: SwipeToRemove(
               label: 'Delete download',
               onRemove: () async => removed++,
@@ -48,8 +50,8 @@ void main() {
     'a swipe uncovers a grey area with a red icon',
     (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
+        screenAlone(
+          Scaffold(
             body: SwipeToRemove(
               label: 'Delete download',
               onRemove: () async {},

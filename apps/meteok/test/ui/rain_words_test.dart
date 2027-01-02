@@ -8,7 +8,7 @@ import 'package:meteok/src/ui/rain_words.dart';
 import 'package:meteok/src/ui/texts.dart';
 import 'package:shared_http/status_code.dart';
 
-import '../forecasts.dart';
+import '../support/forecasts.dart';
 
 void main() {
   final texts = lookupMeteokTexts(const Locale('en'));

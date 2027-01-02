@@ -20,12 +20,15 @@ import 'package:podkast/src/ui/podcast/episode_tile.dart' show playedOpacity;
 import 'package:podkast/src/ui/podcast/podcast_screen.dart';
 import 'package:podkast/src/ui/progress_play_button.dart';
 import 'package:podkast/src/ui/texts.dart';
-import 'package:shared_testing/real_time.dart';
+import 'package:shared_testing/support/frames_tester.dart';
+import 'package:shared_testing/support/real_time_tester.dart';
+import 'package:shared_testing/support/test_phone.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/episode_on_screen.dart';
 import '../../support/fakes.dart';
 import '../../support/real_downloads.dart';
+import '../../support/screen_alone.dart';
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -69,11 +72,11 @@ void main() {
       expect(find.text('2 selected'), findsOneWidget);
 
       await tester.tap(find.text('Hide played'));
-      await settle(tester);
+      await tester.settle();
 
       expect(find.text('1 selected'), findsOneWidget);
       await tester.tap(find.byTooltip('Mark as played'));
-      await settle(tester);
+      await tester.settle();
       expect(
         find.text('1 episode marked as played'),
         findsOneWidget,
@@ -92,7 +95,7 @@ void main() {
       final strip = find.bySemanticsLabel(RegExp('episodes played'));
       final top = tester.getTopLeft(strip).dy;
       await tester.tap(find.text('Hide played'));
-      await settle(tester);
+      await tester.settle();
       expect(
         find.text('Records and patterns'),
         findsOneWidget,
@@ -104,13 +107,13 @@ void main() {
           olderEpisode,
         ),
       );
-      await settle(tester);
+      await tester.settle();
       // The summary does not move when the button turns on.
       expect(tester.getTopLeft(strip).dy, top);
 
       // Next to played / total in the summary.
       await tester.tap(find.text('Hide played'));
-      await settle(tester);
+      await tester.settle();
       expect(
         find.text('Records and patterns'),
         findsNothing,
@@ -121,7 +124,7 @@ void main() {
       );
 
       await tester.tap(find.text('Show played'));
-      await settle(tester);
+      await tester.settle();
       expect(
         find.text('Records and patterns'),
         findsOneWidget,
@@ -139,9 +142,9 @@ void main() {
       for (final episode in [nullSafetyEpisode, olderEpisode]) {
         await app.playback.history.markPlayed(PodcastEpisode(dartPodcast, episode));
       }
-      await settle(tester);
+      await tester.settle();
       await tester.tap(find.text('Hide played'));
-      await settle(tester);
+      await tester.settle();
       expect(
         find.text('Records and patterns'),
         findsNothing,
@@ -152,7 +155,7 @@ void main() {
       );
 
       await tester.tap(find.text('Show 2 played'));
-      await settle(tester);
+      await tester.settle();
       expect(
         find.text('Every episode is played.'),
         findsNothing,
@@ -202,7 +205,8 @@ void main() {
     testWidgets(
       'font at $scale×: the page fits a phone',
       (tester) async {
-        usePhoneWithFont(tester, scale: scale);
+        phone.size = const Size(412, 915);
+        phone.textScale = scale;
         await pumpPage(tester);
         expect(tester.takeException(), isNull);
         // Its rows too, below the fold with the largest letters.
@@ -211,7 +215,7 @@ void main() {
           find.byType(CustomScrollView),
           const Offset(0, -200),
         );
-        await settle(tester);
+        await tester.settle();
         expect(tester.takeException(), isNull);
       },
     );
@@ -659,12 +663,12 @@ void main() {
         calls.clear();
         for (final expected in [play, 'pause', play]) {
           await tester.tap(target);
-          await settle(tester);
+          await tester.settle();
           expect(calls.last, expected);
         }
         expect(calls, hasLength(3));
         await app.playback.pause();
-        await settle(tester);
+        await tester.settle();
       }
 
       // Another episode starts: no pause.
@@ -743,9 +747,7 @@ void main() {
     (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(400, 900);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      phone.size = const Size(400, 900);
       await pumpPage(tester);
       expect(
         find.text('Null safety deep dive'),
@@ -754,8 +756,8 @@ void main() {
       expect(find.byType(MiniPlayer), findsOneWidget);
 
       for (final size in [const Size(900, 400), const Size(400, 900)]) {
-        tester.view.physicalSize = size;
-        await settle(tester);
+        phone.size = size;
+        await tester.settle();
         expect(tester.takeException(), isNull);
         expect(
           find.byType(CircularProgressIndicator),
@@ -788,7 +790,7 @@ void main() {
       final flight = find.byKey(const ValueKey('queue-flight'));
       expect(flight, findsOneWidget);
 
-      await settle(tester);
+      await tester.settle();
       expect(flight, findsNothing);
     },
   );

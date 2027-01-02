@@ -15,11 +15,13 @@ import 'package:podkast/src/ui/motion.dart';
 import 'package:podkast/src/ui/root_screen.dart';
 import 'package:podkast/src/ui/shared_podcasts_screen.dart';
 import 'package:shared_storage/secret_storage.dart';
+import 'package:shared_testing/support/test_phone.dart';
 import 'package:shared_ui/setup_card.dart';
 import 'package:shared_ui/spinning_refresh.dart';
 
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
+import '../support/screen_alone.dart';
 
 /// The titles of the podcasts, in their order.
 List<String> gridTitles(WidgetTester tester) {
@@ -66,7 +68,8 @@ void main() {
     testWidgets(
       'font at $scale×: the empty library fits a phone',
       (tester) async {
-        usePhoneWithFont(tester, scale: scale);
+        phone.size = const Size(412, 915);
+        phone.textScale = scale;
         await pumpApp(
           tester,
           app: screenAlone(const RootScreen()),
@@ -123,9 +126,7 @@ void main() {
   testWidgets(
     'the bar fits on a phone',
     (tester) async {
-      tester.view.physicalSize = const Size(360, 780);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      phone.size = const Size(360, 780);
 
       await pumpApp(
         tester,

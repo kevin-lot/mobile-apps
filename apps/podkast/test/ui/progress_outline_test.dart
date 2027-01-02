@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/ui/artwork.dart';
 import 'package:podkast/src/ui/progress_outline.dart';
 
+import '../support/screen_alone.dart';
+
 void main() {
   test(
     'the outline starts at 12 o\'clock and goes clockwise',
@@ -39,8 +41,8 @@ void main() {
       final inner = ProgressOutline.innerSide(size: size, strokeWidth: 2);
       await tester.pumpWidget(
         ProviderScope(
-          child: MaterialApp(
-            home: Center(
+          child: screenAlone(
+            Center(
               child: ProgressOutline(
                 fraction: 0.3,
                 size: size,

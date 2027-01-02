@@ -1,21 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_testing/support/test_phone.dart';
 import 'package:shared_ui/blinking_target.dart';
+
+import 'support/screen_alone.dart';
 
 void main() {
   const key = ValueKey('target');
 
-  Future<void> open(
-    WidgetTester tester, {
-    bool reduceMotion = false,
-  }) {
+  Future<void> open(WidgetTester tester) {
     return tester.pumpWidget(
-      MaterialApp(
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
-          child: child ?? const SizedBox(),
-        ),
-        home: Scaffold(
+      screenAlone(
+        Scaffold(
           body: SingleChildScrollView(
             child: Column(
               children: [
@@ -80,7 +76,8 @@ void main() {
     (
       tester,
     ) async {
-      await open(tester, reduceMotion: true);
+      phone.animations = false;
+      await open(tester);
       await tester.pump();
       expect(
         find.byKey(key).hitTestable(),

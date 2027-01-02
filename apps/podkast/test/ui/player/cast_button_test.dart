@@ -9,8 +9,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/progress_outline.dart';
+import 'package:shared_testing/support/frames_tester.dart';
 
-import '../../support/app_harness.dart';
 import '../../support/episode_on_screen.dart';
 import '../../support/fakes.dart';
 import '../../support/player_on_page.dart';
@@ -180,7 +180,7 @@ void main() {
           await tester.tap(find.byTooltip('Cast'));
           await tester.pumpAndSettle();
           await tester.tap(find.text('Kitchen'));
-          await settle(tester); // Not pumpAndSettle: the spinner turns.
+          await tester.settle(); // Not pumpAndSettle: the spinner turns.
           expect(
             inPlayer(find.byType(CircularProgressIndicator)),
             findsOneWidget,
@@ -223,7 +223,7 @@ void main() {
           await tester.tap(find.byTooltip('Cast'));
           await tester.pumpAndSettle();
           await tester.tap(find.text('Kitchen'));
-          await settle(tester); // Not pumpAndSettle: the spinner turns.
+          await tester.settle(); // Not pumpAndSettle: the spinner turns.
 
           await tester.tap(find.byTooltip('Forward 10 seconds').last);
           await tester.pump();
@@ -256,17 +256,17 @@ void main() {
           await tester.tap(find.byTooltip('Cast'));
           await tester.pumpAndSettle();
           await tester.tap(find.text('Kitchen'));
-          await settle(tester); // Not pumpAndSettle: the spinner turns.
+          await tester.settle(); // Not pumpAndSettle: the spinner turns.
 
           final other = PodcastEpisode(dartPodcast, olderEpisode);
           await app.playback.playEpisode(other);
           connection.complete();
           final load = caster.loading = Completer<void>();
-          await settle(tester);
+          await tester.settle();
           expect(caster.calls, isNot(contains('play')));
 
           load.complete();
-          await settle(tester);
+          await tester.settle();
           expect(caster.item, other);
           expect(
             caster.calls.where((call) => call == 'play'),

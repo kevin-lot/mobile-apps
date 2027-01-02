@@ -1,10 +1,12 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_testing/support/test_phone.dart';
 import 'package:shared_ui/blinking_target.dart';
 import 'package:shared_ui/key_page.dart';
 import 'package:shared_ui/layout.dart';
-import 'package:shared_ui/texts.dart';
+
+import 'support/screen_alone.dart';
 
 void main() {
   final saved = <List<String>>[];
@@ -17,10 +19,7 @@ void main() {
     String? secret,
     String? target,
   }) async {
-    tester.view
-      ..devicePixelRatio = 1
-      ..physicalSize = Size(400, height);
-    addTearDown(tester.view.reset);
+    phone.size = Size(400, height);
     final kept = ValueNotifier(secret);
     addTearDown(kept.dispose);
     KeySection section(
@@ -44,8 +43,8 @@ void main() {
     }
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: ValueListenableBuilder(
+      screenAlone(
+        ValueListenableBuilder(
           builder: (_, key, _) => KeyPage(
             sections: [
               section(
@@ -66,7 +65,6 @@ void main() {
           ),
           valueListenable: kept,
         ),
-        localizationsDelegates: sharedTextsDelegates,
       ),
     );
     return kept;

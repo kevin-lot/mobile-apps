@@ -13,9 +13,10 @@ import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/player/queue_screen.dart';
 import 'package:podkast/src/ui/player/side_player.dart';
 import 'package:podkast/src/ui/progress_outline.dart';
+import 'package:shared_testing/support/frames_tester.dart';
+import 'package:shared_testing/support/test_phone.dart';
 import 'package:shared_ui/layout.dart';
 
-import '../../support/app_harness.dart';
 import '../../support/fakes.dart';
 import '../../support/player_on_page.dart';
 
@@ -56,7 +57,7 @@ void main() {
       );
 
       await tester.tap(mini);
-      await settle(tester);
+      await tester.settle();
       final player = find.byType(PlayerScreen);
       expect(outlineIn(tester, player), 0.5);
       final outline = tester.getRect(
@@ -216,7 +217,7 @@ void main() {
         findsOneWidget,
       );
 
-      await settle(tester);
+      await tester.settle();
       expect(
         inMini('Null safety deep dive'),
         findsNothing,
@@ -251,7 +252,7 @@ void main() {
 
       // Nothing to open.
       await tester.fling(mini, const Offset(0, -300), 1000);
-      await settle(tester);
+      await tester.settle();
       expect(find.byType(PlayerScreen), findsNothing);
     },
   );
@@ -268,7 +269,7 @@ void main() {
         const Offset(0, -300),
         1000,
       );
-      await settle(tester);
+      await tester.settle();
       expect(
         find.byType(PlayerScreen),
         findsOneWidget,
@@ -283,7 +284,7 @@ void main() {
         const Offset(0, 500),
         1500,
       );
-      await settle(tester);
+      await tester.settle();
       expect(find.byType(PlayerScreen), findsNothing);
     },
   );
@@ -293,9 +294,7 @@ void main() {
     (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(412, 915);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      phone.size = const Size(412, 915);
       final app = await pumpPlayer(tester);
       await app.playback.addToQueue(
         PodcastEpisode(
@@ -303,22 +302,21 @@ void main() {
           olderEpisode,
         ),
       );
-      await settle(tester);
+      await tester.settle();
       // Opened by a drag: the route has the controller of the mini player.
       await tester.fling(
         find.byType(MiniPlayer),
         const Offset(0, -300),
         1000,
       );
-      await settle(tester);
-      await tester.ensureVisible(find.text('Up next (1)'));
-      await tester.tap(find.text('Up next (1)'));
-      await settle(tester);
+      await tester.settle();
+      await tester.scrollAndTap(find.text('Up next (1)'));
+      await tester.settle();
       expect(find.byType(QueueScreen), findsOneWidget);
 
       // On its side: the side player takes the place of the mini player.
-      tester.view.physicalSize = const Size(915, 412);
-      await settle(tester);
+      phone.size = const Size(915, 412);
+      await tester.settle();
       expect(find.byType(QueueScreen), findsNothing);
       expect(find.byType(PlayerScreen), findsNothing);
       expect(find.byType(MiniPlayer), findsNothing);
@@ -361,7 +359,7 @@ void main() {
           barrierIn(tester),
           closeTo(barrier, 0.03),
         );
-        await settle(tester);
+        await tester.settle();
       }
 
       // Let go low: it closes.
@@ -386,7 +384,7 @@ void main() {
     'the start of a drag',
     (tester) async {
       await pumpPlayer(tester);
-      await settle(tester);
+      await tester.settle();
       final podcast = Theme.of(tester.element(find.byType(ProgressOutline).last)).colorScheme;
       final screen = Theme.of(tester.element(find.text('Page'))).colorScheme;
       expect(podcast.surface, isNot(screen.surface));
@@ -436,7 +434,7 @@ void main() {
       await finger.up();
       await tester.pump();
       expectPodcastColors();
-      await settle(tester);
+      await tester.settle();
       expectPodcastColors();
     },
   );
@@ -467,7 +465,7 @@ void main() {
         tester.getTopLeft(player).dy,
         greaterThan(rising - 10),
       );
-      await settle(tester);
+      await tester.settle();
       expect(player, findsNothing);
       expect(tester.takeException(), isNull);
     },
@@ -477,10 +475,7 @@ void main() {
     'a drag of the mini player without animations: the player '
     'opens, and takes taps',
     (tester) async {
-      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
-        disableAnimations: true,
-      );
-      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      phone.animations = false;
       await pumpPlayer(tester);
 
       await tester.timedDrag(
@@ -488,7 +483,7 @@ void main() {
         const Offset(0, -400),
         Durations.long4,
       );
-      await settle(tester);
+      await tester.settle();
       final player = find.byType(PlayerScreen);
       expect(player, findsOneWidget);
       await tester.tap(
@@ -497,7 +492,7 @@ void main() {
           of: player,
         ),
       );
-      await settle(tester);
+      await tester.settle();
       expect(find.byType(QueueScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
@@ -518,7 +513,7 @@ void main() {
       app.playback.nowPlaying.value = null;
       await tester.pump();
       await finger.up();
-      await settle(tester);
+      await tester.settle();
       expect(find.byType(PlayerScreen), findsNothing);
       expect(barrierIn(tester), 0);
       expect(tester.takeException(), isNull);
@@ -542,7 +537,7 @@ void main() {
         find.byType(MiniPlayer),
         const Offset(0, -100),
       );
-      await settle(tester);
+      await tester.settle();
       expect(find.byType(PlayerScreen), findsNothing);
       expect(tester.takeException(), isNull);
     },
@@ -551,10 +546,7 @@ void main() {
   testWidgets(
     'without animations, the player opens at once',
     (tester) async {
-      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
-        disableAnimations: true,
-      );
-      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      phone.animations = false;
       await pumpPlayer(tester);
 
       await tester.tap(find.byType(MiniPlayer));
@@ -581,12 +573,11 @@ void main() {
           olderEpisode,
         ),
       );
-      await settle(tester);
+      await tester.settle();
       await tester.tap(find.byType(MiniPlayer));
-      await settle(tester);
-      await tester.ensureVisible(find.text('Up next (1)'));
-      await tester.tap(find.text('Up next (1)'));
-      await settle(tester);
+      await tester.settle();
+      await tester.scrollAndTap(find.text('Up next (1)'));
+      await tester.settle();
       expect(find.byType(QueueScreen), findsOneWidget);
 
       await tester.drag(
@@ -596,7 +587,7 @@ void main() {
         ),
         const Offset(0, 300),
       );
-      await settle(tester);
+      await tester.settle();
       expect(find.byType(QueueScreen), findsNothing);
       expect(
         find.byType(PlayerScreen),

@@ -1,7 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/confirm.dart';
-import 'package:shared_ui/texts.dart';
+
+import 'support/screen_alone.dart';
 
 void main() {
   for (final (tap, answer) in [
@@ -14,14 +15,13 @@ void main() {
       (tester) async {
         late BuildContext page;
         await tester.pumpWidget(
-          MaterialApp(
-            home: Builder(
+          screenAlone(
+            Builder(
               builder: (context) {
                 page = context;
                 return const Scaffold();
               },
             ),
-            localizationsDelegates: sharedTextsDelegates,
           ),
         );
         final sure = confirm(

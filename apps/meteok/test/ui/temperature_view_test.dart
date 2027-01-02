@@ -6,9 +6,10 @@ import 'package:meteok/src/rain/hourly_forecast.dart';
 import 'package:meteok/src/ui/rain_parts.dart';
 import 'package:meteok/src/ui/temperature_colors.dart';
 import 'package:meteok/src/ui/temperature_view.dart';
-import 'package:meteok/src/ui/texts.dart';
-import 'package:shared_testing/image_bytes.dart';
-import 'package:shared_testing/real_time.dart';
+import 'package:shared_testing/support/image_bytes.dart';
+import 'package:shared_testing/support/real_time_tester.dart';
+
+import '../support/screen_alone.dart';
 
 void main() {
   testWidgets(
@@ -20,8 +21,8 @@ void main() {
       final end = start.add(const Duration(hours: 2));
       const key = ValueKey('graph');
       await tester.pumpWidget(
-        MaterialApp(
-          home: Center(
+        screenAlone(
+          Center(
             child: RepaintBoundary(
               key: key,
               child: SizedBox(
@@ -40,7 +41,6 @@ void main() {
               ),
             ),
           ),
-          localizationsDelegates: meteokTextsDelegates,
         ),
       );
       final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(key));
@@ -110,8 +110,8 @@ void main() {
         ),
       ]) {
         await tester.pumpWidget(
-          MaterialApp(
-            home: Center(
+          screenAlone(
+            Center(
               child: SizedBox(
                 width: 380,
                 child: TemperatureGraph(
@@ -122,7 +122,6 @@ void main() {
                 ),
               ),
             ),
-            localizationsDelegates: meteokTextsDelegates,
           ),
         );
         final graph = tester.getRect(find.byType(TemperatureGraph));

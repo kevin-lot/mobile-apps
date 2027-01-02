@@ -20,23 +20,22 @@ import 'package:meteok/src/providers.dart';
 import 'package:meteok/src/rain/hourly_forecast.dart';
 import 'package:meteok/src/saved_places.dart';
 import 'package:meteok/src/slow_loading.dart';
-import 'package:meteok/src/ui/app_logo.dart';
 import 'package:meteok/src/ui/base_map.dart';
 import 'package:meteok/src/ui/map_frames.dart';
 import 'package:meteok/src/ui/rain_colors.dart';
 import 'package:meteok/src/ui/rain_words.dart';
-import 'package:meteok/src/ui/texts.dart';
 import 'package:meteok/src/ui/view_skeleton.dart';
 import 'package:shared_app/providers.dart';
 import 'package:shared_storage/secret_storage.dart';
 import 'package:shared_storage/settings.dart';
-import 'package:shared_testing/language_choice.dart';
-import 'package:shared_ui/app_theme.dart';
+import 'package:shared_testing/support/fake_language_choice.dart';
+import 'package:shared_testing/support/test_phone.dart';
 
-import '../blank_tiles.dart';
-import '../forecasts.dart';
-import '../grib_fixture.dart';
-import '../places.dart';
+import 'blank_tiles.dart';
+import 'forecasts.dart';
+import 'grib_fixture.dart';
+import 'places.dart';
+import 'screen_alone.dart';
 
 /// A saved place, out of the place of the phone.
 final home = SavedPlace(
@@ -62,10 +61,9 @@ final Finder rainTime = find.descendant(
 late ui.FragmentProgram _rainProgram;
 
 /// With [keys] or [rainbowKeys], a key comes from its store, as in the app.
-/// With [animations], the icon never settles: use [pumpMoving].
+/// With the animations of the [phone], the icon never settles: use `settle`.
 /// With [screen], only this screen shows, with no way to it.
 Widget app({
-  bool animations = false,
   Future<vt.Style?> Function()? baseMap,
   DateTime Function()? clock,
   FutureOr<http.Response> Function()? hours,
@@ -118,24 +116,10 @@ Widget app({
     ],
     retry: noRetry,
     child: Builder(
-      builder: (context) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(disableAnimations: !animations),
-        child: switch (screen) {
-          final screen? => MaterialApp(
-            darkTheme: appTheme(
-              brightness: Brightness.dark,
-              seed: AppLogo.color,
-            ),
-            home: screen,
-            localizationsDelegates: meteokTextsDelegates,
-            theme: appTheme(
-              brightness: Brightness.light,
-              seed: AppLogo.color,
-            ),
-          ),
-          null => const MeteokApp(),
-        },
-      ),
+      builder: (context) => switch (screen) {
+        final screen? => screenAlone(screen),
+        null => const MeteokApp(),
+      },
     ),
   );
 }
@@ -176,14 +160,6 @@ Future<void> pumpMap(WidgetTester tester) async {
   }
 }
 
-/// With the animations, the icon of the headline moves with no end:
-/// pumpAndSettle would wait for it. One second ends all the others.
-Future<void> pumpMoving(WidgetTester tester) async {
-  for (var i = 0; i < 10; i++) {
-    await tester.pump(const Duration(milliseconds: 100));
-  }
-}
-
 /// A store with [places] in it.
 Future<SavedPlacesStore> saved(List<SavedPlace> places) async {
   final store = SavedPlacesStore(MemorySettings());
@@ -193,8 +169,8 @@ Future<SavedPlacesStore> saved(List<SavedPlace> places) async {
   return store;
 }
 
-/// The start of each file that uses [app]: a phone in portrait, and no image of
-/// the other tests. A test can change the size.
+/// The start of each file that uses [app]: a phone in portrait with no animations,
+/// and no image of the other tests. A test can change the [phone].
 void setUpMeteok() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -203,18 +179,11 @@ void setUpMeteok() {
   setUp(() {
     // The settings read it.
     FakeLanguageChoice();
-    final binding = TestWidgetsFlutterBinding.ensureInitialized();
     imageCache
       ..clear()
       ..clearLiveImages();
-    binding.platformDispatcher.implicitView
-      ?..devicePixelRatio = 1
-      ..physicalSize = const Size(412, 915);
-  });
-  tearDown(() {
-    TestWidgetsFlutterBinding.instance.platformDispatcher.implicitView
-      ?..resetDevicePixelRatio()
-      ..resetPhysicalSize();
+    phone.animations = false;
+    phone.size = const Size(412, 915);
   });
 }
 

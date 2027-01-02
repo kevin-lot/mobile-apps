@@ -19,10 +19,12 @@ import 'package:podkast/src/ui/motion.dart';
 import 'package:podkast/src/ui/podcast_rows.dart';
 import 'package:podkast/src/ui/podcast_tile.dart';
 import 'package:podkast/src/ui/podcast_tile_marks.dart';
-import 'package:podkast/src/ui/texts.dart';
 import 'package:shared_storage/settings.dart';
+import 'package:shared_testing/support/frames_tester.dart';
+import 'package:shared_testing/support/test_phone.dart';
 
 import '../support/fakes.dart';
+import '../support/screen_alone.dart';
 
 const _addZone = 'Drop here: new category';
 const _deleteZone = 'Drop here: delete the category';
@@ -56,10 +58,7 @@ void main() {
     double side = 0,
     Size size = const Size(360, 800),
   }) async {
-    tester.view
-      ..physicalSize = size
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    phone.size = size;
     db = memoryDatabase();
     order = LibraryOrderStore(db);
     shown = ValueNotifier(_shows.take(count).toList());
@@ -98,8 +97,8 @@ void main() {
           playbackProvider.overrideWithValue(FakePlayback()),
           settingsProvider.overrideWithValue(settings),
         ],
-        child: MaterialApp(
-          home: Padding(
+        child: screenAlone(
+          Padding(
             padding: EdgeInsets.only(left: side),
             child: Scaffold(
               body: Consumer(
@@ -127,7 +126,6 @@ void main() {
               bottomNavigationBar: side > 0 ? null : const SizedBox(height: 82),
             ),
           ),
-          localizationsDelegates: podkastTextsDelegates,
         ),
       ),
     );
@@ -539,9 +537,10 @@ void main() {
       await pumpRows(tester, count: 12);
       final y = tester.getCenter(tile(0)).dy;
       final gesture = await drag(tester, tile(0), [Offset(340, y)]);
-      for (var i = 0; i < 150; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
-      }
+      await tester.pumpFor(
+        const Duration(milliseconds: 2400),
+        step: const Duration(milliseconds: 16),
+      );
       expect(_offsetOf(tester), greaterThan(400));
       await lift(tester, gesture);
       expect(
@@ -581,9 +580,10 @@ void main() {
           zone.top - 10,
         ),
       );
-      for (var i = 0; i < 100; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
-      }
+      await tester.pumpFor(
+        const Duration(milliseconds: 1600),
+        step: const Duration(milliseconds: 16),
+      );
       await gesture.moveTo(tester.getCenter(find.text('D')));
       await tester.pump();
       await lift(tester, gesture);

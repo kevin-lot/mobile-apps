@@ -8,8 +8,7 @@ import 'package:podkast/src/ui/player/mini_player.dart';
 import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/podcast/episode_tile.dart';
 import 'package:podkast/src/ui/progress_play_button.dart';
-
-import 'app_harness.dart';
+import 'package:shared_testing/support/frames_tester.dart';
 
 class EpisodeOnScreen {
   const EpisodeOnScreen(
@@ -44,12 +43,12 @@ class EpisodeOnScreen {
 
   Future<void> longPress() async {
     await _tester.longPress(inRow(find.text(_title)));
-    await settle(_tester);
+    await _tester.settle();
   }
 
   Future<void> openMenu() async {
     await _tester.tap(inRow(find.byTooltip('More')));
-    await settle(_tester);
+    await _tester.settle();
   }
 
   /// From the mini player: the episode must be in it.
@@ -60,7 +59,7 @@ class EpisodeOnScreen {
         of: find.byType(MiniPlayer),
       ),
     );
-    await settle(_tester);
+    await _tester.settle();
     expect(
       find.byType(PlayerScreen),
       findsOneWidget,
@@ -70,13 +69,13 @@ class EpisodeOnScreen {
   Future<void> pickFromMenu(String item) async {
     await openMenu();
     await _tester.tap(find.text(item));
-    await settle(_tester);
+    await _tester.settle();
   }
 
   /// Plays, pauses, or selects while the list has a selection.
   Future<void> tap() async {
     await _tester.tap(inRow(find.text(_title)));
-    await settle(_tester);
+    await _tester.settle();
   }
 }
 

@@ -6,9 +6,12 @@ import 'package:meteok/src/ui/app_logo.dart';
 import 'package:meteok/src/ui/map_frames.dart';
 import 'package:meteok/src/ui/rain_view.dart';
 import 'package:meteok/src/ui/texts.dart';
+import 'package:shared_testing/support/frames_tester.dart';
+import 'package:shared_testing/support/test_phone.dart';
 import 'package:shared_ui/app_theme.dart';
 
 import '../support/meteok.dart';
+import '../support/screen_alone.dart';
 
 void main() {
   /// Seven steps, with an image for those of [loaded].
@@ -42,19 +45,16 @@ void main() {
     'the time is under its line, and never wider',
     (tester) async {
       for (final scale in [1.0, 2.0]) {
+        phone.textScale = scale;
         await tester.pumpWidget(
-          MaterialApp(
-            home: MediaQuery(
-              data: MediaQueryData(textScaler: .linear(scale)),
-              child: Center(
-                child: SizedBox(
-                  height: 200,
-                  width: 328,
-                  child: frames(),
-                ),
+          screenAlone(
+            Center(
+              child: SizedBox(
+                height: 200,
+                width: 328,
+                child: frames(),
               ),
             ),
-            localizationsDelegates: meteokTextsDelegates,
           ),
         );
         Finder boxes(Type parent) {
@@ -224,10 +224,10 @@ void main() {
       await tester.pumpWidget(page());
       final navigator = tester.state<NavigatorState>(find.byType(Navigator));
       unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const SizedBox())));
-      await pumpMoving(tester);
+      await tester.settle();
       await tester.pump(MapFrames.stepTime * 3);
       navigator.pop();
-      await pumpMoving(tester);
+      await tester.settle();
       expect(mapTime(loopStep(0)), findsOneWidget);
     },
   );

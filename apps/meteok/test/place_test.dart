@@ -9,7 +9,7 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:shared_result/result.dart';
 import 'package:shared_result/testing.dart';
 
-import 'places.dart';
+import 'support/places.dart';
 
 class _FakeGeolocator extends GeolocatorPlatform with MockPlatformInterfaceMixin {
   _FakeGeolocator({

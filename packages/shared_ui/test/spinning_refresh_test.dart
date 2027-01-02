@@ -2,8 +2,11 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_testing/support/frames_tester.dart';
+import 'package:shared_testing/support/test_phone.dart';
 import 'package:shared_ui/spinning_refresh.dart';
-import 'package:shared_ui/texts.dart';
+
+import 'support/screen_alone.dart';
 
 void main() {
   const mark = ColoredBox(
@@ -15,17 +18,12 @@ void main() {
     WidgetTester tester, {
     bool canPull = true,
     Color? color,
-    bool reduceMotion = false,
     bool refreshing = false,
   }) async {
     final refreshed = Completer<void>();
     await tester.pumpWidget(
-      MaterialApp(
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
-          child: child ?? const SizedBox(),
-        ),
-        home: Scaffold(
+      screenAlone(
+        Scaffold(
           body: SpinningRefresh(
             color: color,
             mark: mark,
@@ -39,7 +37,6 @@ void main() {
             ),
           ),
         ),
-        localizationsDelegates: sharedTextsDelegates,
       ),
     );
     return refreshed;
@@ -75,9 +72,7 @@ void main() {
         1000,
       );
       // Frame by frame: the indicator snaps back, then refreshes.
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
+      await tester.pumpFor(const Duration(seconds: 1));
       expect(
         find.byKey(const ValueKey('mark')),
         findsOneWidget,
@@ -104,8 +99,8 @@ void main() {
     ) async {
       var refreshes = 0;
       await tester.pumpWidget(
-        MaterialApp(
-          home: SpinningRefresh(
+        screenAlone(
+          SpinningRefresh(
             mark: const SizedBox.shrink(),
             onRefresh: () async => refreshes++,
             child: SingleChildScrollView(
@@ -121,7 +116,6 @@ void main() {
               ),
             ),
           ),
-          localizationsDelegates: sharedTextsDelegates,
         ),
       );
       await tester.fling(
@@ -173,7 +167,8 @@ void main() {
     (
       tester,
     ) async {
-      await pumpList(tester, reduceMotion: true);
+      phone.animations = false;
+      await pumpList(tester);
       final finger = await tester.startGesture(tester.getCenter(find.text('Item 0')));
       for (var i = 0; i < 4; i++) {
         await finger.moveBy(const Offset(0, 30));
@@ -188,9 +183,7 @@ void main() {
 
       await finger.moveBy(const Offset(0, 200));
       await finger.up();
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
+      await tester.pumpFor(const Duration(seconds: 1));
       // The refresh runs: the mark is there, and nothing spins.
       expect(
         find.byKey(const ValueKey('mark')),
@@ -278,9 +271,7 @@ void main() {
         const Offset(0, 300),
         1000,
       );
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
+      await tester.pumpFor(const Duration(seconds: 1));
 
       final circle = tester.widget<Material>(
         find
@@ -414,9 +405,7 @@ void main() {
         const Offset(0, 300),
         1000,
       );
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
+      await tester.pumpFor(const Duration(seconds: 1));
       final rest = tester.getCenter(shownMark).dy;
       await pumpList(tester, refreshing: true);
       await tester.pump(const Duration(milliseconds: 50));
@@ -565,9 +554,9 @@ void main() {
     (
       tester,
     ) async {
+      phone.animations = false;
       await pumpList(
         tester,
-        reduceMotion: true,
         refreshing: true,
       );
       expect(
@@ -575,7 +564,7 @@ void main() {
         SpinningRefresh.restsAt + SpinningRefresh.size / 2,
       );
       expect(tester.hasRunningAnimations, isFalse);
-      await pumpList(tester, reduceMotion: true);
+      await pumpList(tester);
       expect(tester.takeException(), isNull);
       expect(shownMark, findsNothing);
     },
@@ -587,24 +576,21 @@ void main() {
     (
       tester,
     ) async {
-      final refreshing = await pumpList(tester, reduceMotion: true);
+      phone.animations = false;
+      final refreshing = await pumpList(tester);
       await tester.fling(
         find.text('Item 0'),
         const Offset(0, 300),
         1000,
       );
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
+      await tester.pumpFor(const Duration(seconds: 1));
       expect(
         find.byKey(const ValueKey('mark')),
         findsOneWidget,
       );
 
       refreshing.complete();
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
+      await tester.pumpFor(const Duration(seconds: 1));
       expect(tester.takeException(), isNull);
       expect(
         find.byKey(const ValueKey('mark')),

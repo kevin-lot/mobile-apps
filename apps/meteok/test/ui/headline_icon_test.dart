@@ -4,26 +4,21 @@ import 'package:meteok/src/rain/graph_hours.dart';
 import 'package:meteok/src/rain/hourly_forecast.dart';
 import 'package:meteok/src/rain/rain_forecast.dart';
 import 'package:meteok/src/ui/headline_icon.dart';
-import 'package:meteok/src/ui/texts.dart';
+import 'package:shared_testing/support/test_phone.dart';
+
+import '../support/screen_alone.dart';
 
 void main() {
   final now = DateTime.utc(2026, 12, 10, 21);
 
-  Widget icon(
-    HeadlineSign sign, {
-    bool animations = true,
-  }) {
-    return MaterialApp(
-      home: MediaQuery(
-        data: MediaQueryData(disableAnimations: !animations),
-        child: Center(
-          child: HeadlineIcon(
-            level: RainLevel.light,
-            sign: sign,
-          ),
+  Widget icon(HeadlineSign sign) {
+    return screenAlone(
+      Center(
+        child: HeadlineIcon(
+          level: RainLevel.light,
+          sign: sign,
         ),
       ),
-      localizationsDelegates: meteokTextsDelegates,
     );
   }
 
@@ -138,8 +133,16 @@ void main() {
     (tester) async {
       for (final sign in HeadlineSign.values) {
         // The setting changes while the icon moves.
+        phone.animations = true;
         await tester.pumpWidget(icon(sign));
-        await tester.pumpWidget(icon(sign, animations: false));
+        await tester.pump();
+        expect(
+          tester.hasRunningAnimations,
+          sign != HeadlineSign.unknown,
+          reason: sign.name,
+        );
+        phone.animations = false;
+        await tester.pumpWidget(icon(sign));
         await tester.pump();
         expect(
           tester.hasRunningAnimations,

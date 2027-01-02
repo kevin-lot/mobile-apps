@@ -13,7 +13,8 @@ import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/player/seek_bar.dart';
 import 'package:podkast/src/ui/player/side_player.dart';
 import 'package:podkast/src/ui/progress_outline.dart';
-import 'package:shared_testing/roboto.dart';
+import 'package:shared_testing/support/roboto.dart';
+import 'package:shared_testing/support/test_phone.dart';
 
 import '../../support/episode_on_screen.dart';
 import '../../support/fakes.dart';
@@ -84,9 +85,7 @@ void main() {
     'the full player: the same space above the artwork, under '
     'it and at the bottom',
     (tester) async {
-      tester.view.physicalSize = const Size(412, 915);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      phone.size = const Size(412, 915);
       await pumpPlayer(tester);
       await tester.episode('Null safety deep dive').openPlayer();
 
@@ -121,9 +120,7 @@ void main() {
     WidgetTester tester, {
     List<Chapter> chapters = const [],
   }) async {
-    tester.view.physicalSize = const Size(412, 915);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    phone.size = const Size(412, 915);
     final episode = Episode(
       audioUrl: nullSafetyEpisode.audioUrl,
       chapters: chapters,
@@ -230,8 +227,7 @@ void main() {
       (
         tester,
       ) async {
-        tester.platformDispatcher.textScaleFactorTestValue = scale;
-        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        phone.textScale = scale;
         final player = find.byType(PlayerScreen);
         await openPlayerWith(
           tester,
@@ -281,9 +277,7 @@ void main() {
     testWidgets(
       'no texts overlap in the players at $size',
       (tester) async {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
+        phone.size = size;
         await pumpPlayer(tester);
 
         final dock = find.byType(SidePlayer).evaluate().isEmpty ? find.byType(MiniPlayer) : find.byType(SidePlayer);

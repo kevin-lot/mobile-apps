@@ -12,6 +12,7 @@ import 'package:podkast/src/library/subscriptions_transfer.dart';
 import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:shared_result/testing.dart';
+import 'package:shared_testing/support/test_folder.dart';
 
 import '../support/fakes.dart';
 
@@ -140,11 +141,8 @@ void main() {
             ),
           ),
         );
-        temp = Directory.systemTemp.createTempSync('podkast_opml_');
-      });
-      tearDown(() async {
-        await db.close();
-        temp.deleteSync(recursive: true);
+        temp = testFolder();
+        addTearDown(db.close);
       });
 
       test(

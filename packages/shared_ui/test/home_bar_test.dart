@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_testing/support/test_phone.dart';
 import 'package:shared_ui/home_bar.dart';
 import 'package:shared_ui/layout.dart';
-import 'package:shared_ui/texts.dart';
+
+import 'support/screen_alone.dart';
 
 void main() {
   for (final (name, window, height, logo) in const [
@@ -14,14 +16,12 @@ void main() {
     testWidgets(
       name,
       (tester) async {
-        tester.view.devicePixelRatio = 1;
-        tester.view.physicalSize = window;
-        addTearDown(tester.view.reset);
+        phone.size = window;
         var opened = 0;
         const mark = ValueKey('mark');
         await tester.pumpWidget(
-          MaterialApp(
-            home: Builder(
+          screenAlone(
+            Builder(
               builder: (context) => Scaffold(
                 appBar: HomeBar(
                   isLow: isLandscape(context),
@@ -31,7 +31,6 @@ void main() {
                 ),
               ),
             ),
-            localizationsDelegates: sharedTextsDelegates,
           ),
         );
         expect(

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meteok/src/rain/rain_forecast.dart';
 
-import '../forecasts.dart';
+import '../support/forecasts.dart';
 
 const _dry = RainLevel.dry;
 const _heavy = RainLevel.heavy;

@@ -1,7 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meteok/src/ui/color_scale.dart';
-import 'package:meteok/src/ui/texts.dart';
+
+import '../support/screen_alone.dart';
 
 void main() {
   const stops = <ColorStop>[
@@ -29,8 +30,8 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        const MaterialApp(
-          home: Center(
+        screenAlone(
+          const Center(
             child: SizedBox(
               width: 10,
               child: ColorScale(
@@ -39,7 +40,6 @@ void main() {
               ),
             ),
           ),
-          localizationsDelegates: meteokTextsDelegates,
         ),
       );
       expect(tester.takeException(), isNull);
@@ -52,8 +52,8 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        const MaterialApp(
-          home: Center(
+        screenAlone(
+          const Center(
             child: SizedBox(
               width: 300,
               child: ColorScale(
@@ -62,7 +62,6 @@ void main() {
               ),
             ),
           ),
-          localizationsDelegates: meteokTextsDelegates,
         ),
       );
       final scale = tester.getRect(find.byType(ColorScale));

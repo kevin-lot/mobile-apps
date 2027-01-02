@@ -6,7 +6,7 @@ import 'package:meteok/src/ui/places_screen.dart';
 import 'package:meteok/src/ui/settings_screen.dart';
 import 'package:shared_storage/secret_storage.dart';
 import 'package:shared_storage/settings.dart';
-import 'package:shared_testing/real_time.dart';
+import 'package:shared_testing/support/real_time_tester.dart';
 
 import '../support/meteok.dart';
 

@@ -5,6 +5,9 @@ import 'package:podkast/src/playback/podcast_sound.dart';
 import 'package:podkast/src/ui/motion.dart';
 import 'package:podkast/src/ui/player/action_icons.dart';
 import 'package:podkast/src/ui/player/player_actions.dart';
+import 'package:shared_testing/support/test_phone.dart';
+
+import '../support/screen_alone.dart';
 
 /// The loop of an action, one [period] long.
 extension type const _Animation._(
@@ -113,16 +116,8 @@ class _BoundsCanvas implements Canvas {
 }
 
 void main() {
-  Widget host(
-    Widget icon, {
-    bool reduceMotion = false,
-  }) {
-    return MaterialApp(
-      home: MediaQuery(
-        data: MediaQueryData(disableAnimations: reduceMotion),
-        child: Center(child: icon),
-      ),
-    );
+  Widget host(Widget icon) {
+    return screenAlone(Center(child: icon));
   }
 
   testWidgets(
@@ -414,6 +409,7 @@ void main() {
   testWidgets(
     'without animations, all are still',
     (tester) async {
+      phone.animations = false;
       await tester.pumpWidget(
         host(
           Row(
@@ -428,7 +424,6 @@ void main() {
               SpeedIcon(speed: PlaybackSpeed(1.3)),
             ],
           ),
-          reduceMotion: true,
         ),
       );
       expect(tester.hasRunningAnimations, isFalse);

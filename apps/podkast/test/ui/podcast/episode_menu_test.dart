@@ -6,10 +6,11 @@ import 'package:podkast/src/library/downloads.dart';
 import 'package:podkast/src/models/paths.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/ui/podcast/episode_menu.dart';
-import 'package:shared_testing/real_time.dart';
+import 'package:shared_testing/support/real_time_tester.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/fakes.dart';
+import '../../support/screen_alone.dart';
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;

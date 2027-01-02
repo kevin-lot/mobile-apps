@@ -26,6 +26,7 @@ import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:shared_http/http_client.dart';
 import 'package:shared_result/result.dart';
 import 'package:shared_result/testing.dart';
+import 'package:shared_testing/support/test_folder.dart';
 
 import '../support/fake_folder.dart';
 import '../support/fake_local.dart';
@@ -171,8 +172,9 @@ void main() {
   late List<Uri> fetched;
 
   setUp(() async {
+    dir = testFolder();
     db = AppDatabase(NativeDatabase.memory());
-    dir = Directory.systemTemp.createTempSync('podkast_dl_');
+    addTearDown(db.close);
     root = '${dir.path}/Podcasts';
     Directory(root).createSync();
     access = FakeFolderAccess();
@@ -186,12 +188,8 @@ void main() {
         folder: access,
       ),
     );
+    addTearDown(library.dispose);
     await library.init();
-  });
-  tearDown(() async {
-    library.dispose();
-    await db.close();
-    dir.deleteSync(recursive: true);
   });
 
   /// Serves [_bytes] for audio, and a small image for the cover.

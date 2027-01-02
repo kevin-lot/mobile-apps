@@ -4,8 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meteok/src/providers.dart';
 import 'package:meteok/src/slow_loading.dart';
 import 'package:meteok/src/ui/long_wait.dart';
-import 'package:meteok/src/ui/texts.dart';
 import 'package:shared_storage/settings.dart';
+
+import '../support/screen_alone.dart';
 
 void main() {
   Widget wait({
@@ -18,8 +19,8 @@ void main() {
       overrides: [
         slowLoadingProvider.overrideWith(() => SlowLoading(MemorySettings(), slow)),
       ],
-      child: MaterialApp(
-        home: TickerMode(
+      child: screenAlone(
+        TickerMode(
           enabled: onScreen,
           child: LongWait(
             builder: (context, {required held}) => Text(held ? 'wait' : 'data'),
@@ -27,7 +28,6 @@ void main() {
             waiting: waiting,
           ),
         ),
-        localizationsDelegates: meteokTextsDelegates,
       ),
     );
   }

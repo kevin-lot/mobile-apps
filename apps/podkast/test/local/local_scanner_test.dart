@@ -6,6 +6,7 @@ import 'package:podkast/src/local/local_scanner.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/paths.dart';
 import 'package:shared_result/testing.dart';
+import 'package:shared_testing/support/test_folder.dart';
 
 import '../support/fake_folder.dart';
 import '../support/id3.dart';
@@ -56,13 +57,11 @@ void main() {
 
   setUp(() {
     folder = FakeFolderAccess();
-    temp = Directory.systemTemp.createTempSync('podkast_scan_');
+    temp = testFolder();
     root = '${temp.path}/Podcasts';
     cache = '${temp.path}/cache';
     Directory(root).createSync();
   });
-
-  tearDown(() => temp.deleteSync(recursive: true));
 
   test(
     'groups subfolders into shows and root files into Local files',

@@ -2,7 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meteok/src/ui/texts.dart';
 import 'package:meteok/src/ui/view_buttons.dart';
-import 'package:shared_testing/roboto.dart';
+import 'package:shared_testing/support/roboto.dart';
+import 'package:shared_testing/support/test_phone.dart';
 import 'package:shared_ui/home_bar.dart';
 
 void main() {
@@ -15,11 +16,8 @@ void main() {
     testWidgets(
       '$name, in French: the two labels stay on one line',
       (tester) async {
-        tester.view.devicePixelRatio = 1;
-        tester.view.physicalSize = Size(width, 700);
-        tester.platformDispatcher.textScaleFactorTestValue = letters;
-        addTearDown(tester.view.reset);
-        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        phone.size = Size(width, 700);
+        phone.textScale = letters;
         await tester.pumpWidget(
           MaterialApp(
             home: Scaffold(

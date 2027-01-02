@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/choice_tile.dart';
 
+import 'support/screen_alone.dart';
+
 void main() {
   /// The choices that the line gives.
   late List<int?> chosen;
@@ -13,8 +15,8 @@ void main() {
     required int? value,
   }) async {
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
+      screenAlone(
+        Scaffold(
           body: ChoiceTile<int?>(
             choices: const [null, 1, 2],
             icon: Icons.table_rows_outlined,

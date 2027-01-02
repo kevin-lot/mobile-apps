@@ -1,7 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_testing/support/test_phone.dart';
 import 'package:shared_ui/app_theme.dart';
 import 'package:shared_ui/layout.dart';
+
+import 'support/screen_alone.dart';
 
 void main() {
   test(
@@ -64,12 +67,8 @@ void main() {
   group(
     'page transitions',
     () {
-      Widget app({bool reduceMotion = false}) {
+      Widget app() {
         return MaterialApp(
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
-            child: child ?? const SizedBox(),
-          ),
           home: Builder(
             builder: (context) => TextButton(
               onPressed: () => Navigator.of(context).push(
@@ -107,10 +106,12 @@ void main() {
       testWidgets(
         'without animations, it is in place at once',
         (tester) async {
-          await tester.pumpWidget(app(reduceMotion: true));
+          phone.animations = false;
+          await tester.pumpWidget(app());
           await tester.tap(find.text('open'));
           await tester.pump();
-          await tester.pump(const Duration(milliseconds: 100));
+          // Soon: with no animations, Flutter shortens its own ones to 5 %.
+          await tester.pump(const Duration(milliseconds: 4));
           expect(
             tester.getTopLeft(find.text('Next')).dx,
             0,
@@ -126,24 +127,22 @@ void main() {
         ) async {
           final delegated = const ReducibleTransitions(FadeForwardsPageTransitionsBuilder()).delegatedTransition;
           const below = SizedBox();
-          Future<Widget?> belowWith({required bool reduceMotion}) async {
+          Future<Widget?> belowWith({required bool animations}) async {
+            phone.animations = animations;
             Widget? built;
             await tester.pumpWidget(
-              MaterialApp(
-                home: MediaQuery(
-                  data: MediaQueryData(disableAnimations: reduceMotion),
-                  child: Builder(
-                    builder: (context) {
-                      built = delegated?.call(
-                        context,
-                        kAlwaysCompleteAnimation,
-                        const AlwaysStoppedAnimation(0.5),
-                        false,
-                        below,
-                      );
-                      return const SizedBox();
-                    },
-                  ),
+              screenAlone(
+                Builder(
+                  builder: (context) {
+                    built = delegated?.call(
+                      context,
+                      kAlwaysCompleteAnimation,
+                      const AlwaysStoppedAnimation(0.5),
+                      false,
+                      below,
+                    );
+                    return const SizedBox();
+                  },
                 ),
               ),
             );
@@ -151,11 +150,11 @@ void main() {
           }
 
           expect(
-            await belowWith(reduceMotion: true),
+            await belowWith(animations: false),
             same(below),
           );
           expect(
-            await belowWith(reduceMotion: false),
+            await belowWith(animations: true),
             isNot(same(below)),
           );
         },

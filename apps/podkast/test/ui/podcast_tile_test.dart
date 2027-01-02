@@ -14,10 +14,10 @@ import 'package:podkast/src/ui/artwork.dart';
 import 'package:podkast/src/ui/podcast_colors.dart';
 import 'package:podkast/src/ui/podcast_tile.dart';
 import 'package:podkast/src/ui/podcast_tile_marks.dart';
-import 'package:podkast/src/ui/texts.dart';
 
 import '../support/fake_artworks.dart';
 import '../support/fakes.dart';
+import '../support/screen_alone.dart';
 
 void main() {
   testWidgets(
@@ -42,10 +42,7 @@ void main() {
             sleepTimerProvider.overrideWithValue(SleepTimer()),
             listeningCountsProvider.overrideWith((_) => Stream.value({})),
           ],
-          child: MaterialApp(
-            home: Scaffold(body: _tiles([dartPodcast, other])),
-            localizationsDelegates: podkastTextsDelegates,
-          ),
+          child: screenAlone(Scaffold(body: _tiles([dartPodcast, other]))),
         ),
       );
       final mark = find.byKey(const ValueKey('now-playing-mark'));
@@ -126,13 +123,12 @@ void main() {
               }),
             ),
           ],
-          child: MaterialApp(
-            home: Scaffold(
+          child: screenAlone(
+            Scaffold(
               body: _tiles(
                 [dartPodcast, other, never],
               ),
             ),
-            localizationsDelegates: podkastTextsDelegates,
           ),
         ),
       );
@@ -225,10 +221,7 @@ void main() {
             playbackProvider.overrideWithValue(FakePlayback()),
             listeningCountsProvider.overrideWith((_) => Stream.value({})),
           ],
-          child: MaterialApp(
-            home: Scaffold(body: _tiles([local, online])),
-            localizationsDelegates: podkastTextsDelegates,
-          ),
+          child: screenAlone(Scaffold(body: _tiles([local, online]))),
         ),
       );
       await tester.pump();
@@ -296,10 +289,7 @@ void main() {
             ),
             coverSeedProvider(first).overrideWith((_) async => CoverSeed(Colors.orange.toARGB32())),
           ],
-          child: MaterialApp(
-            home: Scaffold(body: _tiles([podcast])),
-            localizationsDelegates: podkastTextsDelegates,
-          ),
+          child: screenAlone(Scaffold(body: _tiles([podcast]))),
         ),
       );
       await tester.pumpAndSettle();
@@ -352,10 +342,7 @@ void main() {
         Widget mark,
       ) {
         return tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(body: Center(child: mark)),
-            localizationsDelegates: podkastTextsDelegates,
-          ),
+          screenAlone(Scaffold(body: Center(child: mark))),
         );
       }
 

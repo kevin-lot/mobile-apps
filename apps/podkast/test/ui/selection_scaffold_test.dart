@@ -3,7 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/ui/row_selection.dart';
 import 'package:podkast/src/ui/selection_bar.dart';
 import 'package:podkast/src/ui/selection_scaffold.dart';
-import 'package:podkast/src/ui/texts.dart';
+
+import '../support/screen_alone.dart';
 
 void main() {
   /// A list of the rows [listed].
@@ -12,8 +13,8 @@ void main() {
     List<int> listed = const [1, 2, 3, 4, 5, 6],
   }) async {
     await tester.pumpWidget(
-      MaterialApp(
-        home: SelectionScaffold<int>(
+      screenAlone(
+        SelectionScaffold<int>(
           body: (rowOf) => ListView(
             children: [
               for (final number in listed)
@@ -36,7 +37,6 @@ void main() {
           ),
           titleBar: AppBar(title: const Text('Title')),
         ),
-        localizationsDelegates: podkastTextsDelegates,
       ),
     );
     await tester.pumpAndSettle();

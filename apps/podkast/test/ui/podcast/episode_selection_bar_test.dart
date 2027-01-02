@@ -10,6 +10,7 @@ import 'package:podkast/src/ui/row_selection.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/fakes.dart';
+import '../../support/screen_alone.dart';
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;

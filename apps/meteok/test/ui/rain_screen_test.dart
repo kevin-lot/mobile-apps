@@ -27,15 +27,17 @@ import 'package:meteok/src/ui/temperature_view.dart';
 import 'package:meteok/src/ui/view_buttons.dart';
 import 'package:meteok/src/ui/view_skeleton.dart';
 import 'package:shared_storage/secret_storage.dart';
+import 'package:shared_testing/support/frames_tester.dart';
+import 'package:shared_testing/support/test_phone.dart';
 import 'package:shared_ui/content_message.dart';
 import 'package:shared_ui/setup_card.dart';
 import 'package:shared_ui/spinning_refresh.dart';
 
-import '../blank_tiles.dart';
-import '../forecasts.dart';
-import '../places.dart';
+import '../support/blank_tiles.dart';
+import '../support/forecasts.dart';
 import '../support/key_page.dart';
 import '../support/meteok.dart';
+import '../support/places.dart';
 
 /// All the cards are at the top of the screen, above the forecast.
 void expectAboveTheForecast(
@@ -259,8 +261,9 @@ void main() {
     (
       tester,
     ) async {
-      await tester.pumpWidget(app(animations: true, hours: dryDays));
-      await pumpMoving(tester);
+      phone.animations = true;
+      await tester.pumpWidget(app(hours: dryDays));
+      await tester.settle();
       final pages = pagesOf(tester);
       await tester.tap(find.text('+48 h'));
       // The page of +24 h passes by, while the bar stays on +48 h.
@@ -274,7 +277,7 @@ void main() {
         );
       }
       expect(passed, contains(RainView.plus24.index));
-      await pumpMoving(tester);
+      await tester.settle();
       expect(pages.page, RainView.plus48.index);
     },
   );
@@ -284,8 +287,9 @@ void main() {
     (
       tester,
     ) async {
-      await tester.pumpWidget(app(animations: true, hours: dryDays));
-      await pumpMoving(tester);
+      phone.animations = true;
+      await tester.pumpWidget(app(hours: dryDays));
+      await tester.settle();
       final pages = pagesOf(tester);
       await tester.tap(find.text('+48 h'));
       while ((pages.page ?? 0) < 0.8) {
@@ -295,7 +299,7 @@ void main() {
       final finger = await tester.startGesture(tester.getCenter(views));
       await tester.pump();
       await finger.up();
-      await pumpMoving(tester);
+      await tester.settle();
       expect(pages.page, RainView.plus24.index);
       expect(
         tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
@@ -661,9 +665,10 @@ void main() {
               const Offset(0, 400),
               1000,
             );
-            for (var i = 0; i < 5; i++) {
-              await tester.pump(const Duration(milliseconds: 200));
-            }
+            await tester.pumpFor(
+              const Duration(seconds: 1),
+              step: const Duration(milliseconds: 200),
+            );
             final pages = pagesOf(tester);
             expect(pages.page, 3 + period.index);
             // The map waits for its own grid.
@@ -911,9 +916,10 @@ void main() {
             1000,
           );
           // The grid of the old place comes before the new place.
-          for (var i = 0; i < 5; i++) {
-            await tester.pump(const Duration(milliseconds: 200));
-          }
+          await tester.pumpFor(
+            const Duration(seconds: 1),
+            step: const Duration(milliseconds: 200),
+          );
           await pumpMap(tester);
           answer = Completer<void>();
           moved.complete(
@@ -972,9 +978,10 @@ void main() {
             const Offset(0, 400),
             1000,
           );
-          for (var i = 0; i < 5; i++) {
-            await tester.pump(const Duration(milliseconds: 200));
-          }
+          await tester.pumpFor(
+            const Duration(seconds: 1),
+            step: const Duration(milliseconds: 200),
+          );
           await pumpMap(tester);
           expect(mapLoader, findsOneWidget);
 
@@ -1020,9 +1027,10 @@ void main() {
             const Offset(0, 400),
             1000,
           );
-          for (var i = 0; i < 5; i++) {
-            await tester.pump(const Duration(milliseconds: 200));
-          }
+          await tester.pumpFor(
+            const Duration(seconds: 1),
+            step: const Duration(milliseconds: 200),
+          );
           await pumpMap(tester);
           await tester.pump(const Duration(seconds: 1));
           expect(mapLoader, findsOneWidget);
@@ -1130,7 +1138,7 @@ void main() {
     (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(1000, 250);
+      phone.size = const Size(1000, 250);
       await tester.pumpWidget(app(hours: dryDays));
       await tester.pumpAndSettle();
       expect(find.byType(RainMap), findsNothing);
@@ -1164,11 +1172,8 @@ void main() {
         (360.0, 1.0),
         (360.0, 1.5),
       ]) {
-        tester.view.devicePixelRatio = 1;
-        tester.view.physicalSize = Size(width, 915);
-        tester.platformDispatcher.textScaleFactorTestValue = textScale;
-        addTearDown(tester.view.reset);
-        addTearDown(tester.platformDispatcher.clearAllTestValues);
+        phone.size = Size(width, 915);
+        phone.textScale = textScale;
         final tops = <double>{};
         // Rain and no rain, with the name of the place and without it.
         for (final (rain, names, hours) in [
@@ -1342,9 +1347,9 @@ void main() {
     ) async {
       var calls = 0;
       final second = Completer<Place>();
+      phone.animations = true;
       await tester.pumpWidget(
         app(
-          animations: true,
           place: () {
             calls++;
             return calls == 1
@@ -1358,7 +1363,7 @@ void main() {
           },
         ),
       );
-      await pumpMoving(tester);
+      await tester.settle();
       expect(loader, findsNothing);
       await tester.pump(refreshPeriod);
       await tester.pump(const Duration(milliseconds: 100));
@@ -1374,7 +1379,7 @@ void main() {
           longitude: 2.35,
         ),
       );
-      await pumpMoving(tester);
+      await tester.settle();
       expect(loader, findsNothing);
     },
   );
@@ -1384,7 +1389,7 @@ void main() {
     (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(900, 412);
+      phone.size = const Size(900, 412);
       await tester.pumpWidget(
         app(
           hours: dryDays,
@@ -1411,9 +1416,8 @@ void main() {
     'on its side, with a large text: a pull on the problem reads '
     'again',
     (tester) async {
-      tester.view.physicalSize = const Size(900, 412);
-      tester.platformDispatcher.textScaleFactorTestValue = 2;
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      phone.size = const Size(900, 412);
+      phone.textScale = 2;
       var fails = true;
       await tester.pumpWidget(
         app(
@@ -1433,7 +1437,7 @@ void main() {
     'on its side: the problem in the middle, and the map keeps its '
     'tiles',
     (tester) async {
-      tester.view.physicalSize = const Size(900, 412);
+      phone.size = const Size(900, 412);
       var fails = true;
       await tester.pumpWidget(
         app(
@@ -1469,9 +1473,9 @@ void main() {
     (tester) async {
       var calls = 0;
       final second = Completer<Place>();
+      phone.animations = true;
       await tester.pumpWidget(
         app(
-          animations: true,
           place: () {
             calls++;
             if (calls == 1) return Future.error(const NoPosition());
@@ -1479,7 +1483,7 @@ void main() {
           },
         ),
       );
-      await pumpMoving(tester);
+      await tester.settle();
       expect(loader, findsNothing);
       expect(
         find.byIcon(Icons.location_off_outlined),
@@ -1508,7 +1512,7 @@ void main() {
           longitude: 2.35,
         ),
       );
-      await pumpMoving(tester);
+      await tester.settle();
       expect(
         find.text('Rain in 8 min'),
         findsOneWidget,
@@ -1523,9 +1527,9 @@ void main() {
       tester,
     ) async {
       final place = Completer<Place>();
+      phone.animations = true;
       await tester.pumpWidget(
         app(
-          animations: true,
           place: () => place.future,
         ),
       );
@@ -1551,7 +1555,7 @@ void main() {
           longitude: 2.35,
         ),
       );
-      await pumpMoving(tester);
+      await tester.settle();
       expect(
         find.text('Rain in 8 min'),
         findsOneWidget,
@@ -1567,9 +1571,9 @@ void main() {
     ) async {
       var calls = 0;
       final second = Completer<Place>();
+      phone.animations = true;
       await tester.pumpWidget(
         app(
-          animations: true,
           place: () {
             calls++;
             return calls == 1
@@ -1583,7 +1587,7 @@ void main() {
           },
         ),
       );
-      await pumpMoving(tester);
+      await tester.settle();
       await tester.fling(
         find.text('Rain in 8 min'),
         const Offset(0, 400),
@@ -1618,7 +1622,7 @@ void main() {
           longitude: 2.35,
         ),
       );
-      await pumpMoving(tester);
+      await tester.settle();
       expect(
         find.text('Rain in 8 min'),
         findsOneWidget,
@@ -1908,9 +1912,9 @@ void main() {
     (
       tester,
     ) async {
+      phone.animations = true;
       await tester.pumpWidget(
         app(
-          animations: true,
           // As a true reading: it takes more than one frame.
           place: () => Future.delayed(
             const Duration(milliseconds: 50),
@@ -1922,7 +1926,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       await pumpMap(tester);
       await tester.pump(SlowLoading.shortest);
-      await pumpMoving(tester);
+      await tester.settle();
       expect(loader, findsNothing);
       await tester.fling(
         find.text('Rain in 8 min'),
@@ -1941,7 +1945,7 @@ void main() {
         expect(mapLoader, findsOneWidget, reason: '$i');
       }
       await tester.pump(const Duration(seconds: 1));
-      await pumpMoving(tester);
+      await tester.settle();
       expect(loader, findsNothing);
     },
   );
@@ -2026,26 +2030,26 @@ void main() {
     (
       tester,
     ) async {
+      phone.animations = true;
       await tester.pumpWidget(
         app(
-          animations: true,
           hours: dryDays,
           slow: true,
         ),
       );
-      await pumpMoving(tester);
+      await tester.settle();
       await tester.tap(find.text('+48 h'));
-      await pumpMoving(tester);
+      await tester.settle();
       await tester.pump(const Duration(seconds: 6));
       await tester.tap(find.text('+24 h'));
-      await pumpMoving(tester);
+      await tester.settle();
       expect(
         find.byType(ViewSkeleton),
         findsOneWidget,
       );
       expect(mapLoader, findsOneWidget);
       await tester.pump(SlowLoading.shortest);
-      await pumpMoving(tester);
+      await tester.settle();
       expect(find.byType(DayView), findsOneWidget);
       expect(mapLoader, findsNothing);
     },
@@ -2087,16 +2091,16 @@ void main() {
       tester,
     ) async {
       final never = Completer<http.Response>();
+      phone.animations = true;
       await tester.pumpWidget(
         app(
-          animations: true,
           map: (_) => never.future,
           portalKey: 'a-key',
         ),
       );
-      await pumpMoving(tester);
+      await tester.settle();
       await tester.tap(find.text('Temperature'));
-      await pumpMoving(tester);
+      await tester.settle();
       final moving = find.byWidgetPredicate(
         (widget) => widget is ViewSkeleton && widget.shape == GraphShape.line,
         skipOffstage: false,
@@ -2107,13 +2111,13 @@ void main() {
         isTrue,
       );
       await tester.tap(find.text('Rain'));
-      await pumpMoving(tester);
+      await tester.settle();
       expect(
         TickerMode.valuesOf(tester.element(moving)).enabled,
         isFalse,
       );
       never.complete(http.Response('', 500));
-      await pumpMoving(tester);
+      await tester.settle();
     },
   );
 
@@ -2201,9 +2205,7 @@ void main() {
         findsOne,
       );
       final enter = find.text('Enter the key');
-      await tester.ensureVisible(enter);
-      await tester.pumpAndSettle();
-      await tester.tap(enter);
+      await tester.scrollAndTap(enter);
       await tester.pumpAndSettle();
       expectTarget(.portal);
     },
@@ -2229,9 +2231,7 @@ void main() {
       );
       expectAboveTheForecast(tester, find.byType(SetupCard));
       final enter = find.text('Enter the key');
-      await tester.ensureVisible(enter);
-      await tester.pumpAndSettle();
-      await tester.tap(enter);
+      await tester.scrollAndTap(enter);
       await tester.pumpAndSettle();
       expectTarget(.portal);
     },

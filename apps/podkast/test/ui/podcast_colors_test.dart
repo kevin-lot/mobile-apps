@@ -11,9 +11,11 @@ import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ui/artwork.dart';
 import 'package:podkast/src/ui/podcast_colors.dart';
 import 'package:shared_app/providers.dart';
-import 'package:shared_testing/real_time.dart';
+import 'package:shared_testing/support/real_time_tester.dart';
+import 'package:shared_testing/support/test_phone.dart';
 
 import '../support/fake_artworks.dart';
+import '../support/screen_alone.dart';
 
 void main() {
   late FakeArtworks artworks;
@@ -56,8 +58,8 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(
-          home: PodcastColors(
+        child: screenAlone(
+          PodcastColors(
             podcast: Podcast(
               artworkUrl: artworkUrl,
               feedUrl: FeedUrl(
@@ -263,23 +265,19 @@ void main() {
       late Color shown;
       Future<void> pump(
         WidgetTester tester,
-        String title, {
-        bool reduceMotion = false,
-      }) async {
+        String title,
+      ) async {
         await tester.pumpWidget(
           UncontrolledProviderScope(
             container: container,
-            child: MaterialApp(
-              home: MediaQuery(
-                data: MediaQueryData(disableAnimations: reduceMotion),
-                child: PodcastColors(
-                  podcast: show(title),
-                  child: Builder(
-                    builder: (context) {
-                      shown = Theme.of(context).colorScheme.primary;
-                      return const SizedBox();
-                    },
-                  ),
+            child: screenAlone(
+              PodcastColors(
+                podcast: show(title),
+                child: Builder(
+                  builder: (context) {
+                    shown = Theme.of(context).colorScheme.primary;
+                    return const SizedBox();
+                  },
                 ),
               ),
             ),
@@ -312,8 +310,9 @@ void main() {
         (
           tester,
         ) async {
-          await pump(tester, 'Alpha', reduceMotion: true);
-          await pump(tester, 'Omega', reduceMotion: true);
+          phone.animations = false;
+          await pump(tester, 'Alpha');
+          await pump(tester, 'Omega');
           await tester.pump();
           expect(shown, primaryOf('Omega'));
         },

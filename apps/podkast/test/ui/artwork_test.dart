@@ -6,9 +6,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ui/artwork.dart';
-import 'package:shared_testing/real_time.dart';
+import 'package:shared_testing/support/real_time_tester.dart';
 
 import '../support/fake_artworks.dart';
+import '../support/screen_alone.dart';
 
 void main() {
   final cover = ArtworkUrl(
@@ -39,8 +40,8 @@ void main() {
   /// coming back to the foreground does: it resolves the image again.
   Widget app({bool changed = false}) {
     return withArtworks(
-      MaterialApp(
-        home: Builder(
+      screenAlone(
+        Builder(
           builder: (context) => MediaQuery(
             data: MediaQuery.of(context).copyWith(invertColors: changed),
             child: Center(child: Artwork(size: 100, url: cover)),
@@ -129,8 +130,8 @@ void main() {
       }) {
         return tester.pumpWidget(
           withArtworks(
-            MaterialApp(
-              home: Center(
+            screenAlone(
+              Center(
                 child: Artwork(
                   fallbackTitle: fallbackTitle,
                   size: 100,

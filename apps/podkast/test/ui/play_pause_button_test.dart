@@ -6,9 +6,9 @@ import 'package:podkast/src/playback/playback.dart';
 import 'package:podkast/src/playback/sleep_timer.dart';
 import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ui/player/controls.dart';
-import 'package:podkast/src/ui/texts.dart';
 
 import '../support/fakes.dart';
+import '../support/screen_alone.dart';
 
 /// A speaker in one state.
 class _Speaker extends NoCaster {
@@ -90,10 +90,7 @@ void main() {
                 playbackProvider.overrideWithValue(FakePlayback()..status.value = c.status),
                 sleepTimerProvider.overrideWithValue(SleepTimer()),
               ],
-              child: MaterialApp(
-                home: Scaffold(body: PlayPauseButton(large: large)),
-                localizationsDelegates: podkastTextsDelegates,
-              ),
+              child: screenAlone(Scaffold(body: PlayPauseButton(large: large))),
             ),
           );
           await tester.pump();

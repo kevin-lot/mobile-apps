@@ -1,8 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_ui/texts.dart';
+import 'package:shared_testing/support/frames_tester.dart';
+import 'package:shared_testing/support/test_phone.dart';
 import 'package:shared_ui/tip_parts.dart';
 import 'package:shared_ui/tips_page.dart';
+
+import 'support/screen_alone.dart';
 
 void main() {
   group(
@@ -59,8 +62,8 @@ void main() {
     (tester) async {
       Future<void> pump(double seconds) {
         return tester.pumpWidget(
-          MaterialApp(
-            home: TipScenes(
+          screenAlone(
+            TipScenes(
               TipTime(seconds),
               scenes: [
                 TipScene(
@@ -112,10 +115,7 @@ void main() {
 
       Future<void> pump(WidgetTester tester) async {
         await tester.pumpWidget(
-          MaterialApp(
-            home: TipsPage(tips: [tip('Hold'), tip('Swipe')]),
-            localizationsDelegates: sharedTextsDelegates,
-          ),
+          screenAlone(TipsPage(tips: [tip('Hold'), tip('Swipe')])),
         );
       }
 
@@ -124,8 +124,8 @@ void main() {
         (tester) async {
           Future<void> pumpTip({required bool isFramed}) {
             return tester.pumpWidget(
-              MaterialApp(
-                home: TipsPage(
+              screenAlone(
+                TipsPage(
                   key: ValueKey(isFramed),
                   tips: [
                     Tip(
@@ -138,7 +138,6 @@ void main() {
                     ),
                   ],
                 ),
-                localizationsDelegates: sharedTextsDelegates,
               ),
             );
           }
@@ -171,9 +170,7 @@ void main() {
             const Offset(-300, 0),
             1000,
           );
-          for (var step = 0; step < 10; step++) {
-            await tester.pump(const Duration(milliseconds: 100));
-          }
+          await tester.pumpFor(const Duration(seconds: 1));
           expect(find.text('Hold'), findsNothing);
           expect(
             find.text('What Swipe does'),
@@ -185,10 +182,7 @@ void main() {
       testWidgets(
         'without animations: the picture that shows the most',
         (tester) async {
-          tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
-            disableAnimations: true,
-          );
-          addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+          phone.animations = false;
           await pump(tester);
           await tester.pumpAndSettle();
           expect(find.text('Hold at 1.5'), findsOneWidget);
