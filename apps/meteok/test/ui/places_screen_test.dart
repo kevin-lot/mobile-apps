@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meteok/src/place_name.dart';
 import 'package:meteok/src/saved_places.dart';
 import 'package:meteok/src/ui/places_screen.dart';
-import 'package:shared_testing/real_time.dart';
+import 'package:shared_testing/real_time_tester.dart';
 
 import '../places.dart';
 import '../support/meteok.dart';

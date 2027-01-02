@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/ui/selection_bar.dart';
 import 'package:podkast/src/ui/tips/tips_screen.dart';
-import 'package:shared_testing/frames.dart';
+import 'package:shared_testing/frames_tester.dart';
 import 'package:shared_testing/roboto.dart';
 import 'package:shared_testing/test_phone.dart';
 

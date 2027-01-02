@@ -39,9 +39,9 @@ import 'package:podkast/src/ratings/apple_ratings.dart';
 import 'package:shared_app/providers.dart';
 import 'package:shared_storage/secret_storage.dart';
 import 'package:shared_storage/settings.dart';
-import 'package:shared_testing/frames.dart';
-import 'package:shared_testing/language_choice.dart';
-import 'package:shared_testing/temp_folder.dart';
+import 'package:shared_testing/fake_language_choice.dart';
+import 'package:shared_testing/frames_tester.dart';
+import 'package:shared_testing/test_folder.dart';
 
 import 'fake_artworks.dart';
 import 'fake_folder.dart';
@@ -155,7 +155,7 @@ Future<TestApp> pumpApp(
   await seedProgress?.call(progress);
   final playback = FakePlayback(history: progress);
   final access = folderAccess ?? FakeFolderAccess();
-  final downloadDir = tempFolder();
+  final downloadDir = testFolder();
   // With [realFolder]: an empty podcasts folder on the disk, and its scan.
   final root = Directory('${downloadDir.path}/Podcasts');
   if (realFolder) root.createSync();

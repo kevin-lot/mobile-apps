@@ -12,7 +12,7 @@ import 'package:podkast/src/library/subscriptions_transfer.dart';
 import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:shared_result/testing.dart';
-import 'package:shared_testing/temp_folder.dart';
+import 'package:shared_testing/test_folder.dart';
 
 import '../support/fakes.dart';
 
@@ -141,7 +141,7 @@ void main() {
             ),
           ),
         );
-        temp = tempFolder();
+        temp = testFolder();
         addTearDown(db.close);
       });
 

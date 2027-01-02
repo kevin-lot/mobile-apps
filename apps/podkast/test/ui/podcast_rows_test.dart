@@ -20,7 +20,7 @@ import 'package:podkast/src/ui/podcast_rows.dart';
 import 'package:podkast/src/ui/podcast_tile.dart';
 import 'package:podkast/src/ui/podcast_tile_marks.dart';
 import 'package:shared_storage/settings.dart';
-import 'package:shared_testing/frames.dart';
+import 'package:shared_testing/frames_tester.dart';
 import 'package:shared_testing/test_phone.dart';
 
 import '../support/fakes.dart';

@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/local/mp3_duration.dart';
-import 'package:shared_testing/temp_folder.dart';
+import 'package:shared_testing/test_folder.dart';
 
 void main() {
   const eight = Duration(seconds: 8);
@@ -45,7 +45,7 @@ void main() {
   test(
     'returns null for files without MPEG audio',
     () {
-      final temp = tempFolder();
+      final temp = testFolder();
 
       final text = File('${temp.path}/notes.mp3')..writeAsStringSync('hello');
       expect(mp3Duration(text), isNull);
@@ -63,7 +63,7 @@ void main() {
     'synthetic MPEG-2 Layer III files',
     () {
       late Directory temp;
-      setUp(() => temp = tempFolder());
+      setUp(() => temp = testFolder());
 
       test(
         'stereo: the Xing header is after 17 bytes of side information',

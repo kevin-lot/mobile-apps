@@ -3,7 +3,7 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_testing/frames.dart';
+import 'package:shared_testing/frames_tester.dart';
 
 /// Removes the key of the page, and answers yes to the question.
 Future<void> tapRemove(WidgetTester tester) async {

@@ -9,7 +9,7 @@ import 'package:meteok/src/ui/rain_view.dart';
 import 'package:meteok/src/ui/texts.dart';
 import 'package:meteok/src/ui/tips/tips_screen.dart';
 import 'package:meteok/src/ui/view_buttons.dart';
-import 'package:shared_testing/frames.dart';
+import 'package:shared_testing/frames_tester.dart';
 import 'package:shared_testing/roboto.dart';
 import 'package:shared_testing/test_phone.dart';
 import 'package:shared_ui/app_theme.dart';

@@ -6,7 +6,7 @@ import 'package:podkast/src/local/local_scanner.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/paths.dart';
 import 'package:shared_result/testing.dart';
-import 'package:shared_testing/temp_folder.dart';
+import 'package:shared_testing/test_folder.dart';
 
 import '../support/fake_folder.dart';
 import '../support/id3.dart';
@@ -57,7 +57,7 @@ void main() {
 
   setUp(() {
     folder = FakeFolderAccess();
-    temp = tempFolder();
+    temp = testFolder();
     root = '${temp.path}/Podcasts';
     cache = '${temp.path}/cache';
     Directory(root).createSync();

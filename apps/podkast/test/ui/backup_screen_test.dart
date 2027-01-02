@@ -8,8 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/ui/backup_screen.dart';
 import 'package:podkast/src/ui/settings_screen.dart';
-import 'package:shared_testing/real_time.dart';
-import 'package:shared_testing/temp_folder.dart';
+import 'package:shared_testing/real_time_tester.dart';
+import 'package:shared_testing/test_folder.dart';
 
 import '../support/app_harness.dart';
 import '../support/screen_alone.dart';
@@ -18,7 +18,7 @@ void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
   late Directory download;
-  setUp(() => download = tempFolder());
+  setUp(() => download = testFolder());
 
   Future<String> backUp(WidgetTester tester) async {
     await tester.tap(find.text('Back up now'));

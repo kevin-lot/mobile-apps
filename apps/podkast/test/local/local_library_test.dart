@@ -17,7 +17,7 @@ import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/listening_history.dart';
 import 'package:podkast/src/playback/queue_store.dart';
 import 'package:shared_result/testing.dart';
-import 'package:shared_testing/temp_folder.dart';
+import 'package:shared_testing/test_folder.dart';
 
 import '../support/fake_artworks.dart';
 import '../support/fake_folder.dart';
@@ -353,7 +353,7 @@ void main() {
   test(
     'a save needs a folder that it can write in',
     () async {
-      final root = tempFolder();
+      final root = testFolder();
       final access = FakeFolderAccess();
       LocalLibrary library(String? path) {
         return fakeLibrary(

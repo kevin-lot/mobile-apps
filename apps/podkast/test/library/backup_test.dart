@@ -12,7 +12,7 @@ import 'package:podkast/src/models/podcast.dart';
 import 'package:shared_result/result.dart';
 import 'package:shared_result/testing.dart';
 import 'package:shared_storage/settings.dart';
-import 'package:shared_testing/temp_folder.dart';
+import 'package:shared_testing/test_folder.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../support/fake_storage.dart';
@@ -35,7 +35,7 @@ void main() {
   late String support;
 
   setUp(() async {
-    folder = tempFolder();
+    folder = testFolder();
     db = memoryDatabase();
     addTearDown(db.close);
     settings = MemorySettings();

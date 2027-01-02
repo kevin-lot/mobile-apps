@@ -27,7 +27,7 @@ import 'package:meteok/src/ui/temperature_view.dart';
 import 'package:meteok/src/ui/view_buttons.dart';
 import 'package:meteok/src/ui/view_skeleton.dart';
 import 'package:shared_storage/secret_storage.dart';
-import 'package:shared_testing/frames.dart';
+import 'package:shared_testing/frames_tester.dart';
 import 'package:shared_testing/test_phone.dart';
 import 'package:shared_ui/content_message.dart';
 import 'package:shared_ui/setup_card.dart';

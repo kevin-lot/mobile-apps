@@ -9,7 +9,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'image_bytes.dart';
-import 'real_time.dart';
+import 'real_time_tester.dart';
 
 /// The color of the DEV band.
 const _band = Color(0xFFFB8C00);

@@ -3,7 +3,7 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 
-extension Frames on WidgetTester {
+extension FramesTester on WidgetTester {
   /// Draws the frames of [time], one each [step]: an animation moves only with the frames.
   Future<void> pumpFor(
     Duration time, {

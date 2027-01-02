@@ -12,7 +12,7 @@ import 'package:meteok/src/temperature/temperature_client.dart';
 import 'package:meteok/src/ui/map_frames.dart';
 import 'package:meteok/src/ui/rain_view.dart';
 import 'package:meteok/src/ui/temperature_map.dart';
-import 'package:shared_testing/real_time.dart';
+import 'package:shared_testing/real_time_tester.dart';
 import 'package:shared_testing/test_phone.dart';
 
 import '../forecasts.dart';

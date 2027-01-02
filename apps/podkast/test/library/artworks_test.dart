@@ -19,7 +19,7 @@ import 'package:podkast/src/library/cover_seeds.dart';
 import 'package:podkast/src/library/freshness.dart';
 import 'package:podkast/src/models/addresses.dart';
 import 'package:shared_result/testing.dart';
-import 'package:shared_testing/temp_folder.dart';
+import 'package:shared_testing/test_folder.dart';
 
 import '../support/fake_folder.dart';
 import '../support/fake_storage.dart';
@@ -137,7 +137,7 @@ void main() {
   }
 
   setUp(() async {
-    temp = tempFolder();
+    temp = testFolder();
     Directory('${temp.path}/copies').createSync();
     now = DateTime(2026, 12, 14, 20);
     db = memoryDatabase();
