@@ -13,6 +13,7 @@ import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/player/queue_screen.dart';
 import 'package:podkast/src/ui/player/side_player.dart';
 import 'package:podkast/src/ui/progress_outline.dart';
+import 'package:shared_testing/test_phone.dart';
 import 'package:shared_ui/layout.dart';
 
 import '../../support/app_harness.dart';
@@ -293,9 +294,7 @@ void main() {
     (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(412, 915);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      phone.size = const Size(412, 915);
       final app = await pumpPlayer(tester);
       await app.playback.addToQueue(
         PodcastEpisode(
@@ -317,7 +316,7 @@ void main() {
       expect(find.byType(QueueScreen), findsOneWidget);
 
       // On its side: the side player takes the place of the mini player.
-      tester.view.physicalSize = const Size(915, 412);
+      phone.size = const Size(915, 412);
       await settle(tester);
       expect(find.byType(QueueScreen), findsNothing);
       expect(find.byType(PlayerScreen), findsNothing);
@@ -477,10 +476,7 @@ void main() {
     'a drag of the mini player without animations: the player '
     'opens, and takes taps',
     (tester) async {
-      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
-        disableAnimations: true,
-      );
-      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      phone.animations = false;
       await pumpPlayer(tester);
 
       await tester.timedDrag(
@@ -551,10 +547,7 @@ void main() {
   testWidgets(
     'without animations, the player opens at once',
     (tester) async {
-      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
-        disableAnimations: true,
-      );
-      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      phone.animations = false;
       await pumpPlayer(tester);
 
       await tester.tap(find.byType(MiniPlayer));

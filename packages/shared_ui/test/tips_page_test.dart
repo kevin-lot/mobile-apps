@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_testing/test_phone.dart';
 import 'package:shared_ui/texts.dart';
 import 'package:shared_ui/tip_parts.dart';
 import 'package:shared_ui/tips_page.dart';
@@ -185,10 +186,7 @@ void main() {
       testWidgets(
         'without animations: the picture that shows the most',
         (tester) async {
-          tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
-            disableAnimations: true,
-          );
-          addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+          phone.animations = false;
           await pump(tester);
           await tester.pumpAndSettle();
           expect(find.text('Hold at 1.5'), findsOneWidget);

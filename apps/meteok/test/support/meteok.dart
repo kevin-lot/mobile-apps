@@ -31,6 +31,7 @@ import 'package:shared_app/providers.dart';
 import 'package:shared_storage/secret_storage.dart';
 import 'package:shared_storage/settings.dart';
 import 'package:shared_testing/language_choice.dart';
+import 'package:shared_testing/test_phone.dart';
 import 'package:shared_ui/app_theme.dart';
 
 import '../blank_tiles.dart';
@@ -62,10 +63,9 @@ final Finder rainTime = find.descendant(
 late ui.FragmentProgram _rainProgram;
 
 /// With [keys] or [rainbowKeys], a key comes from its store, as in the app.
-/// With [animations], the icon never settles: use [pumpMoving].
+/// With the animations of the [phone], the icon never settles: use [pumpMoving].
 /// With [screen], only this screen shows, with no way to it.
 Widget app({
-  bool animations = false,
   Future<vt.Style?> Function()? baseMap,
   DateTime Function()? clock,
   FutureOr<http.Response> Function()? hours,
@@ -118,24 +118,21 @@ Widget app({
     ],
     retry: noRetry,
     child: Builder(
-      builder: (context) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(disableAnimations: !animations),
-        child: switch (screen) {
-          final screen? => MaterialApp(
-            darkTheme: appTheme(
-              brightness: Brightness.dark,
-              seed: AppLogo.color,
-            ),
-            home: screen,
-            localizationsDelegates: meteokTextsDelegates,
-            theme: appTheme(
-              brightness: Brightness.light,
-              seed: AppLogo.color,
-            ),
+      builder: (context) => switch (screen) {
+        final screen? => MaterialApp(
+          darkTheme: appTheme(
+            brightness: Brightness.dark,
+            seed: AppLogo.color,
           ),
-          null => const MeteokApp(),
-        },
-      ),
+          home: screen,
+          localizationsDelegates: meteokTextsDelegates,
+          theme: appTheme(
+            brightness: Brightness.light,
+            seed: AppLogo.color,
+          ),
+        ),
+        null => const MeteokApp(),
+      },
     ),
   );
 }
@@ -193,8 +190,8 @@ Future<SavedPlacesStore> saved(List<SavedPlace> places) async {
   return store;
 }
 
-/// The start of each file that uses [app]: a phone in portrait, and no image of
-/// the other tests. A test can change the size.
+/// The start of each file that uses [app]: a phone in portrait with no animations,
+/// and no image of the other tests. A test can change the [phone].
 void setUpMeteok() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -203,18 +200,11 @@ void setUpMeteok() {
   setUp(() {
     // The settings read it.
     FakeLanguageChoice();
-    final binding = TestWidgetsFlutterBinding.ensureInitialized();
     imageCache
       ..clear()
       ..clearLiveImages();
-    binding.platformDispatcher.implicitView
-      ?..devicePixelRatio = 1
-      ..physicalSize = const Size(412, 915);
-  });
-  tearDown(() {
-    TestWidgetsFlutterBinding.instance.platformDispatcher.implicitView
-      ?..resetDevicePixelRatio()
-      ..resetPhysicalSize();
+    phone.animations = false;
+    phone.size = const Size(412, 915);
   });
 }
 

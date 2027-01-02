@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_testing/test_phone.dart';
 import 'package:shared_ui/blinking_target.dart';
 import 'package:shared_ui/key_page.dart';
 import 'package:shared_ui/layout.dart';
@@ -17,10 +18,7 @@ void main() {
     String? secret,
     String? target,
   }) async {
-    tester.view
-      ..devicePixelRatio = 1
-      ..physicalSize = Size(400, height);
-    addTearDown(tester.view.reset);
+    phone.size = Size(400, height);
     final kept = ValueNotifier(secret);
     addTearDown(kept.dispose);
     KeySection section(

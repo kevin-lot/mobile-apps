@@ -13,6 +13,7 @@ import 'package:meteok/src/ui/map_frames.dart';
 import 'package:meteok/src/ui/rain_view.dart';
 import 'package:meteok/src/ui/temperature_map.dart';
 import 'package:shared_testing/real_time.dart';
+import 'package:shared_testing/test_phone.dart';
 
 import '../forecasts.dart';
 import '../places.dart';
@@ -76,9 +77,9 @@ void main() {
     (
       tester,
     ) async {
+      phone.animations = true;
       await tester.pumpWidget(
         app(
-          animations: true,
           map: temperatures,
           portalKey: 'a-key',
           screen: temperatureMap(),
@@ -105,9 +106,9 @@ void main() {
     (
       tester,
     ) async {
+      phone.animations = true;
       await tester.pumpWidget(
         app(
-          animations: true,
           map: (request) => isStep(request, 5) ? http.Response('', 500) : temperatures(request),
           portalKey: 'a-key',
           screen: temperatureMap(),
@@ -137,9 +138,9 @@ void main() {
       final place = ValueNotifier(paris);
       addTearDown(place.dispose);
       var answer = Completer<void>()..complete();
+      phone.animations = true;
       await tester.pumpWidget(
         app(
-          animations: true,
           map: (request) async {
             if (!isStep(request, 0)) await answer.future;
             return temperatures(request);

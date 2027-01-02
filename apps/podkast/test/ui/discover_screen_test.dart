@@ -17,6 +17,7 @@ import 'package:podkast/src/ui/key_screen.dart';
 import 'package:shared_http/status_code.dart';
 import 'package:shared_result/result.dart';
 import 'package:shared_storage/secret_storage.dart';
+import 'package:shared_testing/test_phone.dart';
 import 'package:shared_ui/setup_card.dart';
 import 'package:shared_ui/spinning_refresh.dart';
 
@@ -320,12 +321,8 @@ void main() {
     (
       tester,
     ) async {
-      tester.view
-        ..devicePixelRatio = 1
-        ..physicalSize = const Size(800, 260);
-      addTearDown(tester.view.reset);
-      tester.platformDispatcher.textScaleFactorTestValue = 2;
-      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      phone.size = const Size(800, 260);
+      phone.textScale = 2;
       final directory = FakeDirectory()..trendingFailure = const NoPodcastIndexKey();
       await pumpApp(
         tester,

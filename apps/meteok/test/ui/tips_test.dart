@@ -10,6 +10,7 @@ import 'package:meteok/src/ui/texts.dart';
 import 'package:meteok/src/ui/tips/tips_screen.dart';
 import 'package:meteok/src/ui/view_buttons.dart';
 import 'package:shared_testing/roboto.dart';
+import 'package:shared_testing/test_phone.dart';
 import 'package:shared_ui/app_theme.dart';
 import 'package:shared_ui/tip_parts.dart';
 
@@ -139,10 +140,7 @@ void main() {
   testWidgets(
     'without animations: one picture, and nothing moves',
     (tester) async {
-      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
-        disableAnimations: true,
-      );
-      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      phone.animations = false;
       await pump(tester);
       await next(tester);
       // Fails when something moves without end.

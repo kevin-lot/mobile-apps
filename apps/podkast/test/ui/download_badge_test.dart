@@ -8,6 +8,7 @@ import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/ui/podcast/episode_tile.dart';
 import 'package:podkast/src/ui/progress_play_button.dart';
 import 'package:podkast/src/ui/texts.dart';
+import 'package:shared_testing/test_phone.dart';
 
 import '../support/fixtures.dart';
 
@@ -26,15 +27,9 @@ void main() {
     );
   }
 
-  Widget badge(
-    DownloadInfo download, {
-    bool reduceMotion = false,
-  }) {
+  Widget badge(DownloadInfo download) {
     return MaterialApp(
-      home: MediaQuery(
-        data: MediaQueryData(disableAnimations: reduceMotion),
-        child: Center(child: DownloadBadge(download: download)),
-      ),
+      home: Center(child: DownloadBadge(download: download)),
       localizationsDelegates: podkastTextsDelegates,
     );
   }
@@ -107,16 +102,15 @@ void main() {
   testWidgets(
     'without animations, the check at once',
     (tester) async {
+      phone.animations = false;
       await tester.pumpWidget(
         badge(
           info(DownloadStatus.downloading),
-          reduceMotion: true,
         ),
       );
       await tester.pumpWidget(
         badge(
           info(DownloadStatus.done),
-          reduceMotion: true,
         ),
       );
       expect(

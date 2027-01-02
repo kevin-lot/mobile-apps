@@ -319,18 +319,6 @@ Future<void> settle(WidgetTester tester) async {
   }
 }
 
-/// A phone in portrait, with the letters [scale] times larger.
-void usePhoneWithFont(
-  WidgetTester tester, {
-  required double scale,
-}) {
-  tester.view.physicalSize = const Size(412, 915);
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
-  tester.platformDispatcher.textScaleFactorTestValue = scale;
-  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-}
-
 /// Lets the search debounce (700 ms) fire and the results render.
 Future<void> waitForSearch(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 800));

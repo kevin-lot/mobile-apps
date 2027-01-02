@@ -27,6 +27,7 @@ import 'package:meteok/src/ui/temperature_view.dart';
 import 'package:meteok/src/ui/view_buttons.dart';
 import 'package:meteok/src/ui/view_skeleton.dart';
 import 'package:shared_storage/secret_storage.dart';
+import 'package:shared_testing/test_phone.dart';
 import 'package:shared_ui/content_message.dart';
 import 'package:shared_ui/setup_card.dart';
 import 'package:shared_ui/spinning_refresh.dart';
@@ -259,7 +260,8 @@ void main() {
     (
       tester,
     ) async {
-      await tester.pumpWidget(app(animations: true, hours: dryDays));
+      phone.animations = true;
+      await tester.pumpWidget(app(hours: dryDays));
       await pumpMoving(tester);
       final pages = pagesOf(tester);
       await tester.tap(find.text('+48 h'));
@@ -284,7 +286,8 @@ void main() {
     (
       tester,
     ) async {
-      await tester.pumpWidget(app(animations: true, hours: dryDays));
+      phone.animations = true;
+      await tester.pumpWidget(app(hours: dryDays));
       await pumpMoving(tester);
       final pages = pagesOf(tester);
       await tester.tap(find.text('+48 h'));
@@ -1130,7 +1133,7 @@ void main() {
     (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(1000, 250);
+      phone.size = const Size(1000, 250);
       await tester.pumpWidget(app(hours: dryDays));
       await tester.pumpAndSettle();
       expect(find.byType(RainMap), findsNothing);
@@ -1164,11 +1167,8 @@ void main() {
         (360.0, 1.0),
         (360.0, 1.5),
       ]) {
-        tester.view.devicePixelRatio = 1;
-        tester.view.physicalSize = Size(width, 915);
-        tester.platformDispatcher.textScaleFactorTestValue = textScale;
-        addTearDown(tester.view.reset);
-        addTearDown(tester.platformDispatcher.clearAllTestValues);
+        phone.size = Size(width, 915);
+        phone.textScale = textScale;
         final tops = <double>{};
         // Rain and no rain, with the name of the place and without it.
         for (final (rain, names, hours) in [
@@ -1342,9 +1342,9 @@ void main() {
     ) async {
       var calls = 0;
       final second = Completer<Place>();
+      phone.animations = true;
       await tester.pumpWidget(
         app(
-          animations: true,
           place: () {
             calls++;
             return calls == 1
@@ -1384,7 +1384,7 @@ void main() {
     (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(900, 412);
+      phone.size = const Size(900, 412);
       await tester.pumpWidget(
         app(
           hours: dryDays,
@@ -1411,9 +1411,8 @@ void main() {
     'on its side, with a large text: a pull on the problem reads '
     'again',
     (tester) async {
-      tester.view.physicalSize = const Size(900, 412);
-      tester.platformDispatcher.textScaleFactorTestValue = 2;
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      phone.size = const Size(900, 412);
+      phone.textScale = 2;
       var fails = true;
       await tester.pumpWidget(
         app(
@@ -1433,7 +1432,7 @@ void main() {
     'on its side: the problem in the middle, and the map keeps its '
     'tiles',
     (tester) async {
-      tester.view.physicalSize = const Size(900, 412);
+      phone.size = const Size(900, 412);
       var fails = true;
       await tester.pumpWidget(
         app(
@@ -1469,9 +1468,9 @@ void main() {
     (tester) async {
       var calls = 0;
       final second = Completer<Place>();
+      phone.animations = true;
       await tester.pumpWidget(
         app(
-          animations: true,
           place: () {
             calls++;
             if (calls == 1) return Future.error(const NoPosition());
@@ -1523,9 +1522,9 @@ void main() {
       tester,
     ) async {
       final place = Completer<Place>();
+      phone.animations = true;
       await tester.pumpWidget(
         app(
-          animations: true,
           place: () => place.future,
         ),
       );
@@ -1567,9 +1566,9 @@ void main() {
     ) async {
       var calls = 0;
       final second = Completer<Place>();
+      phone.animations = true;
       await tester.pumpWidget(
         app(
-          animations: true,
           place: () {
             calls++;
             return calls == 1
@@ -1908,9 +1907,9 @@ void main() {
     (
       tester,
     ) async {
+      phone.animations = true;
       await tester.pumpWidget(
         app(
-          animations: true,
           // As a true reading: it takes more than one frame.
           place: () => Future.delayed(
             const Duration(milliseconds: 50),
@@ -2026,9 +2025,9 @@ void main() {
     (
       tester,
     ) async {
+      phone.animations = true;
       await tester.pumpWidget(
         app(
-          animations: true,
           hours: dryDays,
           slow: true,
         ),
@@ -2087,9 +2086,9 @@ void main() {
       tester,
     ) async {
       final never = Completer<http.Response>();
+      phone.animations = true;
       await tester.pumpWidget(
         app(
-          animations: true,
           map: (_) => never.future,
           portalKey: 'a-key',
         ),

@@ -9,6 +9,7 @@ import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ui/player/queue_screen.dart';
 import 'package:podkast/src/ui/texts.dart';
+import 'package:shared_testing/test_phone.dart';
 import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/text_link.dart';
 
@@ -183,10 +184,7 @@ void main() {
         );
       }
 
-      Future<FakePlayback> open(
-        WidgetTester tester, {
-        bool reduceMotion = false,
-      }) async {
+      Future<FakePlayback> open(WidgetTester tester) async {
         final playback = FakePlayback()
           ..nowPlaying.value = item('Playing')
           ..upNext.value = [item('A1'), item('A2')];
@@ -194,10 +192,6 @@ void main() {
           ProviderScope(
             overrides: [playbackProvider.overrideWithValue(playback)],
             child: MaterialApp(
-              builder: (context, child) => MediaQuery(
-                data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
-                child: child ?? const SizedBox(),
-              ),
               home: Builder(
                 builder: (context) => TextButton(
                   onPressed: () => Navigator.of(context).push(QueueScreen.route(context)),
@@ -370,10 +364,7 @@ void main() {
             (
               tester,
             ) async {
-              tester.view
-                ..devicePixelRatio = 1
-                ..physicalSize = size;
-              addTearDown(tester.view.reset);
+              phone.size = size;
               final playback = await open(tester);
               final row = find.text('A2');
 
@@ -426,7 +417,8 @@ void main() {
         (
           tester,
         ) async {
-          final playback = await open(tester, reduceMotion: true);
+          phone.animations = false;
+          final playback = await open(tester);
           await swipeAway(tester, 'A1');
           await tester.pump();
           await tester.pump();

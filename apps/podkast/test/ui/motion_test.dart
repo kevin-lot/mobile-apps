@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/ui/motion.dart';
+import 'package:shared_testing/test_phone.dart';
 
 void main() {
   /// The icon's rotation (sine of its angle): negative is counter-clockwise.
@@ -20,20 +21,14 @@ void main() {
         .fold(0.0, (a, b) => b.abs() > a.abs() ? b : a);
   }
 
-  Widget nudge(
-    VoidCallback onPressed, {
-    bool reduceMotion = false,
-  }) {
+  Widget nudge(VoidCallback onPressed) {
     return MaterialApp(
-      home: MediaQuery(
-        data: MediaQueryData(disableAnimations: reduceMotion),
-        child: Center(
-          child: NudgeIconButton(
-            direction: AxisDirection.left,
-            icon: Icons.replay_10,
-            onPressed: onPressed,
-            tooltip: 'Back',
-          ),
+      home: Center(
+        child: NudgeIconButton(
+          direction: AxisDirection.left,
+          icon: Icons.replay_10,
+          onPressed: onPressed,
+          tooltip: 'Back',
         ),
       ),
     );
@@ -44,18 +39,16 @@ void main() {
     () {
       Future<bool> offWith(
         WidgetTester tester, {
-        required bool disabled,
+        required bool animations,
       }) async {
+        phone.animations = animations;
         late bool off;
         await tester.pumpWidget(
-          MediaQuery(
-            data: MediaQueryData(disableAnimations: disabled),
-            child: Builder(
-              builder: (context) {
-                off = animationsOff(context);
-                return const SizedBox();
-              },
-            ),
+          Builder(
+            builder: (context) {
+              off = animationsOff(context);
+              return const SizedBox();
+            },
           ),
         );
         return off;
@@ -65,11 +58,11 @@ void main() {
         'follows the system setting',
         (tester) async {
           expect(
-            await offWith(tester, disabled: true),
+            await offWith(tester, animations: false),
             isTrue,
           );
           expect(
-            await offWith(tester, disabled: false),
+            await offWith(tester, animations: true),
             isFalse,
           );
         },
@@ -101,10 +94,12 @@ void main() {
   testWidgets(
     'no nudge with animations turned off',
     (tester) async {
-      await tester.pumpWidget(nudge(() {}, reduceMotion: true));
+      phone.animations = false;
+      await tester.pumpWidget(nudge(() {}));
       await tester.tap(find.byTooltip('Back'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 120));
+      // Soon: with no animations, Flutter shortens its own ones to 5 %.
+      await tester.pump(const Duration(milliseconds: 4));
       expect(angleOf(tester), closeTo(0, 1e-9));
     },
   );
@@ -140,12 +135,8 @@ void main() {
       final feed = Uri.parse('https://example.com/feed.xml');
 
       /// A small artwork that opens a page with a large one.
-      Widget app({bool reduceMotion = false}) {
+      Widget app() {
         return MaterialApp(
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
-            child: child ?? const SizedBox(),
-          ),
           home: Builder(
             builder: (context) => Center(
               child: GestureDetector(
@@ -195,7 +186,8 @@ void main() {
       testWidgets(
         'no flight with animations turned off',
         (tester) async {
-          await tester.pumpWidget(app(reduceMotion: true));
+          phone.animations = false;
+          await tester.pumpWidget(app());
           expect(find.byType(Hero), findsNothing);
         },
       );
@@ -317,24 +309,20 @@ void main() {
 
       Widget list(
         int count, {
-        bool reduceMotion = false,
         Random? shuffle,
       }) {
         return MaterialApp(
-          home: MediaQuery(
-            data: MediaQueryData(disableAnimations: reduceMotion),
-            child: EntranceStagger(
-              shuffle: shuffle,
-              child: ListView(
-                children: [
-                  for (var i = 0; i < count; i++)
-                    Entrance(
-                      index: i,
-                      key: ValueKey(i),
-                      child: SizedBox(height: 40, child: Text('Item $i')),
-                    ),
-                ],
-              ),
+          home: EntranceStagger(
+            shuffle: shuffle,
+            child: ListView(
+              children: [
+                for (var i = 0; i < count; i++)
+                  Entrance(
+                    index: i,
+                    key: ValueKey(i),
+                    child: SizedBox(height: 40, child: Text('Item $i')),
+                  ),
+              ],
             ),
           ),
         );
@@ -447,7 +435,8 @@ void main() {
       testWidgets(
         'without animations, all show at once',
         (tester) async {
-          await tester.pumpWidget(list(3, reduceMotion: true));
+          phone.animations = false;
+          await tester.pumpWidget(list(3));
           for (var i = 0; i < 3; i++) {
             expect(opacityOf(tester, i), 1);
           }
@@ -459,12 +448,9 @@ void main() {
   group(
     'Squish',
     () {
-      Widget squish({bool reduceMotion = false}) {
+      Widget squish() {
         return MaterialApp(
-          home: MediaQuery(
-            data: MediaQueryData(disableAnimations: reduceMotion),
-            child: const Center(child: Squish(child: Icon(Icons.speed))),
-          ),
+          home: const Center(child: Squish(child: Icon(Icons.speed))),
         );
       }
 
@@ -544,7 +530,8 @@ void main() {
       testWidgets(
         'without animations, it stays',
         (tester) async {
-          await tester.pumpWidget(squish(reduceMotion: true));
+          phone.animations = false;
+          await tester.pumpWidget(squish());
           await tester.startGesture(tester.getCenter(find.byIcon(Icons.speed)));
           await tester.pump();
           expect(scaleOf(tester), 1);
@@ -562,17 +549,13 @@ void main() {
     () {
       Widget looping({
         required bool running,
-        bool reduceMotion = false,
       }) {
         return MaterialApp(
-          home: MediaQuery(
-            data: MediaQueryData(disableAnimations: reduceMotion),
-            child: Looping(
-              builder: (context, time) => Text(time.value.toStringAsFixed(1)),
-              from: 0.2,
-              period: const Duration(seconds: 1),
-              running: running,
-            ),
+          home: Looping(
+            builder: (context, time) => Text(time.value.toStringAsFixed(1)),
+            from: 0.2,
+            period: const Duration(seconds: 1),
+            running: running,
           ),
         );
       }
@@ -623,9 +606,9 @@ void main() {
       testWidgets(
         'without animations, it does not run',
         (tester) async {
+          phone.animations = false;
           await tester.pumpWidget(
             looping(
-              reduceMotion: true,
               running: true,
             ),
           );
@@ -638,19 +621,13 @@ void main() {
   group(
     'SwitchingAppBar',
     () {
-      Widget page(
-        String title, {
-        bool reduceMotion = false,
-      }) {
+      Widget page(String title) {
         return MaterialApp(
-          home: MediaQuery(
-            data: MediaQueryData(disableAnimations: reduceMotion),
-            child: Scaffold(
-              appBar: SwitchingAppBar(
-                child: AppBar(
-                  key: ValueKey(title),
-                  title: Text(title),
-                ),
+          home: Scaffold(
+            appBar: SwitchingAppBar(
+              child: AppBar(
+                key: ValueKey(title),
+                title: Text(title),
               ),
             ),
           ),
@@ -674,8 +651,9 @@ void main() {
       testWidgets(
         'without animations, it swaps at once',
         (tester) async {
-          await tester.pumpWidget(page('Podcast', reduceMotion: true));
-          await tester.pumpWidget(page('1 selected', reduceMotion: true));
+          phone.animations = false;
+          await tester.pumpWidget(page('Podcast'));
+          await tester.pumpWidget(page('1 selected'));
           await tester.pump();
           expect(find.text('Podcast'), findsNothing);
           expect(find.text('1 selected'), findsOneWidget);
@@ -701,14 +679,11 @@ void main() {
             .entry(0, 0);
       }
 
-      Widget popIn({bool reduceMotion = false}) {
+      Widget popIn() {
         return MaterialApp(
-          home: MediaQuery(
-            data: MediaQueryData(disableAnimations: reduceMotion),
-            child: const Center(
-              child: PopIn(
-                child: Icon(Icons.check_circle),
-              ),
+          home: const Center(
+            child: PopIn(
+              child: Icon(Icons.check_circle),
             ),
           ),
         );
@@ -729,7 +704,8 @@ void main() {
       testWidgets(
         'without animations, it is there at once',
         (tester) async {
-          await tester.pumpWidget(popIn(reduceMotion: true));
+          phone.animations = false;
+          await tester.pumpWidget(popIn());
           await tester.pump();
           expect(scaleOf(tester), 1);
         },

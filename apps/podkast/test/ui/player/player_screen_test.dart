@@ -13,6 +13,7 @@ import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/player/queue_screen.dart';
 import 'package:podkast/src/ui/player/side_player.dart';
 import 'package:podkast/src/ui/progress_play_button.dart';
+import 'package:shared_testing/test_phone.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/episode_on_screen.dart';
@@ -292,9 +293,7 @@ void main() {
       (
         tester,
       ) async {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
+        phone.size = size;
         await pumpPlayer(tester);
         // The compact player of this size: the bar, or the column on its side.
         final compact = size.width > size.height ? SidePlayer : MiniPlayer;

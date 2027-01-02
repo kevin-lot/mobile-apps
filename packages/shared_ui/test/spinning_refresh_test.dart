@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_testing/test_phone.dart';
 import 'package:shared_ui/spinning_refresh.dart';
 import 'package:shared_ui/texts.dart';
 
@@ -15,16 +16,11 @@ void main() {
     WidgetTester tester, {
     bool canPull = true,
     Color? color,
-    bool reduceMotion = false,
     bool refreshing = false,
   }) async {
     final refreshed = Completer<void>();
     await tester.pumpWidget(
       MaterialApp(
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
-          child: child ?? const SizedBox(),
-        ),
         home: Scaffold(
           body: SpinningRefresh(
             color: color,
@@ -173,7 +169,8 @@ void main() {
     (
       tester,
     ) async {
-      await pumpList(tester, reduceMotion: true);
+      phone.animations = false;
+      await pumpList(tester);
       final finger = await tester.startGesture(tester.getCenter(find.text('Item 0')));
       for (var i = 0; i < 4; i++) {
         await finger.moveBy(const Offset(0, 30));
@@ -565,9 +562,9 @@ void main() {
     (
       tester,
     ) async {
+      phone.animations = false;
       await pumpList(
         tester,
-        reduceMotion: true,
         refreshing: true,
       );
       expect(
@@ -575,7 +572,7 @@ void main() {
         SpinningRefresh.restsAt + SpinningRefresh.size / 2,
       );
       expect(tester.hasRunningAnimations, isFalse);
-      await pumpList(tester, reduceMotion: true);
+      await pumpList(tester);
       expect(tester.takeException(), isNull);
       expect(shownMark, findsNothing);
     },
@@ -587,7 +584,8 @@ void main() {
     (
       tester,
     ) async {
-      final refreshing = await pumpList(tester, reduceMotion: true);
+      phone.animations = false;
+      final refreshing = await pumpList(tester);
       await tester.fling(
         find.text('Item 0'),
         const Offset(0, 300),

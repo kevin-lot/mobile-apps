@@ -21,6 +21,7 @@ import 'package:podkast/src/ui/podcast_tile.dart';
 import 'package:podkast/src/ui/podcast_tile_marks.dart';
 import 'package:podkast/src/ui/texts.dart';
 import 'package:shared_storage/settings.dart';
+import 'package:shared_testing/test_phone.dart';
 
 import '../support/fakes.dart';
 
@@ -56,10 +57,7 @@ void main() {
     double side = 0,
     Size size = const Size(360, 800),
   }) async {
-    tester.view
-      ..physicalSize = size
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    phone.size = size;
     db = memoryDatabase();
     order = LibraryOrderStore(db);
     shown = ValueNotifier(_shows.take(count).toList());

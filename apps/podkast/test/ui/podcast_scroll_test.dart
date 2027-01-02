@@ -11,6 +11,7 @@ import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/ui/motion.dart';
+import 'package:shared_testing/test_phone.dart';
 
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
@@ -80,17 +81,12 @@ void main() {
         fail('The page has a controller');
   }
 
-  for (final reduceMotion in [false, true]) {
+  for (final animations in [true, false]) {
     for (final index in [20, 150, 299]) {
       testWidgets(
-        'opens on the episode $index${reduceMotion ? ', no animation' : ''}',
+        'opens on the episode $index${animations ? '' : ', no animation'}',
         (tester) async {
-          if (reduceMotion) {
-            tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
-              disableAnimations: true,
-            );
-            addTearDown(tester.platformDispatcher.clearAllTestValues);
-          }
+          phone.animations = animations;
           await pumpHome(tester, playing: index);
           await openPage(tester);
           expect(row(index).hitTestable(), findsOneWidget);

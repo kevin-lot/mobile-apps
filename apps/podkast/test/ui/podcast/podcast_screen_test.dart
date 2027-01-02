@@ -21,6 +21,7 @@ import 'package:podkast/src/ui/podcast/podcast_screen.dart';
 import 'package:podkast/src/ui/progress_play_button.dart';
 import 'package:podkast/src/ui/texts.dart';
 import 'package:shared_testing/real_time.dart';
+import 'package:shared_testing/test_phone.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/episode_on_screen.dart';
@@ -202,7 +203,8 @@ void main() {
     testWidgets(
       'font at $scale×: the page fits a phone',
       (tester) async {
-        usePhoneWithFont(tester, scale: scale);
+        phone.size = const Size(412, 915);
+        phone.textScale = scale;
         await pumpPage(tester);
         expect(tester.takeException(), isNull);
         // Its rows too, below the fold with the largest letters.
@@ -743,9 +745,7 @@ void main() {
     (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(400, 900);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      phone.size = const Size(400, 900);
       await pumpPage(tester);
       expect(
         find.text('Null safety deep dive'),
@@ -754,7 +754,7 @@ void main() {
       expect(find.byType(MiniPlayer), findsOneWidget);
 
       for (final size in [const Size(900, 400), const Size(400, 900)]) {
-        tester.view.physicalSize = size;
+        phone.size = size;
         await settle(tester);
         expect(tester.takeException(), isNull);
         expect(

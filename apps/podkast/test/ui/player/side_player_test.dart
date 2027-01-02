@@ -11,6 +11,7 @@ import 'package:podkast/src/ui/player/player_actions.dart';
 import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/player/queue_screen.dart';
 import 'package:podkast/src/ui/player/side_player.dart';
+import 'package:shared_testing/test_phone.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/fakes.dart';
@@ -20,11 +21,9 @@ void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
   void phoneOnItsSide(WidgetTester tester) {
-    tester.view.physicalSize = const Size(900, 400);
-    tester.view.devicePixelRatio = 1;
+    phone.size = const Size(900, 400);
     // The status bar on top, the gesture bar under.
     tester.view.padding = const FakeViewPadding(bottom: 16, top: 24);
-    addTearDown(tester.view.reset);
   }
 
   testWidgets(
@@ -374,7 +373,7 @@ void main() {
       await settle(tester);
       expect(find.byType(QueueScreen), findsOneWidget);
 
-      tester.view.physicalSize = const Size(400, 900);
+      phone.size = const Size(400, 900);
       await settle(tester);
       expect(find.byType(QueueScreen), findsNothing);
       expect(find.byType(PlayerScreen), findsNothing);
@@ -491,10 +490,7 @@ void main() {
     'a drag of the side player without animations: the player '
     'opens, and takes taps',
     (tester) async {
-      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
-        disableAnimations: true,
-      );
-      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      phone.animations = false;
       phoneOnItsSide(tester);
       await pumpPlayer(tester);
 
@@ -627,10 +623,7 @@ void main() {
       'swipe ends (animations: $animated)',
       (tester) async {
         phoneOnItsSide(tester);
-        tester.platformDispatcher.accessibilityFeaturesTestValue = FakeAccessibilityFeatures(
-          disableAnimations: !animated,
-        );
-        addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+        phone.animations = animated;
         final app = await pumpPlayer(tester);
         await tester.tap(find.byType(SidePlayer));
         await settle(tester);
@@ -659,10 +652,7 @@ void main() {
     'it closes when it empties',
     (tester) async {
       phoneOnItsSide(tester);
-      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
-        disableAnimations: true,
-      );
-      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      phone.animations = false;
       final app = await pumpPlayer(tester);
 
       await tester.tap(find.byType(SidePlayer));

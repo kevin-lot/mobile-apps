@@ -9,6 +9,7 @@ import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/player/queue_screen.dart';
 import 'package:podkast/src/ui/player/side_player.dart';
 import 'package:podkast/src/ui/podcast_tile_marks.dart';
+import 'package:shared_testing/test_phone.dart';
 
 import '../support/app_harness.dart';
 import '../support/episode_on_screen.dart';
@@ -82,9 +83,7 @@ void main() {
   testWidgets(
     'the same compact player on each screen, in portrait and in landscape',
     (tester) async {
-      tester.view.physicalSize = const Size(400, 900);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      phone.size = const Size(400, 900);
       await pumpApp(tester);
       final mini = find.byType(MiniPlayer);
       final side = find.byType(SidePlayer);
@@ -96,7 +95,7 @@ void main() {
           (const Size(900, 400), side, mini),
           (const Size(400, 900), mini, side),
         ]) {
-          tester.view.physicalSize = size;
+          phone.size = size;
           await settle(tester);
           expect(hidden, findsNothing);
           found.add(tester.getRect(shown));

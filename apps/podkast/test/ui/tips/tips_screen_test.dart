@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/ui/selection_bar.dart';
 import 'package:podkast/src/ui/tips/tips_screen.dart';
 import 'package:shared_testing/roboto.dart';
+import 'package:shared_testing/test_phone.dart';
 
 import '../../support/app_harness.dart';
 
@@ -85,12 +86,9 @@ void main() {
   testWidgets(
     'on a phone on its side with large letters: all the tips fit',
     (tester) async {
-      addTearDown(tester.view.reset);
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await openTips(tester);
-      tester.view.physicalSize = const Size(2400, 1080);
-      tester.view.devicePixelRatio = 3;
-      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      phone.size = const Size(800, 360);
+      phone.textScale = 2;
       await tester.pump();
       for (final text in _texts) {
         expect(find.text(text), findsOneWidget);
@@ -102,12 +100,9 @@ void main() {
   testWidgets(
     'on a small screen with large letters: the end of each text can be read',
     (tester) async {
-      addTearDown(tester.view.reset);
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await openTips(tester);
-      tester.view.physicalSize = const Size(960, 1440);
-      tester.view.devicePixelRatio = 3;
-      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      phone.size = const Size(320, 480);
+      phone.textScale = 2;
       await tester.pump();
       final bottom = tester.getBottomLeft(find.byType(PageView)).dy;
       for (final text in _texts) {
@@ -155,10 +150,7 @@ void main() {
   testWidgets(
     'without animations: one picture for each tip, and nothing moves',
     (tester) async {
-      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
-        disableAnimations: true,
-      );
-      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      phone.animations = false;
       await openTips(tester);
       await next(tester);
       await next(tester);
