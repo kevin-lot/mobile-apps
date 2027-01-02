@@ -22,16 +22,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      // One letter: no request.
-      await tester.enterText(find.byType(TextField), 'B');
-      await tester.pump(PlaceSearchScreen.pause);
-      expect(
-        find.byType(LinearProgressIndicator),
-        findsNothing,
-      );
-
       await tester.enterText(find.byType(TextField), 'Bzz');
-      await tester.pump(PlaceSearchScreen.pause);
+      await tester.testTextInput.receiveAction(TextInputAction.search);
       await tester.pumpAndSettle();
       expect(
         find.textContaining("Can't search the towns"),
@@ -43,6 +35,14 @@ void main() {
       expect(
         find.text('No town in France with this name.'),
         findsOneWidget,
+      );
+
+      // No longer a search.
+      await tester.enterText(find.byType(TextField), '');
+      await tester.pumpAndSettle();
+      expect(
+        find.text('No town in France with this name.'),
+        findsNothing,
       );
     },
   );
