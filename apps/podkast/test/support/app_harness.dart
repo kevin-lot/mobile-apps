@@ -42,6 +42,7 @@ import 'package:shared_storage/secret_storage.dart';
 import 'package:shared_storage/settings.dart';
 import 'package:shared_testing/frames.dart';
 import 'package:shared_testing/language_choice.dart';
+import 'package:shared_testing/temp_folder.dart';
 import 'package:shared_ui/app_theme.dart';
 
 import 'fake_artworks.dart';
@@ -156,8 +157,7 @@ Future<TestApp> pumpApp(
   await seedProgress?.call(progress);
   final playback = FakePlayback(history: progress);
   final access = folderAccess ?? FakeFolderAccess();
-  final downloadDir = Directory.systemTemp.createTempSync('podkast_app_');
-  addTearDown(() => downloadDir.deleteSync(recursive: true));
+  final downloadDir = tempFolder();
   // With [realFolder]: an empty podcasts folder on the disk, and its scan.
   final root = Directory('${downloadDir.path}/Podcasts');
   if (realFolder) root.createSync();

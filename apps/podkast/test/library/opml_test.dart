@@ -12,6 +12,7 @@ import 'package:podkast/src/library/subscriptions_transfer.dart';
 import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:shared_result/testing.dart';
+import 'package:shared_testing/temp_folder.dart';
 
 import '../support/fakes.dart';
 
@@ -140,12 +141,9 @@ void main() {
             ),
           ),
         );
-        temp = Directory.systemTemp.createTempSync('podkast_opml_');
+        temp = tempFolder();
       });
-      tearDown(() async {
-        await db.close();
-        temp.deleteSync(recursive: true);
-      });
+      tearDown(() => db.close());
 
       test(
         'export: the podcasts, into a dated file, in the order given',

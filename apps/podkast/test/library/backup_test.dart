@@ -12,6 +12,7 @@ import 'package:podkast/src/models/podcast.dart';
 import 'package:shared_result/result.dart';
 import 'package:shared_result/testing.dart';
 import 'package:shared_storage/settings.dart';
+import 'package:shared_testing/temp_folder.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../support/fake_storage.dart';
@@ -35,7 +36,7 @@ void main() {
 
   setUp(() async {
     db = memoryDatabase();
-    folder = Directory.systemTemp.createTempSync('podkast_backup_');
+    folder = tempFolder();
     settings = MemorySettings();
     support = '${folder.path}/support';
     Directory(support).createSync();
@@ -46,10 +47,7 @@ void main() {
     );
   });
 
-  tearDown(() async {
-    await db.close();
-    folder.deleteSync(recursive: true);
-  });
+  tearDown(() => db.close());
 
   Backups backupsOf(AppDatabase db) {
     return Backups(

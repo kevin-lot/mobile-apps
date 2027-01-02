@@ -19,6 +19,7 @@ import 'package:podkast/src/library/cover_seeds.dart';
 import 'package:podkast/src/library/freshness.dart';
 import 'package:podkast/src/models/addresses.dart';
 import 'package:shared_result/testing.dart';
+import 'package:shared_testing/temp_folder.dart';
 
 import '../support/fake_folder.dart';
 import '../support/fake_storage.dart';
@@ -136,7 +137,7 @@ void main() {
   }
 
   setUp(() async {
-    temp = Directory.systemTemp.createTempSync('podkast_artworks_');
+    temp = tempFolder();
     Directory('${temp.path}/copies').createSync();
     now = DateTime(2026, 12, 14, 20);
     db = memoryDatabase();
@@ -149,10 +150,7 @@ void main() {
     cut = false;
     contentType = 'image/jpeg';
   });
-  tearDown(() async {
-    await db.close();
-    temp.deleteSync(recursive: true);
-  });
+  tearDown(() => db.close());
 
   _Source server() {
     return _Source(

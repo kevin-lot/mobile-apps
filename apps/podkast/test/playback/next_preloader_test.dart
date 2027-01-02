@@ -10,6 +10,7 @@ import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/next_preloader.dart';
+import 'package:shared_testing/temp_folder.dart';
 
 final _podcast = Podcast(
   feedUrl: FeedUrl(
@@ -25,10 +26,9 @@ void main() {
   late List<Uri> fetched;
 
   setUp(() {
-    temp = Directory.systemTemp.createTempSync('next_preloader_test');
+    temp = tempFolder();
     fetched = [];
   });
-  tearDown(() => temp.deleteSync(recursive: true));
 
   /// Serves each path as its content; 404 for "missing".
   NextPreloader preloader({int status = 200}) {

@@ -12,11 +12,11 @@ import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:shared_result/result.dart';
+import 'package:shared_testing/temp_folder.dart';
 
 void main() {
   late Directory temp;
-  setUp(() => temp = Directory.systemTemp.createTempSync('audio_fetch_test'));
-  tearDown(() => temp.deleteSync(recursive: true));
+  setUp(() => temp = tempFolder());
 
   AudioFetch fetchOf(
     PodcastEpisode item,
