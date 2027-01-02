@@ -97,14 +97,16 @@ app adds the package as a path dependency.
 - `shared_testing`: the tools of the tests, in the `dev_dependencies` of an app
   ([decision 0012](decision/0012-package-for-the-tests.md)). They are in
   `lib/support/`, as the tools of one app are in its `test/support/`: a file of
-  `test/` is a test, or it is in `support/`. `waitUntil` and `waitFor` wait for
-  a file or an image in real time (`real_time_tester.dart`), `phone` sets the
-  size, the letters and the animations of the phone (`test_phone.dart`),
-  `pumpFor`, `settle` and `scrollAndTap` draw the frames
-  (`frames_tester.dart`), `testFolder` makes a folder that the end of the test
-  deletes (`test_folder.dart`), `AppLogoTester` gives the tests of the logo of
-  an app (`app_logo_tester.dart`), and `FakeLanguageChoice` keeps the language
-  as Android does (`fake_language_choice.dart`). To show one screen alone, each
+  `test/` is a test, or it is in `support/`. `support/` never has a test: the
+  test of a shared tool is directly in `test/`, as
+  `real_time_tester_test.dart`. `waitUntil` and `waitFor` wait for a file or an
+  image in real time (`real_time_tester.dart`), `phone` sets the size, the
+  letters and the animations of the phone (`test_phone.dart`), `pumpFor`,
+  `settle` and `scrollAndTap` draw the frames (`frames_tester.dart`),
+  `testFolder` makes a folder that the end of the test deletes
+  (`test_folder.dart`), `AppLogoTester` gives the tests of the logo of an app
+  (`app_logo_tester.dart`), and `FakeLanguageChoice` keeps the language as
+  Android does (`fake_language_choice.dart`). To show one screen alone, each
   app and `shared_ui` have their `screenAlone`, in
   `test/support/screen_alone.dart`.
 - `shared_ui`: the design of the two apps, the same in each
