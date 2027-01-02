@@ -100,8 +100,8 @@ app adds the package as a path dependency.
   `phone` sets the size, the letters and the animations of the phone
   (`test_phone.dart`), `pumpFor`, `settle` and `scrollAndTap` draw the frames
   (`frames.dart`), `tempFolder` makes a folder that the end of the test
-  deletes (`temp_folder.dart`), `testAppLogo` tests the logo of an app
-  (`app_logo.dart`), and `FakeLanguageChoice` keeps the language as Android
+  deletes (`temp_folder.dart`), `AppLogoTester` gives the tests of the logo
+  of an app (`app_logo_tester.dart`), and `FakeLanguageChoice` keeps the language as Android
   does (`language_choice.dart`). To show one screen alone, each app and
   `shared_ui` have their `screenAlone`, in `test/support/screen_alone.dart`.
 - `shared_ui`: the design of the two apps, the same in each
