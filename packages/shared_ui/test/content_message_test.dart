@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_testing/frames.dart';
 import 'package:shared_ui/content_message.dart';
 import 'package:shared_ui/texts.dart';
 
@@ -111,9 +112,7 @@ void main() {
           ),
         ),
       );
-      await tester.ensureVisible(find.text('Try again'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Try again'));
+      await tester.scrollAndTap(find.text('Try again'));
       expect(tries, 1);
       expect(tester.takeException(), isNull);
     },

@@ -40,6 +40,7 @@ import 'package:podkast/src/ui/texts.dart';
 import 'package:shared_app/providers.dart';
 import 'package:shared_storage/secret_storage.dart';
 import 'package:shared_storage/settings.dart';
+import 'package:shared_testing/frames.dart';
 import 'package:shared_testing/language_choice.dart';
 import 'package:shared_ui/app_theme.dart';
 
@@ -283,7 +284,7 @@ Future<TestApp> pumpApp(
       child: app,
     ),
   );
-  await (settles ? tester.pumpAndSettle() : settle(tester));
+  await (settles ? tester.pumpAndSettle() : tester.settle());
   return TestApp(
     db: db,
     downloads: downloads,
@@ -308,15 +309,6 @@ Widget screenAlone(Widget screen) {
       seed: Colors.deepPurple,
     ),
   );
-}
-
-/// Like `pumpAndSettle`, for screens with a looping animation: it never
-/// settles, so pump long enough for the transitions to end.
-Future<void> settle(WidgetTester tester) async {
-  await tester.pump();
-  for (var i = 0; i < 20; i++) {
-    await tester.pump(const Duration(milliseconds: 100));
-  }
 }
 
 /// Lets the search debounce (700 ms) fire and the results render.

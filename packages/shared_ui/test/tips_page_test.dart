@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_testing/frames.dart';
 import 'package:shared_testing/test_phone.dart';
 import 'package:shared_ui/texts.dart';
 import 'package:shared_ui/tip_parts.dart';
@@ -172,9 +173,7 @@ void main() {
             const Offset(-300, 0),
             1000,
           );
-          for (var step = 0; step < 10; step++) {
-            await tester.pump(const Duration(milliseconds: 100));
-          }
+          await tester.pumpFor(const Duration(seconds: 1));
           expect(find.text('Hold'), findsNothing);
           expect(
             find.text('What Swipe does'),

@@ -10,6 +10,7 @@ import 'package:podkast/src/models/chapter.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/ui/player/chapters_sheet.dart';
+import 'package:shared_testing/frames.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/episode_on_screen.dart';
@@ -63,10 +64,10 @@ void main() {
       expect(find.text('Welcome'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Chapters'));
-      await settle(tester);
+      await tester.settle();
       expect(find.text('5:00'), findsOneWidget);
       await tester.tap(find.text('Sound null safety'));
-      await settle(tester);
+      await tester.settle();
       expect(app.playback.calls.last, 'seek 300');
       // The sheet closed: the line shows the new chapter.
       expect(find.text('30:00'), findsNothing);
@@ -122,15 +123,15 @@ void main() {
         episode: _chaptered,
       );
       await tester.tap(find.byTooltip('Cast'));
-      await settle(tester);
+      await tester.settle();
       await tester.tap(find.text('Kitchen'));
-      await settle(tester);
+      await tester.settle();
       final phoneCalls = app.playback.calls.length;
 
       await tester.tap(find.byType(ChapterLine));
-      await settle(tester);
+      await tester.settle();
       await tester.tap(find.text('Questions'));
-      await settle(tester);
+      await tester.settle();
       expect(caster.calls.last, 'seekTo 1800');
       expect(app.playback.calls.length, phoneCalls);
       expect(find.text('Questions'), findsOneWidget);

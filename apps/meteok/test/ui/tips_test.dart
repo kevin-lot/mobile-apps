@@ -9,6 +9,7 @@ import 'package:meteok/src/ui/rain_view.dart';
 import 'package:meteok/src/ui/texts.dart';
 import 'package:meteok/src/ui/tips/tips_screen.dart';
 import 'package:meteok/src/ui/view_buttons.dart';
+import 'package:shared_testing/frames.dart';
 import 'package:shared_testing/roboto.dart';
 import 'package:shared_testing/test_phone.dart';
 import 'package:shared_ui/app_theme.dart';
@@ -23,24 +24,13 @@ const _texts = [
 void main() {
   setUpAll(loadRoboto);
 
-  /// Not pumpAndSettle: the animations never end.
-  Future<void> wait(
-    WidgetTester tester, {
-    required Duration time,
-  }) async {
-    const step = Duration(milliseconds: 100);
-    for (var waited = Duration.zero; waited < time; waited += step) {
-      await tester.pump(step);
-    }
-  }
-
   Future<void> next(WidgetTester tester) async {
     await tester.fling(
       find.byType(PageView),
       const Offset(-300, 0),
       1000,
     );
-    await wait(tester, time: const Duration(seconds: 1));
+    await tester.pumpFor(const Duration(seconds: 1));
   }
 
   // No ProviderScope: a tip that reads a forecast or a saved place fails.
@@ -66,10 +56,7 @@ void main() {
       for (final text in _texts) {
         expect(find.text(text), findsOneWidget);
         // An overflow in one of its pictures fails the test.
-        await wait(
-          tester,
-          time: const Duration(seconds: 11),
-        );
+        await tester.pumpFor(const Duration(seconds: 11));
         if (text != _texts.last) await next(tester);
       }
     },
@@ -80,10 +67,7 @@ void main() {
     (tester) async {
       await pump(tester, locale: const Locale('fr'));
       for (final text in _texts) {
-        await wait(
-          tester,
-          time: const Duration(seconds: 11),
-        );
+        await tester.pumpFor(const Duration(seconds: 11));
         if (text != _texts.last) await next(tester);
       }
       expect(
@@ -112,26 +96,14 @@ void main() {
       }
 
       expectView(.rain, .now);
-      await wait(
-        tester,
-        time: const Duration(milliseconds: 1700),
-      );
+      await tester.pumpFor(const Duration(milliseconds: 1700));
       expectView(.rain, .plus24);
-      await wait(
-        tester,
-        time: const Duration(milliseconds: 1500),
-      );
+      await tester.pumpFor(const Duration(milliseconds: 1500));
       expectView(.rain, .plus48);
-      await wait(
-        tester,
-        time: const Duration(milliseconds: 1500),
-      );
+      await tester.pumpFor(const Duration(milliseconds: 1500));
       expectView(.temperature, .now);
       expect(find.byType(TipRefresh), findsNothing);
-      await wait(
-        tester,
-        time: const Duration(milliseconds: 2400),
-      );
+      await tester.pumpFor(const Duration(milliseconds: 2400));
       expectView(.rain, .now);
       expect(find.byType(TipRefresh), findsOneWidget);
     },

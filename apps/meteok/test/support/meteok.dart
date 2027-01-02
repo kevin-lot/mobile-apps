@@ -63,7 +63,7 @@ final Finder rainTime = find.descendant(
 late ui.FragmentProgram _rainProgram;
 
 /// With [keys] or [rainbowKeys], a key comes from its store, as in the app.
-/// With the animations of the [phone], the icon never settles: use [pumpMoving].
+/// With the animations of the [phone], the icon never settles: use `settle`.
 /// With [screen], only this screen shows, with no way to it.
 Widget app({
   Future<vt.Style?> Function()? baseMap,
@@ -170,14 +170,6 @@ Future<void> pumpMap(WidgetTester tester) async {
     // The engine decodes the images out of the time of the test.
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
     await tester.pump();
-  }
-}
-
-/// With the animations, the icon of the headline moves with no end:
-/// pumpAndSettle would wait for it. One second ends all the others.
-Future<void> pumpMoving(WidgetTester tester) async {
-  for (var i = 0; i < 10; i++) {
-    await tester.pump(const Duration(milliseconds: 100));
   }
 }
 

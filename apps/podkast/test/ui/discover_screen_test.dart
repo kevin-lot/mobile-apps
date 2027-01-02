@@ -17,6 +17,7 @@ import 'package:podkast/src/ui/key_screen.dart';
 import 'package:shared_http/status_code.dart';
 import 'package:shared_result/result.dart';
 import 'package:shared_storage/secret_storage.dart';
+import 'package:shared_testing/frames.dart';
 import 'package:shared_testing/test_phone.dart';
 import 'package:shared_ui/setup_card.dart';
 import 'package:shared_ui/spinning_refresh.dart';
@@ -141,7 +142,7 @@ void main() {
         app: screenAlone(const DiscoverScreen()),
         directory: FakeDirectory(trends: const []),
       );
-      await settle(tester);
+      await tester.settle();
       expect(
         find.text('Nothing trending right now.'),
         findsOneWidget,
@@ -205,7 +206,7 @@ void main() {
       final search = Completer<void>();
       directory.slow = search.future;
       await tester.enterText(find.byType(SearchBar), 'dart');
-      await settle(tester);
+      await tester.settle();
       expectLoader(tester, AppLogo);
 
       search.complete();
@@ -230,7 +231,7 @@ void main() {
         feedFetcher: FakeFeedFetcher()..slow = feed.future,
       );
       await tester.tap(find.text('Dart Weekly'));
-      await settle(tester);
+      await tester.settle();
       expectLoader(tester, Artwork);
 
       feed.complete();
@@ -331,9 +332,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      await tester.ensureVisible(find.text('Enter the key'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Enter the key'));
+      await tester.scrollAndTap(find.text('Enter the key'));
       await tester.pumpAndSettle();
       expect(find.byType(KeyScreen), findsOneWidget);
       expect(tester.takeException(), isNull);

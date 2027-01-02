@@ -14,6 +14,7 @@ import 'package:podkast/src/ui/subscriptions_screen.dart';
 import 'package:podkast/src/ui/tips/tips_screen.dart';
 import 'package:shared_storage/secret_storage.dart';
 import 'package:shared_storage/settings.dart';
+import 'package:shared_testing/frames.dart';
 
 import '../support/app_harness.dart';
 import '../support/key_page.dart';
@@ -36,14 +37,12 @@ void main() {
         ('Storage', StorageScreen),
         ('Podcasts folder', PodcastsFolderScreen),
       ]) {
-        await tester.ensureVisible(find.text(line));
-        await settle(tester);
-        await tester.tap(find.text(line));
+        await tester.scrollAndTap(find.text(line));
         // Not pumpAndSettle: the animations of the tips never end.
-        await settle(tester);
+        await tester.settle();
         expect(find.byType(page), findsOneWidget);
         await tester.pageBack();
-        await settle(tester);
+        await tester.settle();
         expect(find.byType(page), findsNothing);
       }
     },
@@ -94,9 +93,7 @@ void main() {
         tester.getTopLeft(find.text('Lines for each category')).dy,
         greaterThan(tester.getTopLeft(find.text('On this phone')).dy),
       );
-      await tester.ensureVisible(find.text('Lines for each category'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Lines for each category'));
+      await tester.scrollAndTap(find.text('Lines for each category'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('2 lines'));
       await tester.pumpAndSettle();

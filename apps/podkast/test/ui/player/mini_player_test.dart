@@ -13,10 +13,10 @@ import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/player/queue_screen.dart';
 import 'package:podkast/src/ui/player/side_player.dart';
 import 'package:podkast/src/ui/progress_outline.dart';
+import 'package:shared_testing/frames.dart';
 import 'package:shared_testing/test_phone.dart';
 import 'package:shared_ui/layout.dart';
 
-import '../../support/app_harness.dart';
 import '../../support/fakes.dart';
 import '../../support/player_on_page.dart';
 
@@ -57,7 +57,7 @@ void main() {
       );
 
       await tester.tap(mini);
-      await settle(tester);
+      await tester.settle();
       final player = find.byType(PlayerScreen);
       expect(outlineIn(tester, player), 0.5);
       final outline = tester.getRect(
@@ -217,7 +217,7 @@ void main() {
         findsOneWidget,
       );
 
-      await settle(tester);
+      await tester.settle();
       expect(
         inMini('Null safety deep dive'),
         findsNothing,
@@ -252,7 +252,7 @@ void main() {
 
       // Nothing to open.
       await tester.fling(mini, const Offset(0, -300), 1000);
-      await settle(tester);
+      await tester.settle();
       expect(find.byType(PlayerScreen), findsNothing);
     },
   );
@@ -269,7 +269,7 @@ void main() {
         const Offset(0, -300),
         1000,
       );
-      await settle(tester);
+      await tester.settle();
       expect(
         find.byType(PlayerScreen),
         findsOneWidget,
@@ -284,7 +284,7 @@ void main() {
         const Offset(0, 500),
         1500,
       );
-      await settle(tester);
+      await tester.settle();
       expect(find.byType(PlayerScreen), findsNothing);
     },
   );
@@ -302,22 +302,21 @@ void main() {
           olderEpisode,
         ),
       );
-      await settle(tester);
+      await tester.settle();
       // Opened by a drag: the route has the controller of the mini player.
       await tester.fling(
         find.byType(MiniPlayer),
         const Offset(0, -300),
         1000,
       );
-      await settle(tester);
-      await tester.ensureVisible(find.text('Up next (1)'));
-      await tester.tap(find.text('Up next (1)'));
-      await settle(tester);
+      await tester.settle();
+      await tester.scrollAndTap(find.text('Up next (1)'));
+      await tester.settle();
       expect(find.byType(QueueScreen), findsOneWidget);
 
       // On its side: the side player takes the place of the mini player.
       phone.size = const Size(915, 412);
-      await settle(tester);
+      await tester.settle();
       expect(find.byType(QueueScreen), findsNothing);
       expect(find.byType(PlayerScreen), findsNothing);
       expect(find.byType(MiniPlayer), findsNothing);
@@ -360,7 +359,7 @@ void main() {
           barrierIn(tester),
           closeTo(barrier, 0.03),
         );
-        await settle(tester);
+        await tester.settle();
       }
 
       // Let go low: it closes.
@@ -385,7 +384,7 @@ void main() {
     'the start of a drag',
     (tester) async {
       await pumpPlayer(tester);
-      await settle(tester);
+      await tester.settle();
       final podcast = Theme.of(tester.element(find.byType(ProgressOutline).last)).colorScheme;
       final screen = Theme.of(tester.element(find.text('Page'))).colorScheme;
       expect(podcast.surface, isNot(screen.surface));
@@ -435,7 +434,7 @@ void main() {
       await finger.up();
       await tester.pump();
       expectPodcastColors();
-      await settle(tester);
+      await tester.settle();
       expectPodcastColors();
     },
   );
@@ -466,7 +465,7 @@ void main() {
         tester.getTopLeft(player).dy,
         greaterThan(rising - 10),
       );
-      await settle(tester);
+      await tester.settle();
       expect(player, findsNothing);
       expect(tester.takeException(), isNull);
     },
@@ -484,7 +483,7 @@ void main() {
         const Offset(0, -400),
         Durations.long4,
       );
-      await settle(tester);
+      await tester.settle();
       final player = find.byType(PlayerScreen);
       expect(player, findsOneWidget);
       await tester.tap(
@@ -493,7 +492,7 @@ void main() {
           of: player,
         ),
       );
-      await settle(tester);
+      await tester.settle();
       expect(find.byType(QueueScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
@@ -514,7 +513,7 @@ void main() {
       app.playback.nowPlaying.value = null;
       await tester.pump();
       await finger.up();
-      await settle(tester);
+      await tester.settle();
       expect(find.byType(PlayerScreen), findsNothing);
       expect(barrierIn(tester), 0);
       expect(tester.takeException(), isNull);
@@ -538,7 +537,7 @@ void main() {
         find.byType(MiniPlayer),
         const Offset(0, -100),
       );
-      await settle(tester);
+      await tester.settle();
       expect(find.byType(PlayerScreen), findsNothing);
       expect(tester.takeException(), isNull);
     },
@@ -574,12 +573,11 @@ void main() {
           olderEpisode,
         ),
       );
-      await settle(tester);
+      await tester.settle();
       await tester.tap(find.byType(MiniPlayer));
-      await settle(tester);
-      await tester.ensureVisible(find.text('Up next (1)'));
-      await tester.tap(find.text('Up next (1)'));
-      await settle(tester);
+      await tester.settle();
+      await tester.scrollAndTap(find.text('Up next (1)'));
+      await tester.settle();
       expect(find.byType(QueueScreen), findsOneWidget);
 
       await tester.drag(
@@ -589,7 +587,7 @@ void main() {
         ),
         const Offset(0, 300),
       );
-      await settle(tester);
+      await tester.settle();
       expect(find.byType(QueueScreen), findsNothing);
       expect(
         find.byType(PlayerScreen),

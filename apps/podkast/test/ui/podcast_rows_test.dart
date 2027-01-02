@@ -21,6 +21,7 @@ import 'package:podkast/src/ui/podcast_tile.dart';
 import 'package:podkast/src/ui/podcast_tile_marks.dart';
 import 'package:podkast/src/ui/texts.dart';
 import 'package:shared_storage/settings.dart';
+import 'package:shared_testing/frames.dart';
 import 'package:shared_testing/test_phone.dart';
 
 import '../support/fakes.dart';
@@ -537,9 +538,10 @@ void main() {
       await pumpRows(tester, count: 12);
       final y = tester.getCenter(tile(0)).dy;
       final gesture = await drag(tester, tile(0), [Offset(340, y)]);
-      for (var i = 0; i < 150; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
-      }
+      await tester.pumpFor(
+        const Duration(milliseconds: 2400),
+        step: const Duration(milliseconds: 16),
+      );
       expect(_offsetOf(tester), greaterThan(400));
       await lift(tester, gesture);
       expect(
@@ -579,9 +581,10 @@ void main() {
           zone.top - 10,
         ),
       );
-      for (var i = 0; i < 100; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
-      }
+      await tester.pumpFor(
+        const Duration(milliseconds: 1600),
+        step: const Duration(milliseconds: 16),
+      );
       await gesture.moveTo(tester.getCenter(find.text('D')));
       await tester.pump();
       await lift(tester, gesture);

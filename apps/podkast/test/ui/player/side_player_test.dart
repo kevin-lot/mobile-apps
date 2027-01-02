@@ -11,9 +11,9 @@ import 'package:podkast/src/ui/player/player_actions.dart';
 import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/player/queue_screen.dart';
 import 'package:podkast/src/ui/player/side_player.dart';
+import 'package:shared_testing/frames.dart';
 import 'package:shared_testing/test_phone.dart';
 
-import '../../support/app_harness.dart';
 import '../../support/fakes.dart';
 import '../../support/player_on_page.dart';
 
@@ -102,7 +102,7 @@ void main() {
           of: find.byType(SidePlayer),
         ),
       );
-      await settle(tester);
+      await tester.settle();
       expect(
         find.byType(PlayerScreen),
         findsOneWidget,
@@ -119,7 +119,7 @@ void main() {
       phoneOnItsSide(tester);
       await pumpPlayer(tester);
       await tester.tap(find.byType(SidePlayer));
-      await settle(tester);
+      await tester.settle();
 
       final player = find.byType(PlayerScreen);
       final art = find.descendant(
@@ -181,7 +181,7 @@ void main() {
       );
       Future<void> open() async {
         await tester.tap(find.byType(SidePlayer));
-        await settle(tester);
+        await tester.settle();
       }
 
       double artWidth() {
@@ -199,7 +199,7 @@ void main() {
       expect(tester.getTopLeft(player).dy, 0);
       // The artwork slides with the sheet: it does not grow from a corner.
       final comingIn = artWidth();
-      await settle(tester);
+      await tester.settle();
       expect(tester.getTopLeft(player), Offset.zero);
       expect(artWidth(), moreOrLessEquals(comingIn));
 
@@ -209,7 +209,7 @@ void main() {
         const Offset(-300, 0),
         Durations.long4,
       );
-      await settle(tester);
+      await tester.settle();
       expect(tester.getTopLeft(player), Offset.zero);
 
       // A slow swipe of more than half the width closes it.
@@ -218,13 +218,13 @@ void main() {
         const Offset(-600, 0),
         Durations.extralong4,
       );
-      await settle(tester);
+      await tester.settle();
       expect(player, findsNothing);
       expect(find.byType(SidePlayer), findsOneWidget);
 
       await open();
       await tester.fling(art, const Offset(-200, 0), 1500);
-      await settle(tester);
+      await tester.settle();
       expect(player, findsNothing);
 
       // The seek bar keeps its own swipes.
@@ -236,11 +236,11 @@ void main() {
         ),
         const Offset(-200, 0),
       );
-      await settle(tester);
+      await tester.settle();
       expect(tester.getTopLeft(player), Offset.zero);
 
       await tester.binding.handlePopRoute();
-      await settle(tester);
+      await tester.settle();
       expect(player, findsNothing);
       expect(tester.takeException(), isNull);
     },
@@ -254,7 +254,7 @@ void main() {
       phoneOnItsSide(tester);
       final app = await pumpPlayer(tester);
       await tester.tap(find.byType(SidePlayer));
-      await settle(tester);
+      await tester.settle();
       final player = find.byType(PlayerScreen);
 
       // The corners of the bottom sheet, on the right.
@@ -304,7 +304,7 @@ void main() {
       );
       // The next episode is of another podcast: the frame follows the player.
       app.playback.nowPlaying.value = PodcastEpisode(trendingPodcast, nullSafetyEpisode);
-      await settle(tester);
+      await tester.settle();
       final next = Theme.of(tester.element(find.byType(SidePlayer)));
       expect(
         next.colorScheme.surface,
@@ -325,24 +325,24 @@ void main() {
       }
 
       await tester.tap(find.byType(QueueButton));
-      await settle(tester);
+      await tester.settle();
       tapHandle();
-      await settle(tester);
+      await tester.settle();
       expect(find.byType(QueueScreen), findsOneWidget);
       expect(player, findsOneWidget);
 
       // On top, a tap on the handle closes the player.
       await tester.binding.handlePopRoute();
-      await settle(tester);
+      await tester.settle();
       tapHandle();
-      await settle(tester);
+      await tester.settle();
       expect(player, findsNothing);
 
       // A tap on the screen under it closes it too.
       await tester.tap(find.byType(SidePlayer));
-      await settle(tester);
+      await tester.settle();
       await tester.tapAt(const Offset(900 - 8, 200));
-      await settle(tester);
+      await tester.settle();
       expect(player, findsNothing);
       expect(tester.takeException(), isNull);
     },
@@ -361,20 +361,20 @@ void main() {
           olderEpisode,
         ),
       );
-      await settle(tester);
+      await tester.settle();
       await tester.tap(find.byType(SidePlayer));
-      await settle(tester);
+      await tester.settle();
       await tester.tap(
         find.descendant(
           matching: find.byTooltip('Up next'),
           of: find.byType(PlayerScreen),
         ),
       );
-      await settle(tester);
+      await tester.settle();
       expect(find.byType(QueueScreen), findsOneWidget);
 
       phone.size = const Size(400, 900);
-      await settle(tester);
+      await tester.settle();
       expect(find.byType(QueueScreen), findsNothing);
       expect(find.byType(PlayerScreen), findsNothing);
       // Back to the screen under them, with the mini player.
@@ -408,7 +408,7 @@ void main() {
         inInclusiveRange(before - 31, before),
       );
       await finger.up();
-      await settle(tester);
+      await tester.settle();
       expect(tester.takeException(), isNull);
     },
   );
@@ -451,7 +451,7 @@ void main() {
           barrierIn(tester),
           closeTo(barrier, 0.03),
         );
-        await settle(tester);
+        await tester.settle();
       }
 
       // Let go before 40 %: it goes back.
@@ -471,7 +471,7 @@ void main() {
         const Offset(-200, 0),
         1500,
       );
-      await settle(tester);
+      await tester.settle();
       expect(player, findsNothing);
 
       // A fast fling to the right opens it too.
@@ -480,7 +480,7 @@ void main() {
         const Offset(100, 0),
         1500,
       );
-      await settle(tester);
+      await tester.settle();
       expect(tester.getTopLeft(player), Offset.zero);
       expect(tester.takeException(), isNull);
     },
@@ -499,7 +499,7 @@ void main() {
         const Offset(500, 0),
         Durations.long4,
       );
-      await settle(tester);
+      await tester.settle();
       final player = find.byType(PlayerScreen);
       expect(tester.getTopLeft(player), Offset.zero);
       // No gesture left on: the routes take the taps again.
@@ -511,7 +511,7 @@ void main() {
           of: player,
         ),
       );
-      await settle(tester);
+      await tester.settle();
       expect(find.byType(QueueScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
@@ -533,7 +533,7 @@ void main() {
       app.playback.nowPlaying.value = null;
       await tester.pump();
       await finger.up();
-      await settle(tester);
+      await tester.settle();
       expect(find.byType(PlayerScreen), findsNothing);
       expect(barrierIn(tester), 0);
       expect(tester.takeException(), isNull);
@@ -558,7 +558,7 @@ void main() {
         find.byType(SidePlayer),
         const Offset(100, 0),
       );
-      await settle(tester);
+      await tester.settle();
       expect(find.byType(PlayerScreen), findsNothing);
       expect(tester.takeException(), isNull);
     },
@@ -575,9 +575,9 @@ void main() {
           olderEpisode,
         ),
       );
-      await settle(tester);
+      await tester.settle();
       await tester.tap(find.byType(SidePlayer));
-      await settle(tester);
+      await tester.settle();
       final queue = find.byType(QueueScreen);
 
       await tester.tap(
@@ -590,7 +590,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       // On its way in: from the left, not from below.
       expect(tester.getTopLeft(queue).dx, lessThan(0));
-      await settle(tester);
+      await tester.settle();
       expect(tester.getTopLeft(queue).dx, 0);
       // Its colour from top to bottom: no strip of the frame.
       expect(tester.getTopLeft(queue).dy, 0);
@@ -607,7 +607,7 @@ void main() {
         const Offset(-200, 0),
         1500,
       );
-      await settle(tester);
+      await tester.settle();
       expect(queue, findsNothing);
       expect(
         tester.getTopLeft(find.byType(PlayerScreen)),
@@ -626,7 +626,7 @@ void main() {
         phone.animations = animated;
         final app = await pumpPlayer(tester);
         await tester.tap(find.byType(SidePlayer));
-        await settle(tester);
+        await tester.settle();
 
         final finger = await tester.startGesture(const Offset(700, 200));
         await finger.moveBy(const Offset(-40, 0));
@@ -636,7 +636,7 @@ void main() {
         await finger.moveBy(const Offset(40, 0));
         await tester.pump();
         await finger.up();
-        await settle(tester);
+        await tester.settle();
         expect(find.byType(PlayerScreen), findsNothing);
         expect(
           tester.state<NavigatorState>(find.byType(Navigator).first).userGestureInProgress,
@@ -664,7 +664,7 @@ void main() {
       );
 
       app.playback.nowPlaying.value = null;
-      await settle(tester);
+      await tester.settle();
       expect(find.byType(PlayerScreen), findsNothing);
       expect(
         find.text('Nothing playing'),

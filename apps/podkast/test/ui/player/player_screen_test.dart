@@ -13,9 +13,9 @@ import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/player/queue_screen.dart';
 import 'package:podkast/src/ui/player/side_player.dart';
 import 'package:podkast/src/ui/progress_play_button.dart';
+import 'package:shared_testing/frames.dart';
 import 'package:shared_testing/test_phone.dart';
 
-import '../../support/app_harness.dart';
 import '../../support/episode_on_screen.dart';
 import '../../support/fakes.dart';
 import '../../support/player_on_page.dart';
@@ -53,34 +53,32 @@ void main() {
 
       // Drag the seek bar to the middle.
       await tester.tap(find.byType(Slider));
-      await settle(tester);
+      await tester.settle();
       expect(playback.calls.last, startsWith('seek '));
       final seconds = int.parse(playback.calls.last.split(' ').last);
       expect(seconds, closeTo(21 * 60, 60));
 
       // Second row of controls: below the fold of the 800x600 test screen.
-      await tester.ensureVisible(find.byTooltip('Playback speed'));
-      await settle(tester);
-      await tester.tap(find.byTooltip('Playback speed'));
-      await settle(tester);
+      await tester.scrollAndTap(find.byTooltip('Playback speed'));
+      await tester.settle();
       await tester.tap(find.text('1.2×').last);
-      await settle(tester);
+      await tester.settle();
       expect(playback.calls.last, 'changeSpeed 1.2');
       expect(find.text('1.2×'), findsOneWidget);
 
       // A boost, for this podcast.
       await tester.tap(find.byTooltip('Volume boost'));
-      await settle(tester);
+      await tester.settle();
       await tester.tap(find.text('+10 dB').last);
-      await settle(tester);
+      await tester.settle();
       expect(playback.calls.last, 'setBoost 10');
       expect(find.text('+10 dB'), findsOneWidget);
 
       // "Turn off", as for the sleep timer: back to "Speed".
       await tester.tap(find.byTooltip('Playback speed'));
-      await settle(tester);
+      await tester.settle();
       await tester.tap(find.text('Turn off').last);
-      await settle(tester);
+      await tester.settle();
       expect(playback.calls.last, 'changeSpeed 1.0');
       expect(find.text('Speed'), findsOneWidget);
 
@@ -90,7 +88,7 @@ void main() {
         findsNothing,
       );
       await tester.binding.handlePopRoute();
-      await settle(tester);
+      await tester.settle();
       expect(find.byType(PlayerScreen), findsNothing);
     },
   );
@@ -165,7 +163,7 @@ void main() {
     ) async {
       await pumpPlayer(tester);
       await tester.tap(find.byType(MiniPlayer));
-      await settle(tester);
+      await tester.settle();
 
       double artworkScale() {
         return tester
@@ -180,7 +178,7 @@ void main() {
 
       expect(artworkScale(), 1);
       await tester.tap(find.byTooltip('Pause').last);
-      await settle(tester);
+      await tester.settle();
       expect(artworkScale(), lessThan(1));
 
       double thumb() {
@@ -192,7 +190,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(thumb(), inExclusiveRange(0, 10000));
-      await settle(tester);
+      await tester.settle();
       expect(thumb(), 10000);
     },
   );
@@ -205,15 +203,14 @@ void main() {
       await tester.episode('Null safety deep dive').openPlayer();
 
       final timer = find.byTooltip('Sleep timer');
-      await tester.ensureVisible(timer);
-      await tester.tap(timer);
-      await settle(tester);
+      await tester.scrollAndTap(timer);
+      await tester.settle();
       expect(find.text('5 minutes'), findsOneWidget);
       expect(find.text('10 minutes'), findsOneWidget);
       await tester.tap(find.text('15 minutes'));
-      await settle(tester);
-      // [settle] takes 2 seconds.
-      expect(find.text('14:58'), findsOneWidget);
+      await tester.settle();
+      // `settle` takes 1 second.
+      expect(find.text('14:59'), findsOneWidget);
       // The moon alone, at its full size: no ring around it.
       final moon = find.descendant(matching: find.byType(Icon), of: timer);
       expect(
@@ -236,21 +233,21 @@ void main() {
       await playback.pause();
       await tester.pump(const Duration(seconds: 10));
       await tester.pump();
-      expect(find.text('14:48'), findsOneWidget);
+      expect(find.text('14:49'), findsOneWidget);
 
       await tester.tap(timer);
-      await settle(tester);
+      await tester.settle();
       await tester.tap(find.text('End of episode').last);
-      await settle(tester);
+      await tester.settle();
       expect(
         app.sleepTimer.value,
         isA<SleepAtEndOfEpisode>(),
       );
 
       await tester.tap(timer);
-      await settle(tester);
+      await tester.settle();
       await tester.tap(find.text('Turn off'));
-      await settle(tester);
+      await tester.settle();
       expect(app.sleepTimer.value, isNull);
       expect(find.text('Sleep'), findsOneWidget);
       expect(
@@ -303,7 +300,7 @@ void main() {
             of: find.byType(compact),
           ),
         );
-        await settle(tester);
+        await tester.settle();
 
         final actions = find
             .descendant(
@@ -346,9 +343,8 @@ void main() {
       );
 
       await tester.episode('Null safety deep dive').openPlayer();
-      await tester.ensureVisible(find.text('Up next (1)'));
-      await tester.tap(find.text('Up next (1)'));
-      await settle(tester);
+      await tester.scrollAndTap(find.text('Up next (1)'));
+      await tester.settle();
 
       // The row plays it now (there's no separate play button).
       await tester.tap(
@@ -359,7 +355,7 @@ void main() {
             )
             .last,
       );
-      await settle(tester);
+      await tester.settle();
 
       expect(playback.calls.last, 'playFromQueue 0');
       expect(
@@ -380,9 +376,9 @@ void main() {
     ) async {
       final app = await pumpPlayer(tester);
       await tester.tap(find.byType(MiniPlayer));
-      await settle(tester);
+      await tester.settle();
       await tester.tap(find.byType(QueueButton));
-      await settle(tester);
+      await tester.settle();
       expect(find.byType(QueueScreen), findsOneWidget);
 
       app.playback.nowPlaying.value = null;
@@ -396,7 +392,7 @@ void main() {
         ),
         findsWidgets,
       );
-      await settle(tester);
+      await tester.settle();
       expect(find.byType(QueueScreen), findsNothing);
       expect(find.byType(PlayerScreen), findsNothing);
       expect(
@@ -416,7 +412,7 @@ void main() {
     ) async {
       final app = await pumpPlayer(tester);
       await tester.tap(find.byType(MiniPlayer));
-      await settle(tester);
+      await tester.settle();
       expect(
         find.byType(PlayerScreen),
         findsOneWidget,
@@ -426,7 +422,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pump();
       app.playback.nowPlaying.value = null;
-      await settle(tester);
+      await tester.settle();
       expect(find.byType(PlayerScreen), findsNothing);
       expect(find.text('Page'), findsOneWidget);
     },
@@ -439,15 +435,14 @@ void main() {
     ) async {
       final app = await pumpPlayer(tester);
       await tester.tap(find.byType(MiniPlayer));
-      await settle(tester);
+      await tester.settle();
       final timer = find.byTooltip('Sleep timer');
-      await tester.ensureVisible(timer);
-      await tester.tap(timer);
-      await settle(tester);
+      await tester.scrollAndTap(timer);
+      await tester.settle();
       expect(find.text('5 minutes'), findsOneWidget);
 
       app.playback.nowPlaying.value = null;
-      await settle(tester);
+      await tester.settle();
       expect(find.text('5 minutes'), findsNothing);
       expect(find.byType(PlayerScreen), findsNothing);
     },

@@ -7,6 +7,7 @@ import 'package:podkast/src/cast/caster.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/ui/player/player_frame.dart';
 import 'package:podkast/src/ui/progress_outline.dart';
+import 'package:shared_testing/frames.dart';
 
 import 'app_harness.dart';
 import 'fakes.dart';
@@ -49,7 +50,7 @@ Future<void> playNullSafety(
       nullSafetyEpisode,
     ),
   );
-  await settle(tester);
+  await tester.settle();
 }
 
 /// The compact player beside the text "Page", with [item] in it (by default, as [playNullSafety]).
@@ -80,6 +81,6 @@ Future<TestApp> pumpPlayer(
     return app;
   }
   await app.playback.playEpisode(item);
-  await settle(tester);
+  await tester.settle();
   return app;
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_testing/frames.dart';
 import 'package:shared_testing/test_phone.dart';
 import 'package:shared_ui/spinning_refresh.dart';
 import 'package:shared_ui/texts.dart';
@@ -71,9 +72,7 @@ void main() {
         1000,
       );
       // Frame by frame: the indicator snaps back, then refreshes.
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
+      await tester.pumpFor(const Duration(seconds: 1));
       expect(
         find.byKey(const ValueKey('mark')),
         findsOneWidget,
@@ -185,9 +184,7 @@ void main() {
 
       await finger.moveBy(const Offset(0, 200));
       await finger.up();
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
+      await tester.pumpFor(const Duration(seconds: 1));
       // The refresh runs: the mark is there, and nothing spins.
       expect(
         find.byKey(const ValueKey('mark')),
@@ -275,9 +272,7 @@ void main() {
         const Offset(0, 300),
         1000,
       );
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
+      await tester.pumpFor(const Duration(seconds: 1));
 
       final circle = tester.widget<Material>(
         find
@@ -411,9 +406,7 @@ void main() {
         const Offset(0, 300),
         1000,
       );
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
+      await tester.pumpFor(const Duration(seconds: 1));
       final rest = tester.getCenter(shownMark).dy;
       await pumpList(tester, refreshing: true);
       await tester.pump(const Duration(milliseconds: 50));
@@ -591,18 +584,14 @@ void main() {
         const Offset(0, 300),
         1000,
       );
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
+      await tester.pumpFor(const Duration(seconds: 1));
       expect(
         find.byKey(const ValueKey('mark')),
         findsOneWidget,
       );
 
       refreshing.complete();
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
+      await tester.pumpFor(const Duration(seconds: 1));
       expect(tester.takeException(), isNull);
       expect(
         find.byKey(const ValueKey('mark')),

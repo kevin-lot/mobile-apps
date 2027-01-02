@@ -27,6 +27,7 @@ import 'package:meteok/src/ui/temperature_view.dart';
 import 'package:meteok/src/ui/view_buttons.dart';
 import 'package:meteok/src/ui/view_skeleton.dart';
 import 'package:shared_storage/secret_storage.dart';
+import 'package:shared_testing/frames.dart';
 import 'package:shared_testing/test_phone.dart';
 import 'package:shared_ui/content_message.dart';
 import 'package:shared_ui/setup_card.dart';
@@ -262,7 +263,7 @@ void main() {
     ) async {
       phone.animations = true;
       await tester.pumpWidget(app(hours: dryDays));
-      await pumpMoving(tester);
+      await tester.settle();
       final pages = pagesOf(tester);
       await tester.tap(find.text('+48 h'));
       // The page of +24 h passes by, while the bar stays on +48 h.
@@ -276,7 +277,7 @@ void main() {
         );
       }
       expect(passed, contains(RainView.plus24.index));
-      await pumpMoving(tester);
+      await tester.settle();
       expect(pages.page, RainView.plus48.index);
     },
   );
@@ -288,7 +289,7 @@ void main() {
     ) async {
       phone.animations = true;
       await tester.pumpWidget(app(hours: dryDays));
-      await pumpMoving(tester);
+      await tester.settle();
       final pages = pagesOf(tester);
       await tester.tap(find.text('+48 h'));
       while ((pages.page ?? 0) < 0.8) {
@@ -298,7 +299,7 @@ void main() {
       final finger = await tester.startGesture(tester.getCenter(views));
       await tester.pump();
       await finger.up();
-      await pumpMoving(tester);
+      await tester.settle();
       expect(pages.page, RainView.plus24.index);
       expect(
         tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
@@ -664,9 +665,10 @@ void main() {
               const Offset(0, 400),
               1000,
             );
-            for (var i = 0; i < 5; i++) {
-              await tester.pump(const Duration(milliseconds: 200));
-            }
+            await tester.pumpFor(
+              const Duration(seconds: 1),
+              step: const Duration(milliseconds: 200),
+            );
             final pages = pagesOf(tester);
             expect(pages.page, 3 + period.index);
             // The map waits for its own grid.
@@ -914,9 +916,10 @@ void main() {
             1000,
           );
           // The grid of the old place comes before the new place.
-          for (var i = 0; i < 5; i++) {
-            await tester.pump(const Duration(milliseconds: 200));
-          }
+          await tester.pumpFor(
+            const Duration(seconds: 1),
+            step: const Duration(milliseconds: 200),
+          );
           await pumpMap(tester);
           answer = Completer<void>();
           moved.complete(
@@ -975,9 +978,10 @@ void main() {
             const Offset(0, 400),
             1000,
           );
-          for (var i = 0; i < 5; i++) {
-            await tester.pump(const Duration(milliseconds: 200));
-          }
+          await tester.pumpFor(
+            const Duration(seconds: 1),
+            step: const Duration(milliseconds: 200),
+          );
           await pumpMap(tester);
           expect(mapLoader, findsOneWidget);
 
@@ -1023,9 +1027,10 @@ void main() {
             const Offset(0, 400),
             1000,
           );
-          for (var i = 0; i < 5; i++) {
-            await tester.pump(const Duration(milliseconds: 200));
-          }
+          await tester.pumpFor(
+            const Duration(seconds: 1),
+            step: const Duration(milliseconds: 200),
+          );
           await pumpMap(tester);
           await tester.pump(const Duration(seconds: 1));
           expect(mapLoader, findsOneWidget);
@@ -1358,7 +1363,7 @@ void main() {
           },
         ),
       );
-      await pumpMoving(tester);
+      await tester.settle();
       expect(loader, findsNothing);
       await tester.pump(refreshPeriod);
       await tester.pump(const Duration(milliseconds: 100));
@@ -1374,7 +1379,7 @@ void main() {
           longitude: 2.35,
         ),
       );
-      await pumpMoving(tester);
+      await tester.settle();
       expect(loader, findsNothing);
     },
   );
@@ -1478,7 +1483,7 @@ void main() {
           },
         ),
       );
-      await pumpMoving(tester);
+      await tester.settle();
       expect(loader, findsNothing);
       expect(
         find.byIcon(Icons.location_off_outlined),
@@ -1507,7 +1512,7 @@ void main() {
           longitude: 2.35,
         ),
       );
-      await pumpMoving(tester);
+      await tester.settle();
       expect(
         find.text('Rain in 8 min'),
         findsOneWidget,
@@ -1550,7 +1555,7 @@ void main() {
           longitude: 2.35,
         ),
       );
-      await pumpMoving(tester);
+      await tester.settle();
       expect(
         find.text('Rain in 8 min'),
         findsOneWidget,
@@ -1582,7 +1587,7 @@ void main() {
           },
         ),
       );
-      await pumpMoving(tester);
+      await tester.settle();
       await tester.fling(
         find.text('Rain in 8 min'),
         const Offset(0, 400),
@@ -1617,7 +1622,7 @@ void main() {
           longitude: 2.35,
         ),
       );
-      await pumpMoving(tester);
+      await tester.settle();
       expect(
         find.text('Rain in 8 min'),
         findsOneWidget,
@@ -1921,7 +1926,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       await pumpMap(tester);
       await tester.pump(SlowLoading.shortest);
-      await pumpMoving(tester);
+      await tester.settle();
       expect(loader, findsNothing);
       await tester.fling(
         find.text('Rain in 8 min'),
@@ -1940,7 +1945,7 @@ void main() {
         expect(mapLoader, findsOneWidget, reason: '$i');
       }
       await tester.pump(const Duration(seconds: 1));
-      await pumpMoving(tester);
+      await tester.settle();
       expect(loader, findsNothing);
     },
   );
@@ -2032,19 +2037,19 @@ void main() {
           slow: true,
         ),
       );
-      await pumpMoving(tester);
+      await tester.settle();
       await tester.tap(find.text('+48 h'));
-      await pumpMoving(tester);
+      await tester.settle();
       await tester.pump(const Duration(seconds: 6));
       await tester.tap(find.text('+24 h'));
-      await pumpMoving(tester);
+      await tester.settle();
       expect(
         find.byType(ViewSkeleton),
         findsOneWidget,
       );
       expect(mapLoader, findsOneWidget);
       await tester.pump(SlowLoading.shortest);
-      await pumpMoving(tester);
+      await tester.settle();
       expect(find.byType(DayView), findsOneWidget);
       expect(mapLoader, findsNothing);
     },
@@ -2093,9 +2098,9 @@ void main() {
           portalKey: 'a-key',
         ),
       );
-      await pumpMoving(tester);
+      await tester.settle();
       await tester.tap(find.text('Temperature'));
-      await pumpMoving(tester);
+      await tester.settle();
       final moving = find.byWidgetPredicate(
         (widget) => widget is ViewSkeleton && widget.shape == GraphShape.line,
         skipOffstage: false,
@@ -2106,13 +2111,13 @@ void main() {
         isTrue,
       );
       await tester.tap(find.text('Rain'));
-      await pumpMoving(tester);
+      await tester.settle();
       expect(
         TickerMode.valuesOf(tester.element(moving)).enabled,
         isFalse,
       );
       never.complete(http.Response('', 500));
-      await pumpMoving(tester);
+      await tester.settle();
     },
   );
 
@@ -2200,9 +2205,7 @@ void main() {
         findsOne,
       );
       final enter = find.text('Enter the key');
-      await tester.ensureVisible(enter);
-      await tester.pumpAndSettle();
-      await tester.tap(enter);
+      await tester.scrollAndTap(enter);
       await tester.pumpAndSettle();
       expectTarget(.portal);
     },
@@ -2228,9 +2231,7 @@ void main() {
       );
       expectAboveTheForecast(tester, find.byType(SetupCard));
       final enter = find.text('Enter the key');
-      await tester.ensureVisible(enter);
-      await tester.pumpAndSettle();
-      await tester.tap(enter);
+      await tester.scrollAndTap(enter);
       await tester.pumpAndSettle();
       expectTarget(.portal);
     },

@@ -9,6 +9,7 @@ import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/player/queue_screen.dart';
 import 'package:podkast/src/ui/player/side_player.dart';
 import 'package:podkast/src/ui/podcast_tile_marks.dart';
+import 'package:shared_testing/frames.dart';
 import 'package:shared_testing/test_phone.dart';
 
 import '../support/app_harness.dart';
@@ -61,9 +62,8 @@ void main() {
 
       // Full player → Up next.
       await tester.episode('Null safety deep dive').openPlayer();
-      await tester.ensureVisible(find.text('Up next (1)'));
-      await tester.tap(find.text('Up next (1)'));
-      await settle(tester);
+      await tester.scrollAndTap(find.text('Up next (1)'));
+      await tester.settle();
       expect(find.byType(QueueScreen), findsOneWidget);
       // The queue is a sheet: the episode list stays behind it.
       Finder inQueue(Finder f) {
@@ -96,7 +96,7 @@ void main() {
           (const Size(400, 900), mini, side),
         ]) {
           phone.size = size;
-          await settle(tester);
+          await tester.settle();
           expect(hidden, findsNothing);
           found.add(tester.getRect(shown));
         }
@@ -109,7 +109,7 @@ void main() {
       expect(await places(), empty);
 
       await tester.binding.handlePopRoute();
-      await settle(tester);
+      await tester.settle();
       expect(await places(), empty);
       expect(
         find.descendant(

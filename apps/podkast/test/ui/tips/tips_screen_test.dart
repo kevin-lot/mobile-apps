@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/ui/selection_bar.dart';
 import 'package:podkast/src/ui/tips/tips_screen.dart';
+import 'package:shared_testing/frames.dart';
 import 'package:shared_testing/roboto.dart';
 import 'package:shared_testing/test_phone.dart';
 
@@ -25,17 +26,6 @@ void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   setUpAll(loadRoboto);
 
-  /// Not pumpAndSettle: the animations never end.
-  Future<void> wait(
-    WidgetTester tester, {
-    required Duration time,
-  }) async {
-    const step = Duration(milliseconds: 100);
-    for (var waited = Duration.zero; waited < time; waited += step) {
-      await tester.pump(step);
-    }
-  }
-
   Future<TestApp> openTips(WidgetTester tester) async {
     final app = await pumpApp(
       tester,
@@ -51,7 +41,7 @@ void main() {
       const Offset(-300, 0),
       1000,
     );
-    await wait(tester, time: const Duration(seconds: 1));
+    await tester.pumpFor(const Duration(seconds: 1));
   }
 
   testWidgets(
@@ -61,10 +51,7 @@ void main() {
       for (final text in _texts) {
         expect(find.text(text), findsOneWidget);
         // An overflow in one of its pictures fails the test.
-        await wait(
-          tester,
-          time: const Duration(seconds: 12),
-        );
+        await tester.pumpFor(const Duration(seconds: 12));
         if (text != _texts.last) await next(tester);
       }
       expect(app.playback.calls, isEmpty);
@@ -116,7 +103,7 @@ void main() {
           find.byType(PageView),
           const Offset(0, -900),
         );
-        await wait(tester, time: const Duration(seconds: 1));
+        await tester.pumpFor(const Duration(seconds: 1));
         expect(
           tester.getBottomLeft(words).dy,
           lessThanOrEqualTo(bottom),

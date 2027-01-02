@@ -6,6 +6,7 @@ import 'package:meteok/src/ui/app_logo.dart';
 import 'package:meteok/src/ui/map_frames.dart';
 import 'package:meteok/src/ui/rain_view.dart';
 import 'package:meteok/src/ui/texts.dart';
+import 'package:shared_testing/frames.dart';
 import 'package:shared_ui/app_theme.dart';
 
 import '../support/meteok.dart';
@@ -224,10 +225,10 @@ void main() {
       await tester.pumpWidget(page());
       final navigator = tester.state<NavigatorState>(find.byType(Navigator));
       unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const SizedBox())));
-      await pumpMoving(tester);
+      await tester.settle();
       await tester.pump(MapFrames.stepTime * 3);
       navigator.pop();
-      await pumpMoving(tester);
+      await tester.settle();
       expect(mapTime(loopStep(0)), findsOneWidget);
     },
   );
