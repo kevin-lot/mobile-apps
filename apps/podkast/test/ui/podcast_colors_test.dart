@@ -11,8 +11,8 @@ import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ui/artwork.dart';
 import 'package:podkast/src/ui/podcast_colors.dart';
 import 'package:shared_app/providers.dart';
-import 'package:shared_testing/real_time_tester.dart';
-import 'package:shared_testing/test_phone.dart';
+import 'package:shared_testing/support/real_time_tester.dart';
+import 'package:shared_testing/support/test_phone.dart';
 
 import '../support/fake_artworks.dart';
 import '../support/screen_alone.dart';

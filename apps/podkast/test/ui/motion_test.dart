@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/ui/motion.dart';
-import 'package:shared_testing/test_phone.dart';
+import 'package:shared_testing/support/test_phone.dart';
 
 import '../support/screen_alone.dart';
 

@@ -4,7 +4,7 @@ import 'package:meteok/src/rain/graph_hours.dart';
 import 'package:meteok/src/rain/hourly_forecast.dart';
 import 'package:meteok/src/rain/rain_forecast.dart';
 import 'package:meteok/src/ui/headline_icon.dart';
-import 'package:shared_testing/test_phone.dart';
+import 'package:shared_testing/support/test_phone.dart';
 
 import '../support/screen_alone.dart';
 

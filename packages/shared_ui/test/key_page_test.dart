@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_testing/test_phone.dart';
+import 'package:shared_testing/support/test_phone.dart';
 import 'package:shared_ui/blinking_target.dart';
 import 'package:shared_ui/key_page.dart';
 import 'package:shared_ui/layout.dart';

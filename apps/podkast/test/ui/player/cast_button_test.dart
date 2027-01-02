@@ -9,7 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/progress_outline.dart';
-import 'package:shared_testing/frames_tester.dart';
+import 'package:shared_testing/support/frames_tester.dart';
 
 import '../../support/episode_on_screen.dart';
 import '../../support/fakes.dart';

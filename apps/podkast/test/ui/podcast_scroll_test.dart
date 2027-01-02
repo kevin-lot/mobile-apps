@@ -11,7 +11,7 @@ import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/ui/motion.dart';
-import 'package:shared_testing/test_phone.dart';
+import 'package:shared_testing/support/test_phone.dart';
 
 import '../support/app_harness.dart';
 import '../support/fakes.dart';

@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meteok/src/place.dart';
 import 'package:meteok/src/rain/rain_forecast.dart';
 import 'package:meteok/src/ui/rain_colors.dart';
-import 'package:shared_testing/image_bytes.dart';
+import 'package:shared_testing/support/image_bytes.dart';
 
 /// The color of the pixel at [x] and [y].
 typedef _Pixels = Color Function(int x, int y);

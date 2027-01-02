@@ -39,9 +39,9 @@ import 'package:podkast/src/ratings/apple_ratings.dart';
 import 'package:shared_app/providers.dart';
 import 'package:shared_storage/secret_storage.dart';
 import 'package:shared_storage/settings.dart';
-import 'package:shared_testing/fake_language_choice.dart';
-import 'package:shared_testing/frames_tester.dart';
-import 'package:shared_testing/test_folder.dart';
+import 'package:shared_testing/support/fake_language_choice.dart';
+import 'package:shared_testing/support/frames_tester.dart';
+import 'package:shared_testing/support/test_folder.dart';
 
 import 'fake_artworks.dart';
 import 'fake_folder.dart';

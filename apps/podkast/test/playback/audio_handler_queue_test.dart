@@ -13,7 +13,7 @@ import 'package:podkast/src/playback/audio_handler.dart';
 import 'package:podkast/src/playback/audio_player.dart';
 import 'package:podkast/src/playback/next_preloader.dart';
 import 'package:podkast/src/playback/queue_store.dart';
-import 'package:shared_testing/test_folder.dart';
+import 'package:shared_testing/support/test_folder.dart';
 
 import '../support/handler_fixture.dart';
 

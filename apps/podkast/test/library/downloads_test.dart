@@ -26,7 +26,7 @@ import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:shared_http/http_client.dart';
 import 'package:shared_result/result.dart';
 import 'package:shared_result/testing.dart';
-import 'package:shared_testing/test_folder.dart';
+import 'package:shared_testing/support/test_folder.dart';
 
 import '../support/fake_folder.dart';
 import '../support/fake_local.dart';

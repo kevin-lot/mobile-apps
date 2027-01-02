@@ -7,7 +7,7 @@ import 'package:podkast/src/cast/caster.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/ui/player/player_frame.dart';
 import 'package:podkast/src/ui/progress_outline.dart';
-import 'package:shared_testing/frames_tester.dart';
+import 'package:shared_testing/support/frames_tester.dart';
 
 import 'app_harness.dart';
 import 'fakes.dart';

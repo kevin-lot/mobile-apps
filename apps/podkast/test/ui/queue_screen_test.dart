@@ -8,7 +8,7 @@ import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ui/player/queue_screen.dart';
-import 'package:shared_testing/test_phone.dart';
+import 'package:shared_testing/support/test_phone.dart';
 import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/text_link.dart';
 

@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meteok/src/key_source.dart';
 import 'package:meteok/src/ui/keys_screen.dart';
-import 'package:shared_testing/frames_tester.dart';
+import 'package:shared_testing/support/frames_tester.dart';
 import 'package:shared_ui/blinking_target.dart';
 
 /// The page of the keys is open, and only the card of [source] blinks.

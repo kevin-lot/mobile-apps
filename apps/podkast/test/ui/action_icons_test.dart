@@ -5,7 +5,7 @@ import 'package:podkast/src/playback/podcast_sound.dart';
 import 'package:podkast/src/ui/motion.dart';
 import 'package:podkast/src/ui/player/action_icons.dart';
 import 'package:podkast/src/ui/player/player_actions.dart';
-import 'package:shared_testing/test_phone.dart';
+import 'package:shared_testing/support/test_phone.dart';
 
 import '../support/screen_alone.dart';
 

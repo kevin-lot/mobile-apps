@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ui/artwork.dart';
-import 'package:shared_testing/real_time_tester.dart';
+import 'package:shared_testing/support/real_time_tester.dart';
 
 import '../support/fake_artworks.dart';
 import '../support/screen_alone.dart';

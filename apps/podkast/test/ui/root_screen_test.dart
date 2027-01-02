@@ -15,7 +15,7 @@ import 'package:podkast/src/ui/motion.dart';
 import 'package:podkast/src/ui/root_screen.dart';
 import 'package:podkast/src/ui/shared_podcasts_screen.dart';
 import 'package:shared_storage/secret_storage.dart';
-import 'package:shared_testing/test_phone.dart';
+import 'package:shared_testing/support/test_phone.dart';
 import 'package:shared_ui/setup_card.dart';
 import 'package:shared_ui/spinning_refresh.dart';
 

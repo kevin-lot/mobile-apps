@@ -6,8 +6,8 @@ import 'package:meteok/src/rain/hourly_forecast.dart';
 import 'package:meteok/src/ui/rain_parts.dart';
 import 'package:meteok/src/ui/temperature_colors.dart';
 import 'package:meteok/src/ui/temperature_view.dart';
-import 'package:shared_testing/image_bytes.dart';
-import 'package:shared_testing/real_time_tester.dart';
+import 'package:shared_testing/support/image_bytes.dart';
+import 'package:shared_testing/support/real_time_tester.dart';
 
 import '../support/screen_alone.dart';
 

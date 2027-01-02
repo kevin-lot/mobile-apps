@@ -28,8 +28,8 @@ import 'package:meteok/src/ui/view_skeleton.dart';
 import 'package:shared_app/providers.dart';
 import 'package:shared_storage/secret_storage.dart';
 import 'package:shared_storage/settings.dart';
-import 'package:shared_testing/fake_language_choice.dart';
-import 'package:shared_testing/test_phone.dart';
+import 'package:shared_testing/support/fake_language_choice.dart';
+import 'package:shared_testing/support/test_phone.dart';
 
 import 'blank_tiles.dart';
 import 'forecasts.dart';

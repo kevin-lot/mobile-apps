@@ -17,7 +17,7 @@ import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/listening_history.dart';
 import 'package:podkast/src/playback/queue_store.dart';
 import 'package:shared_result/testing.dart';
-import 'package:shared_testing/test_folder.dart';
+import 'package:shared_testing/support/test_folder.dart';
 
 import '../support/fake_artworks.dart';
 import '../support/fake_folder.dart';

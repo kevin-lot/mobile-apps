@@ -9,9 +9,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meteok/src/ui/layer_state.dart';
 import 'package:meteok/src/ui/mercator_overlay_image.dart';
 import 'package:meteok/src/ui/rain_colors.dart';
-import 'package:shared_testing/image_bytes.dart';
-import 'package:shared_testing/real_time_tester.dart';
-import 'package:shared_testing/test_phone.dart';
+import 'package:shared_testing/support/image_bytes.dart';
+import 'package:shared_testing/support/real_time_tester.dart';
+import 'package:shared_testing/support/test_phone.dart';
 
 /// The image has a line of rain at this latitude.
 const _line = 45.0;

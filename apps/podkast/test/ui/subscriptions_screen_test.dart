@@ -15,8 +15,8 @@ import 'package:podkast/src/ui/shared_podcasts_screen.dart';
 import 'package:podkast/src/ui/subscriptions_screen.dart';
 import 'package:shared_result/result.dart';
 import 'package:shared_result/testing.dart';
-import 'package:shared_testing/real_time_tester.dart';
-import 'package:shared_testing/test_folder.dart';
+import 'package:shared_testing/support/real_time_tester.dart';
+import 'package:shared_testing/support/test_folder.dart';
 
 import '../support/app_harness.dart';
 import '../support/fakes.dart';

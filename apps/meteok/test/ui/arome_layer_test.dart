@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meteok/src/api_key.dart';
 import 'package:meteok/src/rain/arome.dart';
 import 'package:meteok/src/ui/arome_layer.dart';
-import 'package:shared_testing/real_time_tester.dart';
+import 'package:shared_testing/support/real_time_tester.dart';
 
 import '../support/blank_tiles.dart';
 

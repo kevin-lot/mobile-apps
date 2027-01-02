@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_testing/frames_tester.dart';
-import 'package:shared_testing/test_phone.dart';
+import 'package:shared_testing/support/frames_tester.dart';
+import 'package:shared_testing/support/test_phone.dart';
 import 'package:shared_ui/spinning_refresh.dart';
 
 import 'support/screen_alone.dart';

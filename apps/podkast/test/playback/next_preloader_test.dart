@@ -10,7 +10,7 @@ import 'package:podkast/src/models/ids.dart';
 import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/next_preloader.dart';
-import 'package:shared_testing/test_folder.dart';
+import 'package:shared_testing/support/test_folder.dart';
 
 final _podcast = Podcast(
   feedUrl: FeedUrl(

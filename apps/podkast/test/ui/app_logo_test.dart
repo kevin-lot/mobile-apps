@@ -4,7 +4,7 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/ui/app_logo.dart';
 import 'package:shared_app/app_flavor.dart';
-import 'package:shared_testing/app_logo_tester.dart';
+import 'package:shared_testing/support/app_logo_tester.dart';
 import 'package:shared_ui/logo_layers.dart';
 
 void main() {

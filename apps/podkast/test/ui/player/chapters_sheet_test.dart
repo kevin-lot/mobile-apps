@@ -10,7 +10,7 @@ import 'package:podkast/src/models/chapter.dart';
 import 'package:podkast/src/models/episode.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/ui/player/chapters_sheet.dart';
-import 'package:shared_testing/frames_tester.dart';
+import 'package:shared_testing/support/frames_tester.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/episode_on_screen.dart';

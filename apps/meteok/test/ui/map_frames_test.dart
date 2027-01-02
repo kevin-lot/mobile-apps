@@ -6,8 +6,8 @@ import 'package:meteok/src/ui/app_logo.dart';
 import 'package:meteok/src/ui/map_frames.dart';
 import 'package:meteok/src/ui/rain_view.dart';
 import 'package:meteok/src/ui/texts.dart';
-import 'package:shared_testing/frames_tester.dart';
-import 'package:shared_testing/test_phone.dart';
+import 'package:shared_testing/support/frames_tester.dart';
+import 'package:shared_testing/support/test_phone.dart';
 import 'package:shared_ui/app_theme.dart';
 
 import '../support/meteok.dart';

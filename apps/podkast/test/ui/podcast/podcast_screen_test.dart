@@ -20,9 +20,9 @@ import 'package:podkast/src/ui/podcast/episode_tile.dart' show playedOpacity;
 import 'package:podkast/src/ui/podcast/podcast_screen.dart';
 import 'package:podkast/src/ui/progress_play_button.dart';
 import 'package:podkast/src/ui/texts.dart';
-import 'package:shared_testing/frames_tester.dart';
-import 'package:shared_testing/real_time_tester.dart';
-import 'package:shared_testing/test_phone.dart';
+import 'package:shared_testing/support/frames_tester.dart';
+import 'package:shared_testing/support/real_time_tester.dart';
+import 'package:shared_testing/support/test_phone.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/episode_on_screen.dart';

@@ -9,8 +9,8 @@ import 'package:podkast/src/ui/player/player_screen.dart';
 import 'package:podkast/src/ui/player/queue_screen.dart';
 import 'package:podkast/src/ui/player/side_player.dart';
 import 'package:podkast/src/ui/podcast_tile_marks.dart';
-import 'package:shared_testing/frames_tester.dart';
-import 'package:shared_testing/test_phone.dart';
+import 'package:shared_testing/support/frames_tester.dart';
+import 'package:shared_testing/support/test_phone.dart';
 
 import '../support/app_harness.dart';
 import '../support/episode_on_screen.dart';

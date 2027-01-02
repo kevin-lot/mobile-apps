@@ -14,7 +14,7 @@ import 'package:podkast/src/ui/subscriptions_screen.dart';
 import 'package:podkast/src/ui/tips/tips_screen.dart';
 import 'package:shared_storage/secret_storage.dart';
 import 'package:shared_storage/settings.dart';
-import 'package:shared_testing/frames_tester.dart';
+import 'package:shared_testing/support/frames_tester.dart';
 
 import '../support/app_harness.dart';
 import '../support/key_page.dart';
