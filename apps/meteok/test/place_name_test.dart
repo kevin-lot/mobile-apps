@@ -6,7 +6,7 @@ import 'package:meteok/src/rain/source_failure.dart';
 import 'package:shared_result/result.dart';
 import 'package:shared_result/testing.dart';
 
-import 'places.dart';
+import 'support/places.dart';
 
 void main() {
   Future<Result<TownName?, SourceFailure>> town(

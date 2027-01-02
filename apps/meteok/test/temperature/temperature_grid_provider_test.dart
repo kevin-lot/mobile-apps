@@ -7,7 +7,7 @@ import 'package:meteok/src/place.dart';
 import 'package:meteok/src/providers.dart';
 import 'package:meteok/src/temperature/temperature_client.dart';
 
-import '../grib_fixture.dart';
+import '../support/grib_fixture.dart';
 
 void main() {
   test(

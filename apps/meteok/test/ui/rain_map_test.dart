@@ -24,10 +24,10 @@ import 'package:meteok/src/ui/texts.dart';
 import 'package:shared_storage/secret_storage.dart';
 import 'package:shared_testing/test_phone.dart';
 
-import '../blank_tiles.dart';
-import '../forecasts.dart';
-import '../places.dart';
+import '../support/blank_tiles.dart';
+import '../support/forecasts.dart';
 import '../support/meteok.dart';
+import '../support/places.dart';
 
 void main() {
   setUpMeteok();

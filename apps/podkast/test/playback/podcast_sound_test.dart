@@ -5,7 +5,7 @@ import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/podcast_sound.dart';
 import 'package:shared_storage/settings.dart';
 
-import 'handler_fixture.dart';
+import '../support/handler_fixture.dart';
 
 final _other = Podcast(
   feedUrl: FeedUrl(

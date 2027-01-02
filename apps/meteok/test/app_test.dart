@@ -21,9 +21,9 @@ import 'package:shared_ui/app_theme.dart';
 import 'package:shared_ui/layout.dart';
 import 'package:shared_ui/setup_card.dart';
 
-import 'places.dart';
 import 'support/key_page.dart';
 import 'support/meteok.dart';
+import 'support/places.dart';
 
 void main() {
   setUpMeteok();

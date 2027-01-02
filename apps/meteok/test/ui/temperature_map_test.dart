@@ -15,9 +15,9 @@ import 'package:meteok/src/ui/temperature_map.dart';
 import 'package:shared_testing/real_time_tester.dart';
 import 'package:shared_testing/test_phone.dart';
 
-import '../forecasts.dart';
-import '../places.dart';
+import '../support/forecasts.dart';
 import '../support/meteok.dart';
+import '../support/places.dart';
 
 void main() {
   setUpMeteok();

@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/playback/playback.dart';
 
-import 'handler_fixture.dart';
+import '../support/handler_fixture.dart';
 
 /// A speaker: only its volume, applied at once.
 class _Speaker extends ChangeNotifier implements RemotePlayer {

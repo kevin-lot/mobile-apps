@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meteok/src/sun.dart';
 
-import 'places.dart';
+import 'support/places.dart';
 
 void main() {
   final brest = placeAt(latitude: 48.39, longitude: -4.49);

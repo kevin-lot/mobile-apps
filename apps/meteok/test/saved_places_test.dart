@@ -3,7 +3,7 @@ import 'package:meteok/src/place_name.dart';
 import 'package:meteok/src/saved_places.dart';
 import 'package:shared_storage/settings.dart';
 
-import 'places.dart';
+import 'support/places.dart';
 
 void main() {
   final bordeaux = SavedPlace(

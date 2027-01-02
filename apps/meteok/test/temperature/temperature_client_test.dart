@@ -9,7 +9,7 @@ import 'package:meteok/src/rain/source_failure.dart';
 import 'package:meteok/src/temperature/temperature_client.dart';
 import 'package:shared_result/testing.dart';
 
-import '../places.dart';
+import '../support/places.dart';
 
 final _grib = File('test/temperature/small.grib').readAsBytesSync();
 final _key = PortalKey.tryParse('a-key') ?? (throw StateError('This key is correct'));

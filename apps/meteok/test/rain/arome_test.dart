@@ -8,7 +8,7 @@ import 'package:meteok/src/rain/arome.dart';
 import 'package:meteok/src/rain/source_failure.dart';
 import 'package:shared_result/testing.dart';
 
-import '../blank_tiles.dart';
+import '../support/blank_tiles.dart';
 
 void main() {
   final key = PortalKey.tryParse('a-key') ?? (throw StateError('This key is correct'));

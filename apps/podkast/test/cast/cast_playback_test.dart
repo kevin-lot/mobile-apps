@@ -12,9 +12,9 @@ import 'package:podkast/src/playback/episode_player.dart';
 import 'package:podkast/src/playback/playback.dart';
 import 'package:shared_result/testing.dart';
 
-import '../playback/handler_fixture.dart';
 import '../support/fake_cast.dart';
 import '../support/fixtures.dart';
+import '../support/handler_fixture.dart';
 
 void main() {
   const kitchen = CastTarget(id: SpeakerId('k'), name: 'Kitchen');

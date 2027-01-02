@@ -14,7 +14,7 @@ import 'package:meteok/src/ui/place_map.dart';
 import 'package:meteok/src/ui/view_skeleton.dart';
 import 'package:shared_storage/settings.dart';
 
-import '../places.dart';
+import '../support/places.dart';
 import '../support/screen_alone.dart';
 
 void main() {

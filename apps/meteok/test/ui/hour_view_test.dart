@@ -6,7 +6,7 @@ import 'package:meteok/src/ui/rain_parts.dart';
 import 'package:meteok/src/ui/rain_words.dart';
 import 'package:shared_result/testing.dart';
 
-import '../forecasts.dart';
+import '../support/forecasts.dart';
 import '../support/screen_alone.dart';
 
 void main() {

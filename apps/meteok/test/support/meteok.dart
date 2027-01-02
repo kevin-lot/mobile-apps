@@ -31,10 +31,10 @@ import 'package:shared_storage/settings.dart';
 import 'package:shared_testing/fake_language_choice.dart';
 import 'package:shared_testing/test_phone.dart';
 
-import '../blank_tiles.dart';
-import '../forecasts.dart';
-import '../grib_fixture.dart';
-import '../places.dart';
+import 'blank_tiles.dart';
+import 'forecasts.dart';
+import 'grib_fixture.dart';
+import 'places.dart';
 import 'screen_alone.dart';
 
 /// A saved place, out of the place of the phone.

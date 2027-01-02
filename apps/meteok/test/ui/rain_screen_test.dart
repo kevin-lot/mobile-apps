@@ -33,11 +33,11 @@ import 'package:shared_ui/content_message.dart';
 import 'package:shared_ui/setup_card.dart';
 import 'package:shared_ui/spinning_refresh.dart';
 
-import '../blank_tiles.dart';
-import '../forecasts.dart';
-import '../places.dart';
+import '../support/blank_tiles.dart';
+import '../support/forecasts.dart';
 import '../support/key_page.dart';
 import '../support/meteok.dart';
+import '../support/places.dart';
 
 /// All the cards are at the top of the screen, above the forecast.
 void expectAboveTheForecast(

@@ -15,7 +15,7 @@ import 'package:podkast/src/playback/next_preloader.dart';
 import 'package:podkast/src/playback/queue_store.dart';
 import 'package:shared_testing/test_folder.dart';
 
-import 'handler_fixture.dart';
+import '../support/handler_fixture.dart';
 
 /// A [handler] with its own [preloader].
 extension type const _Preloading._(

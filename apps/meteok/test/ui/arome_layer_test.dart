@@ -10,7 +10,7 @@ import 'package:meteok/src/rain/arome.dart';
 import 'package:meteok/src/ui/arome_layer.dart';
 import 'package:shared_testing/real_time_tester.dart';
 
-import '../blank_tiles.dart';
+import '../support/blank_tiles.dart';
 
 /// The disk cache, in memory.
 class _Cache implements MapCachingProvider {

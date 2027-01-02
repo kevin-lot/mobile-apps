@@ -5,7 +5,7 @@ import 'package:meteok/src/rain/rainbow_client.dart';
 import 'package:meteok/src/rain/source_failure.dart';
 import 'package:shared_result/testing.dart';
 
-import '../forecasts.dart';
+import '../support/forecasts.dart';
 
 void main() {
   final now = DateTime.utc(2026, 12, 10, 21, 40);
