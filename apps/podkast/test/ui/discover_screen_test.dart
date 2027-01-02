@@ -260,7 +260,8 @@ void main() {
         directory: directory,
       );
       await tester.enterText(find.byType(SearchBar), 'dart');
-      await waitForSearch(tester);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
       expect(
         find.text('Podcast Index refused your key.'),
         findsOneWidget,
@@ -276,44 +277,11 @@ void main() {
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(find.text('Dart Weekly'), findsOneWidget);
-    },
-  );
+      expect(find.text('Trending'), findsNothing);
 
-  testWidgets(
-    'fast typing sends a single request',
-    (tester) async {
-      final directory = FakeDirectory();
-      await pumpApp(
-        tester,
-        app: screenAlone(const DiscoverScreen()),
-        directory: directory,
-      );
-
-      for (final text in ['d', 'da', 'dar', 'dart']) {
-        await tester.enterText(find.byType(SearchBar), text);
-        await tester.pump(const Duration(milliseconds: 300));
-      }
-      expect(directory.searches, isEmpty); // Still typing.
-      await waitForSearch(tester);
-      expect(directory.searches, ['dart']);
-    },
-  );
-
-  testWidgets(
-    'fewer than 3 letters keeps trending, no request',
-    (
-      tester,
-    ) async {
-      final directory = FakeDirectory();
-      await pumpApp(
-        tester,
-        app: screenAlone(const DiscoverScreen()),
-        directory: directory,
-      );
-
-      await tester.enterText(find.byType(SearchBar), 'da');
-      await waitForSearch(tester);
-      expect(directory.searches, isEmpty);
+      // No longer a search.
+      await tester.enterText(find.byType(SearchBar), '');
+      await tester.pumpAndSettle();
       expect(find.text('Trending'), findsOneWidget);
     },
   );

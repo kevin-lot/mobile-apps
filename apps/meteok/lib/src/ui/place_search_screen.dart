@@ -1,16 +1,13 @@
 /// The search of a town by its name: see [PlaceSearchScreen].
 library;
 
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_result/result.dart';
 import 'package:shared_ui/content_message.dart';
+import 'package:shared_ui/typed_search.dart';
 
 import '../place_name.dart';
 import '../providers.dart';
-import '../rain/source_failure.dart';
 import 'long_wait.dart';
 import 'texts.dart';
 
@@ -34,27 +31,26 @@ class PlaceSearchScreen extends ConsumerStatefulWidget {
 }
 
 class _PlaceSearchScreenState extends ConsumerState<PlaceSearchScreen> {
-  /// The text of the last search: an older answer comes too late.
-  var _asked = '';
+  final _typedSearch = TypedSearch(
+    minLength: 2,
+    pause: PlaceSearchScreen.pause,
+  );
 
   /// How many searches started: each has its loading animation.
   var _searches = 0;
 
-  /// Null during a search.
-  Result<List<Town>, SourceFailure>? _towns = const Ok([]);
-
-  Timer? _pause;
-
   @override
   Widget build(BuildContext context) {
+    final query = _typedSearch.query;
+    final towns = query == null ? null : ref.watch(townsProvider(query));
     return Scaffold(
       appBar: AppBar(
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(4),
           child: LongWait(
             builder: (_, {required held}) => held ? const LinearProgressIndicator() : const SizedBox(height: 4),
-            run: _asked.isEmpty ? null : _searches,
-            waiting: _towns == null,
+            run: query == null ? null : _searches,
+            waiting: towns?.isLoading ?? false,
           ),
         ),
         title: TextField(
@@ -63,20 +59,19 @@ class _PlaceSearchScreenState extends ConsumerState<PlaceSearchScreen> {
             border: InputBorder.none,
             hintText: context.texts.nameOfTown,
           ),
-          onChanged: _changed,
+          onChanged: _typedSearch.type,
+          onSubmitted: _typedSearch.submit,
           textInputAction: TextInputAction.search,
         ),
       ),
-      body: switch (_towns) {
-        Err() => ContentMessage.failed(
-          onRetry: () => unawaited(_search(_asked)),
-          text: context.texts.noTownSearch,
-        ),
-        Ok(:final value) when value.isEmpty && _asked.isNotEmpty => ContentMessage(
+      body: switch (towns) {
+        // Also a new try: the old problem does not stay.
+        null || AsyncValue(isLoading: true) => const SizedBox.shrink(),
+        AsyncData(:final value) when value.isEmpty => ContentMessage(
           icon: Icons.search_off,
           text: context.texts.noTown,
         ),
-        Ok(:final value) => ListView(
+        AsyncData(:final value) => ListView(
           children: [
             for (final town in value)
               ListTile(
@@ -90,42 +85,34 @@ class _PlaceSearchScreenState extends ConsumerState<PlaceSearchScreen> {
               ),
           ],
         ),
-        null => const SizedBox.shrink(),
+        _ => ContentMessage.failed(
+          onRetry: _tryAgain,
+          text: context.texts.noTownSearch,
+        ),
       },
     );
   }
 
   @override
   void dispose() {
-    _pause?.cancel();
+    _typedSearch.dispose();
     super.dispose();
   }
 
-  void _changed(String text) {
-    _pause?.cancel();
-    final name = text.trim();
-    // One letter gives too many towns.
-    if (name.length < 2) {
-      setState(() {
-        _asked = '';
-        _towns = const Ok([]);
-      });
-      return;
-    }
-    _pause = Timer(
-      PlaceSearchScreen.pause,
-      () => unawaited(_search(name)),
-    );
+  @override
+  void initState() {
+    super.initState();
+    _typedSearch.addListener(_searchStarted);
   }
 
-  Future<void> _search(String name) async {
-    setState(() {
-      _asked = name;
-      _searches++;
-      _towns = null;
-    });
-    final towns = await searchTowns(name, ref.read(httpClientProvider));
-    if (!mounted || _asked != name) return;
-    setState(() => _towns = towns);
+  void _searchStarted() {
+    setState(() => _searches++);
+  }
+
+  void _tryAgain() {
+    final query = _typedSearch.query;
+    if (query == null) return;
+    ref.invalidate(townsProvider(query));
+    _searchStarted();
   }
 }

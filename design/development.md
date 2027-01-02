@@ -120,7 +120,8 @@ app adds the package as a path dependency.
   (`logo_layers.dart`, and `logo.gradle.kts` for the launcher), the question
   before an action (`confirm.dart`), the short messages (`messages.dart`), the
   data that did not load (`content_message.dart`), the choice of the language
-  (`language_tile.dart`), the texts of these widgets (`texts.dart`), and the
+  (`language_tile.dart`), the search while the user types
+  (`typed_search.dart`), the texts of these widgets (`texts.dart`), and the
   system setting that removes the animations (`motion.dart`).
 
 The rules of the common design:
@@ -134,6 +135,17 @@ The rules of the common design:
   `NavigationDestination` puts its own at a fixed place: turn it off, and put
   a `Tooltip` around it, as Meteok does.
 - A change of `shared_ui` changes the two apps: look at both.
+
+### The search while the user types
+The two apps search while the user types. `TypedSearch` (`typed_search.dart`)
+has the rule, and the screen makes the request:
+
+- The search starts after a pause in the typing: one request for a word.
+- The key "Search" of the keyboard starts it at once.
+- A text that is too short ends the search at once.
+- The same text again starts no new search.
+
+Each app gives its pause and its smallest number of letters.
 
 ## Texts and languages
 

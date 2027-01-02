@@ -284,6 +284,11 @@ final tileCacheProvider = Provider<MapCachingProvider>(
 /// The client of the tiles of the rain of now.
 final tileClientProvider = Provider<http.Client>((ref) => retryingClient(ref.watch(httpClientProvider)));
 
+/// The towns of France for a name that the user searches.
+final townsProvider = FutureProvider.autoDispose.family<List<Town>, String>(
+  (ref, name) async => valueOrThrow(await searchTowns(name, ref.watch(httpClientProvider))),
+);
+
 /// Météo-France refused the key of now. An answer for the key before does not
 /// count: a provider that reloads keeps it as its value.
 bool isPortalKeyRefused(WidgetRef ref) {

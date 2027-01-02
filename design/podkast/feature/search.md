@@ -11,6 +11,13 @@ word is often incomplete (`TypeaheadDirectory`).
 
 ## Feature
 
+### Typing
+- The search starts after a pause of 700 ms, with three letters at least
+  ([the typing](../../development.md#the-search-while-the-user-types)).
+- The pause is longer than in Meteok: each search asks two directories, up to
+  two times each.
+- Without a search, the page shows Trending.
+
 ### Merge of the two directories
 - Results whose title has the typed text come first, then the others.
 - In each group: the results of Apple in their order, then the podcasts

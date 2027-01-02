@@ -30,7 +30,8 @@ saved places are also the first part of the widget and of the alerts of the
 ### A saved place
 - The user finds a town by its name: geo.api.gouv.fr gives the towns of
   France that have the name, the largest first, 10 at most. Two letters at
-  least, and a pause of 300 ms after the last one: one request for a word.
+  least, and a pause of 300 ms after the last one: one request for a word
+  ([the typing](../../development.md#the-search-while-the-user-types)).
 - A town shows its department, for the towns with the same name.
 - The place is the middle of the town. A town saved two times is one place.
 - A new place is saved, then chosen.

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_http/status_code.dart';
@@ -7,6 +5,7 @@ import 'package:shared_ui/content_message.dart';
 import 'package:shared_ui/layout.dart';
 import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/setup_card.dart';
+import 'package:shared_ui/typed_search.dart';
 
 import '../data/source_failure.dart';
 import '../library/trending_store.dart';
@@ -33,11 +32,11 @@ class DiscoverScreen extends ConsumerStatefulWidget {
 }
 
 /// The card of the key, if it is missing or refused, then the podcasts found by
-/// [query]. Empty: the trending ones.
+/// [query]. Null: the trending ones.
 class _Body extends ConsumerWidget {
   const _Body({required this.query});
 
-  final String query;
+  final String? query;
 
   @override
   Widget build(
@@ -64,7 +63,10 @@ class _Body extends ConsumerWidget {
           SliverSafeArea(
             left: false,
             right: false,
-            sliver: query.isEmpty ? const _Trending() : _Results(query),
+            sliver: switch (query) {
+              final query? => _Results(query),
+              null => const _Trending(),
+            },
             top: false,
           ),
         ],
@@ -73,7 +75,8 @@ class _Body extends ConsumerWidget {
   }
 
   bool _isLoading(WidgetRef ref) {
-    if (query.isNotEmpty) return ref.watch(searchResultsProvider(query)).isLoading;
+    final query = this.query;
+    if (query != null) return ref.watch(searchResultsProvider(query)).isLoading;
     // Never fetched: the first refresh is on its way, or it ended with
     // nothing to list.
     return switch (ref.watch(trendingRefreshProvider)) {
@@ -97,18 +100,13 @@ class _Body extends ConsumerWidget {
 }
 
 class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
-  /// Shorter queries aren't sent: too vague, and they'd fire while typing.
-  static const minQueryLength = 3;
-
-  /// Wait this long after the last keystroke before searching.
-  static const _debounce = Duration(milliseconds: 700);
-
   final _searchController = TextEditingController();
 
-  /// What's searched; empty: trending.
-  String _query = '';
-
-  Timer? _debounceTimer;
+  /// Longer than in Meteok: each search asks two directories, up to two times each.
+  final _typedSearch = TypedSearch(
+    minLength: 3,
+    pause: const Duration(milliseconds: 700),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -131,17 +129,17 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                 controller: _searchController,
                 hintText: context.texts.searchHint,
                 leading: const Icon(Icons.search),
-                onChanged: _onQueryChanged,
-                onSubmitted: (value) {
-                  _debounceTimer?.cancel();
-                  _runQuery(value);
-                },
+                onChanged: _typedSearch.type,
+                onSubmitted: _typedSearch.submit,
               ),
             ),
           ),
           title: Text(context.texts.findPodcasts),
         ),
-        body: _Body(query: _query),
+        body: ListenableBuilder(
+          builder: (_, _) => _Body(query: _typedSearch.query),
+          listenable: _typedSearch,
+        ),
         bottomNavigationBar: bottomBar,
       ),
     );
@@ -149,8 +147,8 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
 
   @override
   void dispose() {
-    _debounceTimer?.cancel();
     _searchController.dispose();
+    _typedSearch.dispose();
     super.dispose();
   }
 
@@ -164,19 +162,6 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
         ref.read(trendingRefreshProvider.notifier).refresh(force: false);
       }
     });
-  }
-
-  void _onQueryChanged(String value) {
-    _debounceTimer?.cancel();
-    _debounceTimer = Timer(_debounce, () => _runQuery(value));
-  }
-
-  void _runQuery(String value) {
-    var query = value.trim();
-    // Too short: keep showing trending rather than searching.
-    if (query.length < minQueryLength) query = '';
-    if (query == _query) return;
-    setState(() => _query = query);
   }
 }
 
