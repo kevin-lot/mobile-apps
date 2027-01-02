@@ -3,14 +3,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_testing/test_phone.dart';
 import 'package:shared_ui/setup_card.dart';
 
+import 'support/screen_alone.dart';
+
 void main() {
   testWidgets(
     'what is missing, and the button that sets it',
     (tester) async {
       var taps = 0;
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
+        screenAlone(
+          Scaffold(
             body: SetupCard(
               action: 'Allow access',
               icon: Icons.place_outlined,
@@ -46,8 +48,8 @@ void main() {
       for (final (scale, under) in [(1.0, false), (2.0, true)]) {
         phone.textScale = scale;
         await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
+          screenAlone(
+            Scaffold(
               body: SetupCard(
                 action: 'Enter the key',
                 icon: Icons.key,

@@ -20,24 +20,22 @@ import 'package:meteok/src/providers.dart';
 import 'package:meteok/src/rain/hourly_forecast.dart';
 import 'package:meteok/src/saved_places.dart';
 import 'package:meteok/src/slow_loading.dart';
-import 'package:meteok/src/ui/app_logo.dart';
 import 'package:meteok/src/ui/base_map.dart';
 import 'package:meteok/src/ui/map_frames.dart';
 import 'package:meteok/src/ui/rain_colors.dart';
 import 'package:meteok/src/ui/rain_words.dart';
-import 'package:meteok/src/ui/texts.dart';
 import 'package:meteok/src/ui/view_skeleton.dart';
 import 'package:shared_app/providers.dart';
 import 'package:shared_storage/secret_storage.dart';
 import 'package:shared_storage/settings.dart';
 import 'package:shared_testing/language_choice.dart';
 import 'package:shared_testing/test_phone.dart';
-import 'package:shared_ui/app_theme.dart';
 
 import '../blank_tiles.dart';
 import '../forecasts.dart';
 import '../grib_fixture.dart';
 import '../places.dart';
+import 'screen_alone.dart';
 
 /// A saved place, out of the place of the phone.
 final home = SavedPlace(
@@ -119,18 +117,7 @@ Widget app({
     retry: noRetry,
     child: Builder(
       builder: (context) => switch (screen) {
-        final screen? => MaterialApp(
-          darkTheme: appTheme(
-            brightness: Brightness.dark,
-            seed: AppLogo.color,
-          ),
-          home: screen,
-          localizationsDelegates: meteokTextsDelegates,
-          theme: appTheme(
-            brightness: Brightness.light,
-            seed: AppLogo.color,
-          ),
-        ),
+        final screen? => screenAlone(screen),
         null => const MeteokApp(),
       },
     ),

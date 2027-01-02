@@ -15,6 +15,7 @@ import 'package:shared_testing/real_time.dart';
 import 'package:shared_testing/test_phone.dart';
 
 import '../support/fake_artworks.dart';
+import '../support/screen_alone.dart';
 
 void main() {
   late FakeArtworks artworks;
@@ -57,8 +58,8 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(
-          home: PodcastColors(
+        child: screenAlone(
+          PodcastColors(
             podcast: Podcast(
               artworkUrl: artworkUrl,
               feedUrl: FeedUrl(
@@ -269,8 +270,8 @@ void main() {
         await tester.pumpWidget(
           UncontrolledProviderScope(
             container: container,
-            child: MaterialApp(
-              home: PodcastColors(
+            child: screenAlone(
+              PodcastColors(
                 podcast: show(title),
                 child: Builder(
                   builder: (context) {

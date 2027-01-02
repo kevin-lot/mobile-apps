@@ -6,7 +6,8 @@ import 'package:meteok/src/ui/headline_icon.dart';
 import 'package:meteok/src/ui/rain_colors.dart';
 import 'package:meteok/src/ui/rain_icons.dart';
 import 'package:meteok/src/ui/rain_parts.dart';
-import 'package:meteok/src/ui/texts.dart';
+
+import '../support/screen_alone.dart';
 
 /// About the curve of Android 14 at 200%: a small text grows more.
 class _LargestText extends TextScaler {
@@ -36,8 +37,8 @@ void main() {
     }
 
     final end = hour(levels.length);
-    return MaterialApp(
-      home: Center(
+    return screenAlone(
+      Center(
         child: RainGraph(
           hours: GraphHours(
             end: end,
@@ -55,7 +56,6 @@ void main() {
           ],
         ),
       ),
-      localizationsDelegates: meteokTextsDelegates,
     );
   }
 
@@ -83,12 +83,11 @@ void main() {
         Type part,
       ) async {
         await tester.pumpWidget(
-          MaterialApp(
-            home: MediaQuery(
+          screenAlone(
+            MediaQuery(
               data: const MediaQueryData(textScaler: _LargestText()),
               child: Center(child: child),
             ),
-            localizationsDelegates: meteokTextsDelegates,
           ),
         );
         return tester.getSize(find.byType(part)).height;

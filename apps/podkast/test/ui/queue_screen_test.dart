@@ -8,12 +8,12 @@ import 'package:podkast/src/models/podcast.dart';
 import 'package:podkast/src/models/podcast_episode.dart';
 import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ui/player/queue_screen.dart';
-import 'package:podkast/src/ui/texts.dart';
 import 'package:shared_testing/test_phone.dart';
 import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/text_link.dart';
 
 import '../support/fakes.dart';
+import '../support/screen_alone.dart';
 
 void main() {
   testWidgets(
@@ -55,14 +55,13 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [playbackProvider.overrideWithValue(playback)],
-          child: MaterialApp(
-            home: Builder(
+          child: screenAlone(
+            Builder(
               builder: (context) => TextButton(
                 onPressed: () => Navigator.of(context).push(QueueScreen.route(context)),
                 child: const Text('open'),
               ),
             ),
-            localizationsDelegates: podkastTextsDelegates,
           ),
         ),
       );
@@ -117,14 +116,13 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [playbackProvider.overrideWithValue(playback)],
-          child: MaterialApp(
-            home: Builder(
+          child: screenAlone(
+            Builder(
               builder: (context) => TextButton(
                 onPressed: () => Navigator.of(context).push(QueueScreen.route(context)),
                 child: const Text('open'),
               ),
             ),
-            localizationsDelegates: podkastTextsDelegates,
           ),
         ),
       );
@@ -191,14 +189,13 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [playbackProvider.overrideWithValue(playback)],
-            child: MaterialApp(
-              home: Builder(
+            child: screenAlone(
+              Builder(
                 builder: (context) => TextButton(
                   onPressed: () => Navigator.of(context).push(QueueScreen.route(context)),
                   child: const Text('open'),
                 ),
               ),
-              localizationsDelegates: podkastTextsDelegates,
             ),
           ),
         );

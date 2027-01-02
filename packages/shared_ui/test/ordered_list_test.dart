@@ -5,13 +5,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/list_divider.dart';
 import 'package:shared_ui/ordered_list.dart';
 
+import 'support/screen_alone.dart';
+
 void main() {
   late List<String> items;
 
   Future<void> open(WidgetTester tester) {
     return tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
+      screenAlone(
+        Scaffold(
           body: StatefulBuilder(
             builder: (context, setState) => OrderedList(
               header: TextButton(

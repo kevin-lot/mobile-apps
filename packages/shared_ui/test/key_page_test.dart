@@ -5,7 +5,8 @@ import 'package:shared_testing/test_phone.dart';
 import 'package:shared_ui/blinking_target.dart';
 import 'package:shared_ui/key_page.dart';
 import 'package:shared_ui/layout.dart';
-import 'package:shared_ui/texts.dart';
+
+import 'support/screen_alone.dart';
 
 void main() {
   final saved = <List<String>>[];
@@ -42,8 +43,8 @@ void main() {
     }
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: ValueListenableBuilder(
+      screenAlone(
+        ValueListenableBuilder(
           builder: (_, key, _) => KeyPage(
             sections: [
               section(
@@ -64,7 +65,6 @@ void main() {
           ),
           valueListenable: kept,
         ),
-        localizationsDelegates: sharedTextsDelegates,
       ),
     );
     return kept;

@@ -10,6 +10,7 @@ import 'package:shared_testing/frames.dart';
 import 'package:shared_ui/app_theme.dart';
 
 import '../support/meteok.dart';
+import '../support/screen_alone.dart';
 
 void main() {
   /// Seven steps, with an image for those of [loaded].
@@ -44,8 +45,8 @@ void main() {
     (tester) async {
       for (final scale in [1.0, 2.0]) {
         await tester.pumpWidget(
-          MaterialApp(
-            home: MediaQuery(
+          screenAlone(
+            MediaQuery(
               data: MediaQueryData(textScaler: .linear(scale)),
               child: Center(
                 child: SizedBox(
@@ -55,7 +56,6 @@ void main() {
                 ),
               ),
             ),
-            localizationsDelegates: meteokTextsDelegates,
           ),
         );
         Finder boxes(Type parent) {

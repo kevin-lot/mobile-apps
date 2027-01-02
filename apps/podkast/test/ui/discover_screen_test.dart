@@ -25,6 +25,7 @@ import 'package:shared_ui/spinning_refresh.dart';
 import '../support/app_harness.dart';
 import '../support/fakes.dart';
 import '../support/key_page.dart';
+import '../support/screen_alone.dart';
 
 /// Each search fails with [error], while it is set.
 class _FailingSearch extends FakeDirectory {

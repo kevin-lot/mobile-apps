@@ -11,6 +11,7 @@ import 'package:shared_testing/roboto.dart';
 import 'package:shared_testing/test_phone.dart';
 
 import '../../support/app_harness.dart';
+import '../../support/screen_alone.dart';
 
 /// The words of each tip: a title can also be in its picture.
 const _texts = [

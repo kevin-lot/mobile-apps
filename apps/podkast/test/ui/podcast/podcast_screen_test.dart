@@ -28,6 +28,7 @@ import '../../support/app_harness.dart';
 import '../../support/episode_on_screen.dart';
 import '../../support/fakes.dart';
 import '../../support/real_downloads.dart';
+import '../../support/screen_alone.dart';
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;

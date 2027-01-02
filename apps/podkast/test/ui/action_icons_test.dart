@@ -7,6 +7,8 @@ import 'package:podkast/src/ui/player/action_icons.dart';
 import 'package:podkast/src/ui/player/player_actions.dart';
 import 'package:shared_testing/test_phone.dart';
 
+import '../support/screen_alone.dart';
+
 /// The loop of an action, one [period] long.
 extension type const _Animation._(
   ({Widget icon, String painter, Duration period}) _value,
@@ -115,9 +117,7 @@ class _BoundsCanvas implements Canvas {
 
 void main() {
   Widget host(Widget icon) {
-    return MaterialApp(
-      home: Center(child: icon),
-    );
+    return screenAlone(Center(child: icon));
   }
 
   testWidgets(

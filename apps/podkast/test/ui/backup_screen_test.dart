@@ -12,6 +12,7 @@ import 'package:shared_testing/real_time.dart';
 import 'package:shared_testing/temp_folder.dart';
 
 import '../support/app_harness.dart';
+import '../support/screen_alone.dart';
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;

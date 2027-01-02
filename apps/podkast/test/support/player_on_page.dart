@@ -11,6 +11,7 @@ import 'package:shared_testing/frames.dart';
 
 import 'app_harness.dart';
 import 'fakes.dart';
+import 'screen_alone.dart';
 
 /// The alpha of the darkest black barrier on screen: 0 without one.
 double barrierIn(WidgetTester tester) {

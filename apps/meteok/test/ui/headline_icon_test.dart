@@ -4,21 +4,21 @@ import 'package:meteok/src/rain/graph_hours.dart';
 import 'package:meteok/src/rain/hourly_forecast.dart';
 import 'package:meteok/src/rain/rain_forecast.dart';
 import 'package:meteok/src/ui/headline_icon.dart';
-import 'package:meteok/src/ui/texts.dart';
 import 'package:shared_testing/test_phone.dart';
+
+import '../support/screen_alone.dart';
 
 void main() {
   final now = DateTime.utc(2026, 12, 10, 21);
 
   Widget icon(HeadlineSign sign) {
-    return MaterialApp(
-      home: Center(
+    return screenAlone(
+      Center(
         child: HeadlineIcon(
           level: RainLevel.light,
           sign: sign,
         ),
       ),
-      localizationsDelegates: meteokTextsDelegates,
     );
   }
 

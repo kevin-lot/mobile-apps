@@ -3,10 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/ui/progress_play_button.dart';
 import 'package:shared_testing/test_phone.dart';
 
+import '../support/screen_alone.dart';
+
 void main() {
   Widget ring(double fraction) {
-    return MaterialApp(
-      home: Center(
+    return screenAlone(
+      Center(
         child: ProgressRing(
           fraction: fraction,
           size: 40,

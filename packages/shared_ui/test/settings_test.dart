@@ -2,7 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/settings.dart';
-import 'package:shared_ui/texts.dart';
+
+import 'support/screen_alone.dart';
 
 void main() {
   testWidgets(
@@ -10,8 +11,8 @@ void main() {
     'line',
     (tester) async {
       await tester.pumpWidget(
-        const MaterialApp(
-          home: SettingsPage(
+        screenAlone(
+          const SettingsPage(
             app: 'Podmeteo',
             sources: ['Rain: a.example', 'Map: b.example'],
             children: [
@@ -19,7 +20,6 @@ void main() {
               ListTile(title: Text('Key')),
             ],
           ),
-          localizationsDelegates: sharedTextsDelegates,
         ),
       );
       final tops = [

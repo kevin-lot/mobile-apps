@@ -5,7 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_testing/frames.dart';
 import 'package:shared_testing/test_phone.dart';
 import 'package:shared_ui/spinning_refresh.dart';
-import 'package:shared_ui/texts.dart';
+
+import 'support/screen_alone.dart';
 
 void main() {
   const mark = ColoredBox(
@@ -21,8 +22,8 @@ void main() {
   }) async {
     final refreshed = Completer<void>();
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
+      screenAlone(
+        Scaffold(
           body: SpinningRefresh(
             color: color,
             mark: mark,
@@ -36,7 +37,6 @@ void main() {
             ),
           ),
         ),
-        localizationsDelegates: sharedTextsDelegates,
       ),
     );
     return refreshed;
@@ -99,8 +99,8 @@ void main() {
     ) async {
       var refreshes = 0;
       await tester.pumpWidget(
-        MaterialApp(
-          home: SpinningRefresh(
+        screenAlone(
+          SpinningRefresh(
             mark: const SizedBox.shrink(),
             onRefresh: () async => refreshes++,
             child: SingleChildScrollView(
@@ -116,7 +116,6 @@ void main() {
               ),
             ),
           ),
-          localizationsDelegates: sharedTextsDelegates,
         ),
       );
       await tester.fling(

@@ -1,18 +1,18 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:meteok/src/ui/texts.dart';
 import 'package:meteok/src/ui/view_skeleton.dart';
 import 'package:shared_testing/test_phone.dart';
 
+import '../support/screen_alone.dart';
+
 void main() {
   Widget skeleton() {
-    return MaterialApp(
-      home: const Scaffold(
+    return screenAlone(
+      const Scaffold(
         body: ViewSkeleton(
           shape: GraphShape.bars,
         ),
       ),
-      localizationsDelegates: meteokTextsDelegates,
     );
   }
 

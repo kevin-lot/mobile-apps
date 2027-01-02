@@ -3,10 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:podkast/src/ui/queue_flight.dart';
 import 'package:shared_testing/test_phone.dart';
 
+import '../support/screen_alone.dart';
+
 void main() {
   Widget app() {
-    return MaterialApp(
-      home: Scaffold(
+    return screenAlone(
+      Scaffold(
         body: Column(
           children: [
             const FlightTarget(child: SizedBox.square(dimension: 40)),

@@ -4,10 +4,10 @@ import 'package:meteok/src/rain/rainbow_client.dart';
 import 'package:meteok/src/ui/hour_view.dart';
 import 'package:meteok/src/ui/rain_parts.dart';
 import 'package:meteok/src/ui/rain_words.dart';
-import 'package:meteok/src/ui/texts.dart';
 import 'package:shared_result/testing.dart';
 
 import '../forecasts.dart';
+import '../support/screen_alone.dart';
 
 void main() {
   final time = firstStep.add(const Duration(minutes: 2));
@@ -17,8 +17,8 @@ void main() {
     DateTime? now,
     List<num> rain = const [0, 0, 5, 5, 1, 0, 0, 0, 0],
   }) {
-    return MaterialApp(
-      home: Scaffold(
+    return screenAlone(
+      Scaffold(
         body: HourView(
           forecast: valueOf(parseMinutes(minutesJson(rain), updated: firstStep)),
           now: now ?? time,
@@ -26,7 +26,6 @@ void main() {
           sunIsUp: false,
         ),
       ),
-      localizationsDelegates: meteokTextsDelegates,
     );
   }
 

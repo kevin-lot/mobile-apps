@@ -11,11 +11,11 @@ import 'package:meteok/src/slow_loading.dart';
 import 'package:meteok/src/ui/base_map.dart';
 import 'package:meteok/src/ui/layer_state.dart';
 import 'package:meteok/src/ui/place_map.dart';
-import 'package:meteok/src/ui/texts.dart';
 import 'package:meteok/src/ui/view_skeleton.dart';
 import 'package:shared_storage/settings.dart';
 
 import '../places.dart';
+import '../support/screen_alone.dart';
 
 void main() {
   Widget map(
@@ -29,8 +29,8 @@ void main() {
         baseMapStyleProvider.overrideWith((ref) => base?.call() ?? Future.value()),
         slowLoadingProvider.overrideWith(() => SlowLoading(MemorySettings())),
       ],
-      child: MaterialApp(
-        home: PlaceMap(
+      child: screenAlone(
+        PlaceMap(
           label: 'A map',
           layers: const [SizedBox()],
           place: place,
@@ -38,7 +38,6 @@ void main() {
           under: const Text('Under'),
           zoom: zoom,
         ),
-        localizationsDelegates: meteokTextsDelegates,
       ),
     );
   }

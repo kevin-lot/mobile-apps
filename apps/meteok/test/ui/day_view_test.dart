@@ -5,10 +5,10 @@ import 'package:meteok/src/rain/rainbow_client.dart';
 import 'package:meteok/src/ui/day_view.dart';
 import 'package:meteok/src/ui/rain_parts.dart';
 import 'package:meteok/src/ui/rain_words.dart';
-import 'package:meteok/src/ui/texts.dart';
 import 'package:shared_result/testing.dart';
 
 import '../forecasts.dart';
+import '../support/screen_alone.dart';
 
 void main() {
   final now = DateTime.utc(2026, 12, 10, 21, 40);
@@ -26,8 +26,8 @@ void main() {
         ),
       ),
     );
-    return MaterialApp(
-      home: Scaffold(
+    return screenAlone(
+      Scaffold(
         body: DayView(
           day: forecast.day(period, now),
           now: now,
@@ -37,7 +37,6 @@ void main() {
           updated: forecast.updated,
         ),
       ),
-      localizationsDelegates: meteokTextsDelegates,
     );
   }
 

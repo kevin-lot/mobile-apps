@@ -19,12 +19,12 @@ import 'package:podkast/src/ui/motion.dart';
 import 'package:podkast/src/ui/podcast_rows.dart';
 import 'package:podkast/src/ui/podcast_tile.dart';
 import 'package:podkast/src/ui/podcast_tile_marks.dart';
-import 'package:podkast/src/ui/texts.dart';
 import 'package:shared_storage/settings.dart';
 import 'package:shared_testing/frames.dart';
 import 'package:shared_testing/test_phone.dart';
 
 import '../support/fakes.dart';
+import '../support/screen_alone.dart';
 
 const _addZone = 'Drop here: new category';
 const _deleteZone = 'Drop here: delete the category';
@@ -97,8 +97,8 @@ void main() {
           playbackProvider.overrideWithValue(FakePlayback()),
           settingsProvider.overrideWithValue(settings),
         ],
-        child: MaterialApp(
-          home: Padding(
+        child: screenAlone(
+          Padding(
             padding: EdgeInsets.only(left: side),
             child: Scaffold(
               body: Consumer(
@@ -126,7 +126,6 @@ void main() {
               bottomNavigationBar: side > 0 ? null : const SizedBox(height: 82),
             ),
           ),
-          localizationsDelegates: podkastTextsDelegates,
         ),
       ),
     );

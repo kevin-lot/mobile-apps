@@ -2,9 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_testing/frames.dart';
 import 'package:shared_testing/test_phone.dart';
-import 'package:shared_ui/texts.dart';
 import 'package:shared_ui/tip_parts.dart';
 import 'package:shared_ui/tips_page.dart';
+
+import 'support/screen_alone.dart';
 
 void main() {
   group(
@@ -61,8 +62,8 @@ void main() {
     (tester) async {
       Future<void> pump(double seconds) {
         return tester.pumpWidget(
-          MaterialApp(
-            home: TipScenes(
+          screenAlone(
+            TipScenes(
               TipTime(seconds),
               scenes: [
                 TipScene(
@@ -114,10 +115,7 @@ void main() {
 
       Future<void> pump(WidgetTester tester) async {
         await tester.pumpWidget(
-          MaterialApp(
-            home: TipsPage(tips: [tip('Hold'), tip('Swipe')]),
-            localizationsDelegates: sharedTextsDelegates,
-          ),
+          screenAlone(TipsPage(tips: [tip('Hold'), tip('Swipe')])),
         );
       }
 
@@ -126,8 +124,8 @@ void main() {
         (tester) async {
           Future<void> pumpTip({required bool isFramed}) {
             return tester.pumpWidget(
-              MaterialApp(
-                home: TipsPage(
+              screenAlone(
+                TipsPage(
                   key: ValueKey(isFramed),
                   tips: [
                     Tip(
@@ -140,7 +138,6 @@ void main() {
                     ),
                   ],
                 ),
-                localizationsDelegates: sharedTextsDelegates,
               ),
             );
           }

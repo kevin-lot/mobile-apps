@@ -6,6 +6,8 @@ import 'package:shared_ui/layout.dart';
 import 'package:shared_ui/section_heading.dart';
 import 'package:shared_ui/text_link.dart';
 
+import 'support/screen_alone.dart';
+
 void main() {
   final theme = appTheme(brightness: .light, seed: Colors.teal);
 
@@ -13,8 +15,8 @@ void main() {
     Widget child, {
     ColorScheme? colors,
   }) {
-    return MaterialApp(
-      home: Scaffold(
+    return screenAlone(
+      Scaffold(
         body: Theme(
           data: colors == null ? theme : theme.copyWith(colorScheme: colors),
           child: child,

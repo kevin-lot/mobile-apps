@@ -2,7 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_testing/frames.dart';
 import 'package:shared_ui/content_message.dart';
-import 'package:shared_ui/texts.dart';
+
+import 'support/screen_alone.dart';
 
 void main() {
   Future<void> pump(
@@ -10,10 +11,7 @@ void main() {
     Widget message,
   ) {
     return tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(body: message),
-        localizationsDelegates: sharedTextsDelegates,
-      ),
+      screenAlone(Scaffold(body: message)),
     );
   }
 

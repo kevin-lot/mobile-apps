@@ -4,6 +4,8 @@ import 'package:shared_testing/test_phone.dart';
 import 'package:shared_ui/app_theme.dart';
 import 'package:shared_ui/layout.dart';
 
+import 'support/screen_alone.dart';
+
 void main() {
   test(
     'only the colors change from an app to another',
@@ -129,8 +131,8 @@ void main() {
             phone.animations = animations;
             Widget? built;
             await tester.pumpWidget(
-              MaterialApp(
-                home: Builder(
+              screenAlone(
+                Builder(
                   builder: (context) {
                     built = delegated?.call(
                       context,

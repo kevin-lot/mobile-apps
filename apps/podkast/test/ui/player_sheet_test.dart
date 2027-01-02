@@ -7,6 +7,7 @@ import 'package:podkast/src/ui/player/player_sheet.dart';
 import 'package:shared_testing/test_phone.dart';
 
 import '../support/fakes.dart';
+import '../support/screen_alone.dart';
 
 /// Where the top of a sheet is.
 extension type const _SheetTop._(({double early, double settled}) _value) {
@@ -34,8 +35,8 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [playbackProvider.overrideWithValue(FakePlayback())],
-            child: MaterialApp(
-              home: Builder(
+            child: screenAlone(
+              Builder(
                 builder: (context) => TextButton(
                   onPressed: () => Navigator.of(context).push(
                     const PlayerSheet(

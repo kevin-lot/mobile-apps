@@ -36,14 +36,12 @@ import 'package:podkast/src/playback/player_chapters.dart';
 import 'package:podkast/src/playback/sleep_timer.dart';
 import 'package:podkast/src/providers/services.dart';
 import 'package:podkast/src/ratings/apple_ratings.dart';
-import 'package:podkast/src/ui/texts.dart';
 import 'package:shared_app/providers.dart';
 import 'package:shared_storage/secret_storage.dart';
 import 'package:shared_storage/settings.dart';
 import 'package:shared_testing/frames.dart';
 import 'package:shared_testing/language_choice.dart';
 import 'package:shared_testing/temp_folder.dart';
-import 'package:shared_ui/app_theme.dart';
 
 import 'fake_artworks.dart';
 import 'fake_folder.dart';
@@ -296,18 +294,6 @@ Future<TestApp> pumpApp(
     sleepTimer: sleepTimer,
     subscriptions: subscriptions,
     supportFolder: supportFolder,
-  );
-}
-
-/// An app with only [screen], for a test of this screen, in the theme of Podkast.
-Widget screenAlone(Widget screen) {
-  return MaterialApp(
-    home: screen,
-    localizationsDelegates: podkastTextsDelegates,
-    theme: appTheme(
-      brightness: Brightness.light,
-      seed: Colors.deepPurple,
-    ),
   );
 }
 

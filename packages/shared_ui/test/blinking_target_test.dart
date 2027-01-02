@@ -3,13 +3,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_testing/test_phone.dart';
 import 'package:shared_ui/blinking_target.dart';
 
+import 'support/screen_alone.dart';
+
 void main() {
   const key = ValueKey('target');
 
   Future<void> open(WidgetTester tester) {
     return tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
+      screenAlone(
+        Scaffold(
           body: SingleChildScrollView(
             child: Column(
               children: [

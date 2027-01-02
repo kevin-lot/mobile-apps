@@ -7,6 +7,8 @@ import 'package:podkast/src/models/addresses.dart';
 import 'package:podkast/src/ui/motion.dart';
 import 'package:shared_testing/test_phone.dart';
 
+import '../support/screen_alone.dart';
+
 void main() {
   /// The icon's rotation (sine of its angle): negative is counter-clockwise.
   double angleOf(WidgetTester tester) {
@@ -22,8 +24,8 @@ void main() {
   }
 
   Widget nudge(VoidCallback onPressed) {
-    return MaterialApp(
-      home: Center(
+    return screenAlone(
+      Center(
         child: NudgeIconButton(
           direction: AxisDirection.left,
           icon: Icons.replay_10,
@@ -108,7 +110,7 @@ void main() {
     'play and pause swap with a short transition',
     (tester) async {
       Widget icon(IconData data) {
-        return MaterialApp(home: Center(child: SwapIcon(data)));
+        return screenAlone(Center(child: SwapIcon(data)));
       }
 
       await tester.pumpWidget(icon(Icons.play_arrow));
@@ -136,8 +138,8 @@ void main() {
 
       /// A small artwork that opens a page with a large one.
       Widget app() {
-        return MaterialApp(
-          home: Builder(
+        return screenAlone(
+          Builder(
             builder: (context) => Center(
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
@@ -207,8 +209,8 @@ void main() {
         double scrolled,
       ) async {
         await tester.pumpWidget(
-          MaterialApp(
-            home: Builder(
+          screenAlone(
+            Builder(
               builder: (context) => Center(
                 child: GestureDetector(
                   onTap: () => Navigator.of(context).push(
@@ -311,8 +313,8 @@ void main() {
         int count, {
         Random? shuffle,
       }) {
-        return MaterialApp(
-          home: EntranceStagger(
+        return screenAlone(
+          EntranceStagger(
             shuffle: shuffle,
             child: ListView(
               children: [
@@ -449,9 +451,7 @@ void main() {
     'Squish',
     () {
       Widget squish() {
-        return MaterialApp(
-          home: const Center(child: Squish(child: Icon(Icons.speed))),
-        );
+        return screenAlone(const Center(child: Squish(child: Icon(Icons.speed))));
       }
 
       double scaleOf(WidgetTester tester) {
@@ -550,8 +550,8 @@ void main() {
       Widget looping({
         required bool running,
       }) {
-        return MaterialApp(
-          home: Looping(
+        return screenAlone(
+          Looping(
             builder: (context, time) => Text(time.value.toStringAsFixed(1)),
             from: 0.2,
             period: const Duration(seconds: 1),
@@ -622,8 +622,8 @@ void main() {
     'SwitchingAppBar',
     () {
       Widget page(String title) {
-        return MaterialApp(
-          home: Scaffold(
+        return screenAlone(
+          Scaffold(
             appBar: SwitchingAppBar(
               child: AppBar(
                 key: ValueKey(title),
@@ -680,8 +680,8 @@ void main() {
       }
 
       Widget popIn() {
-        return MaterialApp(
-          home: const Center(
+        return screenAlone(
+          const Center(
             child: PopIn(
               child: Icon(Icons.check_circle),
             ),
